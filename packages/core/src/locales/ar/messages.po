@@ -67,7 +67,7 @@ msgstr "{0, plural, zero {لم يؤكّد # جهاز هويته بعد. افتح
 msgid "{0, plural, one {# entry goes into the file, with its passkeys and history.} other {# entries go into the file, with their passkeys and history.}}"
 msgstr "{0, plural, zero {# عنصر يُدرج في الملف، مع مفاتيح المرور وسجله.} one {عنصر واحد يُدرج في الملف، مع مفاتيح المرور وسجله.} two {عنصران يُدرجان في الملف، مع مفاتيح المرور وسجلهما.} few {# عناصر تُدرج في الملف، مع مفاتيح المرور وسجلها.} many {# عنصرًا يُدرج في الملف، مع مفاتيح المرور وسجله.} other {# عنصر يُدرج في الملف، مع مفاتيح المرور وسجله.}}"
 
-#. placeholder {0}: results.length
+#. placeholder {0}: choices.length
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "{0, plural, one {# icon} other {# icons}}"
 msgstr "{0, plural, zero {# أيقونة} one {أيقونة واحدة} two {أيقونتان} few {# أيقونات} many {# أيقونة} other {# أيقونة}}"
@@ -264,6 +264,7 @@ msgid "{held, plural, one {# entry looks like one the desktop's vault already ha
 msgstr "{held, plural, zero {# عنصر يشبه عناصر موجودة في خزنة تطبيق سطح المكتب، لذا لم يُنسخ.} one {عنصر واحد يشبه عنصرًا موجودًا في خزنة تطبيق سطح المكتب، لذا لم يُنسخ.} two {عنصران يشبهان عنصرين موجودين في خزنة تطبيق سطح المكتب، لذا لم يُنسخا.} few {# عناصر تشبه عناصر موجودة في خزنة تطبيق سطح المكتب، لذا لم تُنسخ.} many {# عنصرًا يشبه عناصر موجودة في خزنة تطبيق سطح المكتب، لذا لم تُنسخ.} other {# عنصر يشبه عناصر موجودة في خزنة تطبيق سطح المكتب، لذا لم تُنسخ.}}"
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "{hidden} more"
 msgstr "{hidden} أخرى"
 
@@ -2871,6 +2872,10 @@ msgstr "لقد حفظته، متابعة"
 msgid "Icon"
 msgstr "أيقونة"
 
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Icons in this vault"
+msgstr "أيقونات في هذه الخزنة"
+
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "Identity"
 msgstr "الهوية"
@@ -2957,6 +2962,10 @@ msgstr "في إضافة Bramble، اضغط على «ربط» في الشاشة �
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 msgid "In the desktop app, open Settings → Sync → Browsers, choose Connect a browser, then press Link here."
 msgstr "في تطبيق سطح المكتب، افتح الإعدادات ← المزامنة ← المتصفحات، واختر «ربط متصفح»، ثم اضغط على «ربط» هنا."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "In this vault"
+msgstr "في هذه الخزنة"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "In use:"
@@ -3631,8 +3640,16 @@ msgid "No emergency code yet."
 msgstr "لا يوجد رمز طوارئ بعد."
 
 #: packages/core/src/app/entry-modes/icon.tsx
+msgid "No icon in this vault matches."
+msgstr "لا توجد أيقونة في هذه الخزنة مطابقة."
+
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "No image"
 msgstr "لا توجد صورة"
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "No images in this vault yet."
+msgstr "لا توجد صور في هذه الخزنة بعد."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "No importable items were found in this database."
@@ -4800,6 +4817,10 @@ msgstr "إزالة البيانات الوصفية"
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "Search #{importedTag} to find them."
 msgstr "ابحث عن #{importedTag} للعثور عليها."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Search by entry name"
+msgstr "البحث حسب اسم العنصر"
 
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Search for the login to add the code to."

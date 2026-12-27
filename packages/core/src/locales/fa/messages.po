@@ -67,7 +67,7 @@ msgstr "{0, plural, one {# دستگاه هنوز خود را تأیید نکرد
 msgid "{0, plural, one {# entry goes into the file, with its passkeys and history.} other {# entries go into the file, with their passkeys and history.}}"
 msgstr "{0, plural, one {# مورد همراه با کلیدهای عبور و تاریخچه آن وارد فایل می‌شود.} other {# مورد همراه با کلیدهای عبور و تاریخچه آن‌ها وارد فایل می‌شوند.}}"
 
-#. placeholder {0}: results.length
+#. placeholder {0}: choices.length
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "{0, plural, one {# icon} other {# icons}}"
 msgstr "{0, plural, one {# نماد} other {# نماد}}"
@@ -264,6 +264,7 @@ msgid "{held, plural, one {# entry looks like one the desktop's vault already ha
 msgstr "{held, plural, one {# مورد شبیه موردی است که گاوصندوق برنامه دسکتاپ از قبل دارد، بنابراین کپی نشد.} other {# مورد شبیه مواردی هستند که گاوصندوق برنامه دسکتاپ از قبل دارد، بنابراین کپی نشدند.}}"
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "{hidden} more"
 msgstr "{hidden} مورد پنهان دیگر"
 
@@ -2871,6 +2872,10 @@ msgstr "ذخیره کردم، ادامه"
 msgid "Icon"
 msgstr "نماد"
 
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Icons in this vault"
+msgstr "نمادها در این گاوصندوق"
+
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "Identity"
 msgstr "هویت"
@@ -2957,6 +2962,10 @@ msgstr "در افزونه Bramble، در صفحه اول «پیوند دادن»
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 msgid "In the desktop app, open Settings → Sync → Browsers, choose Connect a browser, then press Link here."
 msgstr "در برنامه دسکتاپ، «تنظیمات → همگام‌سازی → مرورگرها» را باز کنید، «اتصال مرورگر» را انتخاب کنید، سپس اینجا «پیوند دادن» را بزنید."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "In this vault"
+msgstr "در این گاوصندوق"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "In use:"
@@ -3631,8 +3640,16 @@ msgid "No emergency code yet."
 msgstr "هنوز کد اضطراری وجود ندارد."
 
 #: packages/core/src/app/entry-modes/icon.tsx
+msgid "No icon in this vault matches."
+msgstr "هیچ نمادی در این گاوصندوق مطابقت ندارد."
+
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "No image"
 msgstr "بدون تصویر"
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "No images in this vault yet."
+msgstr "هنوز هیچ تصویری در این گاوصندوق نیست."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "No importable items were found in this database."
@@ -4800,6 +4817,10 @@ msgstr "پاک‌سازی فراداده"
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "Search #{importedTag} to find them."
 msgstr "برای یافتن آن‌ها، #{importedTag} را جستجو کنید."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Search by entry name"
+msgstr "جستجو بر اساس نام مورد"
 
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Search for the login to add the code to."

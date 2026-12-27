@@ -97,7 +97,7 @@ msgstr "{0, plural, one {# dispositivo aún no se ha confirmado. Abra Bramble en
 msgid "{0, plural, one {# entry goes into the file, with its passkeys and history.} other {# entries go into the file, with their passkeys and history.}}"
 msgstr "{0, plural, one {# entrada va al archivo, con sus passkeys y su historial.} other {# entradas van al archivo, con sus passkeys y su historial.}}"
 
-#. placeholder {0}: results.length
+#. placeholder {0}: choices.length
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "{0, plural, one {# icon} other {# icons}}"
 msgstr "{0, plural, one {# icono} other {# iconos}}"
@@ -371,6 +371,7 @@ msgstr "{held, plural, one {# entrada parece estar ya en la caja fuerte de la ap
 #~ msgstr "{held} entradas eran similares a las que ya tiene la caja fuerte de la aplicación de escritorio, por lo que permanecieron en la caja fuerte anterior."
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "{hidden} more"
 msgstr "{hidden} más"
 
@@ -3551,6 +3552,10 @@ msgstr "Lo he guardado, continuar"
 msgid "Icon"
 msgstr "Icono"
 
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Icons in this vault"
+msgstr "Iconos en esta caja fuerte"
+
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "Identity"
 msgstr "Identidad"
@@ -3653,6 +3658,10 @@ msgstr "En la extensión Bramble, pulse Vincular en la primera pantalla o abra C
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 msgid "In the desktop app, open Settings → Sync → Browsers, choose Connect a browser, then press Link here."
 msgstr "En la aplicación de escritorio, abra Configuración → Sincronización → Navegadores, elija Conectar un navegador y pulse Vincular aquí."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "In this vault"
+msgstr "En esta caja fuerte"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "In use:"
@@ -4467,8 +4476,16 @@ msgstr "Aún no hay código de emergencia."
 #~ msgstr "Aún no hay código de emergencia. Genere uno como método de acceso de respaldo."
 
 #: packages/core/src/app/entry-modes/icon.tsx
+msgid "No icon in this vault matches."
+msgstr "Ningún icono de esta caja fuerte coincide."
+
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "No image"
 msgstr "Sin imagen"
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "No images in this vault yet."
+msgstr "Todavía no hay imágenes en esta caja fuerte."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "No importable items were found in this database."
@@ -5983,6 +6000,10 @@ msgstr "Limpiar metadatos"
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "Search #{importedTag} to find them."
 msgstr "Busque #{importedTag} para encontrarlos."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Search by entry name"
+msgstr "Buscar por nombre de entrada"
 
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Search for the login to add the code to."

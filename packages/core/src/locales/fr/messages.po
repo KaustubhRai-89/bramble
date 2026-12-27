@@ -97,7 +97,7 @@ msgstr "{0, plural, one {# appareil ne s'est pas encore confirmé. Ouvrez Brambl
 msgid "{0, plural, one {# entry goes into the file, with its passkeys and history.} other {# entries go into the file, with their passkeys and history.}}"
 msgstr "{0, plural, one {# entrée va dans le fichier, avec ses passkeys et son historique.} other {# entrées vont dans le fichier, avec leurs passkeys et leur historique.}}"
 
-#. placeholder {0}: results.length
+#. placeholder {0}: choices.length
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "{0, plural, one {# icon} other {# icons}}"
 msgstr "{0, plural, one {# icône} other {# icônes}}"
@@ -371,6 +371,7 @@ msgstr "{held, plural, one {# entrée ressemble à une entrée déjà présente 
 #~ msgstr "{held} entrées ressemblaient à celles que le coffre de l'application de bureau contient déjà ; elles sont donc restées dans l'ancien coffre."
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "{hidden} more"
 msgstr "{hidden} de plus"
 
@@ -3551,6 +3552,10 @@ msgstr "Je l'ai sauvegardé, continuer"
 msgid "Icon"
 msgstr "Icône"
 
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Icons in this vault"
+msgstr "Icônes de ce coffre"
+
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "Identity"
 msgstr "Identité"
@@ -3653,6 +3658,10 @@ msgstr "Dans l’extension Bramble, appuyez sur Lier sur le premier écran, ou o
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 msgid "In the desktop app, open Settings → Sync → Browsers, choose Connect a browser, then press Link here."
 msgstr "Dans l’application de bureau, ouvrez Paramètres → Synchronisation → Navigateurs, choisissez Connecter un navigateur, puis appuyez sur Lier ici."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "In this vault"
+msgstr "Dans ce coffre"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "In use:"
@@ -4467,8 +4476,16 @@ msgstr "Aucun code d’urgence pour le moment."
 #~ msgstr "Aucun code d'urgence pour l'instant. Générez-en un comme moyen d'accès de secours."
 
 #: packages/core/src/app/entry-modes/icon.tsx
+msgid "No icon in this vault matches."
+msgstr "Aucune icône de ce coffre ne correspond."
+
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "No image"
 msgstr "Aucune image"
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "No images in this vault yet."
+msgstr "Aucune image dans ce coffre pour l'instant."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "No importable items were found in this database."
@@ -5983,6 +6000,10 @@ msgstr "Nettoyer les métadonnées"
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "Search #{importedTag} to find them."
 msgstr "Recherchez #{importedTag} pour les trouver."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Search by entry name"
+msgstr "Rechercher par nom d'entrée"
 
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Search for the login to add the code to."

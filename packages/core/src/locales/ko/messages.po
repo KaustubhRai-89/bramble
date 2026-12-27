@@ -92,7 +92,7 @@ msgstr "{0, plural, one {기기 #대가 아직 확인되지 않았습니다. 해
 msgid "{0, plural, one {# entry goes into the file, with its passkeys and history.} other {# entries go into the file, with their passkeys and history.}}"
 msgstr "{0, plural, one {항목 #개가 패스키와 기록과 함께 파일에 들어갑니다.} other {항목 #개가 패스키와 기록과 함께 파일에 들어갑니다.}}"
 
-#. placeholder {0}: results.length
+#. placeholder {0}: choices.length
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "{0, plural, one {# icon} other {# icons}}"
 msgstr "{0, plural, one {아이콘 #개} other {아이콘 #개}}"
@@ -324,6 +324,7 @@ msgid "{held, plural, one {# entry looks like one the desktop's vault already ha
 msgstr "{held, plural, one {데스크톱의 보관함에 이미 있는 항목과 비슷한 항목 #개는 복사되지 않았습니다.} other {데스크톱의 보관함에 이미 있는 항목과 비슷한 항목 #개는 복사되지 않았습니다.}}"
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "{hidden} more"
 msgstr "{hidden}개 더"
 
@@ -3379,6 +3380,10 @@ msgstr "저장했습니다. 계속하십시오"
 msgid "Icon"
 msgstr "아이콘"
 
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Icons in this vault"
+msgstr "이 보관함의 아이콘"
+
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "Identity"
 msgstr "신원"
@@ -3473,6 +3478,10 @@ msgstr "Bramble 확장 프로그램의 첫 화면에서 연결을 누르거나 �
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 msgid "In the desktop app, open Settings → Sync → Browsers, choose Connect a browser, then press Link here."
 msgstr "데스크톱 앱에서 설정 → 동기화 → 브라우저를 열고 브라우저 연결을 선택한 다음 여기에서 연결을 누릅니다."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "In this vault"
+msgstr "이 보관함에서"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "In use:"
@@ -4222,8 +4231,16 @@ msgstr "아직 비상 코드가 없습니다."
 #~ msgstr "아직 비상 코드가 없습니다. 비상 코드를 백업 수단으로 생성하세요."
 
 #: packages/core/src/app/entry-modes/icon.tsx
+msgid "No icon in this vault matches."
+msgstr "이 보관함에서 일치하는 아이콘이 없습니다."
+
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "No image"
 msgstr "이미지 없음"
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "No images in this vault yet."
+msgstr "이 보관함에는 아직 이미지가 없습니다."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "No importable items were found in this database."
@@ -5678,6 +5695,10 @@ msgstr "메타데이터 제거"
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "Search #{importedTag} to find them."
 msgstr "가져온 항목을 찾으려면 #{importedTag} 태그를 검색하세요."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Search by entry name"
+msgstr "항목 이름으로 검색"
 
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Search for the login to add the code to."

@@ -97,7 +97,7 @@ msgstr "{0, plural, one {# Gerät hat sich noch nicht bestätigt. Öffnen Sie Br
 msgid "{0, plural, one {# entry goes into the file, with its passkeys and history.} other {# entries go into the file, with their passkeys and history.}}"
 msgstr "{0, plural, one {# Eintrag wird in die Datei geschrieben, mit seinen Passkeys und seinem Verlauf.} other {# Einträge werden in die Datei geschrieben, mit ihren Passkeys und ihrem Verlauf.}}"
 
-#. placeholder {0}: results.length
+#. placeholder {0}: choices.length
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "{0, plural, one {# icon} other {# icons}}"
 msgstr "{0, plural, one {# Symbol} other {# Symbole}}"
@@ -371,6 +371,7 @@ msgstr "{held, plural, one {# Eintrag sieht so aus wie einer, den der Desktop-Tr
 #~ msgstr "{held} Einträge ähnelten Einträgen, die der Tresor der Desktop-App bereits enthält, und blieben daher im alten Tresor."
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "{hidden} more"
 msgstr "{hidden} weitere"
 
@@ -3551,6 +3552,10 @@ msgstr "Gespeichert, fortfahren"
 msgid "Icon"
 msgstr "Symbol"
 
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Icons in this vault"
+msgstr "Symbole in diesem Tresor"
+
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "Identity"
 msgstr "Identität"
@@ -3653,6 +3658,10 @@ msgstr "Drücken Sie in der Bramble-Erweiterung auf dem ersten Bildschirm auf �
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 msgid "In the desktop app, open Settings → Sync → Browsers, choose Connect a browser, then press Link here."
 msgstr "Öffnen Sie in der Desktop-App „Einstellungen → Synchronisierung → Browser“, wählen Sie „Browser verbinden“ und drücken Sie dann hier auf „Verknüpfen“."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "In this vault"
+msgstr "In diesem Tresor"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "In use:"
@@ -4467,8 +4476,16 @@ msgstr "Noch kein Notfallcode."
 #~ msgstr "Noch kein Notfallcode vorhanden. Erstellen Sie einen als Backup-Zugang."
 
 #: packages/core/src/app/entry-modes/icon.tsx
+msgid "No icon in this vault matches."
+msgstr "Kein Symbol in diesem Tresor passt."
+
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "No image"
 msgstr "Kein Bild"
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "No images in this vault yet."
+msgstr "In diesem Tresor sind noch keine Bilder."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "No importable items were found in this database."
@@ -5983,6 +6000,10 @@ msgstr "Metadaten bereinigen"
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "Search #{importedTag} to find them."
 msgstr "Suchen Sie nach #{importedTag}, um sie zu finden."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Search by entry name"
+msgstr "Nach Eintragname suchen"
 
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Search for the login to add the code to."

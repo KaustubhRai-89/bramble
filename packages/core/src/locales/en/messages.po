@@ -97,7 +97,7 @@ msgstr "{0, plural, one {# device hasn't confirmed itself yet. Open Bramble on i
 msgid "{0, plural, one {# entry goes into the file, with its passkeys and history.} other {# entries go into the file, with their passkeys and history.}}"
 msgstr "{0, plural, one {# entry goes into the file, with its passkeys and history.} other {# entries go into the file, with their passkeys and history.}}"
 
-#. placeholder {0}: results.length
+#. placeholder {0}: choices.length
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "{0, plural, one {# icon} other {# icons}}"
 msgstr "{0, plural, one {# icon} other {# icons}}"
@@ -371,6 +371,7 @@ msgstr "{held, plural, one {# entry looks like one the desktop's vault already h
 #~ msgstr "{held} entries looked like ones the desktop's vault already has, so they stayed in the old vault."
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "{hidden} more"
 msgstr "{hidden} more"
 
@@ -3563,6 +3564,10 @@ msgstr "I've saved it, continue"
 msgid "Icon"
 msgstr "Icon"
 
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Icons in this vault"
+msgstr "Icons in this vault"
+
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "Identity"
 msgstr "Identity"
@@ -3665,6 +3670,10 @@ msgstr "In the Bramble extension, press Link on the first screen, or open Settin
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 msgid "In the desktop app, open Settings → Sync → Browsers, choose Connect a browser, then press Link here."
 msgstr "In the desktop app, open Settings → Sync → Browsers, choose Connect a browser, then press Link here."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "In this vault"
+msgstr "In this vault"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "In use:"
@@ -4483,8 +4492,16 @@ msgstr "No emergency code yet."
 #~ msgstr "No emergency code yet. Generate one as a backup way in."
 
 #: packages/core/src/app/entry-modes/icon.tsx
+msgid "No icon in this vault matches."
+msgstr "No icon in this vault matches."
+
+#: packages/core/src/app/entry-modes/icon.tsx
 msgid "No image"
 msgstr "No image"
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "No images in this vault yet."
+msgstr "No images in this vault yet."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "No importable items were found in this database."
@@ -5999,6 +6016,10 @@ msgstr "Scrub metadata"
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "Search #{importedTag} to find them."
 msgstr "Search #{importedTag} to find them."
+
+#: packages/core/src/app/entry-modes/icon.tsx
+msgid "Search by entry name"
+msgstr "Search by entry name"
 
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Search for the login to add the code to."
