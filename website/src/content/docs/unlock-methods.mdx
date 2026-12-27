@@ -198,7 +198,7 @@ A key marked **PIN not used** unlocks with a touch alone. Add it again so it ask
 
 In the desktop app, open **Settings → Security** and choose **Add** under **Security keys**. Enter the key's PIN under **Security key PIN**, choose **Add key** and touch the key. If Bramble asks you to touch it again, do: some keys, YubiKeys among them, need a second touch. Bramble only uses the PIN to add the key and never stores it. A key with no PIN yet asks you to choose one, and a key that's already added isn't added twice.
 
-To unlock, choose **Unlock with security key**: the master password field becomes a **Security key PIN** field. Enter the PIN and touch your key. If the key is plugged in when Bramble opens, the field asks for the PIN straight away. A wrong PIN shows how many tries are left.
+To unlock, choose **Unlock with security key**: the master password field becomes a **Security key PIN** field. Enter the PIN and touch your key.<Since commit="0dd1d80a" on="desktop"> If your key has a fingerprint reader, leave the PIN empty and touch the reader. You can leave it empty when you add the key too. After too many wrong fingers, the key asks for its PIN.</Since> If the key is plugged in when Bramble opens, the field asks for the PIN straight away. A wrong PIN shows how many tries are left.
 
 On Windows, Windows asks for the key's PIN and a touch in its own window: once when you add a key on recent versions of Windows (older ones ask twice), and once when you unlock. If it asks where to save the passkey, choose **Security key**.
 
