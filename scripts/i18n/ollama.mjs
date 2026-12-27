@@ -49,7 +49,8 @@ const GUIDANCE =
 	`"Réessayez.", "Tente novamente.", "Riprovi.", "Повторите попытку.", "أعد المحاولة.", ` +
 	`"دوباره تلاش کنید.", "יש לנסות שוב.", never a button's infinitive or noun ("Erneut versuchen.", ` +
 	`"Réessayer.", "Повторить.", "إعادة المحاولة.", "ניסיון חוזר."). Keep every word that changes ` +
-	`what a sentence says, such as "another", "already" or "only". ` +
+	`what a sentence says, such as "another", "already" or "only", and every "not": "don't work" ` +
+	`never becomes "work". ` +
 	`Preserve placeholders verbatim and in place ({appName}, %s, ` +
 	`%d, %@, %lld, %1$s and similar). Never translate brand or standard terms (Bramble, ` +
 	`Face ID, Touch ID, Optic ID, AES-256-GCM, KeePass, TOTP). A vault has no user account: ` +
@@ -68,6 +69,15 @@ const GUIDANCE =
 	`Names stay names: Apple, Google, Rust (the programming language), GitHub and other companies or products are never translated as common words (not the fruit, not corrosion). An operating system app is called what that system calls it in the language: Apple's "Passwords" app is "密码" in Chinese and "סיסמאות" in Hebrew. Where a language gives a product a gender, Bramble is masculine. "Bramble Mailbox" and similar names follow the language's word order for an owner ("תיבת הדואר של Bramble", "صندوق بريد Bramble"), never the English order. Translate every ordinary word, technical ones too ("envelope encryption", "peer-to-peer", "AutoFill" as the feature): only brand and standard terms stay in English. Use one word for one thing across a whole text, the same word the app uses, and one form of address from start to end. Keep who does what: "once a day it tells you" is something the app does, never "if you run it once a day". A button's spoken name that adds to its visible label ("Duplicate entry" for a button reading "Duplicate", "Add New" for "New") is translated as the same verb with the same words, then the addition ("Dupliquer" and "Dupliquer l'entrée", never "Entrée en double"): voice control users say the visible word, so the name must contain it. ` +
 	`Words this app uses in one sense only: an entry's "name" (a login's, a card's) is the title the user gave it, like "Facebook", never a person's name (in Chinese "名称", never "姓名"), and so is an app's name (in Russian "название", never "имя"); in Arabic "each app's icon and name" is "أيقونة كل تطبيق واسمه", the pronoun agreeing with the app; a "bucket" is S3 cloud storage, never a trash bin; the "save card" is the prompt that offers to save a login, not a payment card; "auto-renew" is a subscription renewing, not a software update; a "tip" is money given to support the app; an SSH key's "fingerprint" is its key fingerprint; a "relay" is a network relay server. ` +
 	`"That device" or "that browser" is the other one, not the one in use: keep "that" apart from "this". ` +
+	`A "key file" is a file and a "security key" is a small USB or NFC device: never one for the other. ` +
+	`A "second factor" is what a vault asks for beside its master password, and "two-factor" uses the same word for factor: ` +
+	`"zweiter Faktor" and "Zwei-Faktor-" in German, "두 번째 인증 수단" and "이중 인증" in Korean, "第二因素" and "双因素" in Simplified Chinese, ` +
+	`"второй фактор" and "двухфакторный" in Russian, "العامل الثاني" and "بعاملين" in Arabic, "عامل دوم" and "دو عاملی" in Persian (it describes the unlocking, not the vault), "הגורם השני" and "דו־גורמי" in Hebrew. ` +
+	`"Two-factor" on its own, as a title, is two-factor protection: "Zwei-Faktor-Schutz", "Protección de dos factores", "Protection à deux facteurs", "Protezione a due fattori", "Proteção de dois fatores", "이중 인증", "দুই-ফ্যাক্টর সুরক্ষা", "Двухфакторная защита", "双因素保护", "الحماية بعاملين", "محافظت دو عاملی", "הגנה דו־גורמית". ` +
+	`"Opens with your master password only" says nothing else is needed, not that nothing else opens it: "allein mit Ihrem Master-Passwort", "con solo su contraseña maestra", "avec votre seul mot de passe principal", "con la sola password principale", "마스터 비밀번호만으로". ` +
+	`"Master password" is "mot de passe principal" in French and "senha mestra" in Brazilian Portuguese. ` +
+	`An "unlock method" is "Entsperrmethode" in German. ` +
+	`An "it" or "its" that stands for a vault, a backup or a file takes that noun's gender. ` +
 	`In an ICU plural, a bare # stands for the count: keep it exactly as #, never {#} or {count}. ` +
 	`Write a branch for every plural form the target language has, each with the noun form that count takes: Russian needs one, few, many and other ("# вложение", "# вложения", "# вложений"), also after an adjective ("Сохраняются последние # копии" in few, "Сохраняются последние # копий" in many); Arabic needs zero, one, two, few, many and other, and its one and two branches name the count in words without # ("مرفق واحد", "مرفقان"). In Arabic the noun after the number follows the number: few (3-10) takes the genitive plural ("# مرفقات"), many (11-99) the accusative singular ("# مرفقًا"), other (100 and up) the genitive singular ("# مرفق"); a dual after a verb or preposition takes -ين ("تخزين مرفقين"). ` +
 	`Only the counted words change between its branches: the rest agrees with its own subject in every branch ("Creata {name} con # voci", never "Create {name} con # voci").`;
@@ -115,11 +125,13 @@ export async function chat(system, user) {
 
 // Placeholders that must survive translation unchanged: {x}, %@, %lld, %s, %1$s, etc.
 // The braced form is deliberately identifier-only, so the inner text of an ICU plural
-// ("{# selected}") reads as translatable copy rather than as a placeholder to preserve.
-const PLACEHOLDER = /\{\s*[\w.$]+\s*\}|%[0-9]*\$?[@a-z]+/gi;
+// ("{# selected}") reads as translatable copy rather than as a placeholder to preserve. So does a
+// branch that is one word ("one {Supprimer}").
+const PLACEHOLDER =
+	/(?<!\b(?:zero|one|two|few|many|other)\s*|=\d+\s*)\{\s*[\w.$]+\s*\}|%[0-9]*\$?[@a-z]+/gi;
 // Which placeholders, not how often: a language with more plural branches than English (Russian's
 // few and many) repeats a branch's placeholder in each.
-const placeholders = (s) => [...new Set(s.match(PLACEHOLDER) ?? [])].sort().join(",");
+export const placeholders = (s) => [...new Set(s.match(PLACEHOLDER) ?? [])].sort().join(",");
 
 // ICU plural/select: the argument and its form must survive, but each category's text is
 // exactly what we're asking to have translated. Comparing the whole message byte-for-byte

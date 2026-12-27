@@ -61,6 +61,7 @@ const TERMS = [
 	"Restore or import",
 	"Import",
 	"Security key",
+	"Key file (optional)",
 	"Passkeys",
 	"Username",
 	"Password",

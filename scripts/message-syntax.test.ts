@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
 import { messageError } from "./i18n/message-syntax.mjs";
+import { placeholders } from "./i18n/ollama.mjs";
 
 describe("messageError", () => {
 	it("passes a message Lingui compiles and names what's wrong with one it can't", () => {
@@ -28,4 +29,15 @@ describe("messageError", () => {
 			rmSync(dir, { recursive: true, force: true });
 		}
 	});
+});
+
+it("takes a plural's one-word branch as text, not as a placeholder", () => {
+	const src = "{count, plural, one {Delete it} other {Delete them}}";
+	assert.equal(
+		placeholders("{count, plural, one {Supprimer} other {Supprimer}}"),
+		placeholders(src),
+	);
+	assert.equal(placeholders("{count, plural, =1{Uno} other{Altri}}"), "");
+	assert.equal(placeholders("Remove {label} from { app }"), "{ app },{label}");
+	assert.equal(placeholders("{n, plural, one {of {name}} other {of {name}}}"), "{name}");
 });
