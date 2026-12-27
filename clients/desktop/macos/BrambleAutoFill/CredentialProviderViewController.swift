@@ -414,8 +414,8 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 			unlock?.busy = false
 			unlock?.error =
 				unlock?.watch == true
-				? String(localized: "This vault has no master password. Use Apple Watch.")
-				: String(localized: "This vault has no master password. Use Touch ID.")
+				? String(localized: "This vault can't be unlocked here with only a master password. Use Apple Watch, or unlock it in Bramble.")
+				: String(localized: "This vault can't be unlocked here with only a master password. Use Touch ID, or unlock it in Bramble.")
 			return
 		}
 		DispatchQueue.global(qos: .userInitiated).async { [weak self] in

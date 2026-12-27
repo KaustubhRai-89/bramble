@@ -5,6 +5,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -356,6 +357,26 @@ class AutofillLogicTest {
         assertEquals(12, blob.entriesIv.size)
         // This vault has no entries yet, so the VEK-encrypted payload is small but present.
         assertEquals(46, blob.entriesCiphertext.size)
+    }
+
+    // A slot this reader can't open: kind 0x04 takes the master password and a second factor.
+    private val twoFactorSlot = byteArrayOf(0x04, 0x00, 193.toByte()) + ByteArray(193) { 0x01 }
+
+    @Test
+    fun skipsATwoFactorSlotAheadOfThePasswordSlot() {
+        val real = Base64.getDecoder().decode(realVaultB64)
+        val mixed = real.copyOfRange(0, 5) + byteArrayOf(3) + twoFactorSlot + real.copyOfRange(6, real.size)
+        val blob = decodeVaultBlob(mixed)
+        assertArrayEquals(decodeVaultBlob(real).passwordSlot!!.slotId, blob.passwordSlot!!.slotId)
+        assertArrayEquals(decodeVaultBlob(real).entriesCiphertext, blob.entriesCiphertext)
+    }
+
+    @Test
+    fun aVaultWithOnlyATwoFactorSlotHasNoPasswordSlot() {
+        val entries = ByteArray(12) { 0x02 } + ByteArray(20) { 0x03 }
+        val blob = decodeVaultBlob(verifierPrefix() + byteArrayOf(1) + twoFactorSlot + entries)
+        assertNull(blob.passwordSlot)
+        assertArrayEquals(ByteArray(20) { 0x03 }, blob.entriesCiphertext)
     }
 
     @Test

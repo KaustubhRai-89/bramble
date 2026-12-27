@@ -1667,7 +1667,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 			model?.busy = false
 			model?.error = String(
 				localized:
-					"This vault has no master password, or it hasn't synced. Open Bramble, unlock it once, then retry."
+					"This vault can't be unlocked here with only a master password. Open Bramble, unlock it, turn on Face ID or Touch ID, then retry."
 			)
 			return
 		}
