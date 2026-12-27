@@ -18,11 +18,19 @@ const LEGACY_VEK_KEY = "vault.vek"; // the pre-per-vault single VEK; dropped on 
 // makes an interrupted cleanup fail closed on the next service-worker start.
 const LOCKED_MARKER_KEY = "vault.vek.locked";
 
+/** The unlocks: each answers {ok, vekB64} and leaves its vault open when ok. */
+const SLOT_UNWRAPS = [
+	"CRYPTO_UNWRAP_PASSWORD_SLOT",
+	"CRYPTO_UNWRAP_WEBAUTHN_SLOT",
+	"CRYPTO_UNWRAP_TWO_FACTOR_SLOT",
+];
+
+export const unwrapsSlot = (type: string): boolean => SLOT_UNWRAPS.includes(type);
+
 /** CRYPTO operations that can install or replace a vault's usable VEK. */
 const VEK_REPLACEMENT_OPERATIONS = new Set([
 	"CRYPTO_GENERATE_VEK",
-	"CRYPTO_UNWRAP_PASSWORD_SLOT",
-	"CRYPTO_UNWRAP_WEBAUTHN_SLOT",
+	...SLOT_UNWRAPS,
 	"CRYPTO_UNLOCK_WITH_VEK",
 	"CRYPTO_ROTATE_VEK",
 ]);

@@ -109,6 +109,25 @@ export interface VerifyWebauthnSlotInput extends WrapWebauthnSlotInput {
 	verifierB64: string;
 }
 
+/** A slot that takes the password and a second factor. The core reads the payload itself, and
+ * normalizes the password, so that goes to it as typed. */
+export interface UnwrapTwoFactorSlotInput {
+	password: string;
+	/** The slot's whole payload. */
+	payloadB64: string;
+	/** The factor's 32 bytes: a security key's, this device's or a key file's. */
+	secretB64: string;
+}
+
+/** What a key file, its QR code or its code as typed turned out to be. */
+export interface KeyFile {
+	/** `not-a-key-file` is a mistyped code too; `newer` needs a newer Bramble. */
+	found: "ok" | "newer" | "not-a-key-file";
+	/** Which key file it is, and the factor's secret, base64. Empty unless `ok`. */
+	keyId: string;
+	secret: string;
+}
+
 /** One entry from a foreign KeePass database: raw String key/value pairs, protected values already decrypted in WASM. */
 export interface KdbxRawEntry {
 	strings: { key: string; value: string; protected: boolean }[];
@@ -226,6 +245,16 @@ export interface CryptoAdapter {
 	wrapVekWebauthn(input: WrapWebauthnSlotInput): Promise<PasswordSlotBlob>;
 	unwrapVekWebauthn(input: UnwrapWebauthnSlotInput): Promise<boolean>;
 	verifyWebauthnSlot(input: VerifyWebauthnSlotInput): Promise<boolean>;
+
+	// False for a wrong password or a wrong factor, which can't be told apart. A damaged slot throws.
+	unwrapVekTwoFactor(input: UnwrapTwoFactorSlotInput): Promise<boolean>;
+	// With the vault open: whether this is the slot's password, without its factor. Null when the
+	// loaded key didn't seal the slot, or this build can't use it.
+	verifyTwoFactorPassword(password: string, payloadB64: string): Promise<boolean | null>;
+	// With the vault open: the same slots for a new master password, in order. Null for one that
+	// can't be made again.
+	rewrapTwoFactorSlots(password: string, payloadsB64: string[]): Promise<(string | null)[]>;
+	readKeyFile(text: string): Promise<KeyFile>;
 
 	encryptEntry(plaintextJson: string): Promise<EncryptedPayload>;
 	// Encrypt many entries in one call, in the same order. Every save re-encrypts the whole vault,

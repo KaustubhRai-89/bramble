@@ -22,6 +22,10 @@ function fakeWasm() {
 		wrap_vek_webauthn: vi.fn(() => ({ verifier: "v", wrapIv: "wi", wrappedVek: "wv" })),
 		unwrap_vek_webauthn: vi.fn(() => true),
 		verify_webauthn_slot: vi.fn(() => true),
+		two_factor_unlock: vi.fn(() => true),
+		two_factor_password_matches: vi.fn((): boolean | undefined => undefined),
+		two_factor_rekey: vi.fn(() => ["slot", null]),
+		two_factor_key_file: vi.fn(() => ({ found: "ok", keyId: "K7QM", secret: "s" })),
 		encrypt_entry: vi.fn(() => ({ ciphertext: "c", iv: "i", wrappedDek: "wd", dekIv: "di" })),
 		decrypt_entry: vi.fn(() => "plain"),
 		encrypt_with_vek: vi.fn(() => ({ iv: "i", ciphertext: "c" })),
@@ -52,6 +56,32 @@ const asWasm = (w: ReturnType<typeof fakeWasm>) => async () => w as unknown as V
 
 describe("buildCryptoAdapter", () => {
 	const magicVersion = new Uint8Array([1, 0]);
+
+	it("hands the core a two-factor slot whole, and says when it opened the vault", async () => {
+		const wasm = fakeWasm();
+		const onUnlocked = vi.fn();
+		const a = buildCryptoAdapter(asWasm(wasm), { onUnlocked });
+		const slot = { password: "pw", payloadB64: "P", secretB64: "S" };
+		expect(await a.unwrapVekTwoFactor(slot)).toBe(true);
+		expect(wasm.two_factor_unlock).toHaveBeenCalledWith("pw", "P", "S");
+		expect(onUnlocked).toHaveBeenCalledTimes(1);
+
+		wasm.two_factor_unlock.mockReturnValueOnce(false);
+		expect(await a.unwrapVekTwoFactor(slot)).toBe(false);
+		expect(onUnlocked).toHaveBeenCalledTimes(1);
+	});
+
+	it("maps the calls an open vault makes on its two-factor slots", async () => {
+		const wasm = fakeWasm();
+		const a = buildCryptoAdapter(asWasm(wasm));
+		expect(await a.verifyTwoFactorPassword("pw", "P")).toBeNull();
+		wasm.two_factor_password_matches.mockReturnValueOnce(false);
+		expect(await a.verifyTwoFactorPassword("pw", "P")).toBe(false);
+		expect(wasm.two_factor_password_matches).toHaveBeenCalledWith("pw", "P");
+		expect(await a.rewrapTwoFactorSlots("new", ["P", "Q"])).toEqual(["slot", null]);
+		expect(wasm.two_factor_rekey).toHaveBeenCalledWith("new", ["P", "Q"]);
+		expect(await a.readKeyFile("text")).toEqual({ found: "ok", keyId: "K7QM", secret: "s" });
+	});
 
 	it("maps the mailbox calls to the core positionally", async () => {
 		const wasm = fakeWasm();

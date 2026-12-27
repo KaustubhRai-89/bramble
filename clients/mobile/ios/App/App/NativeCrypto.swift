@@ -27,6 +27,10 @@ public class NativeCryptoPlugin: CAPPlugin, CAPBridgedPlugin {
 		CAPPluginMethod(name: "wrapVekWebauthn", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "unwrapVekWebauthn", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "verifyWebauthnSlot", returnType: CAPPluginReturnPromise),
+		CAPPluginMethod(name: "twoFactorUnlock", returnType: CAPPluginReturnPromise),
+		CAPPluginMethod(name: "twoFactorPasswordMatches", returnType: CAPPluginReturnPromise),
+		CAPPluginMethod(name: "twoFactorRekey", returnType: CAPPluginReturnPromise),
+		CAPPluginMethod(name: "twoFactorKeyFile", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "encryptEntry", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "encryptEntries", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "decryptEntry", returnType: CAPPluginReturnPromise),
@@ -224,6 +228,48 @@ public class NativeCryptoPlugin: CAPPlugin, CAPBridgedPlugin {
 		} catch { fail(call, error) }
 	}
 
+	// --- slots that take the password and a second factor ---
+
+	@objc func twoFactorUnlock(_ call: CAPPluginCall) {
+		guard let pw = str(call, "password"), let payload = str(call, "payloadB64"),
+			let secret = str(call, "secretB64") else { return }
+		do {
+			let ok = try App.twoFactorUnlock(password: pw, payloadB64: payload, secretB64: secret)
+			call.resolve(["value": ok])
+		} catch { fail(call, error) }
+	}
+
+	@objc func twoFactorPasswordMatches(_ call: CAPPluginCall) {
+		guard let pw = str(call, "password"), let payload = str(call, "payloadB64") else { return }
+		do {
+			// nil: this vault's key didn't seal the slot, so there's no telling.
+			let ok = try App.twoFactorPasswordMatches(password: pw, payloadB64: payload)
+			call.resolve(["value": ok ?? NSNull()])
+		} catch { fail(call, error) }
+	}
+
+	@objc func twoFactorRekey(_ call: CAPPluginCall) {
+		guard let pw = str(call, "password") else { return }
+		let items = call.getArray("payloadsB64") ?? []
+		let payloads = items.compactMap { $0 as? String }
+		guard payloads.count == items.count else {
+			call.reject("Malformed slot in twoFactorRekey")
+			return
+		}
+		do {
+			let made = try App.twoFactorRekey(password: pw, payloadsB64: payloads)
+			call.resolve(["values": made.map { slot -> Any in slot ?? NSNull() }])
+		} catch { fail(call, error) }
+	}
+
+	@objc func twoFactorKeyFile(_ call: CAPPluginCall) {
+		guard let text = str(call, "text") else { return }
+		do {
+			let k = try App.twoFactorKeyFile(text: text)
+			call.resolve(["found": k.found, "keyId": k.keyId, "secret": k.secret])
+		} catch { fail(call, error) }
+	}
+
 	// --- entry encryption ---
 
 	@objc func encryptEntry(_ call: CAPPluginCall) {
@@ -317,9 +363,16 @@ public class NativeCryptoPlugin: CAPPlugin, CAPBridgedPlugin {
 			let wrappedVek = f["wrappedVek"] as? String, let entriesIv = f["entriesIv"] as? String,
 			let entriesCiphertext = f["entriesCiphertext"] as? String
 		else { return nil }
+		var twoFactor: TwoFactorOpen?
+		if let t = f["twoFactor"] as? JSObject {
+			guard let payload = t["payload"] as? String, let secret = t["secret"] as? String
+			else { return nil }
+			twoFactor = TwoFactorOpen(payload: payload, secret: secret)
+		}
 		return PortableVault(
 			slotId: slotId, salt: salt, verifier: verifier, wrapIv: wrapIv,
-			wrappedVek: wrappedVek, entriesIv: entriesIv, entriesCiphertext: entriesCiphertext)
+			wrappedVek: wrappedVek, entriesIv: entriesIv, entriesCiphertext: entriesCiphertext,
+			twoFactor: twoFactor)
 	}
 
 	@objc func openPortableVault(_ call: CAPPluginCall) {

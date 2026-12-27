@@ -8,6 +8,7 @@ import { registerPlugin } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import {
 	type EncryptedPayload,
+	type KeyFile,
 	type OpenedVaultBackup,
 	type PasskeyAssertion,
 	type PasskeyImportResult,
@@ -158,6 +159,20 @@ interface NativeCryptoPlugin {
 		magicVersionB64: string;
 	}): Promise<PortableVaultBlob>;
 	// `value` is null for a wrong password; the bridge drops an undefined, so it is nullable.
+	twoFactorUnlock(o: {
+		password: string;
+		payloadB64: string;
+		secretB64: string;
+	}): Promise<{ value: boolean }>;
+	twoFactorPasswordMatches(o: {
+		password: string;
+		payloadB64: string;
+	}): Promise<{ value?: boolean | null }>;
+	twoFactorRekey(o: {
+		password: string;
+		payloadsB64: string[];
+	}): Promise<{ values: (string | null)[] }>;
+	twoFactorKeyFile(o: { text: string }): Promise<KeyFile>;
 	openPortableVault(o: {
 		password: string;
 		file: PortableVaultBlob;
@@ -291,6 +306,13 @@ export function loadingKey<T>(load: () => Promise<T>): Promise<T> {
 	return load().finally(() => outer.clear());
 }
 
+/** Android counts wrong tries and makes the next one wait (UnlockAttempts.kt). */
+function orUnlockWait(e: unknown): never {
+	const err = e as { code?: string; data?: { waitMs?: unknown } } | null;
+	if (err?.code !== "UNLOCK_WAIT") throw e;
+	throw new UnlockWaitError(Number(err.data?.waitMs) || 0);
+}
+
 // VaultCrypto methods are async here (each crosses the bridge); buildCryptoAdapter
 // awaits them, so the same adapter serves this and the synchronous WASM module.
 const nativeModule: VaultCrypto = {
@@ -333,12 +355,7 @@ const nativeModule: VaultCrypto = {
 					wrappedVekB64,
 					magicVersionB64: bytesToBase64(magicVersion),
 				}),
-			).catch((e: unknown) => {
-				// Android counts wrong tries and makes the next one wait (UnlockAttempts.kt).
-				const err = e as { code?: string; data?: { waitMs?: unknown } } | null;
-				if (err?.code !== "UNLOCK_WAIT") throw e;
-				throw new UnlockWaitError(Number(err.data?.waitMs) || 0);
-			})
+			).catch(orUnlockWait)
 		).value,
 	verify_password_slot: async (password, saltB64, slotIdB64, verifierB64, magicVersion) =>
 		(
@@ -386,6 +403,18 @@ const nativeModule: VaultCrypto = {
 				magicVersionB64: bytesToBase64(magicVersion),
 			})
 		).value,
+
+	two_factor_unlock: async (password, payloadB64, secretB64) =>
+		(
+			await loadingKey(() => Native.twoFactorUnlock({ password, payloadB64, secretB64 })).catch(
+				orUnlockWait,
+			)
+		).value,
+	two_factor_password_matches: async (password, payloadB64) =>
+		(await Native.twoFactorPasswordMatches({ password, payloadB64 })).value,
+	two_factor_rekey: async (password, payloadsB64) =>
+		(await Native.twoFactorRekey({ password, payloadsB64 })).values,
+	two_factor_key_file: (text) => Native.twoFactorKeyFile({ text }),
 
 	encrypt_entry: (plaintextJson) => Native.encryptEntry({ plaintextJson }),
 	encrypt_entries: async (plaintextJsons) =>

@@ -28,6 +28,10 @@ const native = vi.hoisted(() => ({
 	unlockWithVek: vi.fn(async (_o: object) => {}),
 	rotateVek: vi.fn(async () => "V"),
 	unwrapVekWebauthn: vi.fn(async (_o: object) => ({ value: true })),
+	twoFactorUnlock: vi.fn(async (_o: object): Promise<{ value: boolean }> => ({ value: true })),
+	twoFactorPasswordMatches: vi.fn(async (_o: object) => ({ value: null })),
+	twoFactorRekey: vi.fn(async (_o: object) => ({ values: ["slot", null] })),
+	twoFactorKeyFile: vi.fn(async (_o: object) => ({ found: "newer", keyId: "", secret: "" })),
 	encryptEntries: vi.fn(async (_o: object) => ({
 		values: [{ ciphertext: "c", iv: "i", wrappedDek: "w", dekIv: "d" }],
 	})),
@@ -60,6 +64,33 @@ describe("native crypto: entries", () => {
 	});
 });
 
+describe("native crypto: two-factor slots", () => {
+	it("sends each call to the native plugin with named arguments and returns its value", async () => {
+		const m = await loadNativeCrypto();
+		expect(await m.two_factor_unlock("pw", "P", "S")).toBe(true);
+		expect(await m.two_factor_password_matches("pw", "P")).toBeNull();
+		expect(await m.two_factor_rekey("pw", ["P", "Q"])).toEqual(["slot", null]);
+		expect(await m.two_factor_key_file("text")).toEqual({ found: "newer", keyId: "", secret: "" });
+		expect(native.twoFactorUnlock).toHaveBeenCalledWith({
+			password: "pw",
+			payloadB64: "P",
+			secretB64: "S",
+		});
+		expect(native.twoFactorPasswordMatches).toHaveBeenCalledWith({
+			password: "pw",
+			payloadB64: "P",
+		});
+		expect(native.twoFactorRekey).toHaveBeenCalledWith({ password: "pw", payloadsB64: ["P", "Q"] });
+		expect(native.twoFactorKeyFile).toHaveBeenCalledWith({ text: "text" });
+	});
+
+	it("says how long to wait when Android makes the next try wait", async () => {
+		const m = await loadNativeCrypto();
+		native.twoFactorUnlock.mockRejectedValueOnce({ code: "UNLOCK_WAIT", data: { waitMs: 30_000 } });
+		await expect(m.two_factor_unlock("pw", "P", "S")).rejects.toBeInstanceOf(UnlockWaitError);
+	});
+});
+
 describe("native crypto: the outer layer", () => {
 	const vault = "x".repeat(MEMO_FROM);
 	const vaultDecrypts = () =>
@@ -77,6 +108,7 @@ describe("native crypto: the outer layer", () => {
 			"unwrap_vek_webauthn",
 			(m: VaultCrypto) => m.unwrap_vek_webauthn("h", "i", "v", "w", "k", new Uint8Array()),
 		],
+		["two_factor_unlock", (m: VaultCrypto) => m.two_factor_unlock("pw", "P", "S")],
 	])("is decrypted again after %s, which can load another key", async (_name, load) => {
 		const m = await loadNativeCrypto();
 		await m.lock();

@@ -6,6 +6,7 @@
 
 import type {
 	EncryptedPayload,
+	KeyFile,
 	OpenedVaultBackup,
 	PasskeyAssertion,
 	PasskeyImportResult,
@@ -76,6 +77,14 @@ export interface VaultCrypto {
 		verifierB64: string,
 		magicVersion: Uint8Array,
 	): Awaitable<boolean>;
+
+	two_factor_unlock(password: string, payloadB64: string, secretB64: string): Awaitable<boolean>;
+	two_factor_password_matches(
+		password: string,
+		payloadB64: string,
+	): Awaitable<boolean | null | undefined>;
+	two_factor_rekey(password: string, payloadsB64: string[]): Awaitable<(string | null)[]>;
+	two_factor_key_file(text: string): Awaitable<KeyFile>;
 
 	encrypt_entry(plaintextJson: string): Awaitable<EncryptedPayload>;
 	decrypt_entry(
@@ -169,4 +178,7 @@ export interface PortableVaultBlob {
 	wrappedVek: string;
 	entriesIv: string;
 	entriesCiphertext: string;
+	/** Set for a file that takes a second factor too, and then the only slot read: its whole payload
+	 * and the factor's secret, base64. The password slot's fields are empty. */
+	twoFactor?: { payload: string; secret: string };
 }

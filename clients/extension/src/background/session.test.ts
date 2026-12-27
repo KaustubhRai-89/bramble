@@ -53,30 +53,30 @@ describe("CRYPTO_ session state sync", () => {
 		expect(bg.state.alarms[AUTOLOCK]).toBeUndefined();
 	});
 
-	it("CRYPTO_UNWRAP_WEBAUTHN_SLOT (verifier match) unlocks by exporting the VEK", async () => {
+	const unwraps = ["CRYPTO_UNWRAP_WEBAUTHN_SLOT", "CRYPTO_UNWRAP_TWO_FACTOR_SLOT"];
+
+	it.each(unwraps)("%s (verifier match) unlocks by exporting the VEK", async (type) => {
 		// Regression: the webauthn slot had no branch in cryptoHandler, so a security-key
 		// unlock never cached the VEK and the background reported the vault locked.
 		const bg = await loadBackground({
 			offscreen: (msg) =>
-				msg.type === "CRYPTO_UNWRAP_WEBAUTHN_SLOT"
+				msg.type === type
 					? { ok: true, data: { ok: true, vekB64: "VEK_EXPORTED" } }
 					: { ok: true, data: null },
 		});
-		const { resp } = await bg.send({ type: "CRYPTO_UNWRAP_WEBAUTHN_SLOT" });
+		const { resp } = await bg.send({ type });
 		expect(resp).toEqual({ ok: true, data: true });
 		// The recovered vek rides back in the unwrap reply and is cached, like a password unlock.
 		expect(bg.state.session[VEK_KEY]).toBe("VEK_EXPORTED");
 		expect(bg.state.alarms[AUTOLOCK]).toBeDefined();
 	});
 
-	it("CRYPTO_UNWRAP_WEBAUTHN_SLOT (verifier miss) does not unlock", async () => {
+	it.each(unwraps)("%s (verifier miss) does not unlock", async (type) => {
 		const bg = await loadBackground({
 			offscreen: (msg) =>
-				msg.type === "CRYPTO_UNWRAP_WEBAUTHN_SLOT"
-					? { ok: true, data: { ok: false } }
-					: { ok: true, data: null },
+				msg.type === type ? { ok: true, data: { ok: false } } : { ok: true, data: null },
 		});
-		const { resp } = await bg.send({ type: "CRYPTO_UNWRAP_WEBAUTHN_SLOT" });
+		const { resp } = await bg.send({ type });
 		expect(resp).toEqual({ ok: true, data: false });
 		expect(bg.state.session[VEK_KEY]).toBeUndefined();
 		expect(bg.state.alarms[AUTOLOCK]).toBeUndefined();
@@ -107,6 +107,7 @@ describe("CRYPTO_ session state sync", () => {
 		"CRYPTO_ROTATE_VEK",
 		"CRYPTO_UNWRAP_PASSWORD_SLOT",
 		"CRYPTO_UNWRAP_WEBAUTHN_SLOT",
+		"CRYPTO_UNWRAP_TWO_FACTOR_SLOT",
 		"CRYPTO_EXPORT_VEK",
 	])("%s never answers with the vault key", async (type) => {
 		const bg = await loadBackground({ sessionSeed: { [VEK_KEY]: "SEEDED_KEY" } });
@@ -589,6 +590,7 @@ describe("autofill session transition ordering", () => {
 		["CRYPTO_GENERATE_VEK", {}],
 		["CRYPTO_UNWRAP_PASSWORD_SLOT", {}],
 		["CRYPTO_UNWRAP_WEBAUTHN_SLOT", {}],
+		["CRYPTO_UNWRAP_TWO_FACTOR_SLOT", {}],
 		["CRYPTO_ROTATE_VEK", {}],
 	] as const)("rejects select while %s is awaiting the VEK seam", async (type, extra) => {
 		let release: ((response: ReturnType<typeof defaultOffscreen>) => void) | undefined;

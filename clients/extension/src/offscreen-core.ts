@@ -70,12 +70,16 @@ import {
 	CryptoPasskeyImportPkcs8Schema,
 	CryptoPasskeyMakeSchema,
 	CryptoPasskeyPrfSchema,
+	CryptoReadKeyFileSchema,
+	CryptoRewrapTwoFactorSlotsSchema,
 	CryptoSaveKdbxSchema,
 	CryptoSealPortableVaultSchema,
 	CryptoUnlockWithVekSchema,
 	CryptoUnwrapPasswordSlotSchema,
+	CryptoUnwrapTwoFactorSlotSchema,
 	CryptoUnwrapWebauthnSlotSchema,
 	CryptoVerifyPasswordSlotSchema,
+	CryptoVerifyTwoFactorPasswordSchema,
 	CryptoVerifyWebauthnSlotSchema,
 	CryptoWrapPasswordSlotSchema,
 	CryptoWrapWebauthnSlotSchema,
@@ -481,6 +485,9 @@ type SyncVek = {
 		wrappedVekB64: string,
 		magicVersion: Uint8Array,
 	): boolean;
+	two_factor_unlock(password: string, payloadB64: string, secretB64: string): boolean;
+	two_factor_password_matches(password: string, payloadB64: string): boolean | undefined;
+	two_factor_rekey(password: string, payloadsB64: string[]): (string | null)[];
 	encrypt_entry(plaintextJson: string): EncryptedPayload;
 	decrypt_entry(ciphertext: string, iv: string, wrappedDek: string, dekIv: string): string;
 	/** One VEK section for many entries; a failed entry is null. */
@@ -528,6 +535,20 @@ async function dispatchCrypto(a: CryptoAdapter, type: string, payload: unknown):
 			return withVek(w, p.vekB64, (w) =>
 				w.wrap_vek_webauthn(p.hmacSecretB64, p.slotIdB64, new Uint8Array(p.magicVersion)),
 			);
+		}
+		case "CRYPTO_VERIFY_TWO_FACTOR_PASSWORD": {
+			const p = CryptoVerifyTwoFactorPasswordSchema.parse(payload);
+			const w = (await getWasm()) as unknown as SyncVek;
+			return withVek(
+				w,
+				p.vekB64,
+				(w) => w.two_factor_password_matches(p.password, p.payloadB64) ?? null,
+			);
+		}
+		case "CRYPTO_REWRAP_TWO_FACTOR_SLOTS": {
+			const p = CryptoRewrapTwoFactorSlotsSchema.parse(payload);
+			const w = (await getWasm()) as unknown as SyncVek;
+			return withVek(w, p.vekB64, (w) => w.two_factor_rekey(p.password, p.payloadsB64));
 		}
 		case "CRYPTO_ENCRYPT": {
 			const p = CryptoEncryptSchema.parse(payload);
@@ -681,6 +702,12 @@ async function dispatchCrypto(a: CryptoAdapter, type: string, payload: unknown):
 			);
 			return ok ? { ok: true, vekB64: w.export_vek() } : { ok: false };
 		}
+		case "CRYPTO_UNWRAP_TWO_FACTOR_SLOT": {
+			const p = CryptoUnwrapTwoFactorSlotSchema.parse(payload);
+			const w = (await getWasm()) as unknown as SyncVek;
+			const ok = w.two_factor_unlock(p.password, p.payloadB64, p.secretB64);
+			return ok ? { ok: true, vekB64: w.export_vek() } : { ok: false };
+		}
 	}
 
 	// VEK-independent ops, plus lock/is-locked/unlock (which the background mostly answers off the
@@ -718,6 +745,9 @@ async function dispatchCrypto(a: CryptoAdapter, type: string, payload: unknown):
 				magicVersion: new Uint8Array(p.magicVersion),
 			});
 		}
+
+		case "CRYPTO_READ_KEY_FILE":
+			return a.readKeyFile(CryptoReadKeyFileSchema.parse(payload).text);
 
 		case "CRYPTO_SAVE_KDBX": {
 			// A foreign KeePass database, under an export password of the user's choosing: the

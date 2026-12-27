@@ -356,9 +356,9 @@ async function cryptoHandler(message: any): Promise<MessageEnvelope> {
 					return { ok: false, error: CRYPTO_SESSION_CHANGED };
 				}
 				advanceAutofillSession();
-			} else if (type === "CRYPTO_UNWRAP_PASSWORD_SLOT" || type === "CRYPTO_UNWRAP_WEBAUTHN_SLOT") {
+			} else if (vekStore.unwrapsSlot(type)) {
 				// The unwrap reply was stripped to a boolean; true means the VEK was recovered and
-				// cached (by sendToOffscreen). Both slot kinds count as an unlock of the active vault.
+				// cached (by sendToOffscreen). Every slot kind counts as an unlock of the active vault.
 				if (response.data === true) {
 					// The UI writes the active vault id to session right before the unwrap, but the
 					// onChanged mirror can still be in flight - and vaultLocked() reads that mirror.

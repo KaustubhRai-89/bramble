@@ -3,6 +3,7 @@
 import type {
 	CryptoAdapter,
 	EncryptedPayload,
+	KeyFile,
 	OpenedVaultBackup,
 	OpenKdbxInput,
 	OpenPortableVaultInput,
@@ -39,10 +40,14 @@ import type {
 	CryptoPasskeyImportPkcs8,
 	CryptoPasskeyMake,
 	CryptoPasskeyPrf,
+	CryptoReadKeyFile,
+	CryptoRewrapTwoFactorSlots,
 	CryptoUnlockWithVek,
 	CryptoUnwrapPasswordSlot,
+	CryptoUnwrapTwoFactorSlot,
 	CryptoUnwrapWebauthnSlot,
 	CryptoVerifyPasswordSlot,
+	CryptoVerifyTwoFactorPassword,
 	CryptoVerifyWebauthnSlot,
 	CryptoWrapPasswordSlot,
 	CryptoWrapWebauthnSlot,
@@ -225,6 +230,25 @@ function makeCrypto(vaultId?: string): CryptoAdapter {
 				...webauthnSlotPayload(input),
 				verifierB64: input.verifierB64,
 			} satisfies CryptoVerifyWebauthnSlot),
+
+		unwrapVekTwoFactor: ({ password, payloadB64, secretB64 }) =>
+			send<boolean>("CRYPTO_UNWRAP_TWO_FACTOR_SLOT", {
+				password,
+				payloadB64,
+				secretB64,
+			} satisfies CryptoUnwrapTwoFactorSlot),
+		verifyTwoFactorPassword: (password, payloadB64) =>
+			send<boolean | null>("CRYPTO_VERIFY_TWO_FACTOR_PASSWORD", {
+				password,
+				payloadB64,
+			} satisfies CryptoVerifyTwoFactorPassword),
+		rewrapTwoFactorSlots: (password, payloadsB64) =>
+			send<(string | null)[]>("CRYPTO_REWRAP_TWO_FACTOR_SLOTS", {
+				password,
+				payloadsB64,
+			} satisfies CryptoRewrapTwoFactorSlots),
+		readKeyFile: (text) =>
+			send<KeyFile>("CRYPTO_READ_KEY_FILE", { text } satisfies CryptoReadKeyFile),
 
 		encryptEntry: (plaintextJson) =>
 			send<EncryptedPayload>("CRYPTO_ENCRYPT", { plaintextJson } satisfies CryptoEncrypt),

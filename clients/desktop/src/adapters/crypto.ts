@@ -9,6 +9,7 @@ import type {
 	CryptoAdapter,
 	EncryptedPayload,
 	KdbxRawEntry,
+	KeyFile,
 	OpenedVaultBackup,
 	OpenKdbxInput,
 	OpenPortableVaultInput,
@@ -149,6 +150,21 @@ export const desktopCrypto: CryptoAdapter & { exportVek(): Promise<string> } = {
 			verifierB64: input.verifierB64,
 			magicVersion: bytes(input.magicVersion),
 		}),
+
+	unwrapVekTwoFactor: async ({ password, payloadB64, secretB64 }) => {
+		const ok = await invoke<boolean>("crypto_unwrap_vek_two_factor", {
+			password,
+			payloadB64,
+			secretB64,
+		});
+		if (ok) markUnlocked();
+		return ok;
+	},
+	verifyTwoFactorPassword: (password, payloadB64) =>
+		invoke<boolean | null>("crypto_verify_two_factor_password", { password, payloadB64 }),
+	rewrapTwoFactorSlots: (password, payloadsB64) =>
+		invoke<(string | null)[]>("crypto_rewrap_two_factor_slots", { password, payloadsB64 }),
+	readKeyFile: (text) => invoke<KeyFile>("crypto_read_key_file", { text }),
 
 	encryptEntry: (plaintextJson) =>
 		invoke<EncryptedPayload>("crypto_encrypt_entry", { plaintextJson }),

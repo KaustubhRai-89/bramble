@@ -202,6 +202,7 @@ export function defaultOffscreen(msg: AnyMsg): OffscreenResponse {
 		// to the boolean.
 		case "CRYPTO_UNWRAP_PASSWORD_SLOT":
 		case "CRYPTO_UNWRAP_WEBAUTHN_SLOT":
+		case "CRYPTO_UNWRAP_TWO_FACTOR_SLOT":
 			return { ok: true, data: { ok: true, vekB64: "VEK_EXPORTED" } };
 		case "CRYPTO_UNLOCK_WITH_VEK":
 			return { ok: true, data: null };

@@ -111,6 +111,21 @@ export function buildCryptoAdapter(
 			);
 		},
 
+		async unwrapVekTwoFactor(i) {
+			const ok = await (await getWasm()).two_factor_unlock(i.password, i.payloadB64, i.secretB64);
+			if (ok) onUnlocked?.();
+			return ok;
+		},
+		async verifyTwoFactorPassword(password, payloadB64) {
+			return (await (await getWasm()).two_factor_password_matches(password, payloadB64)) ?? null;
+		},
+		async rewrapTwoFactorSlots(password, payloadsB64) {
+			return (await getWasm()).two_factor_rekey(password, payloadsB64);
+		},
+		async readKeyFile(text) {
+			return (await getWasm()).two_factor_key_file(text);
+		},
+
 		async encryptEntry(plaintextJson) {
 			return (await getWasm()).encrypt_entry(plaintextJson);
 		},

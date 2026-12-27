@@ -11,7 +11,7 @@
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde::Serialize;
 use vault_crypto::{
-    CryptoError, EncryptedPayload, MasterEncrypted, OpenedVaultBackup, OutEntry,
+    CryptoError, EncryptedPayload, KeyFile, MasterEncrypted, OpenedVaultBackup, OutEntry,
     PasskeyImportResult, PasswordSlotBlob, PortableVault, WrappedFileKey,
 };
 use zeroize::Zeroizing;
@@ -179,6 +179,45 @@ pub fn crypto_verify_webauthn_slot(
         verifier_b64,
         magic_version,
     ))
+}
+
+// ---- slots that take the password and a second factor ----
+
+#[tauri::command]
+pub fn crypto_unwrap_vek_two_factor(
+    password: String,
+    payload_b64: String,
+    secret_b64: String,
+) -> CmdResult<bool> {
+    map(vault_crypto::two_factor_unlock(
+        password,
+        payload_b64,
+        secret_b64,
+    ))
+}
+
+#[tauri::command]
+pub fn crypto_verify_two_factor_password(
+    password: String,
+    payload_b64: String,
+) -> CmdResult<Option<bool>> {
+    map(vault_crypto::two_factor_password_matches(
+        password,
+        payload_b64,
+    ))
+}
+
+#[tauri::command]
+pub fn crypto_rewrap_two_factor_slots(
+    password: String,
+    payloads_b64: Vec<String>,
+) -> CmdResult<Vec<Option<String>>> {
+    map(vault_crypto::two_factor_rekey(password, payloads_b64))
+}
+
+#[tauri::command]
+pub fn crypto_read_key_file(text: String) -> CmdResult<KeyFile> {
+    map(vault_crypto::two_factor_key_file(text))
 }
 
 // ---- entries ----
