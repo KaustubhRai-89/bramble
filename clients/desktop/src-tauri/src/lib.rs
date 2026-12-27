@@ -392,6 +392,7 @@ pub fn run() {
             crypto::crypto_unwrap_vek_two_factor,
             crypto::crypto_verify_two_factor_password,
             crypto::crypto_rewrap_two_factor_slots,
+            crypto::crypto_make_two_factor_slots,
             crypto::crypto_read_key_file,
             crypto::crypto_encrypt_entry,
             crypto::crypto_encrypt_entries,

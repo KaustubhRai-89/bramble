@@ -17,6 +17,10 @@ const { calls, stub } = vi.hoisted(() => {
 			calls.push(["rekey", password, ...payloads]);
 			return payloads.map((p) => (p === "bad" ? null : `new:${p}`));
 		},
+		two_factor_make: (password: string, factors: { factor: number }[]) => {
+			calls.push(["make", password, factors]);
+			return factors.map((f) => `made:${f.factor}`);
+		},
 		open_portable_vault: (...args: unknown[]) => {
 			calls.push(["open", ...args]);
 			return "[]";
@@ -56,11 +60,21 @@ describe("offscreen two-factor slots", () => {
 				vekB64: "v2",
 			}),
 		).toEqual({ ok: true, data: ["new:P", null] });
+		const factors = [{ factor: 3, paramsB64: "I", secretB64: "S" }];
+		expect(
+			await handleHostMessage("CRYPTO_MAKE_TWO_FACTOR_SLOTS", {
+				password: "pw",
+				factors,
+				vekB64: "v3",
+			}),
+		).toEqual({ ok: true, data: ["made:3"] });
 		expect(calls).toEqual([
 			["load", "v1"],
 			["matches", "pw", "P"],
 			["load", "v2"],
 			["rekey", "pw", "P", "bad"],
+			["load", "v3"],
+			["make", "pw", factors],
 		]);
 	});
 

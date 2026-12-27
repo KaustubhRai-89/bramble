@@ -249,6 +249,30 @@ class NativeCryptoPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun twoFactorMake(call: PluginCall) {
+        val pw = str(call, "password") ?: return
+        val items = call.getArray("factors")
+        if (items == null) {
+            call.reject("Missing factors")
+            return
+        }
+        call.runCrypto {
+            val factors =
+                (0 until items.length()).map {
+                    val f = items.getJSONObject(it)
+                    uniffi.vault_crypto.NewFactor(
+                        f.getInt("factor").toUByte(),
+                        f.getString("paramsB64"),
+                        f.getString("secretB64"),
+                    )
+                }
+            val values = JSArray()
+            for (made in uniffi.vault_crypto.twoFactorMake(pw, factors)) values.put(made)
+            call.resolve(JSObject().put("values", values))
+        }
+    }
+
+    @PluginMethod
     fun twoFactorKeyFile(call: PluginCall) {
         val text = str(call, "text") ?: return
         call.runCrypto {

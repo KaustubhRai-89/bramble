@@ -11,8 +11,8 @@
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde::Serialize;
 use vault_crypto::{
-    CryptoError, EncryptedPayload, KeyFile, MasterEncrypted, OpenedVaultBackup, OutEntry,
-    PasskeyImportResult, PasswordSlotBlob, PortableVault, WrappedFileKey,
+    CryptoError, EncryptedPayload, KeyFile, MasterEncrypted, NewFactor, OpenedVaultBackup,
+    OutEntry, PasskeyImportResult, PasswordSlotBlob, PortableVault, WrappedFileKey,
 };
 use zeroize::Zeroizing;
 
@@ -213,6 +213,14 @@ pub fn crypto_rewrap_two_factor_slots(
     payloads_b64: Vec<String>,
 ) -> CmdResult<Vec<Option<String>>> {
     map(vault_crypto::two_factor_rekey(password, payloads_b64))
+}
+
+#[tauri::command]
+pub fn crypto_make_two_factor_slots(
+    password: String,
+    factors: Vec<NewFactor>,
+) -> CmdResult<Vec<String>> {
+    map(vault_crypto::two_factor_make(password, factors))
 }
 
 #[tauri::command]

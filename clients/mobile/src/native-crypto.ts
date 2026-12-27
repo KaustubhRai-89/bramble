@@ -9,6 +9,7 @@ import { Directory, Filesystem } from "@capacitor/filesystem";
 import {
 	type EncryptedPayload,
 	type KeyFile,
+	type NewFactor,
 	type OpenedVaultBackup,
 	type PasskeyAssertion,
 	type PasskeyImportResult,
@@ -171,6 +172,7 @@ interface NativeCryptoPlugin {
 		password: string;
 		payloadsB64: string[];
 	}): Promise<{ values: (string | null)[] }>;
+	twoFactorMake(o: { password: string; factors: NewFactor[] }): Promise<{ values: string[] }>;
 	twoFactorKeyFile(o: { text: string }): Promise<KeyFile>;
 	// `value` is null for a wrong password; the bridge drops an undefined, so it is nullable.
 	openPortableVault(o: {
@@ -414,6 +416,8 @@ const nativeModule: VaultCrypto = {
 		(await Native.twoFactorPasswordMatches({ password, payloadB64 })).value,
 	two_factor_rekey: async (password, payloadsB64) =>
 		(await Native.twoFactorRekey({ password, payloadsB64 })).values,
+	two_factor_make: async (password, factors) =>
+		(await Native.twoFactorMake({ password, factors })).values,
 	two_factor_key_file: (text) => Native.twoFactorKeyFile({ text }),
 
 	encrypt_entry: (plaintextJson) => Native.encryptEntry({ plaintextJson }),

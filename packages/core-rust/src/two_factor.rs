@@ -291,6 +291,44 @@ fn rekey(
         .collect()
 }
 
+/// A second factor to make a slot for: a security key's or a key file's `params`, and its secret.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ffi", derive(uniffi::Record))]
+pub struct NewFactor {
+    pub factor: u8,
+    pub params_b64: String,
+    pub secret_b64: String,
+}
+
+/// One slot per factor for the open vault, all under one new salt. Not for this device's own
+/// secret, which its caller must never hold.
+fn make_core(password: &str, factors: &[NewFactor]) -> Result<Vec<String>, CryptoError> {
+    check_new_password(password)?;
+    let salt = random::<SALT_LEN>()?;
+    let password_key = password_key(password, &salt)?;
+    let vek = with_vek(key_from)?;
+    factors
+        .iter()
+        .map(|f| {
+            let params = b64_dec(&f.params_b64)?;
+            if f.factor == FACTOR_DEVICE || !params_are_known(f.factor, &params) {
+                return Err(err("not a second factor a slot can be made for"));
+            }
+            let new = NewSlot {
+                factor: f.factor,
+                params: &params,
+                salt: &salt,
+                slot_id: random()?,
+                wrap_iv: random()?,
+                sealed_iv: random()?,
+            };
+            let secret = key_from(&b64_dec(&f.secret_b64)?)?;
+            Ok(B64.encode(build(&new, &password_key, &secret, vek.as_slice())?))
+        })
+        .collect()
+}
+
 /// How a file opens when it takes both halves: the whole slot, and the factor's secret.
 #[derive(Serialize, Deserialize, Clone)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
@@ -457,6 +495,15 @@ pub fn two_factor_rekey(
         .map_err(|e| err(format!("serialize: {e}")))
 }
 
+/// Make the slots for these second factors; see `make_core`.
+#[cfg(feature = "wasm")]
+#[wasm_bindgen]
+pub fn two_factor_make(password: String, factors: JsValue) -> Result<Vec<String>, CryptoError> {
+    let factors: Vec<NewFactor> =
+        serde_wasm_bindgen::from_value(factors).map_err(|e| err(format!("deserialize: {e}")))?;
+    make_core(&password, &factors)
+}
+
 #[cfg(feature = "wasm")]
 #[wasm_bindgen]
 pub fn two_factor_key_file(text: String) -> Result<JsValue, CryptoError> {
@@ -471,6 +518,16 @@ pub fn two_factor_rekey(
     payloads_b64: Vec<String>,
 ) -> Result<Vec<Option<String>>, CryptoError> {
     rekey_core(&password, &payloads_b64)
+}
+
+/// Make the slots for these second factors; see `make_core`.
+#[cfg(any(feature = "ffi", feature = "native"))]
+#[cfg_attr(feature = "ffi", uniffi::export)]
+pub fn two_factor_make(
+    password: String,
+    factors: Vec<NewFactor>,
+) -> Result<Vec<String>, CryptoError> {
+    make_core(&password, &factors)
 }
 
 #[cfg(any(feature = "ffi", feature = "native"))]

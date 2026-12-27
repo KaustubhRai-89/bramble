@@ -49,6 +49,17 @@ export const CryptoRewrapTwoFactorSlotsSchema = z.object({
 	payloadsB64: z.array(z.string()),
 	...vekInject,
 });
+export const CryptoMakeTwoFactorSlotsSchema = z.object({
+	password: z.string(),
+	factors: z.array(
+		z.object({
+			factor: z.union([z.literal(1), z.literal(3)]),
+			paramsB64: z.string(),
+			secretB64: z.string(),
+		}),
+	),
+	...vekInject,
+});
 export const CryptoReadKeyFileSchema = z.object({ text: z.string() });
 
 export const CryptoUnlockWithVekSchema = z.object({ vekB64: z.string() });
@@ -231,6 +242,7 @@ export type CryptoVerifyWebauthnSlot = z.infer<typeof CryptoVerifyWebauthnSlotSc
 export type CryptoUnwrapTwoFactorSlot = z.infer<typeof CryptoUnwrapTwoFactorSlotSchema>;
 export type CryptoVerifyTwoFactorPassword = z.infer<typeof CryptoVerifyTwoFactorPasswordSchema>;
 export type CryptoRewrapTwoFactorSlots = z.infer<typeof CryptoRewrapTwoFactorSlotsSchema>;
+export type CryptoMakeTwoFactorSlots = z.infer<typeof CryptoMakeTwoFactorSlotsSchema>;
 export type CryptoReadKeyFile = z.infer<typeof CryptoReadKeyFileSchema>;
 export type CryptoEncrypt = z.infer<typeof CryptoEncryptSchema>;
 export type CryptoEncryptBatch = Omit<z.infer<typeof CryptoEncryptBatchSchema>, "vekB64">;

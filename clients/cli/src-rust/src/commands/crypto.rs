@@ -80,6 +80,12 @@ struct RewrapTwoFactor {
 }
 
 #[derive(Deserialize)]
+struct MakeTwoFactor {
+    password: Zeroizing<String>,
+    factors: Vec<vault_crypto::NewFactor>,
+}
+
+#[derive(Deserialize)]
 struct KeyFileText {
     text: Zeroizing<String>,
 }
@@ -231,6 +237,13 @@ pub fn dispatch(name: &str, raw: Value) -> CmdResult {
             map(vault_crypto::two_factor_rekey(
                 a.password.to_string(),
                 a.payloads_b64,
+            ))
+        }
+        "make_two_factor_slots" => {
+            let a: MakeTwoFactor = args(raw)?;
+            map(vault_crypto::two_factor_make(
+                a.password.to_string(),
+                a.factors,
             ))
         }
         "read_key_file" => map(vault_crypto::two_factor_key_file(

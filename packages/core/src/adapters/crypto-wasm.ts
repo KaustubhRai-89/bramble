@@ -122,6 +122,9 @@ export function buildCryptoAdapter(
 		async rewrapTwoFactorSlots(password, payloadsB64) {
 			return (await getWasm()).two_factor_rekey(password, payloadsB64);
 		},
+		async makeTwoFactorSlots(password, factors) {
+			return (await getWasm()).two_factor_make(password, factors);
+		},
 		async readKeyFile(text) {
 			return (await getWasm()).two_factor_key_file(text);
 		},

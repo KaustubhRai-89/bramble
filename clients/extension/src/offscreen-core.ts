@@ -10,6 +10,7 @@
 import type {
 	CryptoAdapter,
 	EncryptedPayload,
+	NewFactor,
 	OpenedVaultBackup,
 	PasswordSlotBlob,
 	VekEncrypted,
@@ -64,6 +65,7 @@ import {
 	CryptoMailboxIdSchema,
 	CryptoMailboxOpenSchema,
 	CryptoMailboxSealSchema,
+	CryptoMakeTwoFactorSlotsSchema,
 	CryptoOpenPortableVaultSchema,
 	CryptoOpenVaultBackupSchema,
 	CryptoPasskeyGetSchema,
@@ -488,6 +490,7 @@ type SyncVek = {
 	two_factor_unlock(password: string, payloadB64: string, secretB64: string): boolean;
 	two_factor_password_matches(password: string, payloadB64: string): boolean | undefined;
 	two_factor_rekey(password: string, payloadsB64: string[]): (string | null)[];
+	two_factor_make(password: string, factors: NewFactor[]): string[];
 	encrypt_entry(plaintextJson: string): EncryptedPayload;
 	decrypt_entry(ciphertext: string, iv: string, wrappedDek: string, dekIv: string): string;
 	/** One VEK section for many entries; a failed entry is null. */
@@ -549,6 +552,11 @@ async function dispatchCrypto(a: CryptoAdapter, type: string, payload: unknown):
 			const p = CryptoRewrapTwoFactorSlotsSchema.parse(payload);
 			const w = (await getWasm()) as unknown as SyncVek;
 			return withVek(w, p.vekB64, (w) => w.two_factor_rekey(p.password, p.payloadsB64));
+		}
+		case "CRYPTO_MAKE_TWO_FACTOR_SLOTS": {
+			const p = CryptoMakeTwoFactorSlotsSchema.parse(payload);
+			const w = (await getWasm()) as unknown as SyncVek;
+			return withVek(w, p.vekB64, (w) => w.two_factor_make(p.password, p.factors));
 		}
 		case "CRYPTO_ENCRYPT": {
 			const p = CryptoEncryptSchema.parse(payload);

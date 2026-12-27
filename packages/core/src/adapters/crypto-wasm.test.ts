@@ -25,6 +25,7 @@ function fakeWasm() {
 		two_factor_unlock: vi.fn(() => true),
 		two_factor_password_matches: vi.fn((): boolean | undefined => undefined),
 		two_factor_rekey: vi.fn(() => ["slot", null]),
+		two_factor_make: vi.fn(() => ["made"]),
 		two_factor_key_file: vi.fn(() => ({ found: "ok", keyId: "K7QM", secret: "s" })),
 		encrypt_entry: vi.fn(() => ({ ciphertext: "c", iv: "i", wrappedDek: "wd", dekIv: "di" })),
 		decrypt_entry: vi.fn(() => "plain"),
@@ -80,6 +81,9 @@ describe("buildCryptoAdapter", () => {
 		expect(wasm.two_factor_password_matches).toHaveBeenCalledWith("pw", "P");
 		expect(await a.rewrapTwoFactorSlots("new", ["P", "Q"])).toEqual(["slot", null]);
 		expect(wasm.two_factor_rekey).toHaveBeenCalledWith("new", ["P", "Q"]);
+		const factor = { factor: 3 as const, paramsB64: "I", secretB64: "S" };
+		expect(await a.makeTwoFactorSlots("pw", [factor])).toEqual(["made"]);
+		expect(wasm.two_factor_make).toHaveBeenCalledWith("pw", [factor]);
 		expect(await a.readKeyFile("text")).toEqual({ found: "ok", keyId: "K7QM", secret: "s" });
 	});
 

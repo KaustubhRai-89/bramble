@@ -31,6 +31,7 @@ const native = vi.hoisted(() => ({
 	twoFactorUnlock: vi.fn(async (_o: object): Promise<{ value: boolean }> => ({ value: true })),
 	twoFactorPasswordMatches: vi.fn(async (_o: object) => ({ value: null })),
 	twoFactorRekey: vi.fn(async (_o: object) => ({ values: ["slot", null] })),
+	twoFactorMake: vi.fn(async (_o: object) => ({ values: ["made"] })),
 	twoFactorKeyFile: vi.fn(async (_o: object) => ({ found: "newer", keyId: "", secret: "" })),
 	encryptEntries: vi.fn(async (_o: object) => ({
 		values: [{ ciphertext: "c", iv: "i", wrappedDek: "w", dekIv: "d" }],
@@ -82,6 +83,9 @@ describe("native crypto: two-factor slots", () => {
 		});
 		expect(native.twoFactorRekey).toHaveBeenCalledWith({ password: "pw", payloadsB64: ["P", "Q"] });
 		expect(native.twoFactorKeyFile).toHaveBeenCalledWith({ text: "text" });
+		const factors = [{ factor: 3 as const, paramsB64: "I", secretB64: "S" }];
+		expect(await m.two_factor_make("pw", factors)).toEqual(["made"]);
+		expect(native.twoFactorMake).toHaveBeenCalledWith({ password: "pw", factors });
 	});
 
 	it("says how long to wait when Android makes the next try wait", async () => {

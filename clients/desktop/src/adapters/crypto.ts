@@ -164,6 +164,8 @@ export const desktopCrypto: CryptoAdapter & { exportVek(): Promise<string> } = {
 		invoke<boolean | null>("crypto_verify_two_factor_password", { password, payloadB64 }),
 	rewrapTwoFactorSlots: (password, payloadsB64) =>
 		invoke<(string | null)[]>("crypto_rewrap_two_factor_slots", { password, payloadsB64 }),
+	makeTwoFactorSlots: (password, factors) =>
+		invoke<string[]>("crypto_make_two_factor_slots", { password, factors }),
 	readKeyFile: (text) => invoke<KeyFile>("crypto_read_key_file", { text }),
 
 	encryptEntry: (plaintextJson) =>

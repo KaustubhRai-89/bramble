@@ -30,6 +30,7 @@ public class NativeCryptoPlugin: CAPPlugin, CAPBridgedPlugin {
 		CAPPluginMethod(name: "twoFactorUnlock", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "twoFactorPasswordMatches", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "twoFactorRekey", returnType: CAPPluginReturnPromise),
+		CAPPluginMethod(name: "twoFactorMake", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "twoFactorKeyFile", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "encryptEntry", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "encryptEntries", returnType: CAPPluginReturnPromise),
@@ -259,6 +260,26 @@ public class NativeCryptoPlugin: CAPPlugin, CAPBridgedPlugin {
 		do {
 			let made = try App.twoFactorRekey(password: pw, payloadsB64: payloads)
 			call.resolve(["values": made.map { slot -> Any in slot ?? NSNull() }])
+		} catch { fail(call, error) }
+	}
+
+	@objc func twoFactorMake(_ call: CAPPluginCall) {
+		guard let pw = str(call, "password") else { return }
+		let items = call.getArray("factors") ?? []
+		let factors = items.compactMap { item -> NewFactor? in
+			guard let f = item as? [String: Any],
+				let factor = (f["factor"] as? NSNumber)?.uint8Value,
+				let params = f["paramsB64"] as? String,
+				let secret = f["secretB64"] as? String
+			else { return nil }
+			return NewFactor(factor: factor, paramsB64: params, secretB64: secret)
+		}
+		guard factors.count == items.count else {
+			call.reject("Malformed factor in twoFactorMake")
+			return
+		}
+		do {
+			call.resolve(["values": try App.twoFactorMake(password: pw, factors: factors)])
 		} catch { fail(call, error) }
 	}
 

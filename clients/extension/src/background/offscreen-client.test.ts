@@ -192,7 +192,11 @@ describe("two-factor slots through the seam", () => {
 	it("injects the tagged vault's VEK into the calls an open vault makes", async () => {
 		const client = await import("./offscreen-client");
 		client.setInProcessSyncBridge(bridge);
-		for (const type of ["CRYPTO_VERIFY_TWO_FACTOR_PASSWORD", "CRYPTO_REWRAP_TWO_FACTOR_SLOTS"]) {
+		for (const type of [
+			"CRYPTO_VERIFY_TWO_FACTOR_PASSWORD",
+			"CRYPTO_REWRAP_TWO_FACTOR_SLOTS",
+			"CRYPTO_MAKE_TWO_FACTOR_SLOTS",
+		]) {
 			await client.sendToOffscreen({ type, vaultId: "v1", payload: { password: "pw" } });
 			expect(host.handleHostMessage).toHaveBeenLastCalledWith(type, {
 				password: "pw",

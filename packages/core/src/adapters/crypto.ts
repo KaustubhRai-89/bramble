@@ -119,6 +119,14 @@ export interface UnwrapTwoFactorSlotInput {
 	secretB64: string;
 }
 
+/** A second factor to make a slot for: a slot's `params` and the factor's 32 bytes, base64. */
+export interface NewFactor {
+	/** As the slot numbers them: 1 a security key, 3 a key file. */
+	factor: 1 | 3;
+	paramsB64: string;
+	secretB64: string;
+}
+
 /** What a key file, its QR code or its code as typed turned out to be. */
 export interface KeyFile {
 	/** `not-a-key-file` is a mistyped code too; `newer` needs a newer Bramble. */
@@ -254,6 +262,8 @@ export interface CryptoAdapter {
 	// With the vault open: the same slots for a new master password, in order. Null for one that
 	// can't be made again.
 	rewrapTwoFactorSlots(password: string, payloadsB64: string[]): Promise<(string | null)[]>;
+	// With the vault open: a slot for each factor beside this password, in order. All or an error.
+	makeTwoFactorSlots(password: string, factors: NewFactor[]): Promise<string[]>;
 	readKeyFile(text: string): Promise<KeyFile>;
 
 	encryptEntry(plaintextJson: string): Promise<EncryptedPayload>;

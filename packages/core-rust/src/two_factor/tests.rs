@@ -226,6 +226,83 @@ fn an_open_vault_checks_and_changes_the_password_without_the_factor() {
     crate::lock();
 }
 
+fn new_factor(slot: &Value) -> NewFactor {
+    NewFactor {
+        factor: slot["factor"].as_u64().unwrap() as u8,
+        params_b64: B64.encode(unhex(&slot["params"])),
+        secret_b64: B64.encode(unhex(&slot["factorSecret"])),
+    }
+}
+
+#[test]
+fn an_open_vault_makes_slots_that_open_it_with_both_halves() {
+    let _held = VEK_SLOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let v = vectors();
+    let vek = key(&v["vek"]);
+    load_vek(vek.as_slice()).unwrap();
+    let given: Vec<&Value> = slots(&v)
+        .iter()
+        .filter(|s| s["factor"] != u64::from(FACTOR_DEVICE))
+        .collect();
+    assert!(given.len() >= 2);
+    let factors: Vec<NewFactor> = given.iter().map(|s| new_factor(s)).collect();
+    let made = make_core("a new password", &factors).unwrap();
+    assert_eq!(made.len(), given.len());
+
+    let made: Vec<Vec<u8>> = made.iter().map(|p| B64.decode(p).unwrap()).collect();
+    let salt = parse(&made[0]).unwrap().salt.to_vec();
+    assert_ne!(salt, unhex(&v["salt"]));
+    for (payload, from) in made.iter().zip(&given) {
+        let slot = parse(payload).unwrap();
+        assert_eq!(slot.params, unhex(&from["params"]));
+        assert_eq!(slot.salt, salt, "one password, one salt");
+        let secret = key(&from["factorSecret"]);
+        let opened = unwrap("a new password", payload, &secret).unwrap().unwrap();
+        assert_eq!(*opened, *vek);
+        assert!(unwrap("another password", payload, &secret)
+            .unwrap()
+            .is_none());
+        let other = key_from(&[7; KEY_LEN]).unwrap();
+        assert!(unwrap("a new password", payload, &other).unwrap().is_none());
+    }
+}
+
+#[test]
+fn makes_no_slot_it_could_not_open_or_should_not_see() {
+    let _held = VEK_SLOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let v = vectors();
+    load_vek(key(&v["vek"]).as_slice()).unwrap();
+    let of = |factor: u8| {
+        slots(&v)
+            .iter()
+            .find(|s| s["factor"] == u64::from(factor))
+            .map(new_factor)
+            .unwrap()
+    };
+    assert!(make_core("pw", &[of(FACTOR_DEVICE)]).is_err());
+    let bad = [
+        NewFactor {
+            factor: 9,
+            ..of(FACTOR_KEY_FILE)
+        },
+        NewFactor {
+            params_b64: B64.encode("ABCU"),
+            ..of(FACTOR_KEY_FILE)
+        },
+        NewFactor {
+            secret_b64: B64.encode([1; 31]),
+            ..of(FACTOR_KEY_FILE)
+        },
+    ];
+    for factor in bad {
+        // One bad factor makes none, rather than a vault missing one it was given.
+        assert!(make_core("pw", &[of(FACTOR_KEY_FILE), factor]).is_err());
+    }
+    assert!(make_core("\u{378}", &[of(FACTOR_KEY_FILE)]).is_err());
+    crate::lock();
+    assert!(make_core("pw", &[of(FACTOR_KEY_FILE)]).is_err());
+}
+
 #[test]
 fn a_new_password_takes_only_characters_that_will_normalize_the_same_later() {
     assert!(check_new_password("caf\u{e9} \u{1f600} \u{e000}").is_ok());

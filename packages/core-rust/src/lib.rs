@@ -68,7 +68,8 @@ pub mod roster_sig;
 mod two_factor;
 #[cfg(any(feature = "ffi", feature = "native"))]
 pub use two_factor::{
-    two_factor_key_file, two_factor_password_matches, two_factor_rekey, two_factor_unlock, KeyFile,
+    two_factor_key_file, two_factor_make, two_factor_password_matches, two_factor_rekey,
+    two_factor_unlock, KeyFile, NewFactor,
 };
 pub use two_factor::TwoFactorOpen;
 // Mailbox id and message sealing under keys derived from the VEK, compiled into both layers.

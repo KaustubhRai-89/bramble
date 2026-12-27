@@ -36,6 +36,7 @@ import type {
 	CryptoMailboxId,
 	CryptoMailboxOpen,
 	CryptoMailboxSeal,
+	CryptoMakeTwoFactorSlots,
 	CryptoPasskeyGet,
 	CryptoPasskeyImportPkcs8,
 	CryptoPasskeyMake,
@@ -247,6 +248,11 @@ function makeCrypto(vaultId?: string): CryptoAdapter {
 				password,
 				payloadsB64,
 			} satisfies CryptoRewrapTwoFactorSlots),
+		makeTwoFactorSlots: (password, factors) =>
+			send<string[]>("CRYPTO_MAKE_TWO_FACTOR_SLOTS", {
+				password,
+				factors,
+			} satisfies CryptoMakeTwoFactorSlots),
 		readKeyFile: (text) =>
 			send<KeyFile>("CRYPTO_READ_KEY_FILE", { text } satisfies CryptoReadKeyFile),
 

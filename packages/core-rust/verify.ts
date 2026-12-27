@@ -23,6 +23,7 @@ import init, {
 	rotate_vek,
 	seal_portable_vault,
 	two_factor_key_file,
+	two_factor_make,
 	two_factor_password_matches,
 	two_factor_rekey,
 	two_factor_unlock,
@@ -439,6 +440,20 @@ assertEq(
 	"made again: opens with the new password",
 	two_factor_unlock("a new password", remade[0] as string, toB64(tf.slots[0].factorSecret)),
 	true,
+);
+const kf = tf.slots.find((s: { factor: number }) => s.factor === 3);
+const madeSlots = two_factor_make("pw", [
+	{ factor: 3, paramsB64: toB64(kf.params), secretB64: toB64(kf.factorSecret) },
+]);
+assertEq(
+	"made: opens with both halves",
+	two_factor_unlock("pw", madeSlots[0] as string, toB64(kf.factorSecret)),
+	true,
+);
+expectThrow("made: not for this device's secret", () =>
+	two_factor_make("pw", [
+		{ factor: 2, paramsB64: toB64("00".repeat(16)), secretB64: toB64(kf.factorSecret) },
+	]),
 );
 const keyFile = two_factor_key_file(`bramble-key-1 ${tf.keyFile.code}`) as {
 	found: string;

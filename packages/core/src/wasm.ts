@@ -7,6 +7,7 @@
 import type {
 	EncryptedPayload,
 	KeyFile,
+	NewFactor,
 	OpenedVaultBackup,
 	PasskeyAssertion,
 	PasskeyImportResult,
@@ -84,6 +85,7 @@ export interface VaultCrypto {
 		payloadB64: string,
 	): Awaitable<boolean | null | undefined>;
 	two_factor_rekey(password: string, payloadsB64: string[]): Awaitable<(string | null)[]>;
+	two_factor_make(password: string, factors: NewFactor[]): Awaitable<string[]>;
 	two_factor_key_file(text: string): Awaitable<KeyFile>;
 
 	encrypt_entry(plaintextJson: string): Awaitable<EncryptedPayload>;
