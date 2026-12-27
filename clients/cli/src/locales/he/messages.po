@@ -322,6 +322,10 @@ msgstr "עוגן"
 msgid "Apple"
 msgstr "תפוח"
 
+#: clients/cli/src/commands/export.ts
+msgid "Backups of {vaultName} need a second factor, and it has none yet. Add one in the desktop app, in Settings under Backups. Nothing was exported."
+msgstr "הגיבויים של {vaultName} דורשים גורם שני, ועדיין אין להם כזה. אפשר להוסיף אותו באפליקציית שולחן העבודה, ב״הגדרות״ תחת ״גיבויים״. לא יוצא דבר."
+
 #: clients/cli/src/commands/index.ts
 msgid "Bad arguments for {commandName}: {issues}"
 msgstr "ארגומנטים שגויים עבור {commandName}: {issues}"
@@ -984,6 +988,10 @@ msgstr "תרנגול"
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Santa"
 msgstr "סנטה קלאוס"
+
+#: clients/cli/src/commands/export.ts
+msgid "Saved a backup of {vaultName} to {file}. It opens with the master password of {vaultName} and its security key or key file, in any Bramble app."
+msgstr "גיבוי של {vaultName} נשמר אל {file}. הוא נפתח עם הסיסמה הראשית של {vaultName} ועם מפתח האבטחה או קובץ המפתח שלו, בכל אפליקציה של Bramble."
 
 #: clients/cli/src/commands/export.ts
 msgid "Saved a backup of {vaultName} to {file}. It opens with the master password of {vaultName}, in any Bramble app or with `bramble vault create --backup-file`."

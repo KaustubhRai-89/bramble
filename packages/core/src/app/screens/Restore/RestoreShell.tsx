@@ -143,6 +143,7 @@ export function RestoreShell({
 					hasVault,
 					createRecord,
 					writeVaultBlob: (bytes, id) => storage.writeVaultBlob(bytes, id),
+					meta: storage,
 					files,
 					resetSyncState: async () => {
 						await shell.resetSyncState?.();

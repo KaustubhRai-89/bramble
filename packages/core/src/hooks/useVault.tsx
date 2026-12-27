@@ -24,6 +24,7 @@ import { askedAfterCodeUnlock, markCodeUnlock, wasCodeUnlock } from "../app/code
 import { buildBackup } from "../backup/archive";
 import { noteSave } from "../backup/on-save";
 import type { BackupKey } from "../backup/open-with";
+import { ownSlotsAgain } from "../backup/restored";
 import { backupProtection, keepBackupSlots } from "../backup/two-factor";
 import type { RandomAccessSource } from "../backup/zip";
 import { usePlatform } from "../context/PlatformContext";
@@ -776,6 +777,8 @@ export interface VaultActions {
 	readSetting(key: string): unknown;
 	writeSetting(key: string, value: unknown): Promise<void>;
 	verifyMasterPassword(password: string): Promise<boolean>;
+	/** Ask again who is at the device. Throws ReauthFailedError when `auth` doesn't check out. */
+	reauthorize(auth: VaultReauth | undefined): Promise<void>;
 	/** Check a typed master password and, when it's right, derive this device's group admission key
 	 * from it, letting in the devices that were waiting. "wrong" derives nothing; otherwise where this
 	 * device then stands, "unsupported" when it can't check new devices at all. */
@@ -1353,18 +1356,30 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	);
 
 	/** With the vault open and its master password just typed or changed: the slots its two-factor
-	 * backups are made with. Never fails what it follows; until it works, those backups wait. */
-	const keepSlotsForBackups = useCallback(
+	 * backups are made with, and a restored vault's own (backup/restored.ts). Never fails what it
+	 * follows; the next time does the same, and until then those backups wait. */
+	const settleBackupSlots = useCallback(
 		async (vaultId: string | null | undefined, password: string) => {
 			if (!vaultId) return;
 			try {
-				const { blob } = await readDecodedBlob();
-				await keepBackupSlots(keptSlots, vaultId, blob, vaultStateRef.current.settings, password);
+				const { settings } = vaultStateRef.current;
+				let { blob } = await readDecodedBlob();
+				const own = await ownSlotsAgain(keptSlots, vaultId, blob, settings, password);
+				if (own) {
+					await withVaultWriteLock(async () => {
+						blob = own.apply((await readDecodedBlob()).blob);
+						await storage.writeVaultBlob(encodeVaultBlob(blob));
+					});
+					await own.settled();
+					await refreshSlotMetadata();
+					await refreshAutofillIndex();
+				}
+				await keepBackupSlots(keptSlots, vaultId, blob, settings, password);
 			} catch (e) {
 				console.warn("[vault] the slots for two-factor backups weren't made:", e);
 			}
 		},
-		[keptSlots, readDecodedBlob],
+		[keptSlots, storage, readDecodedBlob, refreshSlotMetadata, refreshAutofillIndex],
 	);
 
 	/** What every unlock does once its vault has loaded. */
@@ -1384,11 +1399,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					console.warn("[vault] tidying the unlock methods failed; the next unlock retries:", e);
 				});
 			}
-			if (used.password !== undefined) await keepSlotsForBackups(vaultId, used.password);
+			if (used.password !== undefined) await settleBackupSlots(vaultId, used.password);
 			if (vaultId) void shell.notifyVaultOpened?.(vaultId);
 			if (rejoined) void shell.syncNow?.().catch(() => {});
 		},
-		[storage, syncKey, shell, readDecodedBlob, tidyTwoFactor, keepSlotsForBackups],
+		[storage, syncKey, shell, readDecodedBlob, tidyTwoFactor, settleBackupSlots],
 	);
 
 	/** Open the vault just unlocked: load it, or lock again so nothing syncs a vault that didn't open.
@@ -2688,7 +2703,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			await refreshSlotMetadata();
 			// The provider's copy carries the password slot: the old password must stop opening it.
 			await refreshAutofillIndex();
-			await keepSlotsForBackups(activeId, password);
+			await settleBackupSlots(activeId, password);
 		},
 		[
 			crypto,
@@ -2697,7 +2712,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			slotGuard,
 			refreshSlotMetadata,
 			refreshAutofillIndex,
-			keepSlotsForBackups,
+			settleBackupSlots,
 			activeId,
 			t,
 		],
@@ -3048,7 +3063,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			// undoing a good rotation over it would invalidate a recovery code the user was shown.
 			if (rekeyed) await afterRekey(rekeyed);
 			await loadEntries().catch(() => {});
-			await keepSlotsForBackups(activeId, password);
+			await settleBackupSlots(activeId, password);
 			return code;
 		},
 		[
@@ -3072,7 +3087,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			loadEntries,
 			slotGuard,
 			opensWithLoadedKey,
-			keepSlotsForBackups,
+			settleBackupSlots,
 			activeId,
 		],
 	);
@@ -3479,7 +3494,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				await crypto.lock().catch(() => {});
 				setIsLocked(true);
 			});
-			await keepSlotsForBackups(activeId, password);
+			await settleBackupSlots(activeId, password);
 			forgetClaim();
 			await shell.syncNow?.().catch((e) => {
 				console.warn(
@@ -3511,7 +3526,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			unwrapPassword,
 			slotGuard,
 			opensWithLoadedKey,
-			keepSlotsForBackups,
+			settleBackupSlots,
 			activeId,
 		],
 	);
@@ -4005,6 +4020,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			readSetting,
 			writeSetting,
 			verifyMasterPassword,
+			reauthorize,
 			confirmSyncPassword,
 			verifyRecoveryCode,
 			verifyWithWebauthnKey,
@@ -4077,6 +4093,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			readSetting,
 			writeSetting,
 			verifyMasterPassword,
+			reauthorize,
 			confirmSyncPassword,
 			verifyRecoveryCode,
 			verifyWithWebauthnKey,

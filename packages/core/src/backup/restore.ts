@@ -6,6 +6,7 @@
 
 import type { CryptoAdapter } from "../adapters/crypto";
 import type { FileAdapter } from "../adapters/files";
+import type { StorageAdapter } from "../adapters/storage";
 import { decodeEntriesPayload } from "../sync/entries-payload";
 import { liveFiles } from "../sync/vault-merge";
 import type { SecondFactor } from "../vault/two-factor";
@@ -17,6 +18,7 @@ import {
 	restoreAttachments,
 } from "./archive";
 import { type BackupAsks, type BackupKey, backupAsks, openBackupWith } from "./open-with";
+import { noteRestored } from "./restored";
 import type { RandomAccessSource } from "./zip";
 
 /** A picked backup file, checked and ready to restore once it has been opened. */
@@ -132,6 +134,8 @@ export interface RestoreDeps {
 	hasVault: boolean;
 	createRecord(label?: string): Promise<string>;
 	writeVaultBlob(bytes: Uint8Array, vaultId: string): Promise<void>;
+	/** Where it notes a vault whose slots may only be its backup's (restored.ts). */
+	meta: Pick<StorageAdapter, "setMeta">;
 	/** Absent where the platform cannot store attachments. */
 	files?: FileAdapter;
 	resetSyncState?(): Promise<void>;
@@ -164,6 +168,7 @@ export async function commitRestore(
 ): Promise<RestoreOutcome> {
 	const newId = deps.hasVault ? await deps.createRecord(label.trim()) : await deps.createRecord();
 	await deps.writeVaultBlob(picked.vault, newId);
+	await noteRestored(deps.meta, newId, picked.blob);
 
 	let restored = 0;
 	let rejected = 0;

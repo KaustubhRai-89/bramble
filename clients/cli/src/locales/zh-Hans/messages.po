@@ -322,6 +322,10 @@ msgstr "锚"
 msgid "Apple"
 msgstr "苹果"
 
+#: clients/cli/src/commands/export.ts
+msgid "Backups of {vaultName} need a second factor, and it has none yet. Add one in the desktop app, in Settings under Backups. Nothing was exported."
+msgstr "{vaultName} 的备份需要第二因素，但目前尚未设置。请在桌面应用中添加，位置为“设置”下的“备份”。未导出任何内容。"
+
 #: clients/cli/src/commands/index.ts
 msgid "Bad arguments for {commandName}: {issues}"
 msgstr "{commandName} 的参数有误：{issues}"
@@ -984,6 +988,10 @@ msgstr "公鸡"
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Santa"
 msgstr "圣诞老人"
+
+#: clients/cli/src/commands/export.ts
+msgid "Saved a backup of {vaultName} to {file}. It opens with the master password of {vaultName} and its security key or key file, in any Bramble app."
+msgstr "已将 {vaultName} 的备份保存至 {file}。在任意 Bramble 应用中，均可使用 {vaultName} 的主密码及其安全密钥或密钥文件打开该备份。"
 
 #: clients/cli/src/commands/export.ts
 msgid "Saved a backup of {vaultName} to {file}. It opens with the master password of {vaultName}, in any Bramble app or with `bramble vault create --backup-file`."

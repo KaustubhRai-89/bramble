@@ -331,6 +331,10 @@ msgstr "앵커"
 msgid "Apple"
 msgstr "Apple"
 
+#: clients/cli/src/commands/export.ts
+msgid "Backups of {vaultName} need a second factor, and it has none yet. Add one in the desktop app, in Settings under Backups. Nothing was exported."
+msgstr "{vaultName}의 백업에는 두 번째 인증 수단이 필요하지만 아직 없습니다. 데스크톱 앱의 설정에서 백업 아래에 추가하세요. 내보낸 항목이 없습니다."
+
 #: clients/cli/src/commands/index.ts
 msgid "Bad arguments for {commandName}: {issues}"
 msgstr "{commandName}의 인수가 올바르지 않습니다: {issues}"
@@ -993,6 +997,10 @@ msgstr "수탉"
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Santa"
 msgstr "산타"
+
+#: clients/cli/src/commands/export.ts
+msgid "Saved a backup of {vaultName} to {file}. It opens with the master password of {vaultName} and its security key or key file, in any Bramble app."
+msgstr "{vaultName}의 백업을 {file}에 저장했습니다. 모든 Bramble 앱에서 {vaultName}의 마스터 비밀번호와 보안 키 또는 키 파일로 열 수 있습니다."
 
 #: clients/cli/src/commands/export.ts
 msgid "Saved a backup of {vaultName} to {file}. It opens with the master password of {vaultName}, in any Bramble app or with `bramble vault create --backup-file`."

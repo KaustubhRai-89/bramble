@@ -434,12 +434,17 @@ export async function seedExampleCard(popup: Page) {
 
 /** Turn security keys that travel between devices on for this install (the securityKeySync flag
  *  ships off), from any extension page. Windows opened after this read it. */
-export async function enableSecurityKeySync(page: Page) {
-	await page.evaluate(async () => {
+export const enableSecurityKeySync = (page: Page) => turnOnFlag(page, "securityKeySync");
+
+/** The same for two-factor (the twoFactor flag ships off). */
+export const enableTwoFactor = (page: Page) => turnOnFlag(page, "twoFactor");
+
+async function turnOnFlag(page: Page, flag: string) {
+	await page.evaluate(async (name) => {
 		const key = "dev.flagOverrides";
 		const held = ((await chrome.storage.local.get(key))[key] ?? {}) as Record<string, boolean>;
-		await chrome.storage.local.set({ [key]: { ...held, securityKeySync: true } });
-	});
+		await chrome.storage.local.set({ [key]: { ...held, [name]: true } });
+	}, flag);
 }
 
 /** Turn identities on for this install (the identityEntries flag is off until its flip) and reload

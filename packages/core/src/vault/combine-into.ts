@@ -190,6 +190,7 @@ export async function readCarriedTargets(
 			sharedFolder: _sharedFolder,
 			snapshots: _snapshots,
 			olderSnapshots: _olderSnapshots,
+			passwordOnly: _passwordOnly,
 			...target
 		} = rest;
 		if (credsAreOsHeld(creds)) {

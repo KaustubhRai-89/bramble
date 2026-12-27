@@ -47,6 +47,11 @@ msgstr "{0, plural, one {קובץ מצורף אחד לא נמצא בגיבוי �
 msgid "{0, plural, one {# attachment restored with it.} other {# attachments restored with it.}}"
 msgstr "{0, plural, one {קובץ מצורף אחד שוחזר יחד איתו.} two {שני קבצים מצורפים שוחזרו יחד איתו.} other {# קבצים מצורפים שוחזרו יחד איתו.}}"
 
+#. placeholder {0}: e.left
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{0, plural, one {# backup couldn't be deleted.} other {# backups couldn't be deleted.}}"
+msgstr "{0, plural, one {לא ניתן למחוק # גיבוי.} other {לא ניתן למחוק # גיבויים.}}"
+
 #. placeholder {0}: leftBehind.unreadableTargets
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 msgid "{0, plural, one {# backup target couldn't be opened, so it wasn't brought over.} other {# backup targets couldn't be opened, so they weren't brought over.}}"
@@ -210,6 +215,10 @@ msgstr "{count, plural, one {מכשיר אחד} two {שני מכשירים} othe
 msgid "{count, plural, one {# item} other {# items}}"
 msgstr "{count, plural, one {פריט אחד} two {שני פריטים} other {# פריטים}}"
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{count, plural, one {# older backup here still opens with your master password only.} other {# older backups here still open with your master password only.}}"
+msgstr "{count, plural, one {# גיבוי ישן יותר כאן עדיין נפתח עם הסיסמה הראשית שלך בלבד.} two {# גיבויים ישנים יותר כאן עדיין נפתחים עם הסיסמה הראשית שלך בלבד.} other {# גיבויים ישנים יותר כאן עדיין נפתחים עם הסיסמה הראשית שלך בלבד.}}"
+
 #: packages/core/src/app/screens/VaultHome/SelectionBar.tsx
 msgid "{count, plural, one {# selected} other {# selected}}"
 msgstr "{count, plural, one {נבחר אחד} two {נבחרו שניים} other {נבחרו #}}"
@@ -222,6 +231,14 @@ msgstr "{count, plural, one {כספת אחת במכשיר הזה} two {שתי כ
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 msgid "{count, plural, one {Copy # entry to} other {Copy # entries to}}"
 msgstr "{count, plural, one {העתקת פריט אחד אל} two {העתקת שני פריטים אל} other {העתקת # פריטים אל}}"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{count, plural, one {Delete # backup} other {Delete # backups}}"
+msgstr "{count, plural, one {מחיקת # גיבוי} other {מחיקת # גיבויים}}"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{count, plural, one {Delete it} other {Delete them}}"
+msgstr "{count, plural, one {מחיקה} other {מחיקה}}"
 
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 msgid "{count, plural, one {Move # entry to} other {Move # entries to}}"
@@ -487,6 +504,10 @@ msgstr "מכשיר מנסה להסתנכרן עם המכשיר הזה."
 msgid "A device used your pairing code. Approve only if it shows these exact symbols."
 msgstr "מכשיר השתמש בקוד הצימוד. יש לאשר רק אם מוצגים בו בדיוק הסמלים האלה."
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "A file you save, or a code you write down"
+msgstr "קובץ ששומרים, או קוד שרושמים"
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "A new address needs its credentials entered again."
 msgstr "לכתובת חדשה צריך להזין שוב את פרטי ההתחברות."
@@ -503,6 +524,7 @@ msgstr "מפתח גישה בפריט ״{name}״ פגום, ולכן אי אפשר
 msgid "A security code is 3 or 4 digits."
 msgstr "קוד אבטחה מכיל 3 או 4 ספרות."
 
+#: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "A security key needs two taps."
 msgstr "מפתח אבטחה דורש שתי נגיעות."
@@ -612,6 +634,10 @@ msgstr "כדי לכבות את הסיסמה הראשית, צריך קודם לה
 msgid "Add a new login"
 msgstr "הוספת פרטי כניסה חדשים"
 
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Add a second factor"
+msgstr "הוספת גורם שני"
+
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Add a security key"
 msgstr "הוספת מפתח אבטחה"
@@ -642,6 +668,10 @@ msgstr "כדי להפעיל את תיבת הדואר צריך להוסיף מס�
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Add an encrypted .bramble backup or export to this vault. Does not replace on conflict."
 msgstr "הוספת גיבוי או ייצוא מוצפן בפורמט .bramble לכספת הזו. במקרה של התנגשות אין החלפה."
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Add another"
+msgstr "הוספת עוד אחד"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Add another target"
@@ -1064,6 +1094,7 @@ msgstr "הימנעות מתווים דומים (0 O l 1)"
 
 #: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 msgid "Back"
 msgstr "חזרה"
 
@@ -1328,7 +1359,9 @@ msgstr "אי אפשר להשתמש ב־{0}: {1}"
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/CreateEntry/EntryForm.tsx
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
@@ -1446,6 +1479,10 @@ msgstr "יש לוודא שאלה תואמים לאפליקציית שולחן ה
 msgid "Check this matches"
 msgstr "יש לוודא שזה תואם"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Check your key file"
+msgstr "בדיקת קובץ המפתח"
+
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Checked for breaches {when}"
 msgstr "נבדק מול פרצות {when}"
@@ -1458,6 +1495,7 @@ msgstr "נבדק מול פרצות זה עתה"
 msgid "Checking for breaches…"
 msgstr "מתבצעת בדיקה מול פרצות…"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/UpdatesSection.tsx
 msgid "Checking…"
 msgstr "מתבצעת בדיקה…"
@@ -1750,6 +1788,7 @@ msgstr "תוכן"
 msgid "contents"
 msgstr "תוכן"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -1985,6 +2024,7 @@ msgstr "לא ניתן היה לאמת את המפתח. יש לנסות שוב."
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 #: packages/core/src/app/components/ui/file-password-dialog.tsx
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 msgid "Couldn't write the file."
 msgstr "לא ניתן היה לכתוב את הקובץ."
 
@@ -2159,6 +2199,7 @@ msgstr "מוחק את הכספת מהמכשיר הזה בלבד. לא ניתן �
 #: packages/core/src/app/bulk-actions/delete.tsx
 #: packages/core/src/app/components/EntryRow.tsx
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 #: packages/core/src/app/screens/Settings/components/DeleteVaultSection.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
@@ -3146,6 +3187,10 @@ msgstr "הצטרפות לכספת"
 msgid "KDBX export isn't available here."
 msgstr "ייצוא KDBX אינו זמין כאן."
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "Keep"
+msgstr "להשאיר"
+
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 msgid "Keep a copy in {here}"
 msgstr "השארת עותק ב־{here}"
@@ -3205,6 +3250,11 @@ msgstr "מונע את הופעת Bramble בצילומי מסך, בשיתוף מ�
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Key"
 msgstr "מפתח"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Key file"
+msgstr "קובץ מפתח"
 
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Key file (optional)"
@@ -3925,6 +3975,7 @@ msgid "Older version on the other device? Compare this instead:"
 msgstr "גרסה ישנה יותר במכשיר האחר? יש להשוות את זה במקום:"
 
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 msgid "On"
@@ -3933,6 +3984,10 @@ msgstr "פועל"
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 msgid "On · until {date}"
 msgstr "פועל · עד {date}"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "On for this vault, so its backups need it too"
+msgstr "מופעלת עבור הכספת הזו, ולכן גם הגיבויים שלה דורשים אותה"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "On this computer"
@@ -3949,6 +4004,10 @@ msgstr "כניסה בלחיצה אחת עבור {name} תגיע בעדכון ע�
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Only {brand} can unlock. Adding or removing a face or fingerprint turns this off."
 msgstr "רק {brand} יכול לפתוח. הוספה או הסרה של פנים או טביעת אצבע מכבה את זה."
+
+#: packages/core/src/app/hooks/useSecurityKeyPin.tsx
+msgid "Only a security key works here. Try again with one."
+msgstr "רק מפתח אבטחה עובד כאן. יש לנסות שוב עם מפתח אבטחה."
 
 #. placeholder {0}: descriptor.label
 #: packages/core/src/app/screens/Settings/components/AliasSection.tsx
@@ -4382,6 +4441,7 @@ msgstr "מפתח ציבורי"
 msgid "Public key"
 msgstr "מפתח ציבורי"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "QR code"
 msgstr "קוד QR"
@@ -4459,6 +4519,7 @@ msgstr "יש לזכור את הסיסמה הזו ואז לשמור את קוד �
 
 #: packages/core/src/app/entry-modes/attachments.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
@@ -4475,6 +4536,10 @@ msgstr "הסרת {0}"
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Remove {host} from never-save list"
 msgstr "הסרת {host} מרשימת האתרים שבהם לא מוצעת שמירה"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Remove {label}"
+msgstr "הסרה של {label}"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 msgid "Remove {name}"
@@ -4552,6 +4617,7 @@ msgstr "הסרת מפתח גישה מוחקת אותו."
 #: packages/core/src/app/bulk-actions/tags.tsx
 #: packages/core/src/app/entry-modes/attachments.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Removing…"
@@ -4669,6 +4735,14 @@ msgstr "שחזור כספת"
 msgid "Restored"
 msgstr "שוחזר"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Restoring requires your master password and a second factor. Unlocking is not affected."
+msgstr "שחזור דורש את הסיסמה הראשית שלך וגורם שני. הפתיחה אינה מושפעת."
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Restoring your backup requires your master password and a second factor"
+msgstr "שחזור הגיבוי דורש את הסיסמה הראשית שלך וגורם שני"
+
 #: packages/core/src/app/bulk-actions/archive.tsx
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
@@ -4777,6 +4851,10 @@ msgstr "שמירת עותק .bramble מוצפן של הכספת."
 msgid "Save attachment"
 msgstr "שמירת הקובץ המצורף"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Save file"
+msgstr "שמירת קובץ"
+
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 msgid "Save it somewhere safe and offline now. It's the only way back in if you're locked out."
 msgstr "יש לשמור אותו עכשיו במקום בטוח ולא מקוון. זו הדרך היחידה לחזור לכספת אם אין גישה אליה."
@@ -4785,9 +4863,17 @@ msgstr "יש לשמור אותו עכשיו במקום בטוח ולא מקוו�
 msgid "Save new login"
 msgstr "שמירת פרטי כניסה חדשים"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Save the file, or write the code down. Keep it away from your backups."
+msgstr "יש לשמור את הקובץ, או לרשום את הקוד. יש לשמור אותו הרחק מהגיבויים שלך."
+
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 msgid "Save your emergency code"
 msgstr "שמירת קוד החירום"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Save your key file"
+msgstr "שמירת קובץ המפתח"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Save your new emergency code now. You won't be able to see it again."
@@ -4839,6 +4925,10 @@ msgstr "מילה טובה?"
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Scan authenticator QR code from current webpage"
 msgstr "סריקת קוד QR של מאמת מהדף הנוכחי"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Scan its code"
+msgstr "סריקת הקוד שלו"
 
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Scan QR code"
@@ -4921,6 +5011,10 @@ msgstr "חיפוש בכספת"
 msgid "Search your logins"
 msgstr "חיפוש בפרטי הכניסה"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Second factor for backups"
+msgstr "גורם שני לגיבויים"
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Secret access key"
 msgstr "מפתח סודי (Secret access key)"
@@ -4933,6 +5027,11 @@ msgstr "פתק מאובטח"
 msgid "Security"
 msgstr "אבטחה"
 
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "security key"
+msgstr "מפתח אבטחה"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Security key"
@@ -4975,6 +5074,10 @@ msgstr "בחירת הכול"
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 msgid "Select items"
 msgstr "בחירת פריטים"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Select your key file to check its validity"
+msgstr "יש לבחור את קובץ המפתח שלך כדי לבדוק שהוא תקין"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "Self-hosted"
@@ -5585,6 +5688,10 @@ msgstr "הקוד הזה שייך לכספת אחרת. כדי להוסיף את �
 msgid "That didn't include a setup code. Open the site's 2FA page and add it from the login instead."
 msgstr "לא נכלל כאן קוד הגדרה. במקום זאת, יש לפתוח את דף ה־2FA של האתר ולהוסיף אותו מתוך פרטי הכניסה."
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "That didn't open a test backup, so nothing was changed. Try again."
+msgstr "גיבוי הבדיקה לא נפתח כך, ולכן לא שונה דבר. יש לנסות שוב."
+
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 msgid "That doesn't look like a Bramble backup (.bramble) file."
 msgstr "זה לא נראה כמו קובץ גיבוי של Bramble ‏(.bramble)."
@@ -5608,6 +5715,10 @@ msgstr "התמונה הזו גדולה מ־10 MB."
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "That isn't a Bramble key file, or its code has a typo."
 msgstr "זה אינו קובץ מפתח של Bramble, או שיש טעות הקלדה בקוד שלו."
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "That isn't the key file you just saved."
+msgstr "זה לא קובץ המפתח ששמרת הרגע."
 
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "That isn't the right number of digits for this type of card."
@@ -6362,6 +6473,14 @@ msgstr "URL של שרתי TURN / ICE"
 msgid "Turn it on here"
 msgstr "הפעלה כאן"
 
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Turn off"
+msgstr "כיבוי"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Turn on"
+msgstr "הפעלה"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Turn on master password"
 msgstr "הפעלת סיסמה ראשית"
@@ -6378,6 +6497,14 @@ msgstr "מכבה את מנהל הסיסמאות המובנה של הדפדפן"
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Turtle"
 msgstr "צב"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Two-factor"
+msgstr "הגנה דו־גורמית"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Two-factor for backups"
+msgstr "הגנה דו־גורמית לגיבויים"
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
 msgid "Type"
@@ -6851,6 +6978,10 @@ msgstr "בהמתנה לסיום הקישור ב־{finishing}…"
 msgid "Waiting for a device to join…"
 msgstr "בהמתנה להצטרפות של מכשיר…"
 
+#: packages/core/src/app/components/backup-blocked.tsx
+msgid "Waiting for a second factor"
+msgstr "בהמתנה לגורם שני"
+
 #: packages/core/src/app/screens/Settings/sync/mailbox-status.tsx
 msgid "Waiting for another device to add this one"
 msgstr "בהמתנה לכך שמכשיר אחר יוסיף את המכשיר הזה"
@@ -6869,6 +7000,14 @@ msgstr "בהמתנה לאפליקציית שולחן העבודה…"
 #: packages/core/src/app/screens/Settings/components/DeleteVaultSection.tsx
 msgid "Waiting for your key…"
 msgstr "בהמתנה למפתח…"
+
+#: packages/core/src/app/components/backup-blocked.tsx
+msgid "Waiting: this vault has no master password"
+msgstr "בהמתנה: לכספת הזו אין סיסמה ראשית"
+
+#: packages/core/src/app/components/backup-blocked.tsx
+msgid "Waiting: unlock once with your master password"
+msgstr "בהמתנה: יש לפתוח פעם אחת עם הסיסמה הראשית"
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Warn me again"

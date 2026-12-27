@@ -234,7 +234,9 @@ export function backupProtection(deps: KeptSlotsDeps, vaultId: string): BackupPr
 			const own = ownSlots(vault);
 			if (!own && !asked.on && !on) return { vault: null };
 			if (own?.length) return { vault: withBackupSlots(vault, own) };
-			const current = kept && kept.madeFor === masterPasswordId(vault) ? kept.slots : null;
+			const passwordId = masterPasswordId(vault);
+			if (passwordId === undefined) return { need: "no-password" };
+			const current = kept?.madeFor === passwordId ? kept.slots : null;
 			// One removed since they were made goes now, without waiting for the password.
 			const usable = current?.filter(
 				(p) => opensAnywhere(p) && (asked.factors?.includes(factorIn(p)) ?? true),
@@ -268,6 +270,7 @@ export function backupProtectionTyped(
 			const own = ownSlots(vault);
 			if (!own && !asked.on && !(await store.read()).on) return { vault: null };
 			if (own?.length) return { vault: withBackupSlots(vault, own) };
+			if (masterPasswordId(vault) === undefined) return { need: "no-password" };
 			const factors = await backupFactors(deps.crypto, settings);
 			if (factors.length === 0) return { need: "factor" };
 			const slots = await makeBackupSlots(deps.crypto, await masterPassword(), factors);

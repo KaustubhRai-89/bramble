@@ -245,6 +245,7 @@ export async function runDueBackups(
 						keep: t.keep,
 						vaultId: keyVaultIdFor(t, vault.id),
 						record: t,
+						twoFactor: await planner.twoFactor(vault),
 					});
 					return done.record;
 				},

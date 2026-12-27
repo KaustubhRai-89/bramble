@@ -43,11 +43,12 @@ const code = { ...passwordSlot(), kind: SLOT_KIND_RECOVERY as typeof SLOT_KIND_R
 async function mount(slots: VaultBlob["slots"], opens: (input: OpenInput) => boolean) {
 	const bytes = encodeVaultBlob({ ...testVaultBlob(fill(20, 7)), slots });
 	const writeVaultBlob = vi.fn(async () => {});
+	const setMeta = vi.fn(async (_key: string, _value: unknown) => {});
 	const onRestored = vi.fn();
 	const platform = {
 		target: "desktop",
 		shell: {},
-		storage: { hasVaultHandle: async () => false, writeVaultBlob },
+		storage: { hasVaultHandle: async () => false, writeVaultBlob, setMeta },
 		crypto: {
 			openPortableVault: async (input: OpenInput) => (opens(input) ? "{}" : null),
 			readKeyFile: async (text: string) => ({
@@ -70,7 +71,7 @@ async function mount(slots: VaultBlob["slots"], opens: (input: OpenInput) => boo
 			</I18nProvider>,
 		);
 	});
-	return { writeVaultBlob, onRestored };
+	return { writeVaultBlob, setMeta, onRestored };
 }
 
 const type = (label: string, value: string) =>
@@ -117,7 +118,7 @@ describe("restoring a backup", () => {
 	});
 
 	it("asks for a second factor, and uses it for the unlock without asking again", async () => {
-		const { writeVaultBlob } = await mount(
+		const { writeVaultBlob, setMeta } = await mount(
 			[keyFile],
 			(i) => i.password === "pw" && i.file.twoFactor?.secret === "c2VjcmV0",
 		);
@@ -136,6 +137,8 @@ describe("restoring a backup", () => {
 			payloadB64: expect.any(String),
 			secretB64: "c2VjcmV0",
 		});
+		// The slots in it may be the backup's and not the vault's own (backup/restored.ts).
+		expect(setMeta.mock.calls.map(([key]) => key)).toEqual(["backup.restored:new"]);
 	});
 
 	it("asks for the emergency code at once where nothing else opens it here", async () => {

@@ -331,6 +331,10 @@ msgstr "Ancre"
 msgid "Apple"
 msgstr "Pomme"
 
+#: clients/cli/src/commands/export.ts
+msgid "Backups of {vaultName} need a second factor, and it has none yet. Add one in the desktop app, in Settings under Backups. Nothing was exported."
+msgstr "Les sauvegardes de {vaultName} nécessitent un second facteur, et il n'y en a encore aucun. Ajoutez-en un dans l'application de bureau, dans Paramètres, sous Sauvegardes. Rien n'a été exporté."
+
 #: clients/cli/src/commands/index.ts
 msgid "Bad arguments for {commandName}: {issues}"
 msgstr "Arguments incorrects pour {commandName} : {issues}"
@@ -993,6 +997,10 @@ msgstr "Coq"
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Santa"
 msgstr "Père Noël"
+
+#: clients/cli/src/commands/export.ts
+msgid "Saved a backup of {vaultName} to {file}. It opens with the master password of {vaultName} and its security key or key file, in any Bramble app."
+msgstr "Sauvegarde de {vaultName} enregistrée dans {file}. Elle s'ouvre avec le mot de passe principal de {vaultName} et sa clé de sécurité ou son fichier clé, dans toute application Bramble."
 
 #: clients/cli/src/commands/export.ts
 msgid "Saved a backup of {vaultName} to {file}. It opens with the master password of {vaultName}, in any Bramble app or with `bramble vault create --backup-file`."

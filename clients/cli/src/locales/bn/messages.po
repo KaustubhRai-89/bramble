@@ -331,6 +331,10 @@ msgstr "নোঙর"
 msgid "Apple"
 msgstr "আপেল"
 
+#: clients/cli/src/commands/export.ts
+msgid "Backups of {vaultName} need a second factor, and it has none yet. Add one in the desktop app, in Settings under Backups. Nothing was exported."
+msgstr "{vaultName}-এর ব্যাকআপে একটি দ্বিতীয় ফ্যাক্টর দরকার, এবং এখনও তা নেই। ডেস্কটপ অ্যাপে, সেটিংস-এর অধীনে ব্যাকআপে এটি যোগ করুন। কিছুই এক্সপোর্ট করা হয়নি।"
+
 #: clients/cli/src/commands/index.ts
 msgid "Bad arguments for {commandName}: {issues}"
 msgstr "{commandName}-এর জন্য ভুল আর্গুমেন্ট: {issues}"
@@ -993,6 +997,10 @@ msgstr "মোরগ"
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Santa"
 msgstr "সান্তা"
+
+#: clients/cli/src/commands/export.ts
+msgid "Saved a backup of {vaultName} to {file}. It opens with the master password of {vaultName} and its security key or key file, in any Bramble app."
+msgstr "{vaultName}-এর একটি ব্যাকআপ {file}-এ সংরক্ষণ করা হয়েছে। এটি {vaultName}-এর মাস্টার পাসওয়ার্ড এবং তার সিকিউরিটি কি বা কি ফাইল দিয়ে খোলে, যেকোনো Bramble অ্যাপে।"
 
 #: clients/cli/src/commands/export.ts
 msgid "Saved a backup of {vaultName} to {file}. It opens with the master password of {vaultName}, in any Bramble app or with `bramble vault create --backup-file`."

@@ -152,6 +152,7 @@ describe("commitRestore", () => {
 				writeVaultBlob: vi.fn(async (_b: Uint8Array, id: string) => {
 					calls.push(`write:${id}`);
 				}),
+				meta: { setMeta: async () => void calls.push("noted") },
 				files,
 				resetSyncState: vi.fn(async () => {
 					calls.push("reset");

@@ -65,12 +65,15 @@ export type BackupBody = RandomAccessSource;
  *   this exact vault), so what a complete backup holds cannot be known yet.
  * - `missing`: it lists attachments whose files are not on this device yet.
  * - `two-factor`: its backups need a second factor, and the slots for it have to be made here with
- *   the master password first (`password`), or it has no second factor that opens one (`factor`).
+ *   the master password first (`password`), or it has no second factor that opens one (`factor`),
+ *   or no master password to go beside one (`no-password`).
  */
 export type BackupBlocked =
 	| { reason: "locked" }
 	| { reason: "missing"; count: number }
-	| { reason: "two-factor"; need: "password" | "factor" };
+	| { reason: "two-factor"; need: "password" | "factor" | "no-password" };
+
+type TwoFactorNeed = Extract<BackupBlocked, { reason: "two-factor" }>["need"];
 
 /** Thrown for a backup asked of a vault that cannot be backed up whole (see BackupBlocked). */
 export class BackupIncompleteError extends Error {
@@ -79,7 +82,7 @@ export class BackupIncompleteError extends Error {
 			blocked.reason === "missing"
 				? `${blocked.count} attachment(s) are not on this device yet`
 				: blocked.reason === "two-factor"
-					? `its backups need a second factor, and this one has no ${blocked.need} for it yet`
+					? `its backups need a second factor (${blocked.need})`
 					: "the vault's attachment list cannot be read while it is locked",
 		);
 	}
@@ -118,7 +121,7 @@ export interface BackupProtection {
 	apply(
 		vault: VaultBlob,
 		asked: AskedOfBackups,
-	): Promise<{ vault: VaultBlob | null } | { need: "password" | "factor" | "unlock" }>;
+	): Promise<{ vault: VaultBlob | null } | { need: TwoFactorNeed | "unlock" }>;
 }
 
 export interface BuildBackupInput {
@@ -256,6 +259,8 @@ export interface BackupPlan {
 	fingerprint: string;
 	/** Attachments a backup carries. */
 	attachments: number;
+	/** It needs a second factor to open. */
+	twoFactor?: boolean;
 	/** Set when the vault cannot be backed up whole. Then nothing may be uploaded or saved. */
 	blocked?: BackupBlocked;
 	/** The file itself. Throws BackupIncompleteError when blocked. */
@@ -268,9 +273,10 @@ export interface BackupPlan {
  */
 export async function planBackup(input: BuildBackupInput): Promise<BackupPlan> {
 	const { blobs, protection } = input;
-	const vaultOnly = async (vault: Uint8Array): Promise<BackupPlan> => ({
+	const vaultOnly = async (vault: Uint8Array, twoFactor?: boolean): Promise<BackupPlan> => ({
 		fingerprint: await backupFingerprint(vault, []),
 		attachments: 0,
+		twoFactor,
 		body: async () => bytesSource(vault),
 	});
 	const blocked = async (why: BackupBlocked): Promise<BackupPlan> => ({
@@ -305,6 +311,7 @@ export async function planBackup(input: BuildBackupInput): Promise<BackupPlan> {
 
 	// The entries stay as they are, so what was read from the vault's own bytes holds for these.
 	let vault = input.vault;
+	let twoFactor = false;
 	if (protection) {
 		const to = await protection.apply(decodeVaultBlob(input.vault), asked);
 		if ("need" in to) {
@@ -312,9 +319,12 @@ export async function planBackup(input: BuildBackupInput): Promise<BackupPlan> {
 				to.need === "unlock" ? { reason: "locked" } : { reason: "two-factor", need: to.need },
 			);
 		}
-		if (to.vault) vault = encodeVaultBlob(to.vault);
+		if (to.vault) {
+			vault = encodeVaultBlob(to.vault);
+			twoFactor = true;
+		}
 	}
-	if (hashes.length === 0 || !blobs) return vaultOnly(vault);
+	if (hashes.length === 0 || !blobs) return vaultOnly(vault, twoFactor);
 
 	let missing = 0;
 	for (const hash of hashes) if (!(await blobs.has(hash))) missing++;
@@ -323,6 +333,7 @@ export async function planBackup(input: BuildBackupInput): Promise<BackupPlan> {
 	return {
 		fingerprint: await backupFingerprint(vault, hashes),
 		attachments: hashes.length,
+		twoFactor,
 		body: async () => layoutSource(await layoutArchive(vault, blobs, hashes), blobs),
 	};
 }

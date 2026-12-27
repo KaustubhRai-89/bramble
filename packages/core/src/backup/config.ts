@@ -167,6 +167,7 @@ export function applyBackupOutcomes(
 					...(r.record && {
 						snapshots: r.record.snapshots,
 						olderSnapshots: r.record.olderSnapshots,
+						passwordOnly: r.record.passwordOnly,
 					}),
 					lastBackupAt: now,
 					lastVaultHash: r.hash,

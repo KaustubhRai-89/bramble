@@ -47,6 +47,11 @@ msgstr "{0, plural, other {此备份中缺少 # 个附件。较早的备份中�
 msgid "{0, plural, one {# attachment restored with it.} other {# attachments restored with it.}}"
 msgstr "{0, plural, other {已一并恢复 # 个附件。}}"
 
+#. placeholder {0}: e.left
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{0, plural, one {# backup couldn't be deleted.} other {# backups couldn't be deleted.}}"
+msgstr "{0, plural, one {有 # 个备份无法删除。} other {有 # 个备份无法删除。}}"
+
 #. placeholder {0}: leftBehind.unreadableTargets
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 msgid "{0, plural, one {# backup target couldn't be opened, so it wasn't brought over.} other {# backup targets couldn't be opened, so they weren't brought over.}}"
@@ -210,6 +215,10 @@ msgstr "{count, plural, other {# 台设备}}"
 msgid "{count, plural, one {# item} other {# items}}"
 msgstr "{count, plural, other {# 个条目}}"
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{count, plural, one {# older backup here still opens with your master password only.} other {# older backups here still open with your master password only.}}"
+msgstr "{count, plural, one {此处仍有 # 个较早的备份只需您的主密码即可打开。} other {此处仍有 # 个较早的备份只需您的主密码即可打开。}}"
+
 #: packages/core/src/app/screens/VaultHome/SelectionBar.tsx
 msgid "{count, plural, one {# selected} other {# selected}}"
 msgstr "{count, plural, other {已选择 # 个}}"
@@ -222,6 +231,14 @@ msgstr "{count, plural, other {此设备上有 # 个保险库}}"
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 msgid "{count, plural, one {Copy # entry to} other {Copy # entries to}}"
 msgstr "{count, plural, other {将 # 个条目复制到}}"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{count, plural, one {Delete # backup} other {Delete # backups}}"
+msgstr "{count, plural, one {删除 # 个备份} other {删除 # 个备份}}"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{count, plural, one {Delete it} other {Delete them}}"
+msgstr "{count, plural, one {删除} other {删除}}"
 
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 msgid "{count, plural, one {Move # entry to} other {Move # entries to}}"
@@ -487,6 +504,10 @@ msgstr "一台设备正在尝试与此设备同步。"
 msgid "A device used your pairing code. Approve only if it shows these exact symbols."
 msgstr "一台设备使用了您的配对码。仅当它显示完全相同的符号时才批准。"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "A file you save, or a code you write down"
+msgstr "一个由您保存的文件，或一个由您写下的代码"
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "A new address needs its credentials entered again."
 msgstr "新地址需要重新输入凭据。"
@@ -503,6 +524,7 @@ msgstr "“{name}”上的通行密钥已损坏，因此无法导出。请将其
 msgid "A security code is 3 or 4 digits."
 msgstr "安全码为 3 或 4 位数字。"
 
+#: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "A security key needs two taps."
 msgstr "安全密钥需要轻触两次。"
@@ -612,6 +634,10 @@ msgstr "请先在“附加解锁方式”下添加一把密钥，然后才能关
 msgid "Add a new login"
 msgstr "添加新登录信息"
 
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Add a second factor"
+msgstr "添加第二因素"
+
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Add a security key"
 msgstr "添加安全密钥"
@@ -642,6 +668,10 @@ msgstr "添加账号以启用邮箱中转"
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Add an encrypted .bramble backup or export to this vault. Does not replace on conflict."
 msgstr "将加密的 .bramble 备份或导出文件添加到此保险库。发生冲突时不会替换。"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Add another"
+msgstr "再添加一个"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Add another target"
@@ -1064,6 +1094,7 @@ msgstr "避免外观相似的字符（0 O l 1）"
 
 #: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 msgid "Back"
 msgstr "返回"
 
@@ -1328,7 +1359,9 @@ msgstr "无法使用 {0}：{1}"
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/CreateEntry/EntryForm.tsx
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
@@ -1446,6 +1479,10 @@ msgstr "请确认这些与您的桌面应用一致"
 msgid "Check this matches"
 msgstr "请确认此项一致"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Check your key file"
+msgstr "检查密钥文件"
+
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Checked for breaches {when}"
 msgstr "{when}已检查泄露情况"
@@ -1458,6 +1495,7 @@ msgstr "刚刚已检查泄露情况"
 msgid "Checking for breaches…"
 msgstr "正在检查泄露情况…"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/UpdatesSection.tsx
 msgid "Checking…"
 msgstr "正在检查…"
@@ -1750,6 +1788,7 @@ msgstr "内容"
 msgid "contents"
 msgstr "内容"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -1985,6 +2024,7 @@ msgstr "无法验证您的密钥。请重试。"
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 #: packages/core/src/app/components/ui/file-password-dialog.tsx
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 msgid "Couldn't write the file."
 msgstr "无法写入文件。"
 
@@ -2159,6 +2199,7 @@ msgstr "仅从此设备删除此保险库。此操作无法撤销。"
 #: packages/core/src/app/bulk-actions/delete.tsx
 #: packages/core/src/app/components/EntryRow.tsx
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 #: packages/core/src/app/screens/Settings/components/DeleteVaultSection.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
@@ -3146,6 +3187,10 @@ msgstr "加入保险库"
 msgid "KDBX export isn't available here."
 msgstr "此处无法导出 KDBX。"
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "Keep"
+msgstr "保留"
+
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 msgid "Keep a copy in {here}"
 msgstr "在 {here} 中保留副本"
@@ -3205,6 +3250,11 @@ msgstr "防止 Bramble 出现在截屏、屏幕共享和 Recall 中。"
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Key"
 msgstr "钥匙"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Key file"
+msgstr "密钥文件"
 
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Key file (optional)"
@@ -3925,6 +3975,7 @@ msgid "Older version on the other device? Compare this instead:"
 msgstr "另一台设备上是旧版本？请改为比对以下内容："
 
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 msgid "On"
@@ -3933,6 +3984,10 @@ msgstr "开启"
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 msgid "On · until {date}"
 msgstr "开启 · 至 {date}"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "On for this vault, so its backups need it too"
+msgstr "此保险库已开启，因此其备份也需要"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "On this computer"
@@ -3949,6 +4004,10 @@ msgstr "{name} 的一键登录将在未来的更新中推出。目前，请在�
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Only {brand} can unlock. Adding or removing a face or fingerprint turns this off."
 msgstr "只有 {brand} 可以解锁。添加或移除面容或指纹会关闭此功能。"
+
+#: packages/core/src/app/hooks/useSecurityKeyPin.tsx
+msgid "Only a security key works here. Try again with one."
+msgstr "此处只能使用安全密钥。请使用安全密钥重试。"
 
 #. placeholder {0}: descriptor.label
 #: packages/core/src/app/screens/Settings/components/AliasSection.tsx
@@ -4382,6 +4441,7 @@ msgstr "公钥"
 msgid "Public key"
 msgstr "公钥"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "QR code"
 msgstr "QR 码"
@@ -4459,6 +4519,7 @@ msgstr "请记住此密码，然后在下一个屏幕上保存紧急代码。它
 
 #: packages/core/src/app/entry-modes/attachments.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
@@ -4475,6 +4536,10 @@ msgstr "移除 {0}"
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Remove {host} from never-save list"
 msgstr "从“从不保存”列表中移除 {host}"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Remove {label}"
+msgstr "移除 {label}"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 msgid "Remove {name}"
@@ -4552,6 +4617,7 @@ msgstr "移除通行密钥会将其删除。"
 #: packages/core/src/app/bulk-actions/tags.tsx
 #: packages/core/src/app/entry-modes/attachments.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Removing…"
@@ -4669,6 +4735,14 @@ msgstr "恢复保险库"
 msgid "Restored"
 msgstr "已恢复"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Restoring requires your master password and a second factor. Unlocking is not affected."
+msgstr "恢复时需要您的主密码和第二因素。解锁不受影响。"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Restoring your backup requires your master password and a second factor"
+msgstr "恢复备份时需要您的主密码和第二因素"
+
 #: packages/core/src/app/bulk-actions/archive.tsx
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
@@ -4777,6 +4851,10 @@ msgstr "保存一份加密的 .bramble 保险库副本。"
 msgid "Save attachment"
 msgstr "保存附件"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Save file"
+msgstr "保存文件"
+
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 msgid "Save it somewhere safe and offline now. It's the only way back in if you're locked out."
 msgstr "请立即将其保存在安全的离线位置。如果您无法打开保险库，这是唯一的恢复途径。"
@@ -4785,9 +4863,17 @@ msgstr "请立即将其保存在安全的离线位置。如果您无法打开保
 msgid "Save new login"
 msgstr "保存新的登录信息"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Save the file, or write the code down. Keep it away from your backups."
+msgstr "保存该文件，或将代码写下来。请勿将其与备份存放在一起。"
+
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 msgid "Save your emergency code"
 msgstr "保存您的紧急代码"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Save your key file"
+msgstr "保存密钥文件"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Save your new emergency code now. You won't be able to see it again."
@@ -4839,6 +4925,10 @@ msgstr "说几句好话？"
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Scan authenticator QR code from current webpage"
 msgstr "从当前网页扫描验证器 QR 码"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Scan its code"
+msgstr "扫描其二维码"
 
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Scan QR code"
@@ -4921,6 +5011,10 @@ msgstr "搜索保险库"
 msgid "Search your logins"
 msgstr "搜索您的登录信息"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Second factor for backups"
+msgstr "备份的第二因素"
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Secret access key"
 msgstr "秘密访问密钥"
@@ -4933,6 +5027,11 @@ msgstr "安全笔记"
 msgid "Security"
 msgstr "安全"
 
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "security key"
+msgstr "安全密钥"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Security key"
@@ -4975,6 +5074,10 @@ msgstr "全选"
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 msgid "Select items"
 msgstr "选择条目"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Select your key file to check its validity"
+msgstr "选择您的密钥文件以检查其有效性"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "Self-hosted"
@@ -5585,6 +5688,10 @@ msgstr "该代码用于另一个保险库。要在此处添加该保险库，请
 msgid "That didn't include a setup code. Open the site's 2FA page and add it from the login instead."
 msgstr "其中不包含设置代码。请打开该网站的 2FA 页面，改为从登录信息中添加。"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "That didn't open a test backup, so nothing was changed. Try again."
+msgstr "未能打开测试备份，因此未做任何更改。请重试。"
+
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 msgid "That doesn't look like a Bramble backup (.bramble) file."
 msgstr "这似乎不是 Bramble 备份（.bramble）文件。"
@@ -5608,6 +5715,10 @@ msgstr "该图片超过 10 MB。"
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "That isn't a Bramble key file, or its code has a typo."
 msgstr "这不是 Bramble 密钥文件，或者其代码有输入错误。"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "That isn't the key file you just saved."
+msgstr "这不是您刚刚保存的密钥文件。"
 
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "That isn't the right number of digits for this type of card."
@@ -6362,6 +6473,14 @@ msgstr "TURN / ICE 服务器 URL"
 msgid "Turn it on here"
 msgstr "在此处开启"
 
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Turn off"
+msgstr "关闭"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Turn on"
+msgstr "开启"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Turn on master password"
 msgstr "开启主密码"
@@ -6378,6 +6497,14 @@ msgstr "关闭浏览器内置的密码管理器"
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Turtle"
 msgstr "乌龟"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Two-factor"
+msgstr "双因素保护"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Two-factor for backups"
+msgstr "备份的双因素保护"
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
 msgid "Type"
@@ -6851,6 +6978,10 @@ msgstr "正在等待 {finishing} 完成关联…"
 msgid "Waiting for a device to join…"
 msgstr "正在等待设备加入…"
 
+#: packages/core/src/app/components/backup-blocked.tsx
+msgid "Waiting for a second factor"
+msgstr "正在等待第二因素"
+
 #: packages/core/src/app/screens/Settings/sync/mailbox-status.tsx
 msgid "Waiting for another device to add this one"
 msgstr "正在等待另一台设备添加此设备"
@@ -6869,6 +7000,14 @@ msgstr "正在等待桌面应用…"
 #: packages/core/src/app/screens/Settings/components/DeleteVaultSection.tsx
 msgid "Waiting for your key…"
 msgstr "正在等待您的密钥…"
+
+#: packages/core/src/app/components/backup-blocked.tsx
+msgid "Waiting: this vault has no master password"
+msgstr "等待中：此保险库没有主密码"
+
+#: packages/core/src/app/components/backup-blocked.tsx
+msgid "Waiting: unlock once with your master password"
+msgstr "等待中：请使用主密码解锁一次"
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Warn me again"

@@ -8,6 +8,7 @@ import { formatShortCode } from "../sync/short-code";
 import { mountVaultActions } from "../test/vault-harness";
 import { bytesToBase64 } from "../util/bytes";
 import { OlderVaultFileError } from "../vault/slot-mark";
+import { newFactorSetting } from "../vault/two-factor-records";
 import { recordFor, unlockKeySetting } from "../vault/unlock-keys";
 import { VAULT_REGISTRY_KEY } from "../vault/vault-registry";
 import { SLOT_KIND_WEBAUTHN, type WebauthnSlot } from "../vault-format";
@@ -293,7 +294,8 @@ describe("pairAgain", () => {
 
 	// Keys come from the group's vault only: one this device added after the group rotated wraps the
 	// key the group no longer uses, and no removal for it exists there (docs/security-key-sync.md).
-	it("brings none of this device's security key records into the merged vault", async () => {
+	// What says how its backups open is sealed under the old key as well.
+	it("brings none of this device's records under the old key into the merged vault", async () => {
 		const slot: WebauthnSlot = {
 			kind: SLOT_KIND_WEBAUTHN,
 			slotId: filled(16, 4),
@@ -310,6 +312,8 @@ describe("pairAgain", () => {
 					hlc: stamp,
 					value: recordFor(slot, { label: "YubiKey", addedAt: 1 }),
 				},
+				"backup.twoFactor": { hlc: stamp, value: { v: 1, iv: "iv", ciphertext: "on" } },
+				[newFactorSetting()]: { hlc: stamp, value: { v: 1, iv: "iv", ciphertext: "key" } },
 				"vault.name": { hlc: stamp, value: "Personal" },
 			},
 		});

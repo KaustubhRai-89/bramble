@@ -14,6 +14,7 @@ import {
 	type PickFailure,
 	readPickedBackup,
 } from "@core/backup/restore";
+import { ownSlotsAgain } from "@core/backup/restored";
 import { backupProtectionTyped } from "@core/backup/two-factor";
 import type { RandomAccessSource } from "@core/backup/zip";
 import type { Entry, EntryData } from "@core/hooks/useVault";
@@ -47,6 +48,7 @@ import {
 import { visibleEntries } from "@core/vault/visible";
 import {
 	decodeVaultBlob,
+	encodeVaultBlob,
 	findPasswordSlot,
 	findRecoverySlots,
 	type PasswordSlot,
@@ -221,6 +223,7 @@ export class VaultSession {
 					return id;
 				},
 				writeVaultBlob: (bytes, vaultId) => this.storage.writeVaultBlob(bytes, vaultId),
+				meta: this.storage,
 				unlock: async () => {},
 			},
 			picked,
@@ -229,7 +232,19 @@ export class VaultSession {
 		const vault = await this.#summary(id);
 		const again = "password" in key ? { ...key, factor: checked.held } : key;
 		if (!(await this.unlock(vault, again))) throw wrong(key);
+		if ("password" in key) await this.#ownSlotsAgain(vault, key.password);
 		return { vault, report: { attachmentsNotKept: outcome.unstorable } };
+	}
+
+	/** The vault just restored opens as it did, whatever its backup needed (backup/restored.ts). */
+	async #ownSlotsAgain(vault: VaultSummary, password: string): Promise<void> {
+		const { storage, readDecodedBlob } = this.#reader(vault.id);
+		const deps = { meta: this.storage, crypto: this.crypto };
+		const { blob } = await readDecodedBlob();
+		const own = await ownSlotsAgain(deps, vault.id, blob, this.settings(), password);
+		if (!own) return;
+		await storage.writeVaultBlob(encodeVaultBlob(own.apply(blob)));
+		await own.settled();
 	}
 
 	/** What a vault can be unlocked with here. */

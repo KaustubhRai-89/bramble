@@ -8,6 +8,7 @@ import { AliasSection } from "./components/AliasSection";
 import { AppearanceSection } from "./components/AppearanceSection";
 import { AttachmentsSection } from "./components/AttachmentsSection";
 import { BackupSection } from "./components/BackupSection";
+import { BackupTwoFactorSection } from "./components/BackupTwoFactorSection";
 import { DataSection } from "./components/DataSection";
 import { DeleteVaultSection } from "./components/DeleteVaultSection";
 import { GeneralSection } from "./components/GeneralSection";
@@ -104,6 +105,8 @@ export function Settings() {
 				)}
 				{tab === "backups" && (
 					<>
+						{/* Renders itself away until it's released. */}
+						<BackupTwoFactorSection />
 						<DataSection />
 						{canCloudBackup && <BackupSection />}
 					</>

@@ -166,6 +166,8 @@ export interface CeremonyOptions {
 	newPin?: string;
 	/** Credential ids this vault already holds: a key that has one refuses to be added again. */
 	exclude?: Uint8Array[];
+	/** The PRF salt its other keys use, so that one request can ask for all of them. */
+	salt?: Uint8Array;
 }
 
 /** A registered credential: its id, the PRF salt, and the derived hmac-secret (KEK material). */
@@ -576,7 +578,7 @@ export async function createPrfCredential(
 	label: string,
 	opts: CeremonyOptions = { kind: "securityKey" },
 ): Promise<WebauthnCredential> {
-	const salt = randomBytes(LEN_HMAC_SECRET_SALT);
+	const salt = opts.salt ?? randomBytes(LEN_HMAC_SECRET_SALT);
 	const rpId = opts.rpId ?? rpIdFor(opts.kind);
 	const selection = selectionFor(opts.kind);
 	try {

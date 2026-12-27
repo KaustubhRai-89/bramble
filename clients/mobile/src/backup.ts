@@ -186,6 +186,7 @@ export async function runDueBackups(): Promise<void> {
 							keep: t.keep,
 							vaultId: keyVaultIdFor(t, vault.id),
 							record: t,
+							twoFactor: await planner.twoFactor(vault),
 						});
 						return done.record;
 					} finally {

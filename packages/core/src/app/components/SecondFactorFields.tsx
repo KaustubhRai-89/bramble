@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { FileKey, KeyRound, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SecurityKeyError } from "../../adapters/security-key";
-import { usePlatform } from "../../context/PlatformContext";
+import { useCan, usePlatform } from "../../context/PlatformContext";
 import { type SecondFactor, SecondFactorError, type SecondFactors } from "../../vault/two-factor";
 import { securityKeyErrorText, useKeyStatus } from "../hooks/useSecurityKeyPin";
 import { useWebauthnUnlock } from "../hooks/useWebauthnUnlock";
@@ -29,6 +29,8 @@ export interface SecondFactorInput {
 	setTyping(on: boolean): void;
 	code: string;
 	setCode(code: string): void;
+	/** Read its QR code with the camera, into the code field. */
+	scan(): Promise<void>;
 	pin: string;
 	setPin(pin: string): void;
 	error: string | null;
@@ -43,7 +45,7 @@ export interface SecondFactorInput {
 /** The second factor a form asks for beside a master password. */
 export function useSecondFactor(asks: SecondFactors | null): SecondFactorInput {
 	const { t } = useLingui();
-	const { securityKeyPin } = usePlatform();
+	const { securityKeyPin, shell } = usePlatform();
 	const keys = useWebauthnUnlock() && asks?.securityKey === true;
 	const files = asks?.keyFile === true;
 	const [chosen, setChosen] = useState<Kind | null>(null);
@@ -90,6 +92,17 @@ export function useSecondFactor(asks: SecondFactors | null): SecondFactorInput {
 		setTyping: and(setTyping),
 		code,
 		setCode: and(setCode),
+		async scan() {
+			setError(null);
+			try {
+				const scanned = await shell.scanQrFromActiveTab();
+				if (!scanned) return;
+				setTyping(true);
+				setCode(scanned);
+			} catch (e) {
+				setError(e instanceof Error ? e.message : String(e));
+			}
+		},
 		pin,
 		setPin: and(setPin),
 		error,
@@ -140,6 +153,7 @@ export function SecondFactorFields({
 	const { t } = useLingui();
 	const { shell, securityKeyPin } = usePlatform();
 	const keyStatus = useKeyStatus(securityKeyPin);
+	const camera = useCan("cameraScan");
 	const picker = useRef<HTMLInputElement>(null);
 	const { kind, file, typing, error, giveUp } = input;
 	const waiting = busy && kind === "security-key" && keyStatus !== null;
@@ -255,6 +269,7 @@ export function SecondFactorFields({
 					(typing
 						? link(t`Choose the file instead`, () => input.setTyping(false))
 						: !file && link(t`Type its code instead`, () => input.setTyping(true)))}
+				{kind === "key-file" && camera && !file && link(t`Scan its code`, () => void input.scan())}
 				{waiting && link(t`Cancel`, giveUp)}
 				{input.choice &&
 					!waiting &&

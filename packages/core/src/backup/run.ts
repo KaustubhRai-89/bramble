@@ -89,6 +89,7 @@ export function backupPlanner(planFor: (vault: VaultBackup) => Promise<BackupPla
 		plan,
 		/** The runner's `hashVault`. */
 		fingerprint: async (vault: VaultBackup) => (await plan(vault)).fingerprint,
+		twoFactor: async (vault: VaultBackup) => (await plan(vault)).twoFactor,
 		/** The runner's `blocked`. */
 		blocked: async (vault: VaultBackup) => (await plan(vault)).blocked,
 		body: (vault: VaultBackup): Promise<BackupBody> => {

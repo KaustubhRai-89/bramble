@@ -67,6 +67,11 @@ msgstr "{0, plural, one {সাথে #টি সংযুক্তি রিস
 #~ msgid "{0, plural, one {# attachment the vault lists isn't in this backup, so it wasn't restored. An older backup may have it.} other {# attachments the vault lists aren't in this backup, so they weren't restored. An older backup may have them.}}"
 #~ msgstr "{0, plural, one {ভল্টে তালিকাভুক্ত #টি সংযুক্তি এই ব্যাকআপে নেই, তাই এটি রিস্টোর হয়নি। পুরোনো কোনো ব্যাকআপে এটি থাকতে পারে।} other {ভল্টে তালিকাভুক্ত #টি সংযুক্তি এই ব্যাকআপে নেই, তাই সেগুলো রিস্টোর হয়নি। পুরোনো কোনো ব্যাকআপে সেগুলো থাকতে পারে।}}"
 
+#. placeholder {0}: e.left
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{0, plural, one {# backup couldn't be deleted.} other {# backups couldn't be deleted.}}"
+msgstr "{0, plural, one {#টি ব্যাকআপ মুছে ফেলা যায়নি।} other {#টি ব্যাকআপ মুছে ফেলা যায়নি।}}"
+
 #. placeholder {0}: leftBehind.unreadableTargets
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 msgid "{0, plural, one {# backup target couldn't be opened, so it wasn't brought over.} other {# backup targets couldn't be opened, so they weren't brought over.}}"
@@ -293,6 +298,10 @@ msgstr "{count, plural, one {# ডিভাইস} other {# ডিভাইস}}
 msgid "{count, plural, one {# item} other {# items}}"
 msgstr "{count, plural, one {# আইটেম} other {# আইটেম}}"
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{count, plural, one {# older backup here still opens with your master password only.} other {# older backups here still open with your master password only.}}"
+msgstr "{count, plural, one {এখানে #টি পুরনো ব্যাকআপ এখনও শুধু আপনার মাস্টার পাসওয়ার্ড দিয়েই খোলা যায়।} other {এখানে #টি পুরনো ব্যাকআপ এখনও শুধু আপনার মাস্টার পাসওয়ার্ড দিয়েই খোলা যায়।}}"
+
 #: packages/core/src/app/screens/VaultHome/SelectionBar.tsx
 msgid "{count, plural, one {# selected} other {# selected}}"
 msgstr "{count, plural, one {#টি বাছাই করা হয়েছে} other {#টি বাছাই করা হয়েছে}}"
@@ -306,9 +315,17 @@ msgstr "{count, plural, one {এই ডিভাইসে #টি ভল্ট} 
 msgid "{count, plural, one {Copy # entry to} other {Copy # entries to}}"
 msgstr "{count, plural, one {#টি এন্ট্রি কপি করুন} other {#টি এন্ট্রি কপি করুন}}"
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{count, plural, one {Delete # backup} other {Delete # backups}}"
+msgstr "{count, plural, one {#টি ব্যাকআপ মুছুন} other {#টি ব্যাকআপ মুছুন}}"
+
 #: packages/core/src/app/screens/VaultHome/SelectionBar.tsx
 #~ msgid "{count, plural, one {Delete # entry?} other {Delete # entries?}}"
 #~ msgstr "{count, plural, one {Delete # entry?} other {Delete # entries?}}"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{count, plural, one {Delete it} other {Delete them}}"
+msgstr "{count, plural, one {এটি মুছুন} other {এগুলো মুছুন}}"
 
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 msgid "{count, plural, one {Move # entry to} other {Move # entries to}}"
@@ -650,6 +667,10 @@ msgstr "একটি ডিভাইস এই ডিভাইসটির স�
 msgid "A device used your pairing code. Approve only if it shows these exact symbols."
 msgstr "একটি ডিভাইস আপনার পেয়ারিং কোড ব্যবহার করেছে। এই সঠিক প্রতীকগুলো দেখালে তবেই অনুমোদন করুন।"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "A file you save, or a code you write down"
+msgstr "আপনি যে ফাইল সংরক্ষণ করেন, অথবা যে কোড লিখে রাখেন"
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "A new address needs its credentials entered again."
 msgstr "নতুন ঠিকানার জন্য এর লগইন তথ্য আবার দিতে হবে।"
@@ -674,6 +695,7 @@ msgstr "\"{name}\"-এ থাকা একটি পাসকি ক্ষতি
 msgid "A security code is 3 or 4 digits."
 msgstr "সিকিউরিটি কোড ৩ বা ৪ ডিজিটের হয়।"
 
+#: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "A security key needs two taps."
 msgstr "একটি নিরাপত্তা কী-তে দুবার ট্যাপ করতে হয়।"
@@ -791,6 +813,10 @@ msgstr "মাস্টার পাসওয়ার্ড বন্ধ কর
 msgid "Add a new login"
 msgstr "নতুন লগইন যোগ করুন"
 
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Add a second factor"
+msgstr "দ্বিতীয় ফ্যাক্টর যোগ করুন"
+
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Add a security key"
 msgstr "একটি সিকিউরিটি কি যোগ করুন"
@@ -826,6 +852,10 @@ msgstr "এই ভল্টে একটি এনক্রিপ্ট কর�
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 #~ msgid "Add an encrypted .bramble backup or export to this vault. Entries you already have aren't added twice."
 #~ msgstr "এই ভল্টে একটি এনক্রিপ্ট করা .bramble ব্যাকআপ বা এক্সপোর্ট যোগ করুন। আপনার ইতিমধ্যে থাকা এন্ট্রিগুলি দ্বিতীয়বার যোগ করা হবে না।"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Add another"
+msgstr "আরেকটি যোগ করুন"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #~ msgid "Add another device"
@@ -1367,6 +1397,7 @@ msgstr "দেখতে একই রকম অক্ষর বাদ দিন 
 
 #: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 msgid "Back"
 msgstr "ফিরে যান"
 
@@ -1708,7 +1739,9 @@ msgstr "{0} ব্যবহার করা যাবে না: {1}"
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/CreateEntry/EntryForm.tsx
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
@@ -1838,6 +1871,10 @@ msgstr "মিলিয়ে দেখুন এগুলো আপনার �
 msgid "Check this matches"
 msgstr "মিলিয়ে নিন"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Check your key file"
+msgstr "আপনার কি ফাইল পরীক্ষা করুন"
+
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Checked for breaches {when}"
 msgstr "ব্রিচ পরীক্ষা করা হয়েছে {when}"
@@ -1850,6 +1887,7 @@ msgstr "এইমাত্র ব্রিচ পরীক্ষা করা �
 msgid "Checking for breaches…"
 msgstr "ব্রিচের জন্য পরীক্ষা করা হচ্ছে…"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/UpdatesSection.tsx
 msgid "Checking…"
 msgstr "চেক করা হচ্ছে…"
@@ -2212,6 +2250,7 @@ msgstr "নোটের লেখা"
 msgid "contents"
 msgstr "নোটের লেখা"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -2467,6 +2506,7 @@ msgstr "আপনার সিকিউরিটি কি যাচাই ক�
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 #: packages/core/src/app/components/ui/file-password-dialog.tsx
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 msgid "Couldn't write the file."
 msgstr "ফাইলটি সেভ করা যায়নি।"
 
@@ -2675,6 +2715,7 @@ msgstr "শুধুমাত্র এই ডিভাইস থেকে ভ�
 #: packages/core/src/app/bulk-actions/delete.tsx
 #: packages/core/src/app/components/EntryRow.tsx
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 #: packages/core/src/app/screens/Settings/components/DeleteVaultSection.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
@@ -3873,6 +3914,10 @@ msgstr "ভল্টে যোগ দিন"
 msgid "KDBX export isn't available here."
 msgstr "এখানে KDBX এক্সপোর্ট করা যায় না।"
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "Keep"
+msgstr "রাখুন"
+
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 msgid "Keep a copy in {here}"
 msgstr "{here}-এ একটি কপি রাখুন"
@@ -3948,6 +3993,11 @@ msgstr "Bramble-কে স্ক্রিনশট, স্ক্রিন শে
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Key"
 msgstr "চাবি"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Key file"
+msgstr "কি ফাইল"
 
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Key file (optional)"
@@ -4822,6 +4872,7 @@ msgid "Older version on the other device? Compare this instead:"
 msgstr "অন্য ডিভাইসে পুরোনো ভার্সন আছে? তাহলে এটি মিলিয়ে দেখুন:"
 
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 msgid "On"
@@ -4830,6 +4881,10 @@ msgstr "চালু"
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 msgid "On · until {date}"
 msgstr "চালু · {date} পর্যন্ত"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "On for this vault, so its backups need it too"
+msgstr "এই ভল্টটির জন্য চালু, তাই এর ব্যাকআপগুলোতেও এটি প্রয়োজন"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "On this computer"
@@ -4854,6 +4909,10 @@ msgstr "শুধুমাত্র {brand} আনলক করতে পার�
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #~ msgid "Only {name} can unlock. Adding or removing a face or fingerprint turns this off, and you'll re-enable it with your master password."
 #~ msgstr "Only {name} can unlock. Adding or removing a face or fingerprint turns this off, and you'll re-enable it with your master password."
+
+#: packages/core/src/app/hooks/useSecurityKeyPin.tsx
+msgid "Only a security key works here. Try again with one."
+msgstr "এখানে শুধুমাত্র একটি সিকিউরিটি কি কাজ করে। একটি দিয়ে আবার চেষ্টা করুন।"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #~ msgid "Only Face ID or a fingerprint can unlock. Adding or removing a face or fingerprint turns this off, and you'll re-enable it with your master password."
@@ -5428,6 +5487,7 @@ msgstr "পাবলিক কি"
 msgid "Public key"
 msgstr "পাবলিক কি"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "QR code"
 msgstr "QR কোড"
@@ -5538,6 +5598,7 @@ msgstr "এই পাসওয়ার্ডটি মনে রাখুন, �
 
 #: packages/core/src/app/entry-modes/attachments.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
@@ -5554,6 +5615,10 @@ msgstr "{0} সরান"
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Remove {host} from never-save list"
 msgstr "কখনো সেভ না করার তালিকা থেকে {host} সরান"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Remove {label}"
+msgstr "{label} সরান"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 msgid "Remove {name}"
@@ -5635,6 +5700,7 @@ msgstr "একটি পাসকি অপসারণ করলে তা ম�
 #: packages/core/src/app/bulk-actions/tags.tsx
 #: packages/core/src/app/entry-modes/attachments.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Removing…"
@@ -5788,6 +5854,14 @@ msgstr "ভল্ট রিস্টোর করুন"
 msgid "Restored"
 msgstr "পুনরুদ্ধার করা হয়েছে"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Restoring requires your master password and a second factor. Unlocking is not affected."
+msgstr "পুনরুদ্ধারের জন্য আপনার মাস্টার পাসওয়ার্ড এবং একটি দ্বিতীয় ফ্যাক্টর প্রয়োজন। আনলক করা আগের মতোই থাকে।"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Restoring your backup requires your master password and a second factor"
+msgstr "আপনার ব্যাকআপ পুনরুদ্ধারের জন্য আপনার মাস্টার পাসওয়ার্ড এবং একটি দ্বিতীয় ফ্যাক্টর প্রয়োজন"
+
 #: packages/core/src/app/bulk-actions/archive.tsx
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
@@ -5924,6 +5998,10 @@ msgstr "আপনার ভল্টের একটি এনক্রিপ্
 msgid "Save attachment"
 msgstr "সংযুক্তি সেভ করুন"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Save file"
+msgstr "ফাইল সংরক্ষণ করুন"
+
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 #~ msgid "Save it somewhere safe and offline now. It's the only way back in if you forget your master password and lose your security keys, and we can't recover it for you."
 #~ msgstr "এখনই এটি অফলাইনে কোনো নিরাপদ জায়গায় সেভ করে রাখুন। মাস্টার পাসওয়ার্ড ভুলে গেলে ও সিকিউরিটি কি হারালে আবার ঢোকার এটাই একমাত্র উপায়, আর আমরাও এটি আপনার জন্য রিকভার করতে পারব না।"
@@ -5936,6 +6014,10 @@ msgstr "এটি এখনই কোনো নিরাপদ ও অফলা�
 msgid "Save new login"
 msgstr "নতুন লগইন সংরক্ষণ করুন"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Save the file, or write the code down. Keep it away from your backups."
+msgstr "ফাইলটি সংরক্ষণ করুন, অথবা কোডটি লিখে রাখুন। এটিকে আপনার ব্যাকআপগুলো থেকে দূরে রাখুন।"
+
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 #~ msgid "Save to a new login"
 #~ msgstr "নতুন লগইনে সেভ করুন"
@@ -5943,6 +6025,10 @@ msgstr "নতুন লগইন সংরক্ষণ করুন"
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 msgid "Save your emergency code"
 msgstr "আপনার জরুরি কোড সংরক্ষণ করুন"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Save your key file"
+msgstr "আপনার কি ফাইল সংরক্ষণ করুন"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Save your new emergency code now. You won't be able to see it again."
@@ -5998,6 +6084,10 @@ msgstr "ভালো কিছু বলবেন?"
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Scan authenticator QR code from current webpage"
 msgstr "বর্তমান ওয়েবপেজ থেকে অথেনটিকেটর QR কোড স্ক্যান করুন"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Scan its code"
+msgstr "এর কোড স্ক্যান করুন"
 
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Scan QR code"
@@ -6100,6 +6190,10 @@ msgstr "ভল্টে খুঁজুন"
 msgid "Search your logins"
 msgstr "আপনার লগইন অনুসন্ধান করুন"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Second factor for backups"
+msgstr "ব্যাকআপের জন্য দ্বিতীয় ফ্যাক্টর"
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Secret access key"
 msgstr "সিক্রেট অ্যাক্সেস কি"
@@ -6112,6 +6206,11 @@ msgstr "সুরক্ষিত নোট"
 msgid "Security"
 msgstr "নিরাপত্তা"
 
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "security key"
+msgstr "সিকিউরিটি কি"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Security key"
@@ -6162,6 +6261,10 @@ msgstr "সব বাছাই করুন"
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 msgid "Select items"
 msgstr "আইটেম বাছাই করুন"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Select your key file to check its validity"
+msgstr "এর বৈধতা পরীক্ষা করতে আপনার কি ফাইলটি নির্বাচন করুন"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "Self-hosted"
@@ -6897,6 +7000,10 @@ msgstr "এই কোডটি একটি ভিন্ন ভল্টের �
 msgid "That didn't include a setup code. Open the site's 2FA page and add it from the login instead."
 msgstr "সেটিতে কোনো সেটআপ কোড ছিল না। সাইটের 2FA পৃষ্ঠা খুলুন এবং লগইন থেকে এটি যোগ করুন।"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "That didn't open a test backup, so nothing was changed. Try again."
+msgstr "এটি দিয়ে পরীক্ষামূলক ব্যাকআপটি খোলেনি, তাই কিছুই পরিবর্তন হয়নি। আবার চেষ্টা করুন।"
+
 #: packages/core/src/app/screens/Settings/components/AliasSection.tsx
 #~ msgid "That does not look like a domain. Enter it on its own, like example.com, with no @ and no https://"
 #~ msgstr "এটি ডোমেইন বলে মনে হচ্ছে না। কোনো @ বা https:// ছাড়া শুধু ডোমেইনটি লিখুন, যেমন example.com।"
@@ -6924,6 +7031,10 @@ msgstr "ওই ছবিটি 10 MB-এর বেশি।"
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "That isn't a Bramble key file, or its code has a typo."
 msgstr "এটি Bramble কি ফাইল নয়, অথবা এর কোডে টাইপো আছে।"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "That isn't the key file you just saved."
+msgstr "এটি সেই কি ফাইল নয় যা আপনি এইমাত্র সংরক্ষণ করেছেন।"
 
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "That isn't the right number of digits for this type of card."
@@ -7899,6 +8010,14 @@ msgstr "TURN / ICE সার্ভারের URL"
 msgid "Turn it on here"
 msgstr "এখানে এটি চালু করুন"
 
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Turn off"
+msgstr "বন্ধ করুন"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Turn on"
+msgstr "চালু করুন"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Turn on master password"
 msgstr "মাস্টার পাসওয়ার্ড চালু করুন"
@@ -7920,6 +8039,14 @@ msgstr "ব্রাউজারের অন্তর্নির্মিত �
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Turtle"
 msgstr "কচ্ছপ"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Two-factor"
+msgstr "দুই-ফ্যাক্টর সুরক্ষা"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Two-factor for backups"
+msgstr "ব্যাকআপের জন্য দুই-ফ্যাক্টর সুরক্ষা"
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
 msgid "Type"
@@ -8505,6 +8632,10 @@ msgstr "{finishing}-এর লিংক করা শেষ হওয়ার �
 msgid "Waiting for a device to join…"
 msgstr "ডিভাইস যুক্ত হওয়ার অপেক্ষায়…"
 
+#: packages/core/src/app/components/backup-blocked.tsx
+msgid "Waiting for a second factor"
+msgstr "দ্বিতীয় ফ্যাক্টরের অপেক্ষা করা হচ্ছে"
+
 #: packages/core/src/app/screens/Settings/sync/mailbox-status.tsx
 msgid "Waiting for another device to add this one"
 msgstr "অন্য একটি ডিভাইসের মাধ্যমে এটি যোগ করার জন্য অপেক্ষা করা হচ্ছে"
@@ -8523,6 +8654,14 @@ msgstr "ডেস্কটপ অ্যাপের জন্য অপেক্
 #: packages/core/src/app/screens/Settings/components/DeleteVaultSection.tsx
 msgid "Waiting for your key…"
 msgstr "আপনার কি-এর জন্য অপেক্ষা করা হচ্ছে…"
+
+#: packages/core/src/app/components/backup-blocked.tsx
+msgid "Waiting: this vault has no master password"
+msgstr "অপেক্ষা করা হচ্ছে: এই ভল্টটিতে কোনো মাস্টার পাসওয়ার্ড নেই"
+
+#: packages/core/src/app/components/backup-blocked.tsx
+msgid "Waiting: unlock once with your master password"
+msgstr "অপেক্ষা করা হচ্ছে: একবার আপনার মাস্টার পাসওয়ার্ড দিয়ে আনলক করুন"
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Warn me again"

@@ -19,6 +19,8 @@ import {
 
 /** Whether the vault's backups need a second factor. */
 export const BACKUP_TWO_FACTOR = "backup.twoFactor";
+/** Whether the vault itself does. Nothing writes it yet; a restore already leaves such a vault be. */
+export const UNLOCK_TWO_FACTOR = "unlock.twoFactor";
 const FACTOR_PREFIX = "two-factor.factor:";
 
 const SealedSchema = z.object({ v: z.literal(1), iv: z.string(), ciphertext: z.string() });
@@ -143,7 +145,8 @@ export function withoutTwoFactor(settings: SyncedSettings | undefined): SyncedSe
 	if (!settings) return settings;
 	return Object.fromEntries(
 		Object.entries(settings).filter(
-			([name]) => name !== BACKUP_TWO_FACTOR && !isFactorSetting(name),
+			([name]) =>
+				name !== BACKUP_TWO_FACTOR && name !== UNLOCK_TWO_FACTOR && !isFactorSetting(name),
 		),
 	);
 }

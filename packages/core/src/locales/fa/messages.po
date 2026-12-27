@@ -47,6 +47,11 @@ msgstr "{0, plural, one {# پیوست در این نسخه پشتیبان نیس
 msgid "{0, plural, one {# attachment restored with it.} other {# attachments restored with it.}}"
 msgstr "{0, plural, one {# پیوست همراه آن بازیابی شد.} other {# پیوست همراه آن بازیابی شدند.}}"
 
+#. placeholder {0}: e.left
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{0, plural, one {# backup couldn't be deleted.} other {# backups couldn't be deleted.}}"
+msgstr "{0, plural, one {# نسخهٔ پشتیبان حذف نشد.} other {# نسخهٔ پشتیبان حذف نشد.}}"
+
 #. placeholder {0}: leftBehind.unreadableTargets
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 msgid "{0, plural, one {# backup target couldn't be opened, so it wasn't brought over.} other {# backup targets couldn't be opened, so they weren't brought over.}}"
@@ -210,6 +215,10 @@ msgstr "{count, plural, one {# دستگاه} other {# دستگاه}}"
 msgid "{count, plural, one {# item} other {# items}}"
 msgstr "{count, plural, one {# مورد} other {# مورد}}"
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{count, plural, one {# older backup here still opens with your master password only.} other {# older backups here still open with your master password only.}}"
+msgstr "{count, plural, one {# نسخهٔ پشتیبان قدیمی‌تر در اینجا هنوز تنها با رمز عبور اصلی شما باز می‌شود.} other {# نسخهٔ پشتیبان قدیمی‌تر در اینجا هنوز تنها با رمز عبور اصلی شما باز می‌شوند.}}"
+
 #: packages/core/src/app/screens/VaultHome/SelectionBar.tsx
 msgid "{count, plural, one {# selected} other {# selected}}"
 msgstr "{count, plural, one {# انتخاب‌شده} other {# انتخاب‌شده}}"
@@ -222,6 +231,14 @@ msgstr "{count, plural, one {# گاوصندوق روی این دستگاه} othe
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 msgid "{count, plural, one {Copy # entry to} other {Copy # entries to}}"
 msgstr "{count, plural, one {کپی # مورد به} other {کپی # مورد به}}"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{count, plural, one {Delete # backup} other {Delete # backups}}"
+msgstr "{count, plural, one {حذف # نسخهٔ پشتیبان} other {حذف # نسخهٔ پشتیبان}}"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "{count, plural, one {Delete it} other {Delete them}}"
+msgstr "{count, plural, one {حذف آن} other {حذف آن‌ها}}"
 
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 msgid "{count, plural, one {Move # entry to} other {Move # entries to}}"
@@ -487,6 +504,10 @@ msgstr "یک دستگاه در حال تلاش برای همگام‌سازی ب
 msgid "A device used your pairing code. Approve only if it shows these exact symbols."
 msgstr "یک دستگاه از کد جفت‌سازی شما استفاده کرده است. فقط در صورتی تأیید کنید که دقیقاً همین نمادها را نشان دهد."
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "A file you save, or a code you write down"
+msgstr "فایلی که ذخیره می‌کنید، یا کدی که یادداشت می‌کنید"
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "A new address needs its credentials entered again."
 msgstr "اعتبارنامه نشانی جدید باید دوباره وارد شود."
@@ -503,6 +524,7 @@ msgstr "کلید عبور روی «{name}» آسیب دیده است و نمی�
 msgid "A security code is 3 or 4 digits."
 msgstr "کد امنیتی ۳ یا ۴ رقم است."
 
+#: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "A security key needs two taps."
 msgstr "کلید امنیتی به دو بار لمس نیاز دارد."
@@ -612,6 +634,10 @@ msgstr "برای آنکه بتوانید رمز عبور اصلی را غیرف�
 msgid "Add a new login"
 msgstr "افزودن اطلاعات ورود جدید"
 
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Add a second factor"
+msgstr "افزودن عامل دوم"
+
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Add a security key"
 msgstr "افزودن یک کلید امنیتی"
@@ -642,6 +668,10 @@ msgstr "برای راه‌اندازی صندوق پیام، شماره حساب
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Add an encrypted .bramble backup or export to this vault. Does not replace on conflict."
 msgstr "یک نسخه پشتیبان یا فایل برون‌بری .bramble رمزگذاری‌شده به این گاوصندوق اضافه کنید. در صورت تداخل، جایگزین نمی‌شود."
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Add another"
+msgstr "افزودن یکی دیگر"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Add another target"
@@ -1064,6 +1094,7 @@ msgstr "پرهیز از نویسه‌های مشابه (0 O l 1)"
 
 #: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 msgid "Back"
 msgstr "بازگشت"
 
@@ -1328,7 +1359,9 @@ msgstr "نمی‌توان از {0} استفاده کرد: {1}"
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/CreateEntry/EntryForm.tsx
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
@@ -1446,6 +1479,10 @@ msgstr "بررسی کنید این موارد با برنامه دسکتاپ ش�
 msgid "Check this matches"
 msgstr "بررسی کنید این مورد مطابقت دارد"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Check your key file"
+msgstr "بررسی فایل کلید"
+
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Checked for breaches {when}"
 msgstr "بررسی نشت {when} انجام شد"
@@ -1458,6 +1495,7 @@ msgstr "بررسی نشت همین حالا انجام شد"
 msgid "Checking for breaches…"
 msgstr "در حال بررسی نشت…"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/UpdatesSection.tsx
 msgid "Checking…"
 msgstr "در حال بررسی…"
@@ -1750,6 +1788,7 @@ msgstr "محتوا"
 msgid "contents"
 msgstr "محتویات"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -1985,6 +2024,7 @@ msgstr "تأیید کلید شما ممکن نشد. دوباره تلاش کنی
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 #: packages/core/src/app/components/ui/file-password-dialog.tsx
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 msgid "Couldn't write the file."
 msgstr "نوشتن فایل ممکن نشد."
 
@@ -2159,6 +2199,7 @@ msgstr "گاوصندوق فقط از روی این دستگاه حذف می‌ش
 #: packages/core/src/app/bulk-actions/delete.tsx
 #: packages/core/src/app/components/EntryRow.tsx
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 #: packages/core/src/app/screens/Settings/components/DeleteVaultSection.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
@@ -3146,6 +3187,10 @@ msgstr "پیوستن به گاوصندوق"
 msgid "KDBX export isn't available here."
 msgstr "برون‌بری KDBX اینجا در دسترس نیست."
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "Keep"
+msgstr "نگه‌داشتن"
+
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 msgid "Keep a copy in {here}"
 msgstr "نگه‌داری یک نسخه در {here}"
@@ -3205,6 +3250,11 @@ msgstr "Bramble را از نماگرفت‌ها، اشتراک‌گذاری صف
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Key"
 msgstr "کلید"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Key file"
+msgstr "فایل کلید"
 
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Key file (optional)"
@@ -3925,6 +3975,7 @@ msgid "Older version on the other device? Compare this instead:"
 msgstr "نسخه قدیمی‌تر روی دستگاه دیگر؟ به جای آن، این را مقایسه کنید:"
 
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 msgid "On"
@@ -3933,6 +3984,10 @@ msgstr "روشن"
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 msgid "On · until {date}"
 msgstr "روشن · تا {date}"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "On for this vault, so its backups need it too"
+msgstr "برای این گاوصندوق فعال است، بنابراین نسخه‌های پشتیبان آن هم به آن نیاز دارند"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "On this computer"
@@ -3949,6 +4004,10 @@ msgstr "ورود با یک کلیک برای {name} در به‌روزرسانی
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 msgid "Only {brand} can unlock. Adding or removing a face or fingerprint turns this off."
 msgstr "فقط {brand} می‌تواند قفل را باز کند. افزودن یا حذف چهره یا اثر انگشت این گزینه را خاموش می‌کند."
+
+#: packages/core/src/app/hooks/useSecurityKeyPin.tsx
+msgid "Only a security key works here. Try again with one."
+msgstr "اینجا فقط کلید امنیتی کار می‌کند. با یک کلید امنیتی دوباره تلاش کنید."
 
 #. placeholder {0}: descriptor.label
 #: packages/core/src/app/screens/Settings/components/AliasSection.tsx
@@ -4382,6 +4441,7 @@ msgstr "کلید عمومی"
 msgid "Public key"
 msgstr "کلید عمومی"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "QR code"
 msgstr "کد QR"
@@ -4459,6 +4519,7 @@ msgstr "این رمز عبور را به خاطر بسپارید، سپس کد �
 
 #: packages/core/src/app/entry-modes/attachments.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
@@ -4475,6 +4536,10 @@ msgstr "حذف {0}"
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Remove {host} from never-save list"
 msgstr "حذف {host} از فهرست عدم ذخیره‌سازی"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Remove {label}"
+msgstr "حذف {label}"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 msgid "Remove {name}"
@@ -4552,6 +4617,7 @@ msgstr "حذف کلید عبور باعث حذف آن می‌شود."
 #: packages/core/src/app/bulk-actions/tags.tsx
 #: packages/core/src/app/entry-modes/attachments.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Removing…"
@@ -4669,6 +4735,14 @@ msgstr "بازیابی گاوصندوق"
 msgid "Restored"
 msgstr "بازیابی شد"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Restoring requires your master password and a second factor. Unlocking is not affected."
+msgstr "بازیابی به رمز عبور اصلی شما و یک عامل دوم نیاز دارد. باز کردن قفل تغییری نمی‌کند."
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Restoring your backup requires your master password and a second factor"
+msgstr "بازیابی نسخهٔ پشتیبان به رمز عبور اصلی شما و یک عامل دوم نیاز دارد"
+
 #: packages/core/src/app/bulk-actions/archive.tsx
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
@@ -4777,6 +4851,10 @@ msgstr "ذخیره یک نسخه .bramble رمزگذاری‌شده از گاو�
 msgid "Save attachment"
 msgstr "ذخیره پیوست"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Save file"
+msgstr "ذخیرهٔ فایل"
+
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 msgid "Save it somewhere safe and offline now. It's the only way back in if you're locked out."
 msgstr "همین حالا آن را در جایی امن و آفلاین ذخیره کنید. اگر نتوانید قفل گاوصندوق را باز کنید، این تنها راه ورود دوباره به آن است."
@@ -4785,9 +4863,17 @@ msgstr "همین حالا آن را در جایی امن و آفلاین ذخی�
 msgid "Save new login"
 msgstr "ذخیره اطلاعات ورود جدید"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Save the file, or write the code down. Keep it away from your backups."
+msgstr "فایل را ذخیره کنید، یا کد را یادداشت کنید. آن را دور از نسخه‌های پشتیبان خود نگه دارید."
+
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 msgid "Save your emergency code"
 msgstr "ذخیره کد اضطراری"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Save your key file"
+msgstr "ذخیرهٔ فایل کلید"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Save your new emergency code now. You won't be able to see it again."
@@ -4839,6 +4925,10 @@ msgstr "یک نکته مثبت بگویید؟"
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Scan authenticator QR code from current webpage"
 msgstr "اسکن کد QR رمزساز از صفحه فعلی"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Scan its code"
+msgstr "اسکن کد آن"
 
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Scan QR code"
@@ -4921,6 +5011,10 @@ msgstr "جستجو در گاوصندوق"
 msgid "Search your logins"
 msgstr "جستجو در اطلاعات ورود شما"
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Second factor for backups"
+msgstr "عامل دوم برای نسخه‌های پشتیبان"
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Secret access key"
 msgstr "کلید دسترسی مخفی"
@@ -4933,6 +5027,11 @@ msgstr "یادداشت امن"
 msgid "Security"
 msgstr "امنیت"
 
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "security key"
+msgstr "کلید امنیتی"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Security key"
@@ -4975,6 +5074,10 @@ msgstr "انتخاب همه"
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 msgid "Select items"
 msgstr "انتخاب موارد"
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "Select your key file to check its validity"
+msgstr "فایل کلید خود را انتخاب کنید تا اعتبار آن بررسی شود"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "Self-hosted"
@@ -5585,6 +5688,10 @@ msgstr "آن کد برای گاوصندوق دیگری است. برای افزو
 msgid "That didn't include a setup code. Open the site's 2FA page and add it from the login instead."
 msgstr "آن شامل کد راه‌اندازی نبود. به جای آن، صفحه 2FA سایت را باز کنید و آن را از اطلاعات ورود اضافه کنید."
 
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "That didn't open a test backup, so nothing was changed. Try again."
+msgstr "نسخهٔ پشتیبان آزمایشی با آن باز نشد، بنابراین چیزی تغییر نکرد. دوباره تلاش کنید."
+
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 msgid "That doesn't look like a Bramble backup (.bramble) file."
 msgstr "این به نظر فایل نسخه پشتیبان Bramble (.bramble) نیست."
@@ -5608,6 +5715,10 @@ msgstr "حجم آن تصویر بیش از ۱۰ مگابایت است."
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "That isn't a Bramble key file, or its code has a typo."
 msgstr "آن یک فایل کلید Bramble نیست، یا کد آن اشتباه تایپ شده است."
+
+#: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+msgid "That isn't the key file you just saved."
+msgstr "این همان فایل کلیدی نیست که همین حالا ذخیره کردید."
 
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "That isn't the right number of digits for this type of card."
@@ -6362,6 +6473,14 @@ msgstr "URL سرورهای TURN / ICE"
 msgid "Turn it on here"
 msgstr "روشن کردن در اینجا"
 
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Turn off"
+msgstr "خاموش کردن"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Turn on"
+msgstr "روشن کردن"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Turn on master password"
 msgstr "روشن کردن رمز عبور اصلی"
@@ -6378,6 +6497,14 @@ msgstr "مدیر رمز عبور داخلی مرورگر را خاموش می‌
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Turtle"
 msgstr "لاک‌پشت"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Two-factor"
+msgstr "محافظت دو عاملی"
+
+#: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
+msgid "Two-factor for backups"
+msgstr "محافظت دو عاملی برای نسخه‌های پشتیبان"
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
 msgid "Type"
@@ -6851,6 +6978,10 @@ msgstr "در انتظار پایان اتصال {finishing}…"
 msgid "Waiting for a device to join…"
 msgstr "در انتظار پیوستن یک دستگاه…"
 
+#: packages/core/src/app/components/backup-blocked.tsx
+msgid "Waiting for a second factor"
+msgstr "در انتظار یک عامل دوم"
+
 #: packages/core/src/app/screens/Settings/sync/mailbox-status.tsx
 msgid "Waiting for another device to add this one"
 msgstr "در انتظار افزوده شدن این دستگاه توسط دستگاهی دیگر"
@@ -6869,6 +7000,14 @@ msgstr "در انتظار برنامه دسکتاپ…"
 #: packages/core/src/app/screens/Settings/components/DeleteVaultSection.tsx
 msgid "Waiting for your key…"
 msgstr "در انتظار کلید شما…"
+
+#: packages/core/src/app/components/backup-blocked.tsx
+msgid "Waiting: this vault has no master password"
+msgstr "در انتظار: این گاوصندوق رمز عبور اصلی ندارد"
+
+#: packages/core/src/app/components/backup-blocked.tsx
+msgid "Waiting: unlock once with your master password"
+msgstr "در انتظار: یک‌بار گاوصندوق را با رمز عبور اصلی خود باز کنید"
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Warn me again"

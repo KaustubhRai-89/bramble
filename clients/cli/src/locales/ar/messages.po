@@ -322,6 +322,10 @@ msgstr "مرساة"
 msgid "Apple"
 msgstr "تفاحة"
 
+#: clients/cli/src/commands/export.ts
+msgid "Backups of {vaultName} need a second factor, and it has none yet. Add one in the desktop app, in Settings under Backups. Nothing was exported."
+msgstr "تحتاج النسخ الاحتياطية لـ {vaultName} إلى عامل ثانٍ، ولا يوجد لها واحد بعد. أضف واحدًا في تطبيق سطح المكتب، في الإعدادات ضمن النسخ الاحتياطية. لم يتم تصدير أي شيء."
+
 #: clients/cli/src/commands/index.ts
 msgid "Bad arguments for {commandName}: {issues}"
 msgstr "وسائط غير صالحة لـ {commandName}: {issues}"
@@ -984,6 +988,10 @@ msgstr "ديك"
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Santa"
 msgstr "سانتا"
+
+#: clients/cli/src/commands/export.ts
+msgid "Saved a backup of {vaultName} to {file}. It opens with the master password of {vaultName} and its security key or key file, in any Bramble app."
+msgstr "حُفظت نسخة احتياطية من {vaultName} في {file}. تُفتح بكلمة المرور الرئيسية لـ {vaultName} ومفتاح الأمان أو ملف المفتاح الخاص بها، في أي تطبيق من تطبيقات Bramble."
 
 #: clients/cli/src/commands/export.ts
 msgid "Saved a backup of {vaultName} to {file}. It opens with the master password of {vaultName}, in any Bramble app or with `bramble vault create --backup-file`."

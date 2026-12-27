@@ -14,9 +14,15 @@ import {
 	type PendingSignIn,
 } from "../../../../backup/config";
 import { isOAuthConfigured, OAUTH_PROVIDERS, type OAuthProviderId } from "../../../../backup/oauth";
+import { passwordOnlyToOffer } from "../../../../backup/orchestrator";
 import { isAutomatic, retryDelayMs } from "../../../../backup/schedule";
 import { useAutostart } from "../../../../hooks/useAutostart";
-import { type SaveTargetInput, useBackup } from "../../../../hooks/useBackup";
+import {
+	BackupsNotDeletedError,
+	type SaveTargetInput,
+	useBackup,
+} from "../../../../hooks/useBackup";
+import { useFlag } from "../../../../hooks/useFlag";
 import { usePrefs } from "../../../../hooks/usePrefs";
 import { formatDateTime, formatIn } from "../../../../util/format-date";
 import { blockedMessage } from "../../../components/backup-blocked";
@@ -30,6 +36,7 @@ import { AdvancedDisclosure } from "../../../components/ui/advanced-disclosure";
 import { Button } from "../../../components/ui/button";
 import { InlineConfirm } from "../../../components/ui/inline-confirm";
 import { Modal } from "../../../components/ui/modal";
+import { Notice } from "../../../components/ui/notice";
 import { PasswordField } from "../../../components/ui/password-field";
 import { SelectField } from "../../../components/ui/select-field";
 import { TextField } from "../../../components/ui/text-field";
@@ -409,6 +416,59 @@ function SignInApproval({
 	);
 }
 
+/** Backups made before they needed a second factor, once a newer one does. */
+function PasswordOnlyNotice({
+	count,
+	onDelete,
+	onKeep,
+}: {
+	count: number;
+	onDelete: () => Promise<void>;
+	onKeep: () => Promise<void>;
+}) {
+	const [asking, setAsking] = useState(false);
+	const remove = () =>
+		onDelete().catch((e: unknown) => {
+			if (!(e instanceof BackupsNotDeletedError)) throw e;
+			throw new Error(
+				plural(e.left, {
+					one: "# backup couldn't be deleted.",
+					other: "# backups couldn't be deleted.",
+				}),
+			);
+		});
+	return (
+		<Notice>
+			<p>
+				{plural(count, {
+					one: "# older backup here still opens with your master password only.",
+					other: "# older backups here still open with your master password only.",
+				})}
+			</p>
+			<div className="mt-2 flex flex-wrap gap-2">
+				<InlineConfirm
+					align="start"
+					armed={asking}
+					onArmedChange={setAsking}
+					confirmLabel={plural(count, { one: "Delete # backup", other: "Delete # backups" })}
+					busyLabel={<Trans>Deleting…</Trans>}
+					onConfirm={remove}
+					trigger={(arm) => (
+						<Button variant="destructiveOutline" size="sm" onClick={arm}>
+							{plural(count, { one: "Delete it", other: "Delete them" })}
+						</Button>
+					)}
+				/>
+				{!asking && (
+					<Button variant="secondary" size="sm" onClick={() => void onKeep()}>
+						<Trans>Keep</Trans>
+					</Button>
+				)}
+			</div>
+		</Notice>
+	);
+}
+
 /** One configured target: icon + name + status, its frequency, and edit/remove. */
 function TargetCard({
 	target,
@@ -421,6 +481,8 @@ function TargetCard({
 	onEdit,
 	onReconnect,
 	onRemove,
+	onDeletePasswordOnly,
+	onKeepPasswordOnly,
 }: {
 	target: BackupTargetConfig;
 	def: ProviderDef;
@@ -437,8 +499,11 @@ function TargetCard({
 	// Present for OAuth targets: re-run sign-in in place instead of editing credential fields.
 	onReconnect?: () => void;
 	onRemove: () => Promise<void>;
+	onDeletePasswordOnly: () => Promise<void>;
+	onKeepPasswordOnly: () => Promise<void>;
 }) {
 	const { t } = useLingui();
+	const passwordOnly = useFlag("twoFactor") ? passwordOnlyToOffer(target).length : 0;
 	const Icon = def.Icon;
 	const { keep } = target;
 	// Where it backs up to, under the name: two targets of one kind read alike without it.
@@ -578,6 +643,13 @@ function TargetCard({
 					</SelectField>
 				</div>
 			</div>
+			{passwordOnly > 0 && (
+				<PasswordOnlyNotice
+					count={passwordOnly}
+					onDelete={onDeletePasswordOnly}
+					onKeep={onKeepPasswordOnly}
+				/>
+			)}
 			<ToggleRow
 				title={t`Back up after each save`}
 				// Said before it is turned on: with a backup per save, the count is what limits how far
@@ -860,6 +932,8 @@ export function BackupSection() {
 											: undefined
 									}
 									onRemove={() => backup.removeTarget(target.id)}
+									onDeletePasswordOnly={() => backup.deletePasswordOnly(target.id)}
+									onKeepPasswordOnly={() => backup.keepPasswordOnly(target.id)}
 								/>
 							);
 						})}

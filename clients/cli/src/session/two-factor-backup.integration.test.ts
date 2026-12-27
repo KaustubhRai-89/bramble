@@ -5,12 +5,21 @@ import type { SlotMarkAdapter } from "@core/adapters/slot-marks";
 import { type AttachmentListCache, type BackupPlan, planBackup } from "@core/backup/archive";
 import type { BackupKey } from "@core/backup/open-with";
 import { checkBackupKey, readPickedBackup } from "@core/backup/restore";
+import { restoredSlotsKeyFor } from "@core/backup/restored";
 import {
 	backupProtection,
 	keepBackupSlots,
 	keptSlotsKeyFor,
 	keptSlotsStore,
 } from "@core/backup/two-factor";
+import {
+	addBackupFactor,
+	FactorNotProvenError,
+	readBackupTwoFactor,
+	removeBackupFactor,
+	turnOffBackupTwoFactor,
+	turnOnBackupTwoFactor,
+} from "@core/backup/two-factor-setup";
 import { bytesSource } from "@core/backup/zip";
 import { clearOverrides, setOverride } from "@core/dev-flags";
 import type { EntryData } from "@core/hooks/useVault";
@@ -26,11 +35,13 @@ import {
 	sealBackupSwitch,
 	sealFactor,
 	sealFactorRemoval,
+	UNLOCK_TWO_FACTOR,
 } from "@core/vault/two-factor-records";
 import { securityKeyParams } from "@core/vault/two-factor-slot";
 import {
 	decodeVaultBlob,
 	encodeVaultBlob,
+	SLOT_KIND_PASSWORD,
 	SLOT_KIND_RECOVERY,
 	SLOT_KIND_TWO_FACTOR,
 	type VaultBlob,
@@ -124,6 +135,20 @@ async function opens(bytes: Uint8Array, key: BackupKey): Promise<boolean> {
 }
 
 const about = { label: "", addedAt: 1 };
+const securityKey = (first: number, rpId = "bramble.sh", onlyHere = false): FactorRecord => ({
+	kind: "security-key",
+	params: bytesToBase64(
+		securityKeyParams({
+			credentialId: new Uint8Array([first, 2, 3]),
+			prfSalt: new Uint8Array(32).fill(7),
+			pin: true,
+			onlyHere,
+			rpId,
+		}),
+	),
+	secret: bytesToBase64(new Uint8Array(32).fill(first)),
+	...about,
+});
 async function keyFile(addedAt = 1): Promise<{ record: FactorRecord; text: string }> {
 	const code = await makeKeyFileCode();
 	return { record: { kind: "key-file", code, label: "", addedAt }, text: keyFileText(code) };
@@ -222,23 +247,9 @@ describe("a backup that needs a second factor", () => {
 
 	it("takes a security key that answers anywhere, and leaves out one that doesn't", async () => {
 		const d = await device();
-		const key = (rpId: string, onlyHere = false, first = 1): FactorRecord => ({
-			kind: "security-key",
-			params: bytesToBase64(
-				securityKeyParams({
-					credentialId: new Uint8Array([first, 2, 3]),
-					prfSalt: new Uint8Array(32).fill(7),
-					pin: true,
-					onlyHere,
-					rpId,
-				}),
-			),
-			secret: bytesToBase64(new Uint8Array(32).fill(first)),
-			...about,
-		});
-		await d.addFactor(key("bramble.sh"));
-		await d.addFactor(key("", false, 5));
-		await d.addFactor(key("bramble.sh", true, 6));
+		await d.addFactor(securityKey(1));
+		await d.addFactor(securityKey(5, ""));
+		await d.addFactor(securityKey(6, "bramble.sh", true));
 		await d.turnOn();
 		await d.keep();
 		expect(await readFactors(crypto, d.session.settings())).toHaveLength(3);
@@ -295,6 +306,10 @@ describe("a backup that can't be protected", () => {
 			expect(kinds(decodeVaultBlob(await bytesOf(await d.plan())))).toContain(SLOT_KIND_TWO_FACTOR);
 			d.storage.meta.delete(keptSlotsKeyFor(d.id));
 			expect((await d.plan()).blocked).toEqual(keys ? blocked("password") : undefined);
+			// Where it is still on, the next password unlock makes them again all the same.
+			await d.keep();
+			const again = kinds(decodeVaultBlob(await bytesOf(await d.plan())));
+			expect(again.includes(SLOT_KIND_TWO_FACTOR)).toBe(keys !== undefined);
 			await crypto.lock();
 		}
 	});
@@ -308,6 +323,177 @@ describe("a backup that can't be protected", () => {
 		const other = await sealFactor(crypto, "some.other", (await keyFile()).record);
 		await d.set(newFactorSetting(), other);
 		expect(await readFactors(crypto, d.session.settings())).toEqual([]);
+	});
+});
+
+describe("turning it on in Settings", () => {
+	type Device = Awaited<ReturnType<typeof device>>;
+	const setup = async (d: Device, password = PASSWORD) => ({
+		...d.deps,
+		set: d.set,
+		vaultId: d.id,
+		vault: decodeVaultBlob(await d.file()),
+		password,
+	});
+	const state = async (d: Device) =>
+		readBackupTwoFactor(d.deps, d.id, decodeVaultBlob(await d.file()), d.session.settings());
+	const add = async (d: Device, record: FactorRecord, given?: string) =>
+		addBackupFactor(await setup(d), d.session.settings(), record, given);
+
+	it("is on with the first second factor, and the next backup needs it", async () => {
+		for (const keys of [undefined, credentialStore()]) {
+			const d = await device({ keys });
+			expect(await state(d)).toMatchObject({ on: false, waiting: null, factors: [] });
+			const { record, text } = await keyFile();
+			await add(d, record, text);
+			expect(await state(d)).toMatchObject({ on: true, waiting: null, vaultHasIt: false });
+			const backup = await bytesOf(await d.plan());
+			expect(await opens(backup, withFile(text))).toBe(true);
+			expect(await opens(backup, { password: PASSWORD })).toBe(false);
+			// The vault itself is as it was.
+			expect(kinds(decodeVaultBlob(await d.file()))).toEqual([
+				SLOT_KIND_PASSWORD,
+				SLOT_KIND_RECOVERY,
+			]);
+			await crypto.lock();
+		}
+	});
+
+	it("takes a second one, and gives one up", async () => {
+		const d = await device();
+		const { record, text } = await keyFile(2);
+		await add(d, securityKey(1));
+		await add(d, record, text);
+		const [key, file] = (await state(d))!.factors;
+		expect([key!.factor.kind, file!.factor.kind]).toEqual(["security-key", "key-file"]);
+		await removeBackupFactor(await setup(d), key!.setting);
+		expect((await state(d))!.factors.map((f) => f.setting)).toEqual([file!.setting]);
+		const backup = await bytesOf(await d.plan());
+		expect(kinds(decodeVaultBlob(backup))).toEqual([SLOT_KIND_RECOVERY, SLOT_KIND_TWO_FACTOR]);
+		expect(await opens(backup, withFile(text))).toBe(true);
+	});
+
+	it("changes nothing when the file handed back isn't the one just made", async () => {
+		const d = await device();
+		const before = await d.file();
+		const { record } = await keyFile();
+		await expect(add(d, record, (await keyFile()).text)).rejects.toThrow(/other-key-file/);
+		await expect(add(d, record, "not a key file")).rejects.toThrow(/not-a-key-file/);
+		expect(await d.file()).toEqual(before);
+		expect(await state(d)).toMatchObject({ on: false, factors: [] });
+	});
+
+	it("changes nothing when a backup made with it doesn't open", async () => {
+		const d = await device();
+		const deps = await setup(d);
+		const unopened = { ...deps, crypto: { ...crypto, openPortableVault: async () => null } };
+		await expect(
+			addBackupFactor(unopened, d.session.settings(), securityKey(1)),
+		).rejects.toBeInstanceOf(FactorNotProvenError);
+		expect(await state(d)).toMatchObject({ on: false, factors: [] });
+	});
+
+	it("is as it was when a write fails", async () => {
+		const d = await device({ keys: credentialStore() });
+		const failing = {
+			...(await setup(d)),
+			set: async (name: string, value: unknown) => {
+				if (name === BACKUP_TWO_FACTOR) throw new Error("disk full");
+				await d.set(name, value);
+			},
+		};
+		await expect(addBackupFactor(failing, d.session.settings(), securityKey(1))).rejects.toThrow(
+			"disk full",
+		);
+		expect(await state(d)).toMatchObject({ on: false, factors: [] });
+	});
+
+	it("goes off here, keeping the second factors for the next time", async () => {
+		for (const keys of [undefined, credentialStore()]) {
+			const d = await device({ keys });
+			await add(d, securityKey(1));
+			await turnOffBackupTwoFactor(await setup(d), d.id);
+			expect(await state(d)).toMatchObject({ on: false, waiting: null });
+			expect((await state(d))!.factors).toHaveLength(1);
+			expect(await opens(await bytesOf(await d.plan()), { password: PASSWORD })).toBe(true);
+			expect(keys?.held.size ?? 0).toBe(0);
+			await turnOnBackupTwoFactor(await setup(d), d.session.settings());
+			expect(await state(d)).toMatchObject({ on: true, waiting: null });
+			expect(await opens(await bytesOf(await d.plan()), { password: PASSWORD })).toBe(false);
+			await crypto.lock();
+		}
+	});
+
+	it("says what a backup waits for", async () => {
+		const d = await device();
+		await d.turnOn();
+		expect(await state(d)).toMatchObject({ on: true, waiting: "factor" });
+		await d.addFactor(securityKey(1));
+		expect(await state(d)).toMatchObject({ on: true, waiting: "password" });
+		await d.keep();
+		expect(await state(d)).toMatchObject({ on: true, waiting: null });
+		const blob = decodeVaultBlob(await d.file());
+		const slots = blob.slots.filter((s) => s.kind !== SLOT_KIND_PASSWORD);
+		await d.storage.writeVaultBlob(encodeVaultBlob({ ...blob, slots }), d.id);
+		expect(await state(d)).toMatchObject({ on: true, waiting: "no-password" });
+	});
+
+	it("isn't there with the feature off", async () => {
+		const d = await device();
+		setOverride("twoFactor", false);
+		expect(await state(d)).toBeNull();
+	});
+});
+
+describe("restoring a backup that needed a second factor", () => {
+	const restored = async (bytes: Uint8Array, key: BackupKey) => {
+		const storage = memoryStorage();
+		const session = new VaultSession(storage, crypto);
+		const picked = await session.readBackup(bytesSource(bytes));
+		const { vault } = await session.restore(picked, "Back", key);
+		const file = async () => decodeVaultBlob(await storage.readVaultBlob(vault.id));
+		return { storage, session, vault, file };
+	};
+
+	it("gives back a vault that opens with its master password", async () => {
+		const d = await device();
+		const { record, text } = await keyFile();
+		await d.addFactor(record);
+		await d.turnOn();
+		await d.keep();
+		const r = await restored(await bytesOf(await d.plan()), withFile(text));
+		expect(kinds(await r.file())).toEqual([SLOT_KIND_PASSWORD, SLOT_KIND_RECOVERY]);
+		expect(r.storage.meta.has(restoredSlotsKeyFor(r.vault.id))).toBe(false);
+		expect(await r.session.unlock(r.vault, { password: PASSWORD })).toBe(true);
+		expect(r.session.entries().map((e) => e.name)).toEqual(["Kept"]);
+		// Its backups still need the second factor.
+		await expect(
+			r.session.backup(async () => PASSWORD).then(({ bytes }) => opens(bytes, withFile(text))),
+		).resolves.toBe(true);
+	});
+
+	// The password isn't known then: the apps do it when a new one is set.
+	it("leaves its slots after an emergency code, with the note for later", async () => {
+		const d = await device();
+		await d.addFactor((await keyFile()).record);
+		await d.turnOn();
+		await d.keep();
+		const { emergencyCode } = d;
+		const r = await restored(await bytesOf(await d.plan()), { emergencyCode });
+		expect(kinds(await r.file())).toEqual([SLOT_KIND_RECOVERY, SLOT_KIND_TWO_FACTOR]);
+		expect(r.storage.meta.has(restoredSlotsKeyFor(r.vault.id))).toBe(true);
+	});
+
+	// Its backups carry the vault's own two-factor slots, and the vault says so under its key.
+	it("leaves a vault that asks for one itself as it was", async () => {
+		const d = await device();
+		const { record, text } = await keyFile();
+		await d.addFactor(record);
+		await d.turnOn();
+		await d.keep();
+		await d.set(UNLOCK_TWO_FACTOR, { v: 1 });
+		const r = await restored(await bytesOf(await d.plan()), withFile(text));
+		expect(kinds(await r.file())).toEqual([SLOT_KIND_RECOVERY, SLOT_KIND_TWO_FACTOR]);
 	});
 });
 
