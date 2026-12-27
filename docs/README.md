@@ -41,6 +41,7 @@ comments point here instead of repeating it.
 | [encrypted-import.md](encrypted-import.md) | Encrypted imports: the `.bramble` portable vault, KDBX4 internals, Bitwarden encrypted-JSON handling, and the dedup every import shares |
 | [firefox-import.md](firefox-import.md) | The Firefox CSV export: every value quoted, epoch-ms dates, the HTTP realm, and Firefox's own account row (its Sync key) left out |
 | [credential-exchange.md](credential-exchange.md) | FIDO credential exchange (CXF/CXP) on iOS: the wire format, the OS handoff, and why Android is out |
+| [credential-exchange-macos.md](credential-exchange-macos.md) | Design: the same transfer in the Mac app, why sending needs receiving, the Swift library, the activity hook, and why Windows and Linux are out |
 | [passkey-import.md](passkey-import.md) | Importing passkeys from a file or an OS transfer: what is stored vs what arrives, and every reason one is skipped |
 | [passkey-security-review.md](passkey-security-review.md) | Record: the 2026-11-01 adversarial review of the passkey provider and PRF, each finding's fix, and the decisions taken (including why iOS passkey identities skip the QuickType opt-in) |
 | [passkey-prf.md](passkey-prf.md) | Answering the WebAuthn PRF extension from Bramble's passkeys on every surface, and keeping their PRF secrets through every import, export and credential exchange |
