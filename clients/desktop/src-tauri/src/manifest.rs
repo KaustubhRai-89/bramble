@@ -13,8 +13,8 @@
 //!
 //! Two mechanisms. macOS and Linux drop a JSON file into each browser's own profile
 //! directory. Windows keeps the same JSON in ONE place and has each browser's registry key
-//! point at it, because that is what Chromium reads there: `HKCU\Software\<vendor>\<browser>
-//! \NativeMessagingHosts\<host>`, whose default value is the path to the file. So the Windows
+//! point at it, because that is what Chromium reads there: a `NativeMessagingHosts\<host>` key
+//! under HKCU, most often Chrome's, whose default value is the path to the file. So the Windows
 //! table is a path AND a key, and `install_all` writes a value rather than a file.
 //!
 //! Firefox gets its own manifest on all three, because it differs in both shape and place: it
@@ -150,13 +150,12 @@ const BROWSERS: &[(&str, &str)] = &[
 ///
 /// The middle field is still a profile directory, relative to `%LOCALAPPDATA%`, and still
 /// exists for exactly one reason: to answer "is this browser actually installed" before
-/// writing anything. Creating `HKCU\Software\Google\Chrome` on a machine with no Chrome is
-/// the registry's version of conjuring up a profile directory, and it is just as rude.
+/// writing anything.
 ///
-/// Which is why the third field is the key the browser READS rather than the key that
-/// belongs to it, and why those are not always the same: a fork can be installed and still
-/// look somewhere else entirely. Detection and destination are therefore separate columns,
-/// and two browsers pointing at one key is expected rather than a mistake.
+/// The third field is the key the browser READS, which is rarely one named after it. Chromium
+/// compiles in Chrome's key for every Chrome channel and every fork (launch_context_win.cc);
+/// only Chromium itself and Edge have their own. Under any other key the browser answers
+/// "Specified native messaging host not found" with a correct-looking entry sitting right there.
 ///
 /// Opera is absent, unlike on the other two platforms. Its Windows profile lives under roaming
 /// `%APPDATA%` rather than `%LOCALAPPDATA%`, so it does not fit this table, and which key it
@@ -172,44 +171,35 @@ const BROWSERS: &[(&str, &str, &str)] = &[
     (
         "Chrome Beta",
         r"Google\Chrome Beta\User Data",
-        r"Software\Google\Chrome Beta",
+        r"Software\Google\Chrome",
     ),
     (
         "Chrome Dev",
         r"Google\Chrome Dev\User Data",
-        r"Software\Google\Chrome Dev",
+        r"Software\Google\Chrome",
     ),
-    // Canary's directory and key are both "SxS", which is Chrome's own name for a side-by-side
-    // install, not a typo.
+    // "SxS" is Chrome's own name for a side-by-side install, not a typo.
     (
         "Chrome Canary",
         r"Google\Chrome SxS\User Data",
-        r"Software\Google\Chrome SxS",
+        r"Software\Google\Chrome",
     ),
     ("Chromium", r"Chromium\User Data", r"Software\Chromium"),
     (
         "Brave",
         r"BraveSoftware\Brave-Browser\User Data",
-        r"Software\BraveSoftware\Brave-Browser",
+        r"Software\Google\Chrome",
     ),
     (
         "Brave Beta",
         r"BraveSoftware\Brave-Browser-Beta\User Data",
-        r"Software\BraveSoftware\Brave-Browser-Beta",
+        r"Software\Google\Chrome",
     ),
     (
         "Edge",
         r"Microsoft\Edge\User Data",
         r"Software\Microsoft\Edge",
     ),
-    // Vivaldi reads CHROME's key rather than its own. Not a guess and not laziness: a
-    // manifest under `Software\Vivaldi\NativeMessagingHosts` is never read, so the browser
-    // answers "Specified native messaging host not found" with a correct-looking key sitting
-    // right there, which is as misleading as it sounds. KeePassXC hit the same thing
-    // (keepassxreboot/keepassxc-browser#48). So Vivaldi's own directory still decides whether
-    // it is installed, and what gets written is Chrome's key. This is the one case where the
-    // rule above about not creating another vendor's key has to give: the alternative is a
-    // browser the app can never talk to.
     ("Vivaldi", r"Vivaldi\User Data", r"Software\Google\Chrome"),
 ];
 
@@ -735,7 +725,7 @@ mod tests_common {
     fn every_browser_entry_is_distinct() {
         // A duplicated path would silently mean one browser overwrites another's manifest.
         // Only the DIRECTORY has to be unique: on Windows two browsers may legitimately read
-        // one registry key, which `vivaldi_is_pointed_at_chromes_key` covers.
+        // one registry key, which `every_browser_is_pointed_at_the_key_it_reads` covers.
         #[cfg(windows)]
         let mut paths: Vec<_> = BROWSERS.iter().map(|(_, p, _)| *p).collect();
         #[cfg(not(windows))]
@@ -746,23 +736,18 @@ mod tests_common {
         assert_eq!(paths.len(), before, "duplicate browser directory");
     }
 
-    /// Vivaldi reads Chrome's key, and this locks that in because it looks exactly like a bug.
-    ///
-    /// Anyone tidying this table will see a Vivaldi row pointing at `Software\Google\Chrome`,
-    /// assume it is a copy-paste error, and "fix" it. The symptom that follows is a browser
-    /// that reports the host as not found while a perfectly well-formed key sits under
-    /// `Software\Vivaldi`, which is a slow afternoon to diagnose a second time.
+    /// Looks like a copy-paste error in the table, and isn't: see the comment on it.
     #[test]
     #[cfg(windows)]
-    fn vivaldi_is_pointed_at_chromes_key() {
-        let (_, _, key) = BROWSERS
-            .iter()
-            .find(|(name, _, _)| *name == "Vivaldi")
-            .expect("Vivaldi is in the table");
-        assert_eq!(
-            *key, r"Software\Google\Chrome",
-            "Vivaldi does not read its own NativeMessagingHosts key; see the comment on the table"
-        );
+    fn every_browser_is_pointed_at_the_key_it_reads() {
+        for (name, _, key) in BROWSERS {
+            let read = match *name {
+                "Chromium" => r"Software\Chromium",
+                "Edge" => r"Software\Microsoft\Edge",
+                _ => r"Software\Google\Chrome",
+            };
+            assert_eq!(*key, read, "{name} never reads the key it is given");
+        }
     }
 
     /// hooks.nsh mirrors this table by hand.
