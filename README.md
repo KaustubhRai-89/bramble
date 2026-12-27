@@ -149,6 +149,8 @@ Code and security architecture were designed and scaffolded by hand by lead main
 
 Maintainers and contributors use LLMs to help write code, alongside code written by hand. Every change is reviewed and covered by the automated test suite, and every release is tested manually.
 
+We don't list AI tools as co-authors. Whoever commits the code is responsible for it, and a maintainer reviews it by hand.
+
 ## Contributing
 
 Open source and contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md) and [code of conduct](CODE_OF_CONDUCT.md) before opening a PR.
