@@ -100,9 +100,7 @@ export function Auth() {
 	const { popOut, canPopOut } = usePopOut();
 	const { t } = useLingui();
 	const appName = shell.appName;
-	// A move waiting on this unlock lives in this window; a window of its own would leave it behind.
-	const { pending: transfer } = useVaultTransfer();
-	const onPopOut = canPopOut && transfer?.into !== activeId ? popOut : undefined;
+	const onPopOut = canPopOut ? popOut : undefined;
 
 	// OS biometry can be turned off while backgrounded; re-probe on foreground so the button
 	// reflects it. The same listener publishes visibility for the auto-prompt below.

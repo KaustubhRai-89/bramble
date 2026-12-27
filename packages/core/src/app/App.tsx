@@ -22,7 +22,7 @@ import { concealSecrets } from "./hooks/useRevealState";
 import { ThemeProvider } from "./hooks/useTheme";
 import { type TotpHandoff, useTotpHandoffRoute } from "./hooks/useTotpHandoffRoute";
 import { useShowVaultInProvider, useShowVaultPalette } from "./hooks/useVaultName";
-import { VaultTransferProvider } from "./hooks/useVaultTransfer";
+import { handedTransfer, VaultTransferProvider } from "./hooks/useVaultTransfer";
 import { LocaleGate } from "./LocaleGate";
 import { setPendingCreateEntry } from "./pending-create-entry";
 import { type AppRouter, createAppRouter, persistableHref } from "./router";
@@ -209,6 +209,7 @@ export default function App({
 }: AppProps = {}) {
 	// One router per tree, seeded once with the handed-over path.
 	const [router] = useState(() => createAppRouter(initialPath));
+	const transfer = handedTransfer(initialDraft);
 	return (
 		<ErrorBoundary>
 			<DisplayProvider>
@@ -227,8 +228,11 @@ export default function App({
 							<VaultRegistryProvider initialActiveId={initialVaultId}>
 								<VaultProvider>
 									<PrefsProvider>
-										<VaultTransferProvider>
-											<PopOutProvider router={router} initialDraft={initialDraft}>
+										<VaultTransferProvider handed={transfer}>
+											<PopOutProvider
+												router={router}
+												initialDraft={transfer ? undefined : initialDraft}
+											>
 												{/* The desktop SSH agent's questions; nothing elsewhere. */}
 												<SshAgentRequestsProvider>
 													<InnerApp

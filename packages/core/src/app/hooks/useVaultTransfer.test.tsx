@@ -5,9 +5,10 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { type Platform, PlatformProvider } from "../../context/PlatformContext";
 import { holdLock } from "../entry-save";
-import { useVaultTransfer, VaultTransferProvider } from "./useVaultTransfer";
+import { type HandedTransfer, useVaultTransfer, VaultTransferProvider } from "./useVaultTransfer";
 
-const h = vi.hoisted(() => ({ calls: [] as string[] }));
+const h = vi.hoisted(() => ({ calls: [] as string[], synced: false }));
+const popOut = vi.fn(async () => {});
 
 vi.mock("../../hooks/useVault", () => {
 	const actions = {
@@ -27,7 +28,7 @@ vi.mock("../../hooks/useVault", () => {
 vi.mock("../../hooks/useVaultRegistry", () => ({
 	useVaultRegistry: () => ({ activeId: "A", vaults: [], selectVault: () => {} }),
 }));
-vi.mock("../../hooks/synced-settings", () => ({ useSyncedSettings: () => ({ ready: false }) }));
+vi.mock("../../hooks/synced-settings", () => ({ useSyncedSettings: () => ({ ready: h.synced }) }));
 vi.mock("../components/ui/toast", () => ({ useToast: () => ({ show: () => {} }) }));
 
 beforeAll(() => {
@@ -36,27 +37,41 @@ beforeAll(() => {
 });
 beforeEach(() => {
 	h.calls = [];
+	h.synced = false;
+	popOut.mockClear();
 });
 afterEach(cleanup);
 
-/** Start copying an entry from vault A into B. */
-function start() {
+const copy = { ids: ["e1"], into: "B", keep: true };
+
+function mount({ detached = true, handed }: { detached?: boolean; handed?: HandedTransfer } = {}) {
 	let api: ReturnType<typeof useVaultTransfer> | undefined;
 	function Probe() {
 		api = useVaultTransfer();
 		return null;
 	}
+	const platform = {
+		target: "chromium",
+		storage: { getMeta: async () => undefined },
+		crypto: {},
+		shell: { isDetached: () => detached, popOut },
+	};
 	render(
 		<I18nProvider i18n={i18n}>
-			<PlatformProvider platform={{ storage: {}, crypto: {} } as unknown as Platform}>
-				<VaultTransferProvider>
+			<PlatformProvider platform={platform as unknown as Platform}>
+				<VaultTransferProvider handed={handed}>
 					<Probe />
 				</VaultTransferProvider>
 			</PlatformProvider>
 		</I18nProvider>,
 	);
-	const started = api!.start({ ids: ["e1"], into: "B", keep: true });
-	return { started, pending: () => api!.pending };
+	return () => api!;
+}
+
+/** Start copying an entry from vault A into B, in a window of its own. */
+function start() {
+	const api = mount();
+	return { started: api().start(copy), pending: () => api().pending };
 }
 
 const settle = () => act(async () => {});
@@ -81,4 +96,30 @@ it("doesn't start when that save fails, so the entry isn't lost", async () => {
 	await refused;
 	expect(h.calls).toEqual([]);
 	expect(pending()).toBeNull();
+});
+
+it("hands a move from the toolbar popup to a window, which closing the popup can't lose", async () => {
+	const api = mount({ detached: false });
+	await act(() => api().start(copy));
+	expect(popOut).toHaveBeenCalledWith({
+		path: "/vault",
+		draft: { transfer: { ...copy, from: "A" } },
+		vaultId: "A",
+	});
+	expect(h.calls).toEqual([]);
+	expect(api().pending).toBeNull();
+});
+
+it("carries out the move its window was opened for", async () => {
+	h.synced = true;
+	mount({ handed: { ...copy, from: "A" } });
+	await settle();
+	expect(h.calls).toEqual(["read", "switch B"]);
+});
+
+it("leaves a handed move alone when another vault is open", async () => {
+	h.synced = true;
+	mount({ handed: { ...copy, from: "C" } });
+	await settle();
+	expect(h.calls).toEqual([]);
 });

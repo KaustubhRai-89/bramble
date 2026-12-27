@@ -9,7 +9,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { usePlatform } from "../../context/PlatformContext";
+import { useCan, usePlatform } from "../../context/PlatformContext";
 import { useSyncedSettings } from "../../hooks/synced-settings";
 import { useVault, useVaultActions } from "../../hooks/useVault";
 import { useVaultRegistry } from "../../hooks/useVaultRegistry";
@@ -38,11 +38,27 @@ export interface PendingTransfer {
 	keep: boolean;
 }
 
+interface TransferRequest {
+	ids: readonly string[];
+	into: string;
+	keep: boolean;
+}
+
+/** A move picked in the toolbar popup, for the window it opened to carry out. */
+export interface HandedTransfer extends TransferRequest {
+	from: string;
+}
+
+/** The move a window was opened to carry out, or null when it was opened for something else. */
+export function handedTransfer(draft: unknown): HandedTransfer | null {
+	return (draft as { transfer?: HandedTransfer } | null | undefined)?.transfer ?? null;
+}
+
 interface VaultTransferApi {
 	pending: PendingTransfer | null;
 	/** Carry these entries out of the open vault and switch to `into`, which takes them once
-	 * unlocked. */
-	start(opts: { ids: readonly string[]; into: string; keep: boolean }): Promise<void>;
+	 * unlocked. The toolbar popup hands this to a window, since closing would lose the carry. */
+	start(opts: TransferRequest): Promise<void>;
 	/** Give up on the waiting move, and go back to the vault it came from. */
 	cancel(): void;
 }
@@ -61,8 +77,15 @@ export const useVaultTransfer = () => useContext(VaultTransferContext);
  * deletes what moved the next time it is open, once the target has said it holds every entry.
  * See docs/multiple-vaults.md "Moving and copying entries between vaults".
  */
-export function VaultTransferProvider({ children }: { children: ReactNode }) {
-	const { storage, crypto, files } = usePlatform();
+export function VaultTransferProvider({
+	handed = null,
+	children,
+}: {
+	handed?: HandedTransfer | null;
+	children: ReactNode;
+}) {
+	const { storage, crypto, files, shell } = usePlatform();
+	const canPopOut = useCan("popOut");
 	const { activeId, vaults, selectVault } = useVaultRegistry();
 	const { isLocked, conflicts } = useVault();
 	const actions = useVaultActions();
@@ -72,6 +95,7 @@ export function VaultTransferProvider({ children }: { children: ReactNode }) {
 	const [pending, setPending] = useState<PendingTransfer | null>(null);
 	// `armed` once the source is locked: until then the vault open is the one the carry left.
 	const carried = useRef<{ pending: PendingTransfer; carry: Carry; armed: boolean } | null>(null);
+	const handedRef = useRef(handed);
 	const busy = useRef(false);
 	const settledFor = useRef<string | null>(null);
 	const vaultsRef = useRef(vaults);
@@ -95,6 +119,11 @@ export function VaultTransferProvider({ children }: { children: ReactNode }) {
 			if (!from || into === from) return;
 			// Before reading: a save still running may be of an entry being carried.
 			if (!(await lockMayGoAhead())) throw new Error();
+			if (canPopOut && !shell.isDetached()) {
+				const transfer: HandedTransfer = { ids, from, into, keep };
+				await shell.popOut({ path: "/vault", draft: { transfer }, vaultId: from });
+				return;
+			}
 			const disk = await actions.readOpenVaultFromDisk();
 			const wanted = new Set(ids);
 			const entries = disk.entries.filter((e) => wanted.has(e.id));
@@ -132,7 +161,7 @@ export function VaultTransferProvider({ children }: { children: ReactNode }) {
 			waiting.armed = true;
 			setPending({ ...next });
 		},
-		[activeId, actions, files, conflicts, storage, vaultCrypto, drop],
+		[activeId, actions, files, conflicts, storage, vaultCrypto, drop, canPopOut, shell],
 	);
 
 	const cancel = useCallback(() => {
@@ -225,6 +254,15 @@ export function VaultTransferProvider({ children }: { children: ReactNode }) {
 		busy.current = true;
 		settledFor.current = activeId;
 		const vaultId = activeId;
+		const asked = handedRef.current;
+		handedRef.current = null;
+		const failed = (move: { from: string; into: string; keep: boolean }) =>
+			toast.show({
+				message: move.keep
+					? t`These didn't copy to ${nameOf(move.into)}.`
+					: t`These didn't move. They're still in ${nameOf(move.from)}.`,
+				variant: "error",
+			});
 		void (async () => {
 			const settled = needsSettle
 				? await settle(vaultId).catch((e) => {
@@ -232,25 +270,22 @@ export function VaultTransferProvider({ children }: { children: ReactNode }) {
 						return false;
 					})
 				: true;
+			// After settling, which would clear away the list a move starts by writing.
+			if (asked?.from === vaultId) await start(asked).catch(() => failed(asked));
 			if (!waiting) return;
 			const { pending: move, carry } = waiting;
 			try {
 				if (!settled) throw new Error("this vault's own moves didn't finish");
 				await place(move, carry);
 			} catch {
-				toast.show({
-					message: move.keep
-						? t`These didn't copy to ${nameOf(move.into)}.`
-						: t`These didn't move. They're still in ${nameOf(move.from)}.`,
-					variant: "error",
-				});
+				failed(move);
 			} finally {
 				if (carried.current === waiting) drop();
 			}
 		})().finally(() => {
 			busy.current = false;
 		});
-	}, [pending, activeId, isLocked, synced.ready, settle, place, drop, toast, nameOf, t]);
+	}, [pending, activeId, isLocked, synced.ready, settle, start, place, drop, toast, nameOf, t]);
 
 	const value = useMemo(() => ({ pending, start, cancel }), [pending, start, cancel]);
 	return <VaultTransferContext.Provider value={value}>{children}</VaultTransferContext.Provider>;

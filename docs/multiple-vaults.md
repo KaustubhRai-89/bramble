@@ -349,9 +349,10 @@ the other vault's file. A move that can't finish becomes a copy, never a loss.
   attachment can't be staged, or a matched entry's tags don't all fit, the move becomes a copy and
   the toast says so.
 - **The carry lives in memory** between steps 1 and 2 (`VaultTransferProvider`, above the router),
-  like the combine's. Closing the extension popup in between loses it, which leaves both vaults as
-  they were. "Open in window" is hidden on the unlock screen while a move waits on it, for the same
-  reason. The Firefox security-key unlock, which hands off to a window of its own, still loses it.
+  like the combine's. The toolbar popup closes on any click elsewhere, and hands a key unlock to a
+  window in some browsers, so it never carries one: `start` opens the detached window with what was
+  picked (`HandedTransfer`, ids only), and the move runs there, after that vault's own step 3.
+  Closing that window before the unlock drops the move, which leaves both vaults as they were.
 - **Step 3 only happens on this device.** Other devices syncing the source vault see the moved
   entries until this device opens it again and syncs the deletes.
 - **Deleting a vault, or rotating its key,** drops its own `transfer.out`: those entries stay where
