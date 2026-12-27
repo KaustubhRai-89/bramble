@@ -83,7 +83,12 @@ vi.mock("../../../../hooks/useVaultRegistry", () => ({
 		activeId: "v1",
 	}),
 }));
-vi.mock("../../../../util/device-label", () => ({ browserName: () => "Firefox" }));
+const system = vi.hoisted(() => ({ name: "Mac" }));
+vi.mock("../../../../util/device-label", () => ({
+	browserName: () => "Firefox",
+	isMac: () => system.name === "Mac",
+	isWindows: () => system.name === "Windows",
+}));
 vi.mock("../../../hooks/useWebauthnHandoff", () => ({
 	useWebauthnHandoff: (onResume?: (intent: unknown) => void) => {
 		if (onResume) handoff.onResume = onResume;
@@ -95,6 +100,7 @@ afterEach(() => {
 	cleanup();
 	keys = [];
 	caps.over = {};
+	system.name = "Mac";
 	vault.hasPasswordSlot = false;
 	handoff.mustHandOff = false;
 	handoff.handOff = () => {};
@@ -119,6 +125,18 @@ async function mount() {
 		);
 	});
 }
+
+describe("TapToUnlockSection, its name in a browser", () => {
+	it.each([
+		["Mac", "Security keys and Touch ID"],
+		["Windows", "Security keys and Windows Hello"],
+		["Linux", "Security keys"],
+	])("on %s is %s", async (name, title) => {
+		system.name = name;
+		await mount();
+		expect(screen.getByText(title)).toBeTruthy();
+	});
+});
 
 describe("TapToUnlockSection, a key Bramble Desktop holds", () => {
 	it("says where it lives instead of claiming every device", async () => {
@@ -406,7 +424,6 @@ describe("TapToUnlockSection on desktop", () => {
 	it("is called Security keys, beside the app's own Touch ID", async () => {
 		await mountDesktop(fakeKeyPin().adapter);
 		expect(screen.getByText("Security keys")).toBeTruthy();
-		expect(screen.queryByText("Tap to unlock")).toBeNull();
 	});
 
 	it("adds a key with the PIN typed in place", async () => {

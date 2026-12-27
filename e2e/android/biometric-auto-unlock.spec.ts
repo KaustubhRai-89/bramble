@@ -81,7 +81,6 @@ test("'Unlock on open' raises the gate by itself, once, and only when it should"
 	const openSecuritySettings = async () => {
 		await page.getByRole("button", { name: "Settings" }).click({ force: true });
 		await page.getByRole("button", { name: "Security", exact: true }).click({ force: true });
-		// The section's heading and its row both read "Biometric unlock": wait for the switch.
 		await expect(page.getByRole("button", { name: "Biometric unlock", exact: true })).toBeVisible();
 	};
 

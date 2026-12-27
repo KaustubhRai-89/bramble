@@ -241,7 +241,9 @@ export function MasterPasswordSection() {
 
 			{explainsOff && !hasWebauthnKey && (
 				<p className="-mt-2 text-xs text-muted-foreground">
-					<Trans>Add a key under Tap to unlock before you can turn off the master password.</Trans>
+					<Trans>
+						Add a key under Additional unlock methods before you can turn off the master password.
+					</Trans>
 				</p>
 			)}
 			{explainsOff && hasWebauthnKey && !onlyHeldByBramble && !hasTriedKey && !inSyncGroup && (

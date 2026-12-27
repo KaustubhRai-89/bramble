@@ -310,8 +310,8 @@ describe("turning the master password off when Bramble Desktop holds the only ke
 });
 
 // The desktop's AutoFill extension unlocks a vault on its own with the password slot, so a key
-// there is an extra way in, never the only one. Mobile has no Tap to unlock at all. A switch that
-// can only ever be on is noise, and the old hint pointed at a section those apps do not have.
+// there is an extra way in, never the only one. A switch that can only
+// ever be on is noise, and so is a hint about turning it off.
 describe("where key-only unlock is off", () => {
 	const toggle = () => screen.queryByRole("button", { name: "Require master password to unlock" });
 
@@ -323,10 +323,10 @@ describe("where key-only unlock is off", () => {
 		expect(screen.queryByText(/before you can turn off the master password/)).toBeNull();
 	});
 
-	it("does not point at Tap to unlock on a phone", () => {
+	it("does not say how to turn it off on a phone", () => {
 		mount("android");
 		expect(toggle()).toBeNull();
-		expect(screen.queryByText(/Add a key under Tap to unlock/)).toBeNull();
+		expect(screen.queryByText(/before you can turn off the master password/)).toBeNull();
 	});
 
 	it("still lets a vault without a master password get one back", () => {

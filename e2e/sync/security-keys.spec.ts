@@ -31,7 +31,7 @@ import {
 // the synced credential and the key signed for it. The unlock itself is a device check with one
 // real key (docs/security-key-sync.md, "Measure first").
 
-/** The Tap to unlock list on Settings > Security. */
+/** The list of keys on Settings > Security. */
 async function gotoTapToUnlock(page: Page): Promise<void> {
 	await page.getByRole("button", { name: "Settings" }).click();
 	await page.getByRole("button", { name: "Security", exact: true }).click();

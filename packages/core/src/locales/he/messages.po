@@ -601,8 +601,12 @@ msgid "Add a key outside Bramble Desktop before you can turn off the master pass
 msgstr "כדי לכבות את הסיסמה הראשית, צריך קודם להוסיף מפתח מחוץ ל־Bramble Desktop."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
-msgid "Add a key under Tap to unlock before you can turn off the master password."
-msgstr "כדי לכבות את הסיסמה הראשית, צריך קודם להוסיף מפתח תחת ״הקשה לפתיחה״."
+msgid "Add a key under Additional unlock methods before you can turn off the master password."
+msgstr "כדי לכבות את הסיסמה הראשית, צריך קודם להוסיף מפתח תחת ״דרכי פתיחה נוספות״."
+
+#: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#~ msgid "Add a key under Tap to unlock before you can turn off the master password."
+#~ msgstr "כדי לכבות את הסיסמה הראשית, צריך קודם להוסיף מפתח תחת ״הקשה לפתיחה״."
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Add a new login"
@@ -656,6 +660,7 @@ msgid "Add it for me"
 msgstr "הוספה אוטומטית"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Add key"
 msgstr "הוספת מפתח"
 
@@ -737,6 +742,10 @@ msgstr "הוספת מכשיר דורשת סיסמה ראשית"
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Adding…"
 msgstr "מתבצעת הוספה…"
+
+#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
+msgid "Additional unlock methods"
+msgstr "דרכי פתיחה נוספות"
 
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "address"
@@ -1125,7 +1134,6 @@ msgid "Bicycle"
 msgstr "אופניים"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Biometric unlock"
 msgstr "פתיחה בזיהוי ביומטרי"
 
@@ -3105,8 +3113,8 @@ msgid "Its credentials were entered in another vault, so this one cannot open th
 msgstr "פרטי ההתחברות שלו הוזנו בכספת אחרת, ולכן הכספת הזו אינה יכולה לפתוח אותם. כדי לגבות עכשיו, יש לערוך את היעד ולהזין אותם שוב."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
-msgid "Its light is blinking. Touch it to continue."
-msgstr "הנורית שלו מהבהבת. יש לגעת בו כדי להמשיך."
+#~ msgid "Its light is blinking. Touch it to continue."
+#~ msgstr "הנורית שלו מהבהבת. יש לגעת בו כדי להמשיך."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -4944,6 +4952,14 @@ msgstr "מפתחות אבטחה"
 msgid "Security keys and biometric unlock are turned off."
 msgstr "מפתחות האבטחה ופתיחה בזיהוי ביומטרי כבויים."
 
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Touch ID"
+msgstr "מפתחות אבטחה ו-Touch ID"
+
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Windows Hello"
+msgstr "מפתחות אבטחה ו-Windows Hello"
+
 #: packages/core/src/hooks/useVault.tsx
 msgid "Security-key unlock failed (verifier mismatch)."
 msgstr "הפתיחה במפתח אבטחה נכשלה (אי־התאמה במאמת)."
@@ -5517,8 +5533,6 @@ msgid "Tap to scan again"
 msgstr "הקשה לסריקה חוזרת"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
-#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Tap to unlock"
 msgstr "הקשה לפתיחה"
 
@@ -6275,7 +6289,6 @@ msgid "Touch ID"
 msgstr "Touch ID"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Touch ID for your browser"
 msgstr "Touch ID לדפדפן"
 

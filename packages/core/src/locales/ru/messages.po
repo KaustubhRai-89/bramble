@@ -601,8 +601,12 @@ msgid "Add a key outside Bramble Desktop before you can turn off the master pass
 msgstr "Добавьте ключ вне Bramble Desktop, прежде чем отключать мастер-пароль."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
-msgid "Add a key under Tap to unlock before you can turn off the master password."
-msgstr "Добавьте ключ в разделе «Коснитесь, чтобы разблокировать», прежде чем отключать мастер-пароль."
+msgid "Add a key under Additional unlock methods before you can turn off the master password."
+msgstr "Добавьте ключ в разделе «Дополнительные способы разблокировки», прежде чем отключать мастер-пароль."
+
+#: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#~ msgid "Add a key under Tap to unlock before you can turn off the master password."
+#~ msgstr "Добавьте ключ в разделе «Коснитесь, чтобы разблокировать», прежде чем отключать мастер-пароль."
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Add a new login"
@@ -656,6 +660,7 @@ msgid "Add it for me"
 msgstr "Добавить автоматически"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Add key"
 msgstr "Добавить ключ"
 
@@ -737,6 +742,10 @@ msgstr "Для добавления устройства нужен мастер
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Adding…"
 msgstr "Добавление…"
+
+#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
+msgid "Additional unlock methods"
+msgstr "Дополнительные способы разблокировки"
 
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "address"
@@ -1125,7 +1134,6 @@ msgid "Bicycle"
 msgstr "Велосипед"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Biometric unlock"
 msgstr "Биометрическая разблокировка"
 
@@ -3105,8 +3113,8 @@ msgid "Its credentials were entered in another vault, so this one cannot open th
 msgstr "Учётные данные были введены в другом хранилище, поэтому это хранилище не может их открыть. Измените цель и введите их заново, чтобы сейчас сделать резервную копию."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
-msgid "Its light is blinking. Touch it to continue."
-msgstr "Индикатор мигает. Коснитесь его, чтобы продолжить."
+#~ msgid "Its light is blinking. Touch it to continue."
+#~ msgstr "Индикатор мигает. Коснитесь его, чтобы продолжить."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -4944,6 +4952,14 @@ msgstr "Ключи безопасности"
 msgid "Security keys and biometric unlock are turned off."
 msgstr "Ключи безопасности и разблокировка по биометрии отключены."
 
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Touch ID"
+msgstr "Ключи безопасности и Touch ID"
+
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Windows Hello"
+msgstr "Ключи безопасности и Windows Hello"
+
 #: packages/core/src/hooks/useVault.tsx
 msgid "Security-key unlock failed (verifier mismatch)."
 msgstr "Не удалось разблокировать с ключом безопасности (несоответствие верификатора)."
@@ -5517,8 +5533,6 @@ msgid "Tap to scan again"
 msgstr "Коснитесь для повторного сканирования"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
-#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Tap to unlock"
 msgstr "Коснитесь, чтобы разблокировать"
 
@@ -6275,7 +6289,6 @@ msgid "Touch ID"
 msgstr "Touch ID"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Touch ID for your browser"
 msgstr "Touch ID для браузера"
 

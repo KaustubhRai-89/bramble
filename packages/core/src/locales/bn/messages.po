@@ -780,8 +780,12 @@ msgid "Add a key outside Bramble Desktop before you can turn off the master pass
 msgstr "মাস্টার পাসওয়ার্ড বন্ধ করতে পারার আগে Bramble Desktop-এর বাইরে একটি কী যোগ করুন।"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
-msgid "Add a key under Tap to unlock before you can turn off the master password."
-msgstr "মাস্টার পাসওয়ার্ড বন্ধ করার আগে ‘আনলক করতে ট্যাপ করুন’ অংশে একটি কি যোগ করুন।"
+msgid "Add a key under Additional unlock methods before you can turn off the master password."
+msgstr "মাস্টার পাসওয়ার্ড বন্ধ করার আগে ‘অতিরিক্ত আনলক পদ্ধতি’ অংশে একটি কি যোগ করুন।"
+
+#: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#~ msgid "Add a key under Tap to unlock before you can turn off the master password."
+#~ msgstr "মাস্টার পাসওয়ার্ড বন্ধ করার আগে ‘আনলক করতে ট্যাপ করুন’ অংশে একটি কি যোগ করুন।"
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Add a new login"
@@ -848,6 +852,7 @@ msgid "Add it for me"
 msgstr "আমার জন্য এটি যোগ করুন"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Add key"
 msgstr "কী যোগ করুন"
 
@@ -966,6 +971,10 @@ msgstr "ডিভাইস যোগ করতে মাস্টার পা�
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Adding…"
 msgstr "যোগ করা হচ্ছে…"
+
+#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
+msgid "Additional unlock methods"
+msgstr "অতিরিক্ত আনলক পদ্ধতি"
 
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "address"
@@ -1440,7 +1449,6 @@ msgid "Bicycle"
 msgstr "সাইকেল"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Biometric unlock"
 msgstr "বায়োমেট্রিক্স দিয়ে আনলক"
 
@@ -3832,8 +3840,8 @@ msgstr "এর লগইন তথ্য অন্য একটি ভল্ট�
 #~ msgstr "Its entries and files are in the desktop's vault now."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
-msgid "Its light is blinking. Touch it to continue."
-msgstr "এটির আলো মিটমিট করছে। চালিয়ে যেতে এটি স্পর্শ করুন।"
+#~ msgid "Its light is blinking. Touch it to continue."
+#~ msgstr "এটির আলো মিটমিট করছে। চালিয়ে যেতে এটি স্পর্শ করুন।"
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -6127,6 +6135,14 @@ msgstr "নিরাপত্তা কী এবং বায়োমেট্
 #~ msgid "Security keys and biometric unlock are turned off. Your master password keeps working."
 #~ msgstr "নিরাপত্তা কী এবং বায়োমেট্রিক আনলক বন্ধ করা হয়েছে। আপনার মাস্টার পাসওয়ার্ড আগের মতোই কাজ করবে।"
 
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Touch ID"
+msgstr "সিকিউরিটি কি ও Touch ID"
+
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Windows Hello"
+msgstr "সিকিউরিটি কি ও Windows Hello"
+
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #~ msgid "Security keys are removed from this vault and have to be added again. Your master password keeps working."
 #~ msgstr "Security keys are removed from this vault and have to be added again. Your master password keeps working."
@@ -6813,8 +6829,6 @@ msgid "Tap to scan again"
 msgstr "আবার স্ক্যান করতে ট্যাপ করুন"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
-#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Tap to unlock"
 msgstr "আনলক করতে ট্যাপ করুন"
 
@@ -7808,7 +7822,6 @@ msgid "Touch ID"
 msgstr "Touch ID"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Touch ID for your browser"
 msgstr "আপনার ব্রাউজারের জন্য Touch ID"
 

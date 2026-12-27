@@ -229,7 +229,7 @@ user can remove one.
 
 ### 7. Chrome's older keys
 
-They stay in the file, unlock in Chrome as before, and never travel. Their row in Tap to unlock says
+They stay in the file, unlock in Chrome as before, and never travel. Their row in Settings says
 "this browser only", with an action to add the key again (two taps and the PIN, as for any new key).
 The old one is removed only once the new one is in, so a cancelled add leaves the old key working.
 The old credential is under the other rpID, so `excludeCredentials` does not block adding the same

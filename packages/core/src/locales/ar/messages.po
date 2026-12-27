@@ -601,8 +601,12 @@ msgid "Add a key outside Bramble Desktop before you can turn off the master pass
 msgstr "أضف مفتاحًا خارج Bramble Desktop قبل أن تتمكن من تعطيل كلمة المرور الرئيسية."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
-msgid "Add a key under Tap to unlock before you can turn off the master password."
-msgstr "أضف مفتاحًا ضمن «المس للفتح» قبل أن تتمكن من تعطيل كلمة المرور الرئيسية."
+msgid "Add a key under Additional unlock methods before you can turn off the master password."
+msgstr "أضف مفتاحًا ضمن «طرق الفتح الإضافية» قبل أن تتمكن من تعطيل كلمة المرور الرئيسية."
+
+#: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#~ msgid "Add a key under Tap to unlock before you can turn off the master password."
+#~ msgstr "أضف مفتاحًا ضمن «المس للفتح» قبل أن تتمكن من تعطيل كلمة المرور الرئيسية."
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Add a new login"
@@ -656,6 +660,7 @@ msgid "Add it for me"
 msgstr "أضِفه لي"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Add key"
 msgstr "إضافة مفتاح"
 
@@ -737,6 +742,10 @@ msgstr "تتطلب إضافة جهاز كلمة مرور رئيسية"
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Adding…"
 msgstr "جارٍ الإضافة…"
+
+#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
+msgid "Additional unlock methods"
+msgstr "طرق الفتح الإضافية"
 
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "address"
@@ -1125,7 +1134,6 @@ msgid "Bicycle"
 msgstr "دراجة"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Biometric unlock"
 msgstr "الفتح بالقياسات الحيوية"
 
@@ -3105,8 +3113,8 @@ msgid "Its credentials were entered in another vault, so this one cannot open th
 msgstr "أُدخلت بيانات الاعتماد الخاصة به في خزنة أخرى، لذلك لا يمكن لهذه الخزنة فتحها. عدّل الوجهة وأدخلها مرة أخرى لإجراء نسخة احتياطية الآن."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
-msgid "Its light is blinking. Touch it to continue."
-msgstr "يومض ضوؤه. المسه للمتابعة."
+#~ msgid "Its light is blinking. Touch it to continue."
+#~ msgstr "يومض ضوؤه. المسه للمتابعة."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -4944,6 +4952,14 @@ msgstr "مفاتيح الأمان"
 msgid "Security keys and biometric unlock are turned off."
 msgstr "تم تعطيل مفاتيح الأمان والفتح بالقياسات الحيوية."
 
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Touch ID"
+msgstr "مفاتيح الأمان وTouch ID"
+
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Windows Hello"
+msgstr "مفاتيح الأمان وWindows Hello"
+
 #: packages/core/src/hooks/useVault.tsx
 msgid "Security-key unlock failed (verifier mismatch)."
 msgstr "تعذّر الفتح بمفتاح الأمان (عدم تطابق المُتحقِّق)."
@@ -5517,8 +5533,6 @@ msgid "Tap to scan again"
 msgstr "المس لإعادة المسح"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
-#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Tap to unlock"
 msgstr "المس للفتح"
 
@@ -6275,7 +6289,6 @@ msgid "Touch ID"
 msgstr "Touch ID"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Touch ID for your browser"
 msgstr "Touch ID لمتصفحك"
 

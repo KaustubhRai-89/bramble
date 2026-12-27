@@ -245,7 +245,7 @@ test. Anything touching popup lifetime, or a real OS dialog, needs a device.
 
 ### How it is surfaced
 
-One Settings section, **Tap to unlock** (`TapToUnlockSection`), holds platform
+One row under Settings → Security → **Additional unlock methods** (`TapToUnlockSection`) holds platform
 authenticators and security keys together, because they are one mechanism: same slot,
 same list, same revoke path. Add asks which one, and that is forced rather than a UX
 preference, since the two need incompatible `residentKey` values and the ceremony is

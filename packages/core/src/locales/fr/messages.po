@@ -780,8 +780,12 @@ msgid "Add a key outside Bramble Desktop before you can turn off the master pass
 msgstr "Ajoutez une clé en dehors de Bramble Desktop avant de pouvoir désactiver le mot de passe principal."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
-msgid "Add a key under Tap to unlock before you can turn off the master password."
-msgstr "Ajoutez une clé sous « Toucher pour déverrouiller » avant de pouvoir désactiver le mot de passe principal."
+msgid "Add a key under Additional unlock methods before you can turn off the master password."
+msgstr "Ajoutez une clé sous « Méthodes de déverrouillage supplémentaires » avant de pouvoir désactiver le mot de passe principal."
+
+#: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#~ msgid "Add a key under Tap to unlock before you can turn off the master password."
+#~ msgstr "Ajoutez une clé sous « Toucher pour déverrouiller » avant de pouvoir désactiver le mot de passe principal."
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Add a new login"
@@ -848,6 +852,7 @@ msgid "Add it for me"
 msgstr "L’ajouter pour moi"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Add key"
 msgstr "Ajouter une clé"
 
@@ -966,6 +971,10 @@ msgstr "L’ajout d’un appareil nécessite un mot de passe principal"
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Adding…"
 msgstr "Ajout en cours…"
+
+#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
+msgid "Additional unlock methods"
+msgstr "Méthodes de déverrouillage supplémentaires"
 
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "address"
@@ -1440,7 +1449,6 @@ msgid "Bicycle"
 msgstr "Vélo"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Biometric unlock"
 msgstr "Déverrouillage biométrique"
 
@@ -3832,8 +3840,8 @@ msgstr "Ses identifiants ont été saisis dans un autre coffre, si bien que ce c
 #~ msgstr "Ses entrées et fichiers se trouvent désormais dans le coffre de l’ordinateur."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
-msgid "Its light is blinking. Touch it to continue."
-msgstr "Son voyant clignote. Touchez-la pour continuer."
+#~ msgid "Its light is blinking. Touch it to continue."
+#~ msgstr "Son voyant clignote. Touchez-la pour continuer."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -6135,6 +6143,14 @@ msgstr "Les clés de sécurité et le déverrouillage biométrique sont désacti
 #~ msgid "Security keys and biometric unlock are turned off. Your master password keeps working."
 #~ msgstr "Les clés de sécurité et le déverrouillage biométrique sont désactivés. Votre mot de passe principal continue de fonctionner."
 
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Touch ID"
+msgstr "Clés de sécurité et Touch ID"
+
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Windows Hello"
+msgstr "Clés de sécurité et Windows Hello"
+
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #~ msgid "Security keys are removed from this vault and have to be added again. Your master password keeps working."
 #~ msgstr "Les clés de sécurité sont retirées de ce coffre et doivent être ajoutées à nouveau. Votre mot de passe principal reste valide."
@@ -6821,8 +6837,6 @@ msgid "Tap to scan again"
 msgstr "Appuyez pour scanner à nouveau"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
-#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Tap to unlock"
 msgstr "Toucher pour déverrouiller"
 
@@ -7816,7 +7830,6 @@ msgstr "Touch ID"
 #~ msgstr "Touch ID a changé. Configurez à nouveau le déverrouillage de Bramble Desktop."
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Touch ID for your browser"
 msgstr "Touch ID pour votre navigateur"
 

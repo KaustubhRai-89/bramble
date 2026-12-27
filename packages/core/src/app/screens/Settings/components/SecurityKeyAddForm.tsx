@@ -147,11 +147,6 @@ export function SecurityKeyAddForm({
 							<Trans>Touch your security key</Trans>
 						)}
 					</p>
-					{(status === "choose" || status === "touch" || status === "touch-again") && (
-						<p className="text-sm text-muted-foreground">
-							<Trans>Its light is blinking. Touch it to continue.</Trans>
-						</p>
-					)}
 					{(status === "touch" || status === "touch-again") && (
 						<p className="mt-2 text-xs text-muted-foreground">
 							{status === "touch" ? <Trans>Touch 1 of 2</Trans> : <Trans>Touch 2 of 2</Trans>}

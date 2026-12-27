@@ -55,6 +55,10 @@ export function isMac(ua: string = navigatorUa()): boolean {
 	return ua.includes("Macintosh");
 }
 
+export function isWindows(ua: string = navigatorUa()): boolean {
+	return ua.includes("Windows");
+}
+
 function navigatorUa(): string {
 	return typeof navigator !== "undefined" ? navigator.userAgent : "";
 }

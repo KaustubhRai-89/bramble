@@ -459,7 +459,7 @@ const NO_PIN =
 
 // A key Bramble Desktop holds also fails this way once it is removed there.
 const UNLOCK_FAILED_HELD =
-	"No key was used to unlock. If you dismissed the prompt, try again. If you removed this browser's key in Bramble Desktop, remove it here too, under Tap to unlock, after unlocking with your master password.";
+	"No key was used to unlock. If you dismissed the prompt, try again. If you removed this browser's key in Bramble Desktop, remove it here too, under Additional unlock methods, after unlocking with your master password.";
 
 /** A credential get() may answer with; its own `salt`, when known, overrides the shared one. */
 export interface PrfAllow {

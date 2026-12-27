@@ -601,8 +601,12 @@ msgid "Add a key outside Bramble Desktop before you can turn off the master pass
 msgstr "برای آنکه بتوانید رمز عبور اصلی را غیرفعال کنید، ابتدا یک کلید خارج از Bramble Desktop اضافه کنید."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
-msgid "Add a key under Tap to unlock before you can turn off the master password."
-msgstr "برای آنکه بتوانید رمز عبور اصلی را غیرفعال کنید، ابتدا یک کلید در بخش «برای باز کردن قفل ضربه بزنید» اضافه کنید."
+msgid "Add a key under Additional unlock methods before you can turn off the master password."
+msgstr "برای آنکه بتوانید رمز عبور اصلی را غیرفعال کنید، ابتدا یک کلید در بخش «روش‌های اضافی باز کردن قفل» اضافه کنید."
+
+#: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#~ msgid "Add a key under Tap to unlock before you can turn off the master password."
+#~ msgstr "برای آنکه بتوانید رمز عبور اصلی را غیرفعال کنید، ابتدا یک کلید در بخش «برای باز کردن قفل ضربه بزنید» اضافه کنید."
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Add a new login"
@@ -656,6 +660,7 @@ msgid "Add it for me"
 msgstr "افزودن خودکار"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Add key"
 msgstr "افزودن کلید"
 
@@ -737,6 +742,10 @@ msgstr "افزودن دستگاه به رمز عبور اصلی نیاز دار�
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Adding…"
 msgstr "در حال افزودن…"
+
+#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
+msgid "Additional unlock methods"
+msgstr "روش‌های اضافی باز کردن قفل"
 
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "address"
@@ -1125,7 +1134,6 @@ msgid "Bicycle"
 msgstr "دوچرخه"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Biometric unlock"
 msgstr "باز کردن قفل بیومتریک"
 
@@ -3105,8 +3113,8 @@ msgid "Its credentials were entered in another vault, so this one cannot open th
 msgstr "اعتبارنامه آن در گاوصندوق دیگری وارد شده است، بنابراین این گاوصندوق نمی‌تواند آن‌ها را باز کند. مقصد را ویرایش کنید و برای پشتیبان‌گیری فوری آن‌ها را دوباره وارد کنید."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
-msgid "Its light is blinking. Touch it to continue."
-msgstr "چراغ آن چشمک می‌زند. برای ادامه، آن را لمس کنید."
+#~ msgid "Its light is blinking. Touch it to continue."
+#~ msgstr "چراغ آن چشمک می‌زند. برای ادامه، آن را لمس کنید."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -4944,6 +4952,14 @@ msgstr "کلیدهای امنیتی"
 msgid "Security keys and biometric unlock are turned off."
 msgstr "کلیدهای امنیتی و باز کردن قفل بیومتریک غیرفعال هستند."
 
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Touch ID"
+msgstr "کلیدهای امنیتی و Touch ID"
+
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Windows Hello"
+msgstr "کلیدهای امنیتی و Windows Hello"
+
 #: packages/core/src/hooks/useVault.tsx
 msgid "Security-key unlock failed (verifier mismatch)."
 msgstr "باز کردن قفل با کلید امنیتی ناموفق بود (عدم تطابق تأییدگر)."
@@ -5517,8 +5533,6 @@ msgid "Tap to scan again"
 msgstr "برای اسکن دوباره ضربه بزنید"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
-#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Tap to unlock"
 msgstr "برای باز کردن قفل ضربه بزنید"
 
@@ -6275,7 +6289,6 @@ msgid "Touch ID"
 msgstr "Touch ID"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Touch ID for your browser"
 msgstr "Touch ID برای مرورگر شما"
 

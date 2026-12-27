@@ -784,8 +784,12 @@ msgid "Add a key outside Bramble Desktop before you can turn off the master pass
 msgstr "Add a key outside Bramble Desktop before you can turn off the master password."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
-msgid "Add a key under Tap to unlock before you can turn off the master password."
-msgstr "Add a key under Tap to unlock before you can turn off the master password."
+msgid "Add a key under Additional unlock methods before you can turn off the master password."
+msgstr "Add a key under Additional unlock methods before you can turn off the master password."
+
+#: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#~ msgid "Add a key under Tap to unlock before you can turn off the master password."
+#~ msgstr "Add a key under Tap to unlock before you can turn off the master password."
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Add a new login"
@@ -852,6 +856,7 @@ msgid "Add it for me"
 msgstr "Add it for me"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Add key"
 msgstr "Add key"
 
@@ -970,6 +975,10 @@ msgstr "Adding a device needs a master password"
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Adding…"
 msgstr "Adding…"
+
+#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
+msgid "Additional unlock methods"
+msgstr "Additional unlock methods"
 
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "address"
@@ -1444,7 +1453,6 @@ msgid "Bicycle"
 msgstr "Bicycle"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Biometric unlock"
 msgstr "Biometric unlock"
 
@@ -3844,8 +3852,8 @@ msgstr "Its credentials were entered in another vault, so this one cannot open t
 #~ msgstr "Its entries and files are in the desktop's vault now."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
-msgid "Its light is blinking. Touch it to continue."
-msgstr "Its light is blinking. Touch it to continue."
+#~ msgid "Its light is blinking. Touch it to continue."
+#~ msgstr "Its light is blinking. Touch it to continue."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -6151,6 +6159,14 @@ msgstr "Security keys and biometric unlock are turned off."
 #~ msgid "Security keys and biometric unlock are turned off. Your master password keeps working."
 #~ msgstr "Security keys and biometric unlock are turned off. Your master password keeps working."
 
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Touch ID"
+msgstr "Security keys and Touch ID"
+
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Windows Hello"
+msgstr "Security keys and Windows Hello"
+
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #~ msgid "Security keys are removed from this vault and have to be added again. Your master password keeps working."
 #~ msgstr "Security keys are removed from this vault and have to be added again. Your master password keeps working."
@@ -6837,8 +6853,6 @@ msgid "Tap to scan again"
 msgstr "Tap to scan again"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
-#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Tap to unlock"
 msgstr "Tap to unlock"
 
@@ -7840,7 +7854,6 @@ msgstr "Touch ID"
 #~ msgstr "Touch ID changed. Set up Bramble Desktop unlock again."
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Touch ID for your browser"
 msgstr "Touch ID for your browser"
 

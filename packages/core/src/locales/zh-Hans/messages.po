@@ -601,8 +601,12 @@ msgid "Add a key outside Bramble Desktop before you can turn off the master pass
 msgstr "请先在 Bramble 桌面应用之外添加一把密钥，然后才能关闭主密码。"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
-msgid "Add a key under Tap to unlock before you can turn off the master password."
-msgstr "请先在“轻点解锁”下添加一把密钥，然后才能关闭主密码。"
+msgid "Add a key under Additional unlock methods before you can turn off the master password."
+msgstr "请先在“附加解锁方式”下添加一把密钥，然后才能关闭主密码。"
+
+#: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#~ msgid "Add a key under Tap to unlock before you can turn off the master password."
+#~ msgstr "请先在“轻点解锁”下添加一把密钥，然后才能关闭主密码。"
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Add a new login"
@@ -656,6 +660,7 @@ msgid "Add it for me"
 msgstr "帮我添加"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Add key"
 msgstr "添加密钥"
 
@@ -737,6 +742,10 @@ msgstr "添加设备需要主密码"
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Adding…"
 msgstr "正在添加…"
+
+#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
+msgid "Additional unlock methods"
+msgstr "附加解锁方式"
 
 #: packages/core/src/app/entry-modes/identity.tsx
 msgid "address"
@@ -1125,7 +1134,6 @@ msgid "Bicycle"
 msgstr "自行车"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Biometric unlock"
 msgstr "生物识别解锁"
 
@@ -3105,8 +3113,8 @@ msgid "Its credentials were entered in another vault, so this one cannot open th
 msgstr "其凭据是在另一个保险库中输入的，因此此保险库无法打开。请编辑该目标并重新输入凭据，以立即备份。"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
-msgid "Its light is blinking. Touch it to continue."
-msgstr "指示灯正在闪烁。请触摸以继续。"
+#~ msgid "Its light is blinking. Touch it to continue."
+#~ msgstr "指示灯正在闪烁。请触摸以继续。"
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -4944,6 +4952,14 @@ msgstr "安全密钥"
 msgid "Security keys and biometric unlock are turned off."
 msgstr "安全密钥和生物识别解锁已关闭。"
 
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Touch ID"
+msgstr "安全密钥和 Touch ID"
+
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Security keys and Windows Hello"
+msgstr "安全密钥和 Windows Hello"
+
 #: packages/core/src/hooks/useVault.tsx
 msgid "Security-key unlock failed (verifier mismatch)."
 msgstr "安全密钥解锁失败（验证值不匹配）。"
@@ -5517,8 +5533,6 @@ msgid "Tap to scan again"
 msgstr "轻点以重新扫描"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
-#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Tap to unlock"
 msgstr "轻点解锁"
 
@@ -6275,7 +6289,6 @@ msgid "Touch ID"
 msgstr "Touch ID"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
-#: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
 msgid "Touch ID for your browser"
 msgstr "浏览器的 Touch ID"
 

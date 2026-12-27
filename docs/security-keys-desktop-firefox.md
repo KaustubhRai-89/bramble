@@ -48,8 +48,8 @@ Non-goals:
   own key. With the `securityKeySync` flag on (built 2026-12, off) a key travels:
   [security-key-sync.md](security-key-sync.md).
 - **Touch ID or Windows Hello as a slot on desktop.** The desktop app keeps its own OS-gated unlock
-  ([desktop-biometric-unlock.md](desktop-biometric-unlock.md)). Its Tap to unlock list offers
-  security keys only.
+  ([desktop-biometric-unlock.md](desktop-biometric-unlock.md)). Its list offers security keys
+  only.
 - **NFC and Bluetooth keys on desktop.** USB only for now.
 - **One-tap registration.** It needs `hmac-secret-mc` (YubiKey firmware 5.8+). The code already
   takes a secret at create when one comes back.
@@ -298,9 +298,8 @@ whatever the library reports on the way out, and closing or hiding the window ca
 
 No popup: everything happens in the screen the user is already on (user, 2026-12-05).
 
-- **Settings → Security → Security keys.** On desktop the section is called **Security keys**,
-  not Tap to unlock, because the desktop's own Touch ID / Windows Hello row sits right below it,
-  and it offers security keys only. **Add** takes a name and the key's PIN in place, then a
+- **Settings → Security → Security keys.** The desktop's own Touch ID / Windows Hello row sits
+  right below it, so it offers security keys only. **Add** takes a name and the key's PIN in place, then a
   touch, and a second one on a key that wants it ("Touch your security key again"). A key with no
   PIN yet turns the form into "Choose a PIN for this key" (new PIN and confirm). A key already in
   the vault is refused with "This key is already added."
