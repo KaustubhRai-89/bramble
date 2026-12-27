@@ -53,7 +53,7 @@ Var BramblePurgeData
 ; Runs after the installer's own files, keys and shortcuts are gone.
 !macro NSIS_HOOK_POSTUNINSTALL
   ${If} $UpdateMode <> 1
-    ; Every key src/manifest.rs writes. Most browsers read Chrome's rather than one of their own.
+    ; Every key src/browsers.rs lists. Most browsers read Chrome's rather than one of their own.
     DeleteRegKey HKCU "Software\Google\Chrome\NativeMessagingHosts\app.bramble.desktop"
     DeleteRegKey HKCU "Software\Chromium\NativeMessagingHosts\app.bramble.desktop"
     DeleteRegKey HKCU "Software\Microsoft\Edge\NativeMessagingHosts\app.bramble.desktop"

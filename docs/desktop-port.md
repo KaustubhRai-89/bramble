@@ -884,8 +884,13 @@ differs in both shape and place. The shape names the add-on rather than an origi
 
 Linux is the surprising row: Firefox's XDG support moved new profiles under XDG_CONFIG_HOME, but
 `nsXREDirProvider.cpp` forces the legacy `~/.mozilla` for native manifests ("Keep forcing the legacy
-path for compatibility"). Firefox spawns the host with the manifest path and the add-on id as its
-arguments, where Chrome passes an origin; the proxy reads neither, so it needed no change.
+path for compatibility"). The forks are detected by their own folders and mostly read the same places.
+Waterfox and Orion also look in their own folder, so they get a manifest there too: before 6.7.0
+that was the only place Waterfox looked. `src/browsers.rs` lists every browser, Chromium's family
+included, with its folders and registry key on each platform.
+
+Firefox spawns the host with the manifest path and the add-on id as its arguments, where Chrome
+passes an origin; the proxy reads neither, so it needed no change.
 
 Checked against Firefox on macOS with `web-ext` and a probe add-on carrying the real id: Firefox
 spawns the proxy from the manifest `install_firefox` writes, and without it refuses with "No such

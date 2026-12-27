@@ -10,6 +10,7 @@ mod autofill_session;
 mod autostart;
 mod backup;
 mod biometric;
+mod browsers;
 mod crypto;
 mod display;
 mod files;
