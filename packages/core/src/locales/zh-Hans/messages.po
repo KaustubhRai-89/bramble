@@ -4038,8 +4038,13 @@ msgstr "仍然打开"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/OptionsApp.tsx
-msgid "Open it from the {0} popup and unlock it with its master password."
-msgstr "请从 {0} 弹出窗口中打开它，并使用其主密码解锁。"
+msgid "Open it from the {0} popup and unlock it the way you opened the backup."
+msgstr "请从 {0} 弹出窗口中打开它，并用打开备份时的方式解锁。"
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/OptionsApp.tsx
+#~ msgid "Open it from the {0} popup and unlock it with its master password."
+#~ msgstr "请从 {0} 弹出窗口中打开它，并使用其主密码解锁。"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Open on focus"

@@ -4719,8 +4719,13 @@ msgstr "그래도 열기"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/OptionsApp.tsx
-msgid "Open it from the {0} popup and unlock it with its master password."
-msgstr "{0} 팝업에서 열고 해당 마스터 비밀번호로 잠금을 해제하세요."
+msgid "Open it from the {0} popup and unlock it the way you opened the backup."
+msgstr "{0} 팝업에서 열고, 백업을 연 것과 같은 방법으로 잠금 해제하세요."
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/OptionsApp.tsx
+#~ msgid "Open it from the {0} popup and unlock it with its master password."
+#~ msgstr "{0} 팝업에서 열고 해당 마스터 비밀번호로 잠금을 해제하세요."
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Open on focus"

@@ -4038,8 +4038,13 @@ msgstr "Всё равно открыть"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/OptionsApp.tsx
-msgid "Open it from the {0} popup and unlock it with its master password."
-msgstr "Откройте его во всплывающем окне {0} и разблокируйте его мастер-паролем."
+msgid "Open it from the {0} popup and unlock it the way you opened the backup."
+msgstr "Откройте его во всплывающем окне {0} и разблокируйте так же, как открывали резервную копию."
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/OptionsApp.tsx
+#~ msgid "Open it from the {0} popup and unlock it with its master password."
+#~ msgstr "Откройте его во всплывающем окне {0} и разблокируйте его мастер-паролем."
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Open on focus"

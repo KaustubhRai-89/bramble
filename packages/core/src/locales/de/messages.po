@@ -4988,8 +4988,13 @@ msgstr "Trotzdem öffnen"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/OptionsApp.tsx
-msgid "Open it from the {0} popup and unlock it with its master password."
-msgstr "Öffnen Sie es aus dem {0}-Popup und entsperren Sie es mit seinem Master-Passwort."
+msgid "Open it from the {0} popup and unlock it the way you opened the backup."
+msgstr "Öffnen Sie ihn über das {0}-Popup und entsperren Sie ihn so, wie Sie die Sicherung geöffnet haben."
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/OptionsApp.tsx
+#~ msgid "Open it from the {0} popup and unlock it with its master password."
+#~ msgstr "Öffnen Sie es aus dem {0}-Popup und entsperren Sie es mit seinem Master-Passwort."
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Open on focus"

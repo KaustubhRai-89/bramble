@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Platform, PlatformProvider } from "../../../../context/PlatformContext";
 import type { Target } from "../../../../flags";
+import { markCodeUnlock, wasCodeUnlock } from "../../../code-unlock-mark";
 import { MasterPasswordSection } from "./MasterPasswordSection";
 
 // Someone who unlocked with the recovery code has usually forgotten the master password, so the
@@ -136,6 +137,16 @@ describe("MasterPasswordSection after a recovery-code unlock", () => {
 		h.highlight = "master-password";
 		mount();
 		expect(screen.getByText(/you unlocked with your emergency code/i)).toBeTruthy();
+	});
+
+	it("is asked once: the next app to open doesn't ask again", () => {
+		markCodeUnlock("v1");
+		mount();
+		expect(wasCodeUnlock("v1")).toBe(true);
+		cleanup();
+		h.highlight = "master-password";
+		mount();
+		expect(wasCodeUnlock("v1")).toBe(false);
 	});
 });
 

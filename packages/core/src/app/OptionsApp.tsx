@@ -135,7 +135,8 @@ function SetupShell({
 						<p className="text-sm text-muted-foreground">
 							{done === "added" ? (
 								<Trans>
-									Open it from the {shell.appName} popup and unlock it with its master password.
+									Open it from the {shell.appName} popup and unlock it the way you opened the
+									backup.
 								</Trans>
 							) : (
 								<Trans>You can close this tab and use the {shell.appName} popup.</Trans>

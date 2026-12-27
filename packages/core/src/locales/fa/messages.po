@@ -4038,8 +4038,13 @@ msgstr "باز کردن در هر صورت"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/OptionsApp.tsx
-msgid "Open it from the {0} popup and unlock it with its master password."
-msgstr "آن را از پنجره بازشوی {0} باز کنید و قفل آن را با رمز عبور اصلی آن باز کنید."
+msgid "Open it from the {0} popup and unlock it the way you opened the backup."
+msgstr "آن را از پنجره بازشوی {0} باز کنید و قفل آن را به همان روشی که نسخه پشتیبان را باز کردید، باز کنید."
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/OptionsApp.tsx
+#~ msgid "Open it from the {0} popup and unlock it with its master password."
+#~ msgstr "آن را از پنجره بازشوی {0} باز کنید و قفل آن را با رمز عبور اصلی آن باز کنید."
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Open on focus"

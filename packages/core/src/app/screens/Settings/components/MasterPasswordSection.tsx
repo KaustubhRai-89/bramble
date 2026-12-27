@@ -6,6 +6,7 @@ import { useCan } from "../../../../context/PlatformContext";
 import { useCryptoErrorMessage } from "../../../../hooks/useCryptoErrorMessage";
 import { useWeakPassword } from "../../../../hooks/usePasswordStrength";
 import { useVault } from "../../../../hooks/useVault";
+import { askedAfterCodeUnlock } from "../../../code-unlock-mark";
 import { ReauthField } from "../../../components/ReauthField";
 import { Button } from "../../../components/ui/button";
 import { Modal } from "../../../components/ui/modal";
@@ -99,7 +100,9 @@ export function MasterPasswordSection() {
 	}, [formError]);
 
 	useEffect(() => {
-		if (highlighted) highlightRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+		if (!highlighted) return;
+		highlightRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+		askedAfterCodeUnlock();
 	}, [highlighted]);
 
 	const closeForm = () => {

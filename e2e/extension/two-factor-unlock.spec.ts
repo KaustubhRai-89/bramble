@@ -1,8 +1,16 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { entryRow, expectUnlocked, lock, openPopup, optionsUrl, pickBackup } from "./helpers";
+import {
+	entryRow,
+	expectUnlocked,
+	lock,
+	openPopup,
+	optionsUrl,
+	pickBackup,
+	unlock,
+} from "./helpers";
 
 // A vault that takes its master password together with a key file, in the built extension: the
 // restore, the unlock and the emergency code. The files were made outside Bramble
@@ -14,6 +22,8 @@ const made = JSON.parse(readFileSync(path.join(FIXTURES, "vault.json"), "utf8"))
 	login: { name: string };
 	keyFile: string;
 };
+
+const NEW_PW = "Qp4-nH8-sWd2-yT6-kM3";
 
 const useKeyFile = (page: Page) =>
 	page.getByRole("button", { name: "Use key file instead", exact: true }).click();
@@ -69,4 +79,60 @@ test("a two-factor backup restores and unlocks with its key file, or its emergen
 		attached.getByRole("button", { name: "Choose key file", exact: true }).click(),
 	]);
 	await expect(opened.getByLabel("Master password", { exact: true })).toBeVisible();
+});
+
+/** Restore a backup as the first vault with its emergency code, then open the app on it. */
+async function restoreWithCode(context: BrowserContext, extensionId: string, file: string) {
+	const setup = await context.newPage();
+	await setup.goto(`${optionsUrl(extensionId)}?screen=restore`);
+	await pickBackup(setup, path.join(FIXTURES, file));
+	const useCode = setup.getByRole("button", { name: "Use emergency code instead", exact: true });
+	const codeField = setup.getByLabel("Emergency code");
+	await expect(useCode.or(codeField)).toBeVisible();
+	if (await useCode.isVisible()) await useCode.click();
+	await codeField.fill(made.emergencyCode);
+	await setup.getByRole("button", { name: "Restore vault", exact: true }).click();
+	await expect(setup.getByRole("heading", { name: /Vault unlocked/i })).toBeVisible();
+	const popup = await context.newPage();
+	await openPopup(popup, extensionId, { detached: true });
+	return popup;
+}
+
+// The restore runs in a tab and the app opens after it, so what opened the backup has to reach the
+// app: whoever used the code has probably lost the password.
+test("a backup restored with its emergency code asks for a master password", async ({
+	context,
+	extensionId,
+}) => {
+	const popup = await restoreWithCode(context, extensionId, "backup-code-only.bramble");
+	await expect(popup.getByText(/You can set a master password here/)).toBeVisible();
+	await popup.getByRole("button", { name: "Require master password to unlock" }).click();
+	await popup.getByLabel("Emergency code", { exact: true }).fill(made.emergencyCode);
+	await popup.getByLabel("New password", { exact: true }).fill(NEW_PW);
+	await popup.getByLabel("Confirm new password").fill(NEW_PW);
+	await popup.getByRole("button", { name: "Set password", exact: true }).click();
+	await expect(popup.getByText("Master password set.")).toBeVisible();
+	await lock(popup);
+	await unlock(popup, NEW_PW);
+	await expectUnlocked(popup);
+});
+
+test("a two-factor backup restored with its emergency code takes a new password beside its key file", async ({
+	context,
+	extensionId,
+}) => {
+	const popup = await restoreWithCode(context, extensionId, "backup.bramble");
+	await expect(popup.getByText(/If you've forgotten your master password/)).toBeVisible();
+	await popup.getByRole("button", { name: "Change", exact: true }).click();
+	await popup.getByLabel("Current emergency code").fill(made.emergencyCode);
+	await popup.getByLabel("New password", { exact: true }).fill(NEW_PW);
+	await popup.getByLabel("Confirm new password").fill(NEW_PW);
+	await popup.getByRole("button", { name: "Update password", exact: true }).click();
+	await expect(popup.getByText("Master password updated.")).toBeVisible();
+	await lock(popup);
+	await popup.getByLabel("Master password", { exact: true }).fill(NEW_PW);
+	await useKeyFile(popup);
+	await giveKeyFile(popup);
+	await pressUnlock(popup);
+	await expectUnlocked(popup);
 });

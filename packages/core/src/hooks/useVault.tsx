@@ -20,6 +20,7 @@ import {
 	VAULT_OPEN_FAILED,
 } from "../adapters/crypto";
 import type { PickedAttachment } from "../adapters/files";
+import { askedAfterCodeUnlock, markCodeUnlock, wasCodeUnlock } from "../app/code-unlock-mark";
 import { buildBackup } from "../backup/archive";
 import { noteSave } from "../backup/on-save";
 import type { BackupKey } from "../backup/open-with";
@@ -1407,6 +1408,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		setSyncedSettings(undefined);
 		setFiles([]);
 		setEntries([]);
+		askedAfterCodeUnlock();
 		setIsLocked(true);
 	}, [markLoaded]);
 
@@ -1463,6 +1465,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					closeOpenVault();
 					return;
 				}
+				if (wasCodeUnlock(activeId ?? null)) setUnlockedWithRecoveryCode(true);
 				setIsLocked(false);
 				// Session-resume: unlock() won't fire, so commit any parked handoff here.
 				void shell.flushPendingCornerCapture().catch(() => {});
@@ -3078,6 +3081,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			}
 			if (!opened) throw new Error(t`Incorrect emergency code`);
 			await openUnlocked(target, true);
+			markCodeUnlock(target);
 			setIsLocked(false);
 			setUnlockedWithRecoveryCode(true);
 			void shell.flushPendingCornerCapture().catch(() => {});

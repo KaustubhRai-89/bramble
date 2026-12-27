@@ -4038,8 +4038,13 @@ msgstr "פתיחה בכל זאת"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/OptionsApp.tsx
-msgid "Open it from the {0} popup and unlock it with its master password."
-msgstr "יש לפתוח אותה מהחלון הקופץ של {0} ולפתוח את נעילתה בסיסמה הראשית שלה."
+msgid "Open it from the {0} popup and unlock it the way you opened the backup."
+msgstr "יש לפתוח אותה מהחלון הקופץ של {0} ולפתוח את נעילתה בדרך שבה נפתח הגיבוי."
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/OptionsApp.tsx
+#~ msgid "Open it from the {0} popup and unlock it with its master password."
+#~ msgstr "יש לפתוח אותה מהחלון הקופץ של {0} ולפתוח את נעילתה בסיסמה הראשית שלה."
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Open on focus"

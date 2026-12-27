@@ -4988,8 +4988,13 @@ msgstr "তবুও খুলুন"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/OptionsApp.tsx
-msgid "Open it from the {0} popup and unlock it with its master password."
-msgstr "{0} পপআপ থেকে এটি খুলে মাস্টার পাসওয়ার্ড দিয়ে আনলক করুন।"
+msgid "Open it from the {0} popup and unlock it the way you opened the backup."
+msgstr "{0} পপআপ থেকে এটি খুলুন এবং যেভাবে আপনি ব্যাকআপটি খুলেছিলেন, সেভাবেই এটি আনলক করুন।"
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/OptionsApp.tsx
+#~ msgid "Open it from the {0} popup and unlock it with its master password."
+#~ msgstr "{0} পপআপ থেকে এটি খুলে মাস্টার পাসওয়ার্ড দিয়ে আনলক করুন।"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Open on focus"
