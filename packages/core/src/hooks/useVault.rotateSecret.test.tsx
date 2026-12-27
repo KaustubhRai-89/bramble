@@ -255,6 +255,30 @@ describe("rotateSecret", () => {
 		expect(h.steps.indexOf("seal")).toBeLessThan(h.steps.indexOf("write"));
 	});
 
+	// Any other slot wraps the key that is gone: a security key's, or a kind from a newer build.
+	it("keeps only the two slots it made", async () => {
+		const h = makePlatform();
+		const file = blobForRead as { slots: unknown[] };
+		blobForRead = {
+			...file,
+			slots: [
+				...file.slots,
+				{ kind: 2, slotId: new Uint8Array(16).fill(8), credentialId: new Uint8Array(4) },
+				{ kind: 0x7f, payload: new Uint8Array([1, 2, 3]) },
+			],
+		};
+		const get = await actions(h);
+
+		await act(async () => {
+			await get()
+				.rotateSecret("hunter2")
+				.catch(() => {});
+		});
+
+		const written = encoded.at(-1) as unknown as { slots: { kind: number }[] };
+		expect(written.slots.map((slot) => slot.kind)).toEqual([1, 3]);
+	});
+
 	// Sibling versions are sealed under DEKs the old key wraps; once it is gone they can't be
 	// opened to re-seal, so rotation has to read them first (docs/sync-conflicts.md).
 	it("opens sibling versions before the old key goes", async () => {

@@ -2876,21 +2876,18 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 						conflictPlaintexts,
 					);
 					code = makeRecoveryCode();
-					const withPassword = upsertPasswordSlot(
-						{ ...blob, ...sealed },
-						await wrapPasswordSlot(password),
-					);
-					const rotated = upsertRecoverySlot(withPassword, await wrapRecoverySlot(code));
-					// Security-key slots wrap the key that no longer exists; keeping them would offer an
-					// unlock that cannot work.
-					const slots = rotated.slots.filter((slot) => slot.kind !== SLOT_KIND_WEBAUTHN);
+					// Every other slot, whatever its kind, wraps the key that no longer exists; keeping one
+					// would offer an unlock that cannot work.
+					const slots = [await wrapPasswordSlot(password), await wrapRecoverySlot(code)];
 					// Set before: a write snapshots the vault first, so one that throws has a backup to undo.
 					// One refused as over an older file wrote nothing.
 					wrote = true;
-					await storage.writeVaultBlob(encodeVaultBlob({ ...rotated, slots })).catch((e) => {
-						if (e instanceof OlderVaultFileError) wrote = false;
-						throw e;
-					});
+					await storage
+						.writeVaultBlob(encodeVaultBlob({ ...blob, ...sealed, slots }))
+						.catch((e) => {
+							if (e instanceof OlderVaultFileError) wrote = false;
+							throw e;
+						});
 					await verifyRekeyedVault(password);
 					rekeyed = { conflicts, manifest, settings: snapshot.settings };
 				} catch (e) {

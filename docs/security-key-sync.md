@@ -207,6 +207,8 @@ The file holds 16 slots, and older builds refuse a file with more, so the limit 
 - At most **8 keys travel**. A ninth is still added, and stays on the device that added it ("this
   device only" in its list). That leaves 8 slots per device for its password, its emergency code and
   its own platform keys.
+- A file with a slot kind this build doesn't know takes no keys (`takesLoneKeys`): the newer build that
+  wrote it may not want a key to open the vault alone.
 - A device with no room for a key (more than 8 of its own) leaves it out, keeps its own slots, and
   lists the key as not available on this device.
 

@@ -41,6 +41,12 @@ function isIndependentUnlock(slot: Slot): boolean {
 	return isPrimaryUnlock(slot);
 }
 
+/** Whether a key that opens the vault alone may join the file. Not beside a slot kind this build
+ * doesn't know, which may be there so that no key does. */
+export function takesLoneKeys(blob: VaultBlob): boolean {
+	return blob.slots.every((slot) => isPrimaryUnlock(slot) || slot.kind === SLOT_KIND_RECOVERY);
+}
+
 const HELD_ONLY = "Bramble Desktop holds your only other key. Add a security key or passkey first.";
 
 function withSlotLimit(blob: VaultBlob): VaultBlob {

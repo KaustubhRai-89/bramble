@@ -31,6 +31,7 @@ import {
 	isHeldByBramble,
 	removeWebauthnSlot,
 	type StoredKeyLabel,
+	takesLoneKeys,
 	type WebauthnKeyMeta,
 } from "./slot-policy";
 import { backendReachesOnlySecurityKeys, slotRpId } from "./webauthn-ceremony";
@@ -172,7 +173,8 @@ export interface ReconciledKeys {
  * emergency code, platform keys, keys that don't travel) is never touched. A removal that would
  * leave the device no way in but its emergency code, only a key Bramble Desktop holds, or only keys
  * from other devices that have never unlocked here, is not applied: the key stays until another way
- * in exists (`removeWebauthnSlot`'s refusals, and `hasTriedWayIn`).
+ * in exists (`removeWebauthnSlot`'s refusals, and `hasTriedWayIn`). Nothing is added to a file with a
+ * slot kind this build doesn't know (`takesLoneKeys`).
  */
 export function reconcileUnlockKeys(
 	blob: VaultBlob,
@@ -212,6 +214,7 @@ export function reconcileUnlockKeys(
 		out.removed.push(id);
 	}
 
+	if (!takesLoneKeys(out.blob)) return out;
 	const adds = [...added].sort(([, a], [, b]) => a.record.addedAt - b.record.addedAt);
 	for (const [id, { record, slot }] of adds) {
 		if (inFile().has(id)) {

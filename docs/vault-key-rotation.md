@@ -29,7 +29,8 @@ the key changes:
 - **Security-key slots are dropped** and **biometric unlock is turned off**: both hold the old key,
   and wrapping the new one needs a tap or a prompt per key. Every key that travels gets a removal
   record too, or the next reconcile would put its slot back
-  ([security-key-sync.md](security-key-sync.md)).
+  ([security-key-sync.md](security-key-sync.md)). A slot of a kind this build doesn't know goes too, for
+  the same reason.
 - **The vault leaves its sync group.** The lost device is in it. The group is taken out of storage
   *before* the key changes (`holdGroup`), because loading a key restarts every host's sync with
   whatever group is stored, and the new key's payload (synced settings in it, such as the alias

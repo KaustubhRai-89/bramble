@@ -256,6 +256,21 @@ describe("reconcileUnlockKeys", () => {
 		expect(out.blob.slots).toHaveLength(MAX_SLOTS);
 	});
 
+	// A slot kind from a newer build may be there so that a key alone can't open the vault.
+	it("adds no key to a file with a slot kind it doesn't know, and still takes one out", () => {
+		const unknown = { kind: 0x7f, payload: new Uint8Array([1, 2, 3]) };
+		const [a, b] = [key(1), key(2)];
+		const out = reconcileUnlockKeys(
+			blob([password(), b, unknown]),
+			{ ...added(a), ...removed(b) },
+			{},
+		);
+		expect(out.blob.slots).toEqual([password(), unknown]);
+		expect(out.added).toEqual([]);
+		expect(out.labels).toEqual({});
+		expect(out.removed).toEqual([id(b)]);
+	});
+
 	it("labels a key already in the file that has no label (a joined or restored vault)", () => {
 		const a = key(1);
 		const out = reconcileUnlockKeys(blob([password(), a]), added(a), {});
