@@ -207,7 +207,7 @@ On every vault, family or not.
 - When an edit or a conflict choice ([sync-conflicts.md](sync-conflicts.md)) replaces the version
   this device held, it keeps the replaced one: **Earlier versions**, shown on the entry.
 - Both live on this device only, in a per-vault store beside the quarantine store
-  ([sync-vault-pinning-and-quarantine.md](sync-vault-pinning-and-quarantine.md), Task 3), with the
+  ([sync-vault-pinning-and-quarantine.md](sync-vault-pinning-and-quarantine.md)), with the
   time the change reached this device. The time is this device's, so a change stamped in the past
   can't make anything expire sooner.
 - Kept 30 days, sealed as it arrived; nothing is decrypted to keep it. A key rotation re-seals it
