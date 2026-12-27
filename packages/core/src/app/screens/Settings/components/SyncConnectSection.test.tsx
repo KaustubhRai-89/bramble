@@ -533,6 +533,22 @@ describe("the relay setting", () => {
 		expect(h.removeMeta).not.toHaveBeenCalledWith("sync.relay");
 	});
 
+	it("shows the hosted relay's new addresses on a device paired on an older version", async () => {
+		mount({
+			group: groupOf("me", "other"),
+			meta: {
+				"sync.relay": "wss://bramble-relay.flythenimbus.workers.dev",
+				"sync.iceUrl": "https://bramble-relay.flythenimbus.workers.dev/ice-servers",
+			},
+		});
+
+		const relay = (await relayField()) as HTMLInputElement;
+		await vi.waitFor(() => expect(relay.value).toBe("wss://relay.bramble.sh"));
+		expect((screen.getByLabelText("TURN / ICE servers URL") as HTMLInputElement).value).toBe(
+			"https://relay.bramble.sh/ice-servers",
+		);
+	});
+
 	it("invites over the hosted relay with the field cleared", async () => {
 		h.verifyMasterPassword.mockResolvedValueOnce(true);
 		h.inviteDevice.mockResolvedValueOnce({ code: "bramble-pair-1.x", shortCode: null });

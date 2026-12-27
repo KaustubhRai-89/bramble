@@ -26,7 +26,7 @@ import {
 import { SyncKeysLostError } from "../../../../sync/host/device-keys";
 import { OldPasswordError } from "../../../../sync/sync-enrollment";
 import { leaveGroup, readSyncStopped, type SyncStopped } from "../../../../sync/sync-keys";
-import { deriveIceUrl, iceUrlForRelay } from "../../../../sync/transport/ice";
+import { deriveIceUrl, iceOrDefault, iceUrlForRelay } from "../../../../sync/transport/ice";
 import { DEFAULT_RELAY, relayOrDefault } from "../../../../sync/transport/relay-url";
 import { formatAgo, formatDate } from "../../../../util/format-date";
 import { SasDisplay } from "../../../components/SasDisplay";
@@ -264,9 +264,11 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 				storage.getMeta<string>("sync.relay"),
 				storage.getMeta<string>("sync.iceUrl"),
 			]);
-			if (r) setRelayUrl(r);
-			// Show the stored endpoint, else the one derived from the relay (never blank).
-			setIceUrl(i || deriveIceUrl(r || DEFAULT_RELAY));
+			// What sync uses: one saved by an earlier version may still name the hosted relay's old
+			// address. The ICE endpoint is the stored one, else the relay's own (never blank).
+			const relay = relayOrDefault(r);
+			setRelayUrl(relay);
+			setIceUrl(iceOrDefault(i, relay));
 		})();
 	}, [storage]);
 
