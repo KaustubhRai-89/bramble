@@ -393,6 +393,15 @@ class AutofillLogicTest {
     }
 
     @Test
+    fun aCodeSplitOverBoxesGoesInOneCharacterEach() {
+        assertEquals(listOf("2", "8", "7", "0", "8", "2"), Datasets.codeValues("287082", 6))
+        assertEquals(listOf("P", "V", "9", "M", "4"), Datasets.codeValues("PV9M4", 5))
+        assertEquals(listOf("287082"), Datasets.codeValues("287082", 1))
+        // Not one box per character (a hidden field may hold the whole code too): all of it in each.
+        assertEquals(List(7) { "287082" }, Datasets.codeValues("287082", 7))
+    }
+
+    @Test
     fun totpRejectsGarbageAndBlanks() {
         assertEquals(null, Totp.generate(null, 59_000L))
         assertEquals(null, Totp.generate("", 59_000L))

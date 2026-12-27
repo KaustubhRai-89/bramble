@@ -5,6 +5,7 @@ import android.os.Build
 import android.view.View
 import android.view.autofill.AutofillId
 import androidx.annotation.RequiresApi
+import kotlin.math.abs
 
 // Walks an AssistStructure to find the autofillable fields (username / password / one-time
 // code) and the target identity: the browser web domain (getWebDomain) for web forms, else
@@ -50,7 +51,11 @@ internal class FieldSignals(
     val idEntry: String? = null,
     val hint: String? = null,
     val contentDescription: CharSequence? = null,
+    val bounds: FieldBounds? = null,
 )
+
+/** Where a field sits in its parent, in pixels. */
+internal class FieldBounds(val left: Int, val top: Int, val width: Int, val height: Int)
 
 /** The parts of a node the walk reads: a ViewNode on device, a plain tree in tests. */
 internal interface NodeReader<N> {
@@ -81,8 +86,12 @@ internal object StructureScan {
     // Field-name signals sit at the start of a label.
     const val MAX_SIGNAL_CHARS = 256
     private const val CANCEL_CHECK_EVERY = 256
+    private const val CODE_ROW_BOXES = 6
 
-    private class Field<N>(val node: N, var kind: Kind?, val editableText: Boolean)
+    /** [codeBox] is set on a field that could be one box of a code: see [codeRow]. */
+    private class Field<N>(val node: N, var kind: Kind?, val editableText: Boolean, val codeBox: CodeBox?)
+
+    private class CodeBox(val label: String, val type: String, val bounds: FieldBounds)
 
     /** Pre-order walk of every window root. Null when [isCancelled] turns true mid-walk. */
     fun <N> scan(
@@ -116,11 +125,12 @@ internal object StructureScan {
                 reader.field(node)?.let { signals ->
                     val kind = classify(signals)
                     val editable = isEditableText(signals)
-                    if (kind != null || editable) fields.add(Field(node, kind, editable))
+                    if (kind != null || editable) fields.add(Field(node, kind, editable, if (kind == null) codeBox(signals) else null))
                 }
                 for (i in reader.childCount(node) - 1 downTo 0) stack.addLast(reader.child(node, i))
             }
         }
+        if (fields.none { it.kind == Kind.OTP }) codeRow(fields).forEach { it.kind = Kind.OTP }
         // A login form with a password but no signalled username: the editable text field
         // just before the first password is almost always the username.
         val firstPwIdx = fields.indexOfFirst { it.kind == Kind.PASSWORD }
@@ -143,6 +153,46 @@ internal object StructureScan {
             truncated = truncated,
         )
     }
+
+    /**
+     * Six matching boxes side by side that nothing marks as a code: a UniFi OS console's sign-in.
+     * Browsers leave out a field's inputmode and pattern, so its place and size are all there is.
+     */
+    private fun <N> codeRow(fields: List<Field<N>>): List<Field<N>> {
+        var start = 0
+        while (start < fields.size) {
+            var end = start + 1
+            while (end < fields.size && sideBySide(fields[end - 1].codeBox, fields[end].codeBox)) end++
+            if (end - start == CODE_ROW_BOXES) return fields.subList(start, end)
+            start = end
+        }
+        return emptyList()
+    }
+
+    /** A web text box with no name, id or placeholder, no wider than it is tall. */
+    private fun codeBox(signals: FieldSignals): CodeBox? {
+        val bounds = signals.bounds ?: return null
+        if (signals.htmlTag?.lowercase() != "input" || !signals.hint.isNullOrEmpty()) return null
+        fun attribute(name: String) = signals.htmlAttributes.firstOrNull { it.first == name }?.second.orEmpty()
+        if (attribute("name").isNotEmpty() || attribute("id").isNotEmpty()) return null
+        if ((attribute("maxlength").toIntOrNull() ?: -1) > 1) return null
+        if (bounds.height <= 0 || bounds.width > bounds.height + slack(bounds)) return null
+        return CodeBox(attribute("label"), attribute("type"), bounds)
+    }
+
+    private fun sideBySide(a: CodeBox?, b: CodeBox?): Boolean {
+        // A label they share is the text around the row; labels of their own make them separate fields.
+        if (a == null || b == null || a.label != b.label || a.type != b.type) return false
+        val slack = slack(a.bounds)
+        val step = abs(b.bounds.left - a.bounds.left)
+        return abs(a.bounds.top - b.bounds.top) <= slack &&
+            abs(a.bounds.height - b.bounds.height) <= slack &&
+            abs(a.bounds.width - b.bounds.width) <= slack &&
+            step >= a.bounds.width - slack && step <= a.bounds.width * 2
+    }
+
+    // The focused box reports itself a few pixels larger than the others.
+    private fun slack(bounds: FieldBounds): Int = bounds.height / 10
 
     fun isEditableText(signals: FieldSignals): Boolean {
         // EditText-like: has an input type, or is an HTML <input>.
@@ -250,6 +300,7 @@ object StructureParser {
                 idEntry = node.idEntry,
                 hint = node.hint,
                 contentDescription = node.contentDescription,
+                bounds = FieldBounds(node.left, node.top, node.width, node.height),
             )
         }
 

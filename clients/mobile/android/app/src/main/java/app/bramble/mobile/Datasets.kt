@@ -12,7 +12,7 @@ import androidx.annotation.RequiresApi
 // Builds the dropdown presentations and the filled Dataset for a login. Shared by the
 // service (unlocked direct fills) and the unlock Activity (the value returned from
 // dataset-level authentication, which the framework applies directly). Username + the live
-// TOTP code fill their fields; the password fills its own.
+// TOTP code fill their fields (a code split over boxes, one character each); the password fills its own.
 @RequiresApi(Build.VERSION_CODES.O)
 object Datasets {
 
@@ -48,10 +48,16 @@ object Datasets {
         if (login.username.isNotEmpty()) for (id in usernameIds) put(id, login.username)
         for (id in passwordIds) put(id, login.password)
         if (otpIds.isNotEmpty()) {
-            Totp.generate(login.totp, nowMillis)?.let { code -> for (id in otpIds) put(id, code) }
+            Totp.generate(login.totp, nowMillis)?.let { code ->
+                otpIds.zip(codeValues(code, otpIds.size)).forEach { (id, value) -> put(id, value) }
+            }
         }
         return builder.build()
     }
+
+    /** What each of a code's [fields] fields gets: one character each when there is a box per character, else all of it. */
+    fun codeValues(code: String, fields: Int): List<String> =
+        if (fields == code.length) code.map { it.toString() } else List(fields) { code }
 
     /** Whether [fillDataset] has a value for any of the form's fields; Dataset.Builder.build() throws on none. */
     fun canFill(login: AutofillLogin, hasUsername: Boolean, hasPassword: Boolean, hasOtp: Boolean, nowMillis: Long): Boolean =

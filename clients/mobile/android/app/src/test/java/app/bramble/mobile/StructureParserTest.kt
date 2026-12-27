@@ -215,6 +215,94 @@ class StructureParserTest {
         assertTrue(result.usernames.isEmpty() && result.passwords.isEmpty())
     }
 
+    // One of the code boxes on a UniFi OS console's sign-in, as Chrome sent it (read on device): the
+    // page's inputmode and pattern don't come over, and the label is the text around the row.
+    private fun box(
+        left: Int,
+        top: Int = 406,
+        width: Int = 133,
+        height: Int = 162,
+        name: String = "",
+        id: String = "",
+        label: String = "Two-Factor AuthenticationEnter the 6-digit code from your authenticator app.",
+        maxLength: String = "-1",
+        hint: String = "",
+        type: String = "text",
+    ) = FieldSignals(
+        htmlTag = "input",
+        htmlAttributes = listOf(
+            "name" to name, "type" to type, "label" to label, "ua-autofill-hints" to "", "id" to id,
+            "crowdsourcing-autofill-hints" to "NO_SERVER_DATA", "computed-autofill-hints" to "UNKNOWN_TYPE",
+            "maxlength" to maxLength,
+        ),
+        hint = hint,
+        bounds = FieldBounds(left, top, width, height),
+    )
+
+    // The focused box is a little wider than the rest.
+    private val consoleRow =
+        listOf(box(26, width = 136), box(173), box(320), box(467), box(614), box(758))
+
+    private fun codes(fields: List<FieldSignals>): List<String> =
+        scan(Node(webDomain = "192.168.1.1", children = fields.mapIndexed { i, f -> Node("f$i", f) })).otps.map { it.name }
+
+    @Test
+    fun `a row of six bare boxes is a code`() {
+        val all = listOf("f0", "f1", "f2", "f3", "f4", "f5")
+        assertEquals(all, codes(consoleRow))
+        assertEquals(all, codes(consoleRow.indices.map { box(26 + it * 147, label = "", maxLength = "1") }))
+        // Right to left.
+        assertEquals(all, codes(consoleRow.reversed()))
+    }
+
+    @Test
+    fun `a row of six is still a code beside other fields`() {
+        val search = box(26, top = 26, width = 543, name = "q", label = "Search", hint = "Search")
+        assertEquals(listOf("f1", "f2", "f3", "f4", "f5", "f6"), codes(listOf(search) + consoleRow + search))
+    }
+
+    @Test
+    fun `a box of the row before a password is not taken for the username`() {
+        val fields = consoleRow + box(26, top = 700, width = 543, type = "password")
+        val result = scan(Node(children = fields.mapIndexed { i, f -> Node("f$i", f) }))
+        assertEquals(6, result.otps.size)
+        assertTrue(result.usernames.isEmpty())
+    }
+
+    @Test
+    fun `rows that only look like a code are left alone`() {
+        fun row(n: Int, make: (Int) -> FieldSignals) = codes((0 until n).map(make))
+        fun lastOf(odd: FieldSignals) = codes(consoleRow.dropLast(1) + odd)
+        val none = emptyList<String>()
+        for (n in listOf(4, 5, 7, 12)) assertEquals("$n boxes", none, row(n) { box(26 + it * 147) })
+        assertEquals("named", none, row(6) { box(26 + it * 147, name = "qty$it") })
+        assertEquals("with ids", none, row(6) { box(26 + it * 147, id = "qty$it") })
+        assertEquals("placeholders", none, row(6) { box(26 + it * 147, hint = "0") })
+        assertEquals("own labels", none, row(6) { box(26 + it * 147, label = "Size $it") })
+        assertEquals("three digits each", none, row(6) { box(26 + it * 147, maxLength = "3") })
+        assertEquals("wide", none, row(6) { box(26 + it * 260, width = 254, height = 91) })
+        assertEquals("a column", none, row(6) { box(26, top = 26 + it * 173) })
+        assertEquals("two lines", none, row(6) { box(26 + it % 3 * 147, top = 26 + it / 3 * 173) })
+        assertEquals("a staircase", none, row(6) { box(26 + it * 147, top = 26 + it * 173) })
+        assertEquals("no size", none, row(6) { box(0, top = 0, width = 0, height = 0) })
+        assertEquals("spread out", none, row(6) { box(26 + it * 400) })
+        assertEquals("on top of each other", none, row(6) { box(26 + it * 20) })
+        assertEquals(
+            "a native app's boxes",
+            none,
+            row(6) { FieldSignals(inputType = InputType.TYPE_CLASS_TEXT, bounds = FieldBounds(26 + it * 147, 406, 133, 162)) },
+        )
+        assertEquals("one taller", none, lastOf(box(758, height = 240)))
+        assertEquals("one narrower", none, lastOf(box(758, width = 80)))
+        assertEquals("one a phone number", none, lastOf(box(758, type = "tel")))
+    }
+
+    @Test
+    fun `a page that marks its code keeps only the marked field`() {
+        val marked = FieldSignals(autofillHints = listOf("one-time-code"), htmlTag = "input")
+        assertEquals(listOf("f6"), codes(consoleRow + marked))
+    }
+
     @Test
     fun `only the start of a long label is read`() {
         val filler = "a".repeat(StructureScan.MAX_SIGNAL_CHARS)

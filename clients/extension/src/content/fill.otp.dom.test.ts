@@ -205,6 +205,44 @@ describe("fillOtp: boxes with wrappers of their own", () => {
 	});
 });
 
+describe("fillOtp: a UniFi OS console's boxes", () => {
+	// Takes several digits at once as the whole code, and appends a single one to what it has.
+	function console6(typed = ""): () => string {
+		let state = typed;
+		const box = '<input pattern="\\d*" inputmode="numeric" class="item" value="">';
+		document.body.innerHTML = `<div>${box.repeat(6)}</div>`;
+		const boxes = Array.from(document.querySelectorAll("input"));
+		const render = () => {
+			for (const [i, el] of boxes.entries()) el.value = state[i] ?? "";
+		};
+		render();
+		for (const el of boxes) {
+			el.addEventListener("input", (e) => {
+				const data = (e as InputEvent).data ?? "";
+				if (/^\d{2,}$/.test(data)) state = data.slice(0, 6);
+				else if (/^\d$/.test(el.value)) state = `${state.slice(0, 5)}${el.value}`;
+				render();
+			});
+		}
+		return () => state;
+	}
+
+	it("fills all six", () => {
+		const state = console6();
+		expect(fillOtp("123456")).toBe(true);
+		expect(state()).toBe("123456");
+		expect(Array.from(document.querySelectorAll("input")).map((el) => el.value)).toEqual([
+			..."123456",
+		]);
+	});
+
+	it("replaces digits already typed", () => {
+		const state = console6("98");
+		expect(fillOtp("123456")).toBe(true);
+		expect(state()).toBe("123456");
+	});
+});
+
 describe("fillOtp: cloudflare fixture", () => {
 	it("puts one digit in each box and the whole code in the mirror", () => {
 		loadFixture("cloudflare-2fa");
