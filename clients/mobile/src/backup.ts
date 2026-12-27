@@ -25,6 +25,7 @@ import {
 } from "@core/backup/config";
 import { createSaveTrigger, onSaveNoted, readSavedAt, timerWake } from "@core/backup/on-save";
 import { backupPlanner, runScheduledBackups, type VaultBackup } from "@core/backup/run";
+import { backupProtection } from "@core/backup/two-factor";
 import { onBlobArrived } from "@core/sync/blob-arrivals";
 import type { BlobStore } from "@core/vault/blob-store";
 import { parseRegistry, VAULT_REGISTRY_KEY } from "@core/vault/vault-registry";
@@ -132,6 +133,7 @@ export async function runDueBackups(): Promise<void> {
 			// unlock, or the vault waits.
 			decryptWithVek: (iv, ct) => mobileCrypto.decryptWithVek(iv, ct),
 			listCache: metaListCache(mobileStorage, vault.id, listTagKey),
+			protection: backupProtection({ meta: mobileStorage, crypto: mobileCrypto }, vault.id),
 		}),
 	);
 	try {

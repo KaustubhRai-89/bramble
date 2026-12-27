@@ -2,7 +2,12 @@ import { backupTargetsKeyFor } from "@core/backup/config";
 import type { ScheduledBackupDeps, VaultBackup } from "@core/backup/run";
 import { sha256Hex } from "@core/backup/sigv4";
 import { memoryBlobStore } from "@core/test/memory-blob-store";
-import { fileRecord, testVaultBytes } from "@core/test/vault-fixtures";
+import {
+	backupsNeedTwoFactor,
+	fileRecord,
+	testVaultBytes,
+	vaultWithSettings,
+} from "@core/test/vault-fixtures";
 import { base64ToBytes } from "@core/util/bytes";
 import { VAULT_REGISTRY_KEY } from "@core/vault/vault-registry";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -198,5 +203,40 @@ describe("a save on the desktop", () => {
 			stop();
 			vi.useRealTimers();
 		}
+	});
+});
+
+describe("two-factor backups on the desktop", () => {
+	const needs = { reason: "two-factor", need: "factor" };
+	const vault = () => ({
+		id: "v1",
+		blob: vaultWithSettings(backupsNeedTwoFactor()),
+		isDefault: true,
+	});
+	const flag = async (on: boolean) =>
+		(await import("@core/dev-flags")).setOverride("twoFactor", on);
+
+	it("wait, locked too, rather than go up without their second factor", async () => {
+		await flag(true);
+		h.blobs = memoryBlobStore().store;
+		expect(await blocked(vault())).toEqual(needs);
+		h.unlocked = false;
+		expect(await blocked(vault())).toEqual({ ...needs, need: "password" });
+	});
+
+	it("go by the key in the credential store, whatever became of the file", async () => {
+		await flag(true);
+		h.blobs = memoryBlobStore().store;
+		const plain = { ...vault(), blob: vaultWithSettings({}) };
+		expect(await blocked(plain)).toBeUndefined();
+		h.secure.set("backup.twoFactorKey.v1", "a2V5");
+		expect(await blocked(plain)).toEqual(needs);
+	});
+
+	it("aren't asked about while the feature is off", async () => {
+		await flag(false);
+		h.blobs = memoryBlobStore().store;
+		h.secure.set("backup.twoFactorKey.v1", "a2V5");
+		expect(await blocked(vault())).toBeUndefined();
 	});
 });

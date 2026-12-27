@@ -1,5 +1,7 @@
 import type { BackupTargetConfig } from "@core/backup/config";
 import type { ScheduledBackupDeps, VaultBackup } from "@core/backup/run";
+import { clearOverrides, setOverride } from "@core/dev-flags";
+import { backupsNeedTwoFactor, vaultWithSettings } from "@core/test/vault-fixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Opportunistic backups. What is worth pinning is not the orchestration (that is @core's, and
@@ -27,6 +29,8 @@ const h = vi.hoisted(() => ({
 	 * any other decrypt is a credential. */
 	payloadCt: null as string | null,
 	payloadJson: "",
+	/** The vault key only takes base64 off, for the fixtures that need one that opens. */
+	base64Key: false,
 	blobs: null as unknown,
 }));
 
@@ -51,7 +55,9 @@ vi.mock("./adapters/storage", () => ({
 		getMeta: async (key: string) =>
 			key.startsWith("backup.targets:")
 				? (h.targetsFor[key.slice("backup.targets:".length)] ?? [])
-				: { vaults: h.vaults },
+				: key.startsWith("backup.twoFactor:")
+					? undefined
+					: { vaults: h.vaults },
 		setMeta: async () => {},
 		readVaultBlob: async () => new Uint8Array([1, 2, 3]),
 	},
@@ -61,6 +67,7 @@ vi.mock("./adapters/crypto", () => ({
 	mobileCrypto: {
 		decryptWithVek: async (_iv: string, ct: string) => {
 			if (!h.decryptOk) throw new Error("aead::Error");
+			if (h.base64Key) return atob(ct);
 			if (h.payloadCt !== null && ct === h.payloadCt) return h.payloadJson;
 			return JSON.stringify({ username: "u", password: "p" });
 		},
@@ -118,6 +125,7 @@ beforeEach(() => {
 	h.uploaded = [];
 	h.records = [];
 	h.payloadCt = null;
+	h.base64Key = false;
 	h.blobs = null;
 });
 
@@ -297,5 +305,20 @@ describe("mobile backups carry the unlocked vault's attachments", () => {
 			h.deps?.upload("v1", TARGET, { username: "u", password: "p" }, vault),
 		).rejects.toThrow(/locked/);
 		expect(h.uploaded).toHaveLength(0);
+	});
+});
+
+describe("two-factor backups on a phone", () => {
+	it("wait rather than go up without their second factor, and only with the feature on", async () => {
+		startBackupRuns();
+		unlock();
+		h.base64Key = true;
+		const vault = { ...VAULT, blob: vaultWithSettings(backupsNeedTwoFactor()) };
+		await runDueBackups();
+		expect(await h.deps?.blocked?.(vault)).toBeUndefined();
+		setOverride("twoFactor", true);
+		await runDueBackups();
+		expect(await h.deps?.blocked?.(vault)).toEqual({ reason: "two-factor", need: "factor" });
+		clearOverrides();
 	});
 });

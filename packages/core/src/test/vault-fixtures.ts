@@ -1,8 +1,10 @@
 // Vault bytes and records for tests that need well-formed ones but never really open them.
 
 import type { EntryData } from "../hooks/useVault";
-import type { FileRecord } from "../sync";
+import type { FileRecord, SyncedSettings } from "../sync";
+import { bytesToBase64 } from "../util/bytes";
 import { emptyVaultEntries, type VaultEntries } from "../vault/entry-mutations";
+import { BACKUP_TWO_FACTOR } from "../vault/two-factor-records";
 import {
 	encodeVaultBlob,
 	LEN_IV,
@@ -99,3 +101,18 @@ export const loginEntry = (name: string): EntryData => ({
 	username: "u",
 	password: "p",
 });
+
+/** Settings that say the vault's backups need a second factor, for tests whose vault key only
+ * takes base64 off. */
+export function backupsNeedTwoFactor(): SyncedSettings {
+	const named = JSON.stringify({ name: BACKUP_TWO_FACTOR, value: { on: true } });
+	const ciphertext = bytesToBase64(new TextEncoder().encode(named));
+	const hlc = { wall: 1, counter: 0, node: "n" };
+	return { [BACKUP_TWO_FACTOR]: { hlc, value: { v: 1, iv: "", ciphertext } } };
+}
+
+/** A vault holding only `settings`, under the same kind of key. */
+export const vaultWithSettings = (settings: SyncedSettings): Uint8Array =>
+	testVaultBytes(
+		new TextEncoder().encode(JSON.stringify({ entries: [], tombstones: [], settings })),
+	);

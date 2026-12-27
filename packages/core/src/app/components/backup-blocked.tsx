@@ -7,6 +7,10 @@ import type { BackupBlocked } from "../../backup/archive";
 /** Why a vault was not backed up, for a status line or a toast. Never partial: a backup that
  * cannot hold the whole vault is not made, so this is what the user sees instead. */
 export function blockedMessage(blocked: BackupBlocked): string {
+	if (blocked.reason === "two-factor")
+		return blocked.need === "password"
+			? t`Waiting: unlock once with your master password`
+			: t`Waiting for a second factor`;
 	return blocked.reason === "missing"
 		? plural(blocked.count, {
 				one: "Not backed up: # attachment isn't on this device yet. Backups resume once it arrives.",

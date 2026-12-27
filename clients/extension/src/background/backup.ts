@@ -27,6 +27,8 @@ import {
 	type VaultBackup,
 } from "@core/backup/run";
 import { isAutomatic } from "@core/backup/schedule";
+import { backupProtection } from "@core/backup/two-factor";
+import { DEV_FLAGS_KEY, hydrateOverrides } from "@core/dev-flags";
 import { parseRegistry, VAULT_REGISTRY_KEY } from "@core/vault/vault-registry";
 import { idbBlobStore } from "../files/idb";
 import { api } from "../platform-api";
@@ -156,7 +158,12 @@ export const backupAfterSave = createSaveTrigger(
  * locked vault still has bytes to upload; whether its target credentials can be unwrapped is
  * decided per target. A registered vault with no readable blob is skipped. */
 async function listVaults(): Promise<VaultBackup[]> {
-	const vaults = await registeredVaults();
+	const [vaults, overrides] = await Promise.all([
+		registeredVaults(),
+		extensionStorage.getMeta(DEV_FLAGS_KEY),
+	]);
+	// The flags panel sets its overrides from a page; nothing else brings them here.
+	hydrateOverrides(overrides);
 	await ensureMigrated(vaults);
 	const out: VaultBackup[] = [];
 	for (const v of vaults) {
@@ -180,14 +187,12 @@ export async function runDueBackups(
 	// A large upload outlasts the background's idle window, and nothing else may be calling an
 	// extension API meanwhile. Each call resets the timer (Chrome's worker, Firefox's event page).
 	const keepAlive = setInterval(() => void api.runtime.getPlatformInfo().catch(() => {}), 20_000);
-	const planner = backupPlanner((vault) =>
-		planBackup({
-			vault: vault.blob,
-			blobs: idbBlobStore(vault.id),
-			// That vault's own key. A locked vault's list is the one cached at its last unlock, valid
-			// only while its bytes are unchanged; without it the vault waits rather than going up
-			// without attachments its sealed list may name.
-			decryptWithVek: async (iv, ciphertext) => {
+	const planner = backupPlanner((vault) => {
+		// That vault's own key. A locked vault's list is the one cached at its last unlock, valid
+		// only while its bytes are unchanged; without it the vault waits rather than going up
+		// without attachments its sealed list may name.
+		const crypto = {
+			decryptWithVek: async (iv: string, ciphertext: string) => {
 				const dec = await sendToOffscreen({
 					type: "CRYPTO_DECRYPT_OUTER",
 					vaultId: vault.id,
@@ -196,9 +201,16 @@ export async function runDueBackups(
 				if (!dec.ok || typeof dec.data !== "string") throw new Error(dec.error ?? "locked");
 				return dec.data;
 			},
+			encryptWithVek: (plaintext: string) => sealCreds(vault.id, plaintext),
+		};
+		return planBackup({
+			vault: vault.blob,
+			blobs: idbBlobStore(vault.id),
+			decryptWithVek: crypto.decryptWithVek,
 			listCache: metaListCache(extensionStorage, vault.id, listTagKey),
-		}),
-	);
+			protection: backupProtection({ meta: extensionStorage, crypto }, vault.id),
+		});
+	});
 	try {
 		const result = await runScheduledBackups(
 			{

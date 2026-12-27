@@ -14,6 +14,7 @@ import {
 	type PickFailure,
 	readPickedBackup,
 } from "@core/backup/restore";
+import { backupProtectionTyped } from "@core/backup/two-factor";
 import type { RandomAccessSource } from "@core/backup/zip";
 import type { Entry, EntryData } from "@core/hooks/useVault";
 import { openBrambleFile } from "@core/import/bramble";
@@ -40,10 +41,12 @@ import {
 	checkMasterPassword,
 	SecondFactorError,
 	type SecondFactorProblem,
+	secondFactorsOf,
 	withSecondFactor,
 } from "@core/vault/two-factor";
 import { visibleEntries } from "@core/vault/visible";
 import {
+	decodeVaultBlob,
 	findPasswordSlot,
 	findRecoverySlots,
 	type PasswordSlot,
@@ -385,17 +388,27 @@ export class VaultSession {
 
 	/**
 	 * The open vault as a backup file, as the apps' Export writes one: its sealed bytes, under its
-	 * master password. Only for a vault without attachments, which this app can't add.
+	 * master password, and a second factor where the vault's backups need one. Its slots are made with
+	 * what `masterPassword` answers, which is only asked then. Only for a vault without attachments,
+	 * which this app can't add.
 	 */
-	async backup(): Promise<Uint8Array> {
-		const open = this.#require();
-		const { storage } = this.#reader(open.vault.id);
+	async backup(
+		masterPassword: () => Promise<string>,
+	): Promise<{ bytes: Uint8Array; twoFactor: boolean }> {
+		const { vault } = this.#require();
+		const { storage } = this.#reader(vault.id);
 		const { body } = await buildBackup({
 			vault: await storage.readVaultBlob(),
 			blobs: null,
 			decryptWithVek: (iv, ct) => this.crypto.decryptWithVek(iv, ct),
+			protection: backupProtectionTyped(
+				{ meta: this.storage, crypto: this.crypto },
+				vault.id,
+				masterPassword,
+			),
 		});
-		return body.read(0, body.size);
+		const bytes = await body.read(0, body.size);
+		return { bytes, twoFactor: secondFactorsOf(decodeVaultBlob(bytes)) !== null };
 	}
 
 	/** Whether `password` is the open vault's master password, as the apps check it again before

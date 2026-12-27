@@ -1,5 +1,8 @@
+import type { BuildBackupInput } from "@core/backup/archive";
 import { backupTargetsKeyFor } from "@core/backup/config";
 import type { ScheduledBackupDeps, VaultBackup } from "@core/backup/run";
+import { DEV_FLAGS_KEY } from "@core/dev-flags";
+import { backupsNeedTwoFactor, vaultWithSettings } from "@core/test/vault-fixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The extension's scheduled run wires platform I/O around @core's runner; the runner and the
@@ -10,6 +13,10 @@ const h = vi.hoisted(() => ({
 	/** The snapshot record each run was handed. */
 	records: [] as unknown[],
 	meta: new Map<string, unknown>(),
+	/** What each run handed the planner. */
+	planned: [] as BuildBackupInput[],
+	/** Vaults whose key the crypto host holds. It only takes base64 off. */
+	open: [] as string[],
 }));
 
 vi.mock("@core/backup", async (importOriginal) => ({
@@ -23,7 +30,10 @@ vi.mock("@core/backup", async (importOriginal) => ({
 }));
 vi.mock("@core/backup/archive", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@core/backup/archive")>()),
-	planBackup: async () => ({ fingerprint: "f", attachments: 0, body: async () => ({ size: 0 }) }),
+	planBackup: async (input: BuildBackupInput) => {
+		h.planned.push(input);
+		return { fingerprint: "f", attachments: 0, body: async () => ({ size: 0 }) };
+	},
 }));
 vi.mock("@core/backup/run", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@core/backup/run")>()),
@@ -43,7 +53,10 @@ vi.mock("../storage", () => ({
 	},
 }));
 vi.mock("./host-http", () => ({ hostHttp: {} }));
-vi.mock("./offscreen-client", () => ({ sendToOffscreen: async () => ({ ok: false }) }));
+vi.mock("./offscreen-client", () => ({
+	sendToOffscreen: async (m: { vaultId: string; payload: { ciphertext: string } }) =>
+		h.open.includes(m.vaultId) ? { ok: true, data: atob(m.payload.ciphertext) } : { ok: false },
+}));
 vi.mock("./session", () => ({ unlockedVaultIds: () => [], vaultLocked: () => false }));
 
 const { runDueBackups } = await import("./backup");
@@ -51,6 +64,8 @@ const { runDueBackups } = await import("./backup");
 beforeEach(() => {
 	h.deps = null;
 	h.records = [];
+	h.planned = [];
+	h.open = [];
 	h.meta.clear();
 });
 
@@ -96,5 +111,25 @@ describe("a scheduled upload in the extension", () => {
 			targets.map((t) => ({ ...t, lastBackupAt: 5 })),
 		);
 		expect(h.meta.get(key)).toEqual([{ id: "t1", lastBackupAt: 5 }]);
+	});
+});
+
+describe("two-factor backups in the extension", () => {
+	it("wait rather than go up without their second factor, and only with the feature on", async () => {
+		const { planBackup } =
+			await vi.importActual<typeof import("@core/backup/archive")>("@core/backup/archive");
+		const vault = { ...VAULT, blob: vaultWithSettings(backupsNeedTwoFactor()) };
+		h.open = ["v1"];
+		const plan = async () => {
+			await runDueBackups(() => true);
+			// The runner's own order: which vaults there are, then what each looks like.
+			await h.deps?.listVaults();
+			await h.deps?.hashVault(vault);
+			return planBackup({ ...h.planned.at(-1)!, listCache: undefined });
+		};
+		expect((await plan()).blocked).toBeUndefined();
+		// The flags panel is a page's; what it set has to reach this worker.
+		h.meta.set(DEV_FLAGS_KEY, { twoFactor: true });
+		expect((await plan()).blocked).toEqual({ reason: "two-factor", need: "factor" });
 	});
 });

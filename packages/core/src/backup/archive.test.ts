@@ -79,7 +79,12 @@ describe("a vault without attachments is backed up exactly as before", () => {
 	it("is the vault's own bytes, fingerprinted by the hash targets already store", async () => {
 		const vault = vaultWith(payload());
 		const { store } = memoryBlobStore();
-		const built = await buildBackup({ vault, blobs: store, decryptWithVek: decrypt });
+		const built = await buildBackup({
+			protection: null,
+			vault,
+			blobs: store,
+			decryptWithVek: decrypt,
+		});
 		expect(await readWhole(built.body)).toEqual(vault);
 		expect(built.fingerprint).toBe(await sha256Hex(vault));
 		expect(built.attachments).toBe(0);
@@ -88,7 +93,12 @@ describe("a vault without attachments is backed up exactly as before", () => {
 	it("does not even decrypt where the platform holds no attachments", async () => {
 		decrypt.mockClear();
 		const vault = vaultWith(payload());
-		const built = await buildBackup({ vault, blobs: null, decryptWithVek: decrypt });
+		const built = await buildBackup({
+			protection: null,
+			vault,
+			blobs: null,
+			decryptWithVek: decrypt,
+		});
 		expect(await readWhole(built.body)).toEqual(vault);
 		expect(decrypt).not.toHaveBeenCalled();
 	});
@@ -103,7 +113,12 @@ describe("a vault with attachments becomes one self-contained archive", () => {
 		await store.put(b.hash, b.bytes);
 		const vault = vaultWith(payload([a.record, b.record]));
 
-		const built = await buildBackup({ vault, blobs: store, decryptWithVek: decrypt });
+		const built = await buildBackup({
+			protection: null,
+			vault,
+			blobs: store,
+			decryptWithVek: decrypt,
+		});
 		expect(built.attachments).toBe(2);
 		const file = await readWhole(built.body);
 
@@ -123,7 +138,12 @@ describe("a vault with attachments becomes one self-contained archive", () => {
 		const { store } = memoryBlobStore();
 		await store.put(a.hash, a.bytes);
 		const vault = vaultWith(payload([a.record]));
-		const built = await buildBackup({ vault, blobs: store, decryptWithVek: decrypt });
+		const built = await buildBackup({
+			protection: null,
+			vault,
+			blobs: store,
+			decryptWithVek: decrypt,
+		});
 		const unzipped = unzipSync(await readWhole(built.body));
 		expect(Object.keys(unzipped).sort()).toEqual([`blobs/${a.hash}`, VAULT_ENTRY].sort());
 		expect(unzipped[VAULT_ENTRY]).toEqual(vault);
@@ -135,6 +155,7 @@ describe("a vault with attachments becomes one self-contained archive", () => {
 		const { store } = memoryBlobStore();
 		await store.put(a.hash, a.bytes);
 		const built = await buildBackup({
+			protection: null,
 			vault: vaultWith(payload([a.record])),
 			blobs: store,
 			decryptWithVek: decrypt,
@@ -159,8 +180,18 @@ describe("a vault with attachments becomes one self-contained archive", () => {
 		const { store } = memoryBlobStore();
 		await store.put(a.hash, a.bytes);
 		const vault = vaultWith(payload([a.record]));
-		const one = await buildBackup({ vault, blobs: store, decryptWithVek: decrypt });
-		const two = await buildBackup({ vault, blobs: store, decryptWithVek: decrypt });
+		const one = await buildBackup({
+			protection: null,
+			vault,
+			blobs: store,
+			decryptWithVek: decrypt,
+		});
+		const two = await buildBackup({
+			protection: null,
+			vault,
+			blobs: store,
+			decryptWithVek: decrypt,
+		});
 		expect(sameBytes(await readWhole(one.body), await readWhole(two.body))).toBe(true);
 	});
 
@@ -176,7 +207,12 @@ describe("a vault with attachments becomes one self-contained archive", () => {
 				[{ id: gone.record.id, hlc: { wall: 99, counter: 0, node: "n" } }],
 			),
 		);
-		const built = await buildBackup({ vault, blobs: store, decryptWithVek: decrypt });
+		const built = await buildBackup({
+			protection: null,
+			vault,
+			blobs: store,
+			decryptWithVek: decrypt,
+		});
 		expect(built.attachments).toBe(1);
 		const opened = await openBackup(built.body);
 		expect(opened.kind === "archive" && opened.attachments.map((x) => x.hash)).toEqual([a.hash]);
@@ -191,12 +227,17 @@ describe("a backup is whole or it is not made", () => {
 		await store.put(a.hash, a.bytes);
 		const vault = vaultWith(payload([a.record, absent.record]));
 
-		const plan = await planBackup({ vault, blobs: store, decryptWithVek: decrypt });
+		const plan = await planBackup({
+			protection: null,
+			vault,
+			blobs: store,
+			decryptWithVek: decrypt,
+		});
 		expect(plan.blocked).toEqual({ reason: "missing", count: 1 });
 		await expect(plan.body()).rejects.toBeInstanceOf(BackupIncompleteError);
-		await expect(buildBackup({ vault, blobs: store, decryptWithVek: decrypt })).rejects.toEqual(
-			new BackupIncompleteError({ reason: "missing", count: 1 }),
-		);
+		await expect(
+			buildBackup({ protection: null, vault, blobs: store, decryptWithVek: decrypt }),
+		).rejects.toEqual(new BackupIncompleteError({ reason: "missing", count: 1 }));
 	});
 
 	// An empty store says nothing about a vault whose list is sealed: its records may name
@@ -206,7 +247,12 @@ describe("a backup is whole or it is not made", () => {
 		const absent = await sealed(10);
 		const vault = vaultWith(payload([absent.record]));
 		const { store } = memoryBlobStore();
-		const plan = await planBackup({ vault, blobs: store, decryptWithVek: wrongKey });
+		const plan = await planBackup({
+			protection: null,
+			vault,
+			blobs: store,
+			decryptWithVek: wrongKey,
+		});
 		expect(plan.blocked).toEqual({ reason: "locked" });
 		await expect(plan.body()).rejects.toBeInstanceOf(BackupIncompleteError);
 	});
@@ -219,11 +265,18 @@ describe("a backup is whole or it is not made", () => {
 		const cache = memoryCache();
 
 		// Unlocked: read, and remembered.
-		await planBackup({ vault, blobs: store, decryptWithVek: decrypt, listCache: cache });
+		await planBackup({
+			protection: null,
+			vault,
+			blobs: store,
+			decryptWithVek: decrypt,
+			listCache: cache,
+		});
 		expect(cache.value).toEqual({ vaultHash: await sha256Hex(vault), hashes: [a.hash] });
 
 		// Locked, same bytes: the remembered list stands in, and the backup is whole.
 		const locked = await planBackup({
+			protection: null,
 			vault,
 			blobs: store,
 			decryptWithVek: wrongKey,
@@ -237,6 +290,7 @@ describe("a backup is whole or it is not made", () => {
 		// Locked, different bytes: the list no longer describes this vault.
 		const changed = vaultWith(payload([a.record, (await sealed(12)).record]));
 		const stale = await planBackup({
+			protection: null,
 			vault: changed,
 			blobs: store,
 			decryptWithVek: wrongKey,
@@ -249,8 +303,15 @@ describe("a backup is whole or it is not made", () => {
 		const vault = vaultWith(payload());
 		const { store } = memoryBlobStore();
 		const cache = memoryCache();
-		await planBackup({ vault, blobs: store, decryptWithVek: decrypt, listCache: cache });
+		await planBackup({
+			protection: null,
+			vault,
+			blobs: store,
+			decryptWithVek: decrypt,
+			listCache: cache,
+		});
 		const locked = await planBackup({
+			protection: null,
 			vault,
 			blobs: store,
 			decryptWithVek: wrongKey,
@@ -284,10 +345,22 @@ describe("a locked vault's cached list counts only as the app wrote it", () => {
 			},
 		});
 		const cache = metaListCache(storage, "vault-1", tagKey);
-		await planBackup({ vault, blobs: store, decryptWithVek: decrypt, listCache: cache });
+		await planBackup({
+			protection: null,
+			vault,
+			blobs: store,
+			decryptWithVek: decrypt,
+			listCache: cache,
+		});
 		const key = [...meta.keys()][0] as string;
 		const locked = () =>
-			planBackup({ vault, blobs: store, decryptWithVek: wrongKey, listCache: cache });
+			planBackup({
+				protection: null,
+				vault,
+				blobs: store,
+				decryptWithVek: wrongKey,
+				listCache: cache,
+			});
 		return { meta, key, locked, vault, storage, tagKey };
 	}
 
@@ -312,6 +385,7 @@ describe("a locked vault's cached list counts only as the app wrote it", () => {
 		const current = meta.get(key) as { vaultHash: string };
 		const { store } = memoryBlobStore();
 		await planBackup({
+			protection: null,
 			vault: vaultWith(payload([])),
 			blobs: store,
 			decryptWithVek: decrypt,
@@ -329,6 +403,7 @@ describe("a locked vault's cached list counts only as the app wrote it", () => {
 		meta.set(key.replace("vault-1", "vault-2"), meta.get(key));
 		const { store } = memoryBlobStore();
 		const plan = await planBackup({
+			protection: null,
 			vault,
 			blobs: store,
 			decryptWithVek: wrongKey,
@@ -353,13 +428,20 @@ describe("a locked vault's cached list counts only as the app wrote it", () => {
 		expect(meta.has(key)).toBe(true);
 		const { store } = memoryBlobStore();
 		const plan = await planBackup({
+			protection: null,
 			vault,
 			blobs: store,
 			decryptWithVek: wrongKey,
 			listCache: keyless,
 		});
 		expect(plan.blocked).toEqual({ reason: "locked" });
-		await planBackup({ vault, blobs: store, decryptWithVek: decrypt, listCache: keyless });
+		await planBackup({
+			protection: null,
+			vault,
+			blobs: store,
+			decryptWithVek: decrypt,
+			listCache: keyless,
+		});
 		expect(writes).toEqual([]);
 	});
 });
@@ -410,6 +492,7 @@ describe("planning reads no attachment until the file is needed", () => {
 		await store.put(a.hash, a.bytes);
 		const read = vi.spyOn(store, "read");
 		const plan = await planBackup({
+			protection: null,
 			vault: vaultWith(payload([a.record])),
 			blobs: store,
 			decryptWithVek: decrypt,
@@ -547,6 +630,7 @@ describe("restoreAttachments", () => {
 		const { store } = memoryBlobStore();
 		await store.put(a.hash, a.bytes);
 		const built = await buildBackup({
+			protection: null,
 			vault: vaultWith(payload([a.record])),
 			blobs: store,
 			decryptWithVek: decrypt,

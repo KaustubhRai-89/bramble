@@ -3,7 +3,10 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BackupIncompleteError } from "../backup/archive";
+import { keptSlotsKeyFor } from "../backup/two-factor";
 import { type Platform, PlatformProvider } from "../context/PlatformContext";
+import { clearOverrides, setOverride } from "../dev-flags";
 import { mountVaultActions } from "../test/vault-harness";
 import { VAULT_REGISTRY_KEY } from "../vault/vault-registry";
 import { useVaultActions, VaultProvider } from "./useVault";
@@ -122,6 +125,21 @@ describe("exportVault", () => {
 		await act(async () => {});
 		await expect(getActions().exportVault()).rejects.toThrow();
 	});
+});
+
+it("exports no backup without the second factor this device was told it needs", async () => {
+	const exportBytes = vi.fn(async () => true);
+	const platform = makeKdbxPlatform({ exportBytes });
+	const kept = vi.fn(async (k: string) =>
+		k === keptSlotsKeyFor("v1") ? {} : { vaults: [{ id: "v1", label: "", createdAt: 1 }] },
+	);
+	Object.assign(platform.storage, { getMeta: kept });
+	const getActions = mountVaultActions(platform);
+	await act(async () => {});
+	setOverride("twoFactor", true);
+	await expect(getActions().exportVault()).rejects.toThrow(BackupIncompleteError);
+	clearOverrides();
+	expect(exportBytes).not.toHaveBeenCalled();
 });
 
 // exportKdbx needs a saveKdbx-capable crypto adapter as well as a save mechanism; both are

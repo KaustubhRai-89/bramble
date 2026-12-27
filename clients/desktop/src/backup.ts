@@ -33,11 +33,13 @@ import {
 	type ScheduledBackupResult,
 	type VaultBackup,
 } from "@core/backup/run";
+import { backupProtection } from "@core/backup/two-factor";
 import { onBlobArrived } from "@core/sync/blob-arrivals";
 import { parseRegistry, VAULT_REGISTRY_KEY } from "@core/vault/vault-registry";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { desktopBackupCreds } from "./adapters/backup-creds";
+import { desktopBackupSlotKeys } from "./adapters/backup-slot-keys";
 import { desktopCrypto } from "./adapters/crypto";
 import { desktopFiles } from "./adapters/files";
 import { desktopStorage, onVaultWritten } from "./adapters/storage";
@@ -107,6 +109,10 @@ const planVault = (vault: Pick<VaultBackup, "id" | "blob">) =>
 		// is the one cached at its last unlock, valid only while its bytes are unchanged.
 		decryptWithVek: (iv, ct) => desktopCrypto.decryptWithVek(iv, ct),
 		listCache: metaListCache(desktopStorage, vault.id, listTagKey),
+		protection: backupProtection(
+			{ meta: desktopStorage, crypto: desktopCrypto, keys: desktopBackupSlotKeys },
+			vault.id,
+		),
 	});
 
 /** Planning caches the attachment list for the bytes just written, while the key is here: a save

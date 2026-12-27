@@ -4,14 +4,14 @@
 //
 //   layout(1) kdf(1) factor(1) slotId(16) salt(16) n(2, BE) params(n) then 152 sealed bytes
 
-import { bytesToHex } from "../util/bytes";
+import { base64ToBytes, bytesToBase64, bytesToHex } from "../util/bytes";
 import { type OpaqueSlot, SLOT_KIND_TWO_FACTOR, type Slot, type VaultBlob } from "../vault-format";
 
 const LAYOUT = 1;
 const KDF_ARGON2ID = 1;
-const FACTOR_SECURITY_KEY = 1;
+export const FACTOR_SECURITY_KEY = 1;
 const FACTOR_DEVICE = 2;
-const FACTOR_KEY_FILE = 3;
+export const FACTOR_KEY_FILE = 3;
 
 const SALT_AT = 19;
 const PARAMS_LEN_AT = 35;
@@ -80,6 +80,33 @@ function parseFactor(factor: number, params: Uint8Array): Factor | null {
 			return null;
 	}
 }
+
+/** The params of a security key's slot, as `parseFactor` reads them back. */
+export function securityKeyParams(
+	key: Omit<Extract<Factor, { kind: "security-key" }>, "kind">,
+): Uint8Array {
+	const rpId = new TextEncoder().encode(key.rpId);
+	return Uint8Array.from([
+		(key.pin ? FLAG_PIN : 0) | (key.onlyHere ? FLAG_ONLY_HERE : 0),
+		...key.prfSalt,
+		rpId.length,
+		...rpId,
+		...key.credentialId,
+	]);
+}
+
+/** What a factor to make a slot with is. Null where no slot could be used. */
+export function factorOf(factor: number, paramsB64: string): Factor | null {
+	return parseFactor(factor, base64ToBytes(paramsB64));
+}
+
+/** Names a slot's factor: two slots with the same one ask for the same key or file. */
+export function factorIdOf(payload: Uint8Array): string {
+	const n = (payload[PARAMS_LEN_AT]! << 8) | payload[PARAMS_LEN_AT + 1]!;
+	return factorId(payload[2]!, bytesToBase64(payload.slice(PARAMS_AT, PARAMS_AT + n)));
+}
+
+export const factorId = (factor: number, paramsB64: string): string => `${factor}:${paramsB64}`;
 
 /** Null for a slot this build can't use, which stays in the file as it is. */
 export function parseTwoFactorSlot(payload: Uint8Array): TwoFactorSlot | null {

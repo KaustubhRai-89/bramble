@@ -1,6 +1,6 @@
 import { TRANSFER_INTERRUPTED } from "../adapters/http";
 import { base64ToBytes, bytesToBase64 } from "../util/bytes";
-import type { AttachmentListCache, BackupBlocked } from "./archive";
+import type { AttachmentListCache, BackupBlocked, ReadList } from "./archive";
 import type { SnapshotRecord } from "./orchestrator";
 import type { ProviderConfig } from "./types";
 
@@ -499,13 +499,17 @@ export function storedTagKey(store: {
 	};
 }
 
-/** What a list's tag covers: the vault, the exact bytes it was read from, and what it names. */
-function listTagged(
-	vaultId: string,
-	list: { vaultHash: string; hashes: string[] },
-): Uint8Array<ArrayBuffer> {
+/** What a list's tag covers: the vault, the exact bytes it was read from, what it names, and
+ * whether that vault's backups need a second factor. */
+function listTagged(vaultId: string, list: ReadList): Uint8Array<ArrayBuffer> {
 	return new TextEncoder().encode(
-		JSON.stringify(["bramble.attachment-list", vaultId, list.vaultHash, list.hashes]),
+		JSON.stringify([
+			"bramble.attachment-list",
+			vaultId,
+			list.vaultHash,
+			list.hashes,
+			...(list.twoFactor === undefined ? [] : [list.twoFactor]),
+		]),
 	);
 }
 
@@ -531,19 +535,22 @@ export function metaListCache(
 		get: async () => {
 			const k = await tagKey();
 			if (!k) return null;
-			const stored = await meta.getMeta<{ vaultHash?: unknown; hashes?: unknown; tag?: unknown }>(
-				key,
-			);
+			const stored = await meta.getMeta<Partial<Record<keyof ReadList | "tag", unknown>>>(key);
 			if (
 				!stored ||
 				typeof stored.vaultHash !== "string" ||
 				!Array.isArray(stored.hashes) ||
 				!stored.hashes.every((h) => typeof h === "string") ||
+				(stored.twoFactor !== undefined && typeof stored.twoFactor !== "boolean") ||
 				typeof stored.tag !== "string"
 			) {
 				return null;
 			}
-			const list = { vaultHash: stored.vaultHash, hashes: stored.hashes as string[] };
+			const list: ReadList = {
+				vaultHash: stored.vaultHash,
+				hashes: stored.hashes as string[],
+				...(stored.twoFactor === undefined ? {} : { twoFactor: stored.twoFactor }),
+			};
 			let tag: Uint8Array<ArrayBuffer>;
 			try {
 				tag = new Uint8Array(base64ToBytes(stored.tag));

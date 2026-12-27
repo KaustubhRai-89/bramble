@@ -24,6 +24,9 @@ export interface Flags {
 	 * keys under the shared rpID. Off, keys stay on the device that added them, as before, and
 	 * Chrome keeps its implicit rpID for new ones. See docs/security-key-sync.md. */
 	securityKeySync: boolean;
+	/** Offer two-factor for backups, and act on it: off, a backup is the vault's own bytes and no
+	 * two-factor setting is read. Opening a two-factor backup or vault never waits for this. */
+	twoFactor: boolean;
 }
 
 export const flags: Flags = flagsJson;

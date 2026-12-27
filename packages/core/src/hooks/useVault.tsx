@@ -24,6 +24,7 @@ import { askedAfterCodeUnlock, markCodeUnlock, wasCodeUnlock } from "../app/code
 import { buildBackup } from "../backup/archive";
 import { noteSave } from "../backup/on-save";
 import type { BackupKey } from "../backup/open-with";
+import { backupProtection, keepBackupSlots } from "../backup/two-factor";
 import type { RandomAccessSource } from "../backup/zip";
 import { usePlatform } from "../context/PlatformContext";
 import { type IconResult, queueIconFetch, savedWantsIcon } from "../entry-icons/fetch-queue";
@@ -447,6 +448,7 @@ import {
 	type UnlockedWith,
 	withSecondFactor,
 } from "../vault/two-factor";
+import { readBackupSwitch, rekeyTwoFactor, withoutTwoFactor } from "../vault/two-factor-records";
 import { type TwoFactorSlot, twoFactorPayloads } from "../vault/two-factor-slot";
 import {
 	describeTravel,
@@ -915,6 +917,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		biometric,
 		exchange,
 		backupCreds,
+		backupSlotKeys,
 		files: fileAdapter,
 		desktopLink,
 		slotMarks,
@@ -949,6 +952,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	const crypto = useMemo(
 		() => (activeId ? (platformCrypto.withVault?.(activeId) ?? platformCrypto) : platformCrypto),
 		[platformCrypto, activeId],
+	);
+	/** Where the slots of this vault's two-factor backups are kept (backup/two-factor.ts). */
+	const keptSlots = useMemo(
+		() => ({ meta: storage, crypto, keys: backupSlotKeys }),
+		[storage, crypto, backupSlotKeys],
 	);
 	const secondFactorMessage = useSecondFactorMessage();
 	/** The reason said on screen, whichever screen shows the message. */
@@ -1344,6 +1352,21 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		[crypto, storage, readDecodedBlob, refreshSlotMetadata, refreshAutofillIndex, showSlotChanges],
 	);
 
+	/** With the vault open and its master password just typed or changed: the slots its two-factor
+	 * backups are made with. Never fails what it follows; until it works, those backups wait. */
+	const keepSlotsForBackups = useCallback(
+		async (vaultId: string | null | undefined, password: string) => {
+			if (!vaultId) return;
+			try {
+				const { blob } = await readDecodedBlob();
+				await keepBackupSlots(keptSlots, vaultId, blob, vaultStateRef.current.settings, password);
+			} catch (e) {
+				console.warn("[vault] the slots for two-factor backups weren't made:", e);
+			}
+		},
+		[keptSlots, readDecodedBlob],
+	);
+
 	/** What every unlock does once its vault has loaded. */
 	const afterOpened = useCallback(
 		async (vaultId: string | null, used: Omit<UnlockedWith, "outOfDate"> = {}) => {
@@ -1361,10 +1384,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					console.warn("[vault] tidying the unlock methods failed; the next unlock retries:", e);
 				});
 			}
+			if (used.password !== undefined) await keepSlotsForBackups(vaultId, used.password);
 			if (vaultId) void shell.notifyVaultOpened?.(vaultId);
 			if (rejoined) void shell.syncNow?.().catch(() => {});
 		},
-		[storage, syncKey, shell, readDecodedBlob, tidyTwoFactor],
+		[storage, syncKey, shell, readDecodedBlob, tidyTwoFactor, keepSlotsForBackups],
 	);
 
 	/** Open the vault just unlocked: load it, or lock again so nothing syncs a vault that didn't open.
@@ -2092,6 +2116,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			vault: await storage.readVaultBlob(),
 			blobs: vaultFiles?.blobs ?? null,
 			decryptWithVek: (iv, ct) => crypto.decryptWithVek(iv, ct),
+			protection: activeId ? backupProtection(keptSlots, activeId) : null,
 		});
 		const stamp = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
 		return shell.exportBytes(
@@ -2099,7 +2124,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			backup.body,
 			"application/octet-stream",
 		);
-	}, [shell, storage, crypto, vaultFiles, t]);
+	}, [shell, storage, crypto, vaultFiles, keptSlots, activeId, t]);
 
 	/** Export to a KeePass .kdbx under a password the user picks for the file. Reads the
 	 * already-decrypted entries (so it needs an unlocked vault) and re-encrypts them in
@@ -2663,8 +2688,19 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			await refreshSlotMetadata();
 			// The provider's copy carries the password slot: the old password must stop opening it.
 			await refreshAutofillIndex();
+			await keepSlotsForBackups(activeId, password);
 		},
-		[crypto, readDecodedBlob, storage, slotGuard, refreshSlotMetadata, refreshAutofillIndex, t],
+		[
+			crypto,
+			readDecodedBlob,
+			storage,
+			slotGuard,
+			refreshSlotMetadata,
+			refreshAutofillIndex,
+			keepSlotsForBackups,
+			activeId,
+			t,
+		],
 	);
 
 	/** Change the master password. Requires the vault unlocked; does not rotate the VEK. */
@@ -2936,7 +2972,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					clock.witness(replaced);
 					return clock.send();
 				});
-				const snapshot = settings === disk.settings ? disk : { ...disk, settings };
+				const backupsAsk = await readBackupSwitch(crypto, settings);
+				let snapshot = settings === disk.settings ? disk : { ...disk, settings };
 				// Sibling versions are sealed under DEKs the old key wraps, so open them while it exists.
 				const conflictPlaintexts = await mutations.openConflicts(snapshot);
 				const filesOpened = await filesThatOpen(snapshot.manifest);
@@ -2957,6 +2994,13 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				// From here the old key is gone. Everything below re-derives from plaintext held in
 				// memory, and any failure has to end in a restore.
 				try {
+					snapshot = {
+						...snapshot,
+						settings: await rekeyTwoFactor(crypto, settings, backupsAsk, (replaced) => {
+							clock.witness(replaced);
+							return clock.send();
+						}),
+					};
 					const manifest = await rewrapFileKeys(snapshot.manifest, filesOpened, blob, password);
 					const { conflicts, ...sealed } = await mutations.sealAll(
 						{ ...snapshot, manifest },
@@ -3004,6 +3048,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			// undoing a good rotation over it would invalidate a recovery code the user was shown.
 			if (rekeyed) await afterRekey(rekeyed);
 			await loadEntries().catch(() => {});
+			await keepSlotsForBackups(activeId, password);
 			return code;
 		},
 		[
@@ -3027,6 +3072,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			loadEntries,
 			slotGuard,
 			opensWithLoadedKey,
+			keepSlotsForBackups,
+			activeId,
 		],
 	);
 
@@ -3350,7 +3397,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 						);
 						// Keys come from the group's vault only: this device's may have been added after the
 						// rotation, and wrap the key the group no longer uses (docs/security-key-sync.md).
-						const own = { ...rekeyed, settings: withoutUnlockKeys(rekeyed.settings) };
+						// What says how its backups open is sealed under that key too.
+						const own = {
+							...rekeyed,
+							settings: withoutTwoFactor(withoutUnlockKeys(rekeyed.settings)),
+						};
 						const theirs = decodeEntriesPayload(
 							await crypto.decryptWithVek(
 								bytesToBase64(arrived.entriesIv),
@@ -3428,6 +3479,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				await crypto.lock().catch(() => {});
 				setIsLocked(true);
 			});
+			await keepSlotsForBackups(activeId, password);
 			forgetClaim();
 			await shell.syncNow?.().catch((e) => {
 				console.warn(
@@ -3459,6 +3511,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			unwrapPassword,
 			slotGuard,
 			opensWithLoadedKey,
+			keepSlotsForBackups,
+			activeId,
 		],
 	);
 	const confirmSyncPassword = useCallback(
@@ -3794,10 +3848,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					biometric,
 					desktopLink,
 					backupCreds,
+					backupSlotKeys,
 				},
 				id,
 			),
-		[storage, biometric, backupCreds, fileAdapter, desktopLink],
+		[storage, biometric, backupCreds, backupSlotKeys, fileAdapter, desktopLink],
 	);
 
 	const deleteVault = useCallback(

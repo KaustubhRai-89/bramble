@@ -13,6 +13,7 @@ import "./styles/index.css";
 import "./styles/desktop.css";
 import { desktopAutofill } from "./adapters/autofill";
 import { desktopBackupCreds } from "./adapters/backup-creds";
+import { desktopBackupSlotKeys } from "./adapters/backup-slot-keys";
 import { desktopBiometric } from "./adapters/biometric";
 import { desktopClipboard } from "./adapters/clipboard";
 import { desktopCrypto } from "./adapters/crypto";
@@ -70,6 +71,7 @@ const platform: Platform = {
 	// Touch ID now, Windows Hello next; Linux reports unavailable. docs/desktop-biometric-unlock.md.
 	biometric: desktopBiometric,
 	slotMarks: desktopSlotMarks,
+	backupSlotKeys: desktopBackupSlotKeys,
 	// exchange: iOS only.
 };
 

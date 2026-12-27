@@ -29,6 +29,7 @@ import {
 import type { OAuthProviderId } from "../backup/oauth";
 import { noteSave } from "../backup/on-save";
 import type { SnapshotRecord } from "../backup/orchestrator";
+import { backupProtection } from "../backup/two-factor";
 import { usePlatform } from "../context/PlatformContext";
 import { useVaultRegistry } from "./useVaultRegistry";
 
@@ -62,7 +63,8 @@ const EMPTY_SECRETS = { username: "", password: "" } as const;
  * reaches any provider via host permissions. See docs/cloud-storage-backups.md.
  */
 export function useBackup() {
-	const { storage, crypto, shell, backupCreds, http, backupActivity, files } = usePlatform();
+	const { storage, crypto, shell, backupCreds, backupSlotKeys, http, backupActivity, files } =
+		usePlatform();
 	// Targets, credentials and snapshots all belong to the vault the user is currently in.
 	const { activeId, vaults, defaultVaultId, ready } = useVaultRegistry();
 	const vaultId = activeId ?? vaults[0]?.id;
@@ -355,6 +357,9 @@ export function useBackup() {
 				vault: blob,
 				blobs: files && vaultId ? files.forVault(vaultId).blobs : null,
 				decryptWithVek: (iv, ct) => crypto.decryptWithVek(iv, ct),
+				protection: vaultId
+					? backupProtection({ meta: storage, crypto, keys: backupSlotKeys }, vaultId)
+					: null,
 			});
 			// A vault that cannot be backed up whole is not backed up at all: each target says what
 			// it is waiting for, and nothing partial goes up in its place.
@@ -447,7 +452,18 @@ export function useBackup() {
 			await persist(applyBackupOutcomes(latest, byId, startedAt));
 			setRunningIds(new Set());
 		},
-		[targets, storage, crypto, persist, vaultId, isDefault, backupCreds, http, files],
+		[
+			targets,
+			storage,
+			crypto,
+			persist,
+			vaultId,
+			isDefault,
+			backupCreds,
+			backupSlotKeys,
+			http,
+			files,
+		],
 	);
 
 	// The folder this vault's snapshots actually land in for a target, so the UI can show a
