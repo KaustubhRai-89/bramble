@@ -3425,6 +3425,7 @@ dependencies = [
  "sha2",
  "snow",
  "tokio",
+ "unicode-normalization",
  "uniffi",
  "wasm-bindgen",
  "webrtc",

@@ -72,6 +72,8 @@ sha2 = "0.11"
 zeroize = { version = "1.9", features = ["derive"] }
 getrandom = "0.4"
 base64 = "0.23"
+# NFC for the two-factor slot's password, so every app normalizes with the same tables.
+unicode-normalization = { version = "0.1.26", default-features = false }
 serde = { version = "1", features = ["derive"] }
 
 # --- WASM binding layer (optional) ---
@@ -138,6 +140,9 @@ libcrux-ml-kem = { version = "=0.0.13", default-features = false, features = ["m
 # Host-only: build.rs parses packages/core/src/flags.json to generate feature-flag constants; not
 # shipped in the binary.
 [build-dependencies]
+serde_json = "1"
+
+[dev-dependencies]
 serde_json = "1"
 
 [profile.release]

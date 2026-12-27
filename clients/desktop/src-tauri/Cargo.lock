@@ -7107,6 +7107,7 @@ dependencies = [
  "sha2 0.11.3",
  "snow",
  "tokio",
+ "unicode-normalization",
  "webrtc",
  "zeroize",
 ]

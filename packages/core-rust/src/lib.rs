@@ -64,6 +64,13 @@ pub mod scrub;
 // Ed25519 device-key signing for authenticated sync-roster mutations (Item A). Pure + sync,
 // compiled into both layers (all devices sign). See docs/p2p-sync-revocation-hardening.md.
 pub mod roster_sig;
+// The slot that takes the master password and a second factor together, compiled into both layers.
+mod two_factor;
+#[cfg(any(feature = "ffi", feature = "native"))]
+pub use two_factor::{
+    two_factor_key_file, two_factor_password_matches, two_factor_rekey, two_factor_unlock, KeyFile,
+};
+pub use two_factor::TwoFactorOpen;
 // Mailbox id and message sealing under keys derived from the VEK, compiled into both layers.
 // See docs/mailbox-service.md, "Keys and identity".
 pub mod mailbox;
@@ -372,6 +379,11 @@ pub struct PortableVault {
     pub wrapped_vek: String,
     pub entries_iv: String,
     pub entries_ciphertext: String,
+    /// Set for a file that takes a second factor too, and then the only slot read: the password
+    /// slot's fields above are empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ffi", uniffi(default = None))]
+    pub two_factor: Option<TwoFactorOpen>,
 }
 
 /// Seal entries into a portable vault under a FRESH key, never the session VEK.
@@ -410,6 +422,7 @@ fn seal_portable_vault_core(
         wrapped_vek: B64.encode(&wrapped),
         entries_iv: B64.encode(entries_iv),
         entries_ciphertext: B64.encode(&entries_ct),
+        two_factor: None,
     })
 }
 
@@ -432,12 +445,15 @@ fn open_portable_vault_core(
         .map_err(|e| err(format!("utf8: {e}")))
 }
 
-/// The key a .bramble's password slot guards, or `None` when the password is wrong.
+/// The key a .bramble's slot guards, or `None` when the password (or the second factor) is wrong.
 fn unwrap_file_key(
     password: &str,
     file: &PortableVault,
     magic_version: &[u8],
 ) -> Result<Option<Zeroizing<Vec<u8>>>, CryptoError> {
+    if let Some(open) = &file.two_factor {
+        return open.unwrap(password);
+    }
     let salt = b64_decode(&file.salt)?;
     let slot_id = b64_decode(&file.slot_id)?;
     let verifier = b64_decode(&file.verifier)?;
@@ -2054,6 +2070,7 @@ mod portable_vault_tests {
                 wrapped_vek: slot.wrapped_vek,
                 entries_iv: String::new(),
                 entries_ciphertext: String::new(),
+                two_factor: None,
             },
             entry,
             fek,
