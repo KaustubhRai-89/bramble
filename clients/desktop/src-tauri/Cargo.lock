@@ -141,8 +141,6 @@ dependencies = [
 [[package]]
 name = "arboard"
 version = "3.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0348a1c054491f4bfe6ab86a7b6ab1e44e45d899005de92f58b3df180b36ddaf"
 dependencies = [
  "clipboard-win",
  "image",
@@ -641,6 +639,7 @@ dependencies = [
 name = "bramble-desktop"
 version = "0.1.0"
 dependencies = [
+ "arboard",
  "async-io",
  "authenticator",
  "base64 0.23.1",
@@ -698,6 +697,7 @@ dependencies = [
  "windows-bindgen",
  "windows-sys 0.61.2",
  "winreg",
+ "x11rb",
  "zbus",
  "zeroize",
 ]

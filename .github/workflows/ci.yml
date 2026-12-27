@@ -499,13 +499,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
-            libdbus-1-dev libxdo-dev libssl-dev libudev-dev xdg-utils fonts-noto-color-emoji
+            libdbus-1-dev libxdo-dev libssl-dev libudev-dev xdg-utils fonts-noto-color-emoji \
+            xvfb xauth
 
       - name: Install JS deps
         run: pnpm install --frozen-lockfile
 
+      # Under an X server, for tests/linux_clipboard.rs.
       - name: Test the shell
-        run: cd clients/desktop/src-tauri && cargo test
+        run: cd clients/desktop/src-tauri && xvfb-run -a cargo test
 
       # The vault files layer the shell and the CLI share; its tests live with it, not in either app.
       - name: Test the shared vault files

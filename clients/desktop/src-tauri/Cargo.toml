@@ -141,6 +141,12 @@ open = "5"
 [target.'cfg(unix)'.dev-dependencies]
 plist = "1.10"
 
+# tests/linux_clipboard.rs: the clipboard the plugin writes, and a second X client to paste from it.
+# Both already in the tree via that plugin.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+arboard = { version = "3.6", features = ["wayland-data-control"] }
+x11rb = "0.13"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 # Writing and reading the launch agent's plist. Already in the tree via tauri.
 plist = "1.10"
@@ -247,6 +253,8 @@ update-log-test = []
 # note at the top of that copy's Cargo.toml.
 [patch.crates-io]
 authenticator = { path = "../vendor/authenticator" }
+# Copies paste into Chromium on GNOME; see the note at the top of that copy's Cargo.toml.
+arboard = { path = "../vendor/arboard" }
 
 # Dependencies are optimised even in dev builds. Argon2 is the reason: opening a default
 # KeePassXC database (64 MiB, 106 rounds) costs ~51s unoptimised against ~3s optimised, which
