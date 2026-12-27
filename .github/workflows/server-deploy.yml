@@ -121,9 +121,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # Every timestamp in the image is the commit's, so the same commit builds the same digest.
-      - name: The commit's time
-        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+      # Every timestamp in a published image is one time, IMAGE_EPOCH in scripts/server-watch.ts, so
+      # the same commit builds the same digest whenever it's built. Not the commit's own time: that
+      # can be later than this build, which would then keep the times it ran at.
+      - name: The image's time
+        env:
+          PUBLISHED: ${{ needs.build.outputs.published }}
+        run: |
+          if [ "$PUBLISHED" = true ]; then echo "SOURCE_DATE_EPOCH=0"
+          else echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)"; fi >> "$GITHUB_ENV"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 

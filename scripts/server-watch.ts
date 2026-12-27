@@ -32,6 +32,11 @@ export const SERVERS: Record<string, { host: string; context: string; file: stri
 	},
 };
 
+/** SOURCE_DATE_EPOCH for a published image, the same in server-deploy.yml: every timestamp in it.
+ * Not the commit's time, which can be later than the deploy's build, and BuildKit only lowers later
+ * times to it. */
+export const IMAGE_EPOCH = "0";
+
 /** The hosted services that run on app1 rather than Cloudflare: each is added as it moves. */
 export const ON_APP1: string[] = ["mailbox", "relay"];
 
@@ -185,9 +190,6 @@ function rebuilt(server: { context: string; file: string }, commit: string): str
 		execFileSync("git", ["-C", ROOT, "worktree", "add", "--detach", src, commit], {
 			stdio: "ignore",
 		});
-		const epoch = execFileSync("git", ["-C", src, "log", "-1", "--format=%ct"], {
-			encoding: "utf8",
-		}).trim();
 		const out = join(dir, "image.tar");
 		execFileSync(
 			"docker",
@@ -205,7 +207,7 @@ function rebuilt(server: { context: string; file: string }, commit: string): str
 				`type=oci,dest=${out},rewrite-timestamp=true`,
 				join(src, server.context),
 			],
-			{ stdio: "inherit", env: { ...process.env, SOURCE_DATE_EPOCH: epoch } },
+			{ stdio: "inherit", env: { ...process.env, SOURCE_DATE_EPOCH: IMAGE_EPOCH } },
 		);
 		const index = JSON.parse(
 			execFileSync("tar", ["-xOf", out, "index.json"], { encoding: "utf8" }),
