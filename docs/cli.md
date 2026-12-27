@@ -331,6 +331,7 @@ bramble config                      every setting, its value and what it can be
 bramble config idle-lock            one setting's value
 bramble config idle-lock 30         change it
 bramble config max-unlock 480       lock 8 hours after the unlock, even in use; `off` is the default
+bramble config password-echo XXX    show XXX for each character of a password; `off` shows nothing
 bramble config language de          the language bramble speaks; `auto` follows the terminal
 ```
 
@@ -354,15 +355,25 @@ setting, and the one a script can't get wrong.
     the unlock (`VaultTime`, src/agent/timers.rs), and `config` says so when it's the one in force.
   - A script that has the master password can unlock again. This limits how long an unlock lasts,
     not who may unlock.
+- `password-echo`: what a prompt shows for each character of a password as it's typed: 1 to 8
+  characters, `*` by default, or `off` for nothing, so nobody watching can count them. It covers every
+  hidden prompt (an entry's password, an account number), not only the master password's.
+  - Nothing that would move the cursor (control characters), nor text that takes no cell. A space
+    counts as text, so the value isn't trimmed.
+  - It stops at the end of the prompt's line, one cell short, and the rest is typed unseen: a
+    terminal can't step back over the start of a line, so Backspace couldn't erase one that wrapped.
+  - `*` alone is every file name to a shell: `bramble config password-echo '*'` goes back to it.
+  - The apps have no such setting. Their password fields are the system's own, which always show one
+    dot a character.
 - `language`: `auto` (the default, the terminal's language) or one the apps ship, by its code,
   the language alone (`pt` is `pt-BR`) or its own name (`Deutsch`). It wins over the terminal's; `--json` stays English.
 - Kept in `meta.json` under the CLI's own keys (`cli.idleLockMinutes`,
-  `cli.maxUnlockMinutes`, `cli.language`), so in the desktop app's folder they sit apart from the
-  app's settings. The agent reads the first two afresh each time it sets its timer, so a
-  change applies from the next command; the client reads the language itself, since `--help` and
-  the menu are drawn before any agent runs. A value edited by hand to something the setting
-  doesn't take is ignored. `BRAMBLE_CLI_IDLE_LOCK_SECONDS` and
-  `BRAMBLE_CLI_MAX_UNLOCK_SECONDS` still override them (tests, scripts).
+  `cli.maxUnlockMinutes`, `cli.passwordEcho`, `cli.language`), so in the desktop app's
+  folder they sit apart from the app's settings. The agent reads the first two afresh each time it
+  sets its timer, so a change applies from the next command; the client reads the other two itself,
+  since it draws the prompts, and `--help` and the menu before any agent runs. A value edited by
+  hand to something the setting doesn't take is ignored. `BRAMBLE_CLI_IDLE_LOCK_SECONDS` and
+  `BRAMBLE_CLI_MAX_UNLOCK_SECONDS` still override the first two (tests, scripts).
 
 ## Output
 
@@ -621,9 +632,9 @@ the agent at every Tab, which was weighed and left out.
 
 `<entry>` is a name, a unique prefix of one, or an id. Ambiguous matches list the candidates and
 fail; scripts can pass an id. Any command that needs the vault open asks for the master password
-when it is locked. Password prompts show a `*` for each character typed. An argument in brackets
-is asked for in a terminal when left out (Interactive mode); without one, leaving it out is an
-error that names it.
+when it is locked. Password prompts show a `*` for each character typed (`config password-echo`
+changes it). An argument in brackets is asked for in a terminal when left out (Interactive mode);
+without one, leaving it out is an error that names it.
 
 `get` shows the whole entry: each field with a value under its label, the 2FA code as it is now
 rather than its key, and the secrets (password, CVV, private key, passphrase, hidden custom
@@ -673,8 +684,8 @@ Leaving out an argument a command needs asks for it instead of failing:
 - `add` with no name: the type (a picker), the name, then for a login the username, the website
   and the password, where empty generates one; for a note, its text.
 - `edit` with no `--set`: the entry, then the field (a picker of the type's fields, the custom
-  fields, name, notes, tags and "New custom field"), then its value. A secret shows a `*` for each
-  character typed; an empty new password generates one.
+  fields, name, notes, tags and "New custom field"), then its value. A secret shows as at any
+  password prompt; an empty new password generates one.
 - `vault create` (and `init`) with no `--name`: the name, where empty keeps the apps' "Vault N".
 
 ```

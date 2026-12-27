@@ -120,6 +120,10 @@ msgid "{min} to {max}"
 msgstr "{min}~{max}"
 
 #: clients/cli/src/commands/config.ts
+msgid "{min} to {max} characters, or {off}"
+msgstr "{min}~{max}자 또는 {off}"
+
+#: clients/cli/src/commands/config.ts
 msgid "{min} to {max}, or {off}"
 msgstr "{min}에서 {max}까지, 또는 {off}"
 
@@ -889,6 +893,10 @@ msgstr "​.bramble 파일의 비밀번호:"
 msgid "Password for the KeePass file:"
 msgstr "KeePass 파일의 비밀번호:"
 
+#: clients/cli/src/commands/config.ts
+msgid "password-echo takes {min} to {max} characters, or {off}."
+msgstr "password-echo는 {min}~{max}자 또는 {off} 값을 받습니다."
+
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Pencil"
 msgstr "연필"
@@ -1390,6 +1398,11 @@ msgstr "웹사이트(선택 사항):"
 #: clients/cli/src/entries.ts
 msgid "Websites"
 msgstr "웹사이트"
+
+#. Describes a setting in a list; a label, not a question
+#: clients/cli/src/commands/config.ts
+msgid "What shows for each character of a password as you type it"
+msgstr "비밀번호를 입력할 때 각 글자에 표시되는 내용"
 
 #: clients/cli/src/commands/import.ts
 msgid "Which app is it from?"

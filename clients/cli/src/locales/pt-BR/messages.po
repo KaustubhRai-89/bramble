@@ -120,6 +120,10 @@ msgid "{min} to {max}"
 msgstr "{min} a {max}"
 
 #: clients/cli/src/commands/config.ts
+msgid "{min} to {max} characters, or {off}"
+msgstr "{min} a {max} caracteres, ou {off}"
+
+#: clients/cli/src/commands/config.ts
 msgid "{min} to {max}, or {off}"
 msgstr "{min} a {max}, ou {off}"
 
@@ -889,6 +893,10 @@ msgstr "Senha para o arquivo .bramble:"
 msgid "Password for the KeePass file:"
 msgstr "Senha para o arquivo KeePass:"
 
+#: clients/cli/src/commands/config.ts
+msgid "password-echo takes {min} to {max} characters, or {off}."
+msgstr "password-echo aceita de {min} a {max} caracteres, ou {off}."
+
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Pencil"
 msgstr "Lápis"
@@ -1390,6 +1398,11 @@ msgstr "Website (opcional):"
 #: clients/cli/src/entries.ts
 msgid "Websites"
 msgstr "Sites"
+
+#. Describes a setting in a list; a label, not a question
+#: clients/cli/src/commands/config.ts
+msgid "What shows for each character of a password as you type it"
+msgstr "O que é exibido para cada caractere de uma senha enquanto você a digita"
 
 #: clients/cli/src/commands/import.ts
 msgid "Which app is it from?"

@@ -925,6 +925,93 @@ fn config_sets_the_max_unlock_where_the_agent_reads_it() {
     assert_eq!(h.ok(&["config", "max-unlock"])["value"], "off");
 }
 
+/// `bramble unlock` at a terminal 40 cells wide: types `keys` once it asks, and returns all the
+/// terminal got.
+fn unlock_at_a_terminal(h: &Home, keys: &str) -> String {
+    use std::{
+        fs::File,
+        io::Read,
+        os::{fd::FromRawFd, unix::process::CommandExt},
+    };
+    let (mut ours, mut theirs) = (0, 0);
+    let mut size = libc::winsize {
+        ws_row: 24,
+        ws_col: 40,
+        ws_xpixel: 0,
+        ws_ypixel: 0,
+    };
+    // SAFETY: openpty fills the two descriptors, which the Files below then own.
+    let (mut ours, theirs) = unsafe {
+        let made = libc::openpty(
+            &mut ours,
+            &mut theirs,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            &mut size,
+        );
+        assert_eq!(made, 0, "no pseudo-terminal");
+        (File::from_raw_fd(ours), File::from_raw_fd(theirs))
+    };
+    let mut command = h.plain_from(Path::new(env!("CARGO_BIN_EXE_bramble")), &["unlock"]);
+    command
+        .env("LC_ALL", "C.UTF-8")
+        .stdin(theirs.try_clone().unwrap())
+        .stdout(theirs.try_clone().unwrap())
+        .stderr(theirs);
+    // SAFETY: async-signal-safe calls, which make the pseudo-terminal the child's own.
+    unsafe {
+        command.pre_exec(|| {
+            libc::setsid();
+            libc::ioctl(0, libc::TIOCSCTTY as _, 0);
+            Ok(())
+        });
+    }
+    let mut child = command.spawn().unwrap();
+    // The child holds the only other copies, so the terminal ends when it does.
+    drop(command);
+    let mut got = Vec::new();
+    let mut typed = false;
+    let mut chunk = [0; 1024];
+    // Linux ends a closed pseudo-terminal with an error, macOS with nothing to read.
+    while let Ok(n @ 1..) = ours.read(&mut chunk) {
+        got.extend_from_slice(&chunk[..n]);
+        if !typed && got.ends_with(b"V: ") {
+            typed = true;
+            ours.write_all(keys.as_bytes()).unwrap();
+        }
+    }
+    let got = String::from_utf8(got).unwrap();
+    assert!(child.wait().unwrap().success(), "{got:?}");
+    got
+}
+
+#[test]
+fn config_sets_what_a_password_shows_as_where_the_prompt_reads_it() {
+    let h = Home::with(&[("BRAMBLE_CLI_EXIT_AFTER_SECONDS", "5")]);
+    h.ok(&["vault", "create", "--name", "V", "--master-password", "ab"]);
+    let shows = |keys: &str| {
+        h.ok(&["lock"]);
+        let got = unlock_at_a_terminal(&h, keys);
+        let typed = got.split_once("V: ").unwrap().1;
+        typed.split_once('\r').unwrap().0.to_owned()
+    };
+    // Typed with a slip, taken back with the Backspace key (DEL).
+    assert_eq!(shows("ax\u{7f}b\r"), "**\u{8} \u{8}*");
+    h.ok(&["config", "password-echo", "XXX"]);
+    let stored = vault_store::get_meta(&h.data(), bramble_cli::client::prompt::ECHO_KEY).unwrap();
+    assert_eq!(stored, Some(serde_json::json!("XXX")));
+    let back = "\u{8}\u{8}\u{8}   \u{8}\u{8}\u{8}";
+    assert_eq!(shows("ax\u{7f}b\r"), format!("XXXXXX{back}XXX"));
+    // "Master password for V: " leaves 17 of the 40 cells: five echoes, and the last cell free.
+    let long = "y".repeat(20);
+    assert_eq!(
+        shows(&format!("{long}\u{15}ab\r")),
+        format!("{}{}XXXXXX", "XXX".repeat(5), back.repeat(5))
+    );
+    h.ok(&["config", "password-echo", "off"]);
+    assert_eq!(shows("ax\u{7f}b\r"), "");
+}
+
 #[test]
 fn in_the_desktop_apps_folder_vaults_are_removed_in_the_app_only() {
     let h = Home::new();

@@ -449,7 +449,12 @@ describe("config", () => {
 	it("shows, reads and sets the idle lock, within its bounds, under the CLI's own key", async () => {
 		const { run, storage } = setup();
 		expect(await run("config")).toEqual({
-			config: { "idle-lock": 15, "max-unlock": "off", language: "auto" },
+			config: {
+				"idle-lock": 15,
+				"max-unlock": "off",
+				"password-echo": "*",
+				language: "auto",
+			},
 		});
 		expect(await run("config", { key: "idle-lock", value: "30" })).toEqual({
 			key: "idle-lock",
@@ -463,7 +468,7 @@ describe("config", () => {
 			);
 		}
 		await expect(run("config", { key: "constructor" })).rejects.toThrow(
-			'There\'s no setting called "constructor". Settings: idle-lock, max-unlock, language.',
+			'There\'s no setting called "constructor". Settings: idle-lock, max-unlock, password-echo, language.',
 		);
 	});
 
@@ -487,6 +492,31 @@ describe("config", () => {
 				"max-unlock takes whole minutes from 1 to 1440, or off.",
 			);
 		}
+	});
+
+	it("sets what shows for each character of a password, a star by default, or nothing", async () => {
+		const { run, storage, ctx } = setup();
+		const text = async (value: string) =>
+			(await runCommand("config", { key: "password-echo", value }, ctx())).text;
+		expect(await run("config", { key: "password-echo" })).toEqual({
+			key: "password-echo",
+			value: "*",
+		});
+		for (const echo of ["XXX", "•", "🌿", "- ", "8 letter"]) {
+			expect(await text(echo)).toBe(`password-echo is ${echo}.`);
+			expect(await storage.getMeta("cli.passwordEcho")).toBe(echo);
+		}
+		expect(await text("OFF")).toBe("password-echo is off.");
+		expect(await storage.getMeta("cli.passwordEcho")).toBe("off");
+		// Too long, nothing at all, only a mark that takes no cell, and what could move the cursor.
+		for (const bad of ["nine char", "", "\u200b", "a\tb", "\u001b[2J"]) {
+			await expect(run("config", { key: "password-echo", value: bad })).rejects.toThrow(
+				"password-echo takes 1 to 8 characters, or off.",
+			);
+		}
+		expect(await storage.getMeta("cli.passwordEcho")).toBe("off");
+		await storage.setMeta("cli.passwordEcho", "\u001b[2J");
+		expect((await run("config", { key: "password-echo" })).value).toBe("*");
 	});
 
 	it("sets the language to a shipped one, by code or the language alone, or back to auto", async () => {
@@ -519,9 +549,10 @@ describe("config", () => {
 		const { ctx } = setup();
 		const { text } = await runCommand("config", {}, ctx());
 		expect(text.split("\n")).toEqual([
-			"idle-lock   15 minutes  How long an unlocked vault stays open with nothing asked of it (1 to 1440)",
-			"max-unlock  off         The longest a vault stays open after it's unlocked, even in use (1 to 1440, or off)",
-			"language    auto        The language bramble speaks; auto follows the terminal's (auto, en, de, es, fr, pt-BR, it, ko, bn, ru, zh-Hans, ar, fa, he)",
+			"idle-lock      15 minutes  How long an unlocked vault stays open with nothing asked of it (1 to 1440)",
+			"max-unlock     off         The longest a vault stays open after it's unlocked, even in use (1 to 1440, or off)",
+			"password-echo  *           What shows for each character of a password as you type it (1 to 8 characters, or off)",
+			"language       auto        The language bramble speaks; auto follows the terminal's (auto, en, de, es, fr, pt-BR, it, ko, bn, ru, zh-Hans, ar, fa, he)",
 		]);
 	});
 });

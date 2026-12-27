@@ -380,7 +380,7 @@ pub enum Command {
 
     /// Show or change this app's settings: `config`, `config language`, `config idle-lock 30`
     Config {
-        /// A setting's name (idle-lock, max-unlock, language)
+        /// A setting's name (idle-lock, max-unlock, password-echo, language)
         key: Option<String>,
         /// Its new value
         value: Option<String>,
@@ -1107,6 +1107,7 @@ mod tests {
             "keepass-xml",
             "idle-lock",
             "max-unlock",
+            "password-echo",
         ] {
             assert!(zsh.contains(word), "{word}");
         }
