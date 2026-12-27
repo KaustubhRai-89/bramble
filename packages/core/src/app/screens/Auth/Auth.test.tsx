@@ -18,6 +18,8 @@ const h = vi.hoisted(() => ({
 const vault = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
 const popup = vi.hoisted(() => ({ canPopOut: false, mustHandOff: false, openWindow: vi.fn() }));
 const keys = vi.hoisted(() => ({ reachable: true }));
+const prefs = vi.hoisted(() => ({ biometricAutoPrompt: false }));
+const handedOver = vi.hoisted(() => ({ draft: undefined as unknown }));
 
 vi.mock("../../../hooks/useVault", () => ({
 	useVault: () => ({
@@ -41,7 +43,7 @@ vi.mock("../../../hooks/useVault", () => ({
 		...vault.state,
 	}),
 }));
-vi.mock("../../../hooks/usePrefs", () => ({ usePrefs: () => ({ prefs: {} }) }));
+vi.mock("../../../hooks/usePrefs", () => ({ usePrefs: () => ({ prefs }) }));
 vi.mock("../../../hooks/useVaultRegistry", () => ({
 	useVaultRegistry: () => ({
 		vaults: [{ id: "v1", label: "Personal", number: 1 }],
@@ -53,10 +55,25 @@ vi.mock("../../../hooks/useSshAgentRequests", () => ({
 	useSshAgentRequests: () => ({ current: null }),
 }));
 vi.mock("../../components/SshAgentRequests", () => ({ SshAgentRequestLine: () => null }));
-vi.mock("../../hooks/usePopOut", () => ({ usePopOut: () => ({ canPopOut: popup.canPopOut }) }));
-vi.mock("../../hooks/useWebauthnHandoff", () => ({
-	useWebauthnHandoff: () => ({ ...popup, handOff: () => {} }),
+vi.mock("../../hooks/usePopOut", () => ({
+	usePopOut: () => ({
+		canPopOut: popup.canPopOut,
+		takeInitialDraft: () => {
+			const { draft } = handedOver;
+			handedOver.draft = undefined;
+			return draft;
+		},
+	}),
 }));
+vi.mock("../../hooks/useWebauthnHandoff", async (importOriginal) => {
+	const real = await importOriginal<typeof import("../../hooks/useWebauthnHandoff")>();
+	return {
+		useWebauthnHandoff: (...args: Parameters<typeof real.useWebauthnHandoff>) => ({
+			...real.useWebauthnHandoff(...args),
+			...popup,
+		}),
+	};
+});
 vi.mock("../../hooks/useWebauthnUnlock", () => ({ useWebauthnUnlock: () => keys.reachable }));
 
 beforeAll(() => {
@@ -73,6 +90,8 @@ afterEach(() => {
 	popup.mustHandOff = false;
 	popup.openWindow.mockReset();
 	keys.reachable = true;
+	prefs.biometricAutoPrompt = false;
+	handedOver.draft = undefined;
 });
 
 async function mount(keyPin: Partial<SecurityKeyPinAdapter> | null = {}) {
@@ -328,5 +347,32 @@ describe("Auth for a vault with a second factor", () => {
 		with2fa({ keyFile: false, securityKey: false }, { hasPasswordSlot: false });
 		await mount(null);
 		expect(screen.getByText("This vault needs a newer version of Bramble.")).toBeTruthy();
+	});
+});
+
+describe("Auth with Unlock on open", () => {
+	// The unasked prompt waits two frames; a third shows nothing else follows.
+	const frames = () =>
+		act(async () => {
+			for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+		});
+	const withTouchId = () => {
+		vault.state = { webauthnKeys: [{ kind: "platform" }] };
+		prefs.biometricAutoPrompt = true;
+	};
+
+	it("asks for Touch ID as the screen opens", async () => {
+		withTouchId();
+		await mount(null);
+		await frames();
+		expect(h.unlockWithWebauthnKey).toHaveBeenCalledTimes(1);
+	});
+
+	it("asks once in the window that takes over the popup's Tap to unlock (#443)", async () => {
+		withTouchId();
+		handedOver.draft = { webauthn: "unlock" };
+		await mount(null);
+		await frames();
+		expect(h.unlockWithWebauthnKey).toHaveBeenCalledTimes(1);
 	});
 });

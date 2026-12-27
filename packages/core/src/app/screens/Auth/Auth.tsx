@@ -235,10 +235,14 @@ export function Auth() {
 	const webauthnKeyAvailable =
 		hasVault && !olderFile && canWebauthnUnlock && (hasWebauthnSlot || couldNotRead);
 
+	const autoPromptedKeyRef = useRef(false);
 	// Resume an unlock the popup could not host (Firefox); no-op everywhere else.
 	const onResume = useCallback(
 		(intent: WebauthnHandoff) => {
-			if (intent.webauthn === "unlock") void runWebauthnUnlock();
+			if (intent.webauthn !== "unlock") return;
+			// "Unlock on open" would start a second request, which aborts this one (#443).
+			autoPromptedKeyRef.current = true;
+			void runWebauthnUnlock();
 		},
 		[runWebauthnUnlock],
 	);
@@ -484,7 +488,6 @@ export function Auth() {
 		mustHandOff,
 		deviceGateOffered: showBiometric,
 	});
-	const autoPromptedKeyRef = useRef(false);
 	useEffect(() => {
 		const fire = shouldAutoPromptBiometric({
 			enabled: prefs.biometricAutoPrompt,

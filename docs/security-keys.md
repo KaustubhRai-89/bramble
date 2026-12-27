@@ -195,6 +195,11 @@ resume on a bare mount sets the active vault to `null` and the unwrap is refused
 `vault locked` (`background/session.ts`). The symptom is a working Touch ID prompt followed by a
 failed unlock that succeeds on a second press, because by then the registry has loaded.
 
+The resume also uses up the unlock screen's one automatic prompt. With "Unlock on open" on, the
+detached window would otherwise start a second request of its own: Firefox aborts the first
+(`The operation was aborted.`), macOS refuses the second, and no prompt shows until the button is
+pressed again (#443).
+
 The handoff also carries which vault was selected. A locked selection lives only in React state
 (`useVaultRegistry`); `shell.setActiveVault` records it only once a vault UNLOCKS. So a new window
 starts with no active vault, and with more than one vault `router.tsx` sends it to the picker
