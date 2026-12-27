@@ -61,6 +61,9 @@ keywords:
   - FIDO2
   - passkey unlock
   - Tap to unlock
+  - Additional unlock methods
+  - Security keys and Touch ID
+  - Security keys and Windows Hello
   - recovery code
   - emergency code
   - forgot master password
@@ -129,7 +132,7 @@ Your phone's secure hardware keeps the key, so this works on that phone only. Yo
 
 ### In the browser extension
 
-1. Open **Settings → Security**. Under **Tap to unlock**, choose **Add**.
+1. Open **Settings → Security**. Under **<Since commit="e8a8f57d" on="chromium firefox">Additional unlock methods</Since><Until commit="e8a8f57d" on="chromium firefox">Tap to unlock</Until>**, choose **Add**.
 2. Enter your **Master password**, then choose **This device** and confirm with Touch ID or Windows Hello.
 3. If your computer asks where to save the passkey, choose **iCloud Keychain** or **Windows Hello**. A passkey saved in the browser can't unlock your vault.
 
@@ -187,7 +190,7 @@ If your finger doesn't unlock:
 
 Use a FIDO2 key, like a YubiKey 5, in the extension in Chrome, Brave or another Chromium browser, or in Firefox. The desktop app takes one too, on a Mac or Linux. On Windows too. So does the phone app, on an iPhone with iOS 26.4 or later or on Android. On Linux, adding a key and **Tap to unlock** open a Bramble window, where you tap your key.
 
-1. Open **Settings → Security**. Under **Tap to unlock**, choose **Add**.
+1. Open **Settings → Security**. Under **<Since commit="e8a8f57d" on="chromium firefox">Additional unlock methods</Since><Until commit="e8a8f57d" on="chromium firefox">Tap to unlock</Until>**, choose **Add**.
 2. Enter your **Master password**, then choose **Security key** and tap your key twice: once to create the passkey, then once to read its secret. Your browser asks for the key's PIN, or for a new one if the key has none.
 
 Name each key so you can tell them apart later. Add a second key as a spare. Every app asks for your master password before it adds a key, so a device left unlocked isn't enough to add someone else's.
@@ -210,7 +213,7 @@ On Android, enter the key's PIN under **Security key PIN** before you choose **A
 
 ### Unlock with a key only
 
-In the browser extension, once a key is under **Tap to unlock**, you can turn off **Require master password to unlock**. Your key and emergency code are then the only ways in. To add another key, export entries or turn the master password back on, you tap one of your keys first. Lost your keys? Choose **Use your emergency code instead**. If Bramble says **Confirming with your key continues in a window**, choose **Continue in a window** and carry on there. The desktop app and the phone app always keep their master password.
+In the browser extension, once a key is under **<Since commit="e8a8f57d" on="chromium firefox">Additional unlock methods</Since><Until commit="e8a8f57d" on="chromium firefox">Tap to unlock</Until>**, you can turn off **Require master password to unlock**. Your key and emergency code are then the only ways in. To add another key, export entries or turn the master password back on, you tap one of your keys first. Lost your keys? Choose **Use your emergency code instead**. If Bramble says **Confirming with your key continues in a window**, choose **Continue in a window** and carry on there. The desktop app and the phone app always keep their master password.
 
 <Callout type="warning" title="Things that still need a master password">
 <Since commit="7a3061b4">Adding a device and connecting a browser need a master password. Turn it back on before you do either.</Since><Until commit="7a3061b4">Adding a device, connecting a browser and restoring a backup all need a master password. Turn it back on before you do any of them.</Until>
