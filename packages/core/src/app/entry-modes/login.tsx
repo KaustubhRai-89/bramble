@@ -19,6 +19,7 @@ import {
 	Loader2,
 	Lock,
 	Plus,
+	Smartphone,
 	Tag,
 	User,
 	X,
@@ -45,6 +46,7 @@ import { generate } from "../../util/password-gen";
 import { isWeakScore, type StrengthScore } from "../../util/password-strength";
 import { classifyScannedQr, parseTotp, type QrScanFailure, totpAt } from "../../util/totp";
 import { launchableUrl } from "../../util/url";
+import { isAppUri } from "../../vault/autofill-index";
 import { isReservedRpId } from "../../vault/reserved-rp";
 import { acceptedRisks, openRisks } from "../../vault/risk-acceptance";
 import { OpenWebsiteLink } from "../components/OpenWebsiteLink";
@@ -70,6 +72,7 @@ import {
 	NumberedChars,
 } from "./DetailField";
 import { NameRow } from "./icon";
+import { LinkedApps } from "./linked-apps";
 import { ToggleRow } from "./toggle-row";
 import type { EntryDetailBodyProps, EntryFieldsProps, EntryMode, PasswordReport } from "./types";
 
@@ -236,40 +239,46 @@ function LoginFields({ initialBreach }: EntryFieldsProps) {
 
 				{urlFields.length > 0 ? (
 					<div className="space-y-2">
-						{urlFields.map((field, index) => (
-							<div key={field.id} className="flex gap-1 items-center">
-								<div className="flex-1">
-									<TextField
-										label={t`Website URL`}
-										type="url"
-										autoComplete="off"
-										startAdornment={<Globe className="w-4 h-4" />}
-										endAdornment={
-											// Empty rows only, so it never replaces a URL the user typed.
-											currentSite && !urlValues?.[index]?.value?.trim() ? (
-												<FieldAction
-													onClick={() => fillCurrentSite(index, currentSite)}
-													aria-label={t`Use current site`}
-													title={t`Use ${currentSite}`}
-												>
-													<Plus className="w-4 h-4" />
-												</FieldAction>
-											) : undefined
-										}
-										{...register(`urls.${index}.value`)}
-									/>
+						{urlFields.map((field, index) => {
+							const value = urlValues?.[index]?.value ?? "";
+							const app = isAppUri(value);
+							return (
+								<div key={field.id} className="flex gap-1 items-center">
+									<div className="flex-1">
+										<TextField
+											label={app ? t`Linked app` : t`Website URL`}
+											type="url"
+											autoComplete="off"
+											startAdornment={
+												app ? <Smartphone className="w-4 h-4" /> : <Globe className="w-4 h-4" />
+											}
+											endAdornment={
+												// Empty rows only, so it never replaces a URL the user typed.
+												currentSite && !value.trim() ? (
+													<FieldAction
+														onClick={() => fillCurrentSite(index, currentSite)}
+														aria-label={t`Use current site`}
+														title={t`Use ${currentSite}`}
+													>
+														<Plus className="w-4 h-4" />
+													</FieldAction>
+												) : undefined
+											}
+											{...register(`urls.${index}.value`)}
+										/>
+									</div>
+									<Button
+										variant="ghost"
+										size="none"
+										onClick={() => removeUrl(index)}
+										className="shrink-0 p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+										aria-label={t`Remove URL`}
+									>
+										<X className="w-4 h-4" />
+									</Button>
 								</div>
-								<Button
-									variant="ghost"
-									size="none"
-									onClick={() => removeUrl(index)}
-									className="shrink-0 p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-									aria-label={t`Remove URL`}
-								>
-									<X className="w-4 h-4" />
-								</Button>
-							</div>
-						))}
+							);
+						})}
 					</div>
 				) : (
 					<p className="text-xs text-muted-foreground">
@@ -779,14 +788,15 @@ function LoginDetail({ entry, copied, copy, passwordReport: report }: EntryDetai
 	const [showPassword, setShowPassword] = useRevealState(false);
 	// Scored only where the report is shown; a conflict's versions say nothing about strength.
 	const score = usePasswordStrength(report ? login.password : "");
+	const websites = login.urls.filter((url) => !isAppUri(url));
 
 	return (
 		<>
-			{login.urls.length > 0 && (
-				<DetailField.Group label={login.urls.length > 1 ? t`Websites` : t`Website`}>
-					{login.urls.map((url, i) => {
+			{websites.length > 0 && (
+				<DetailField.Group label={websites.length > 1 ? t`Websites` : t`Website`}>
+					{websites.map((url, i) => {
 						// Key combines URL with position so intentional duplicates (e.g. http vs https) don't collide.
-						const copyName = login.urls.length === 1 ? "website" : `website-${i}`;
+						const copyName = websites.length === 1 ? "website" : `website-${i}`;
 						const href = launchableUrl(url);
 						return (
 							<DetailField.Item
@@ -810,6 +820,8 @@ function LoginDetail({ entry, copied, copy, passwordReport: report }: EntryDetai
 					})}
 				</DetailField.Group>
 			)}
+
+			<LinkedApps uris={login.urls.filter(isAppUri)} copied={copied} copy={copy} />
 
 			<DetailField
 				label={t`Username`}
@@ -967,7 +979,7 @@ export const loginMode: EntryMode = {
 	Fields: LoginFields,
 	Detail: LoginDetail,
 
-	detailSubtitle: (entry) => (entry as LoginEntry).urls[0] || undefined,
+	detailSubtitle: (entry) => (entry as LoginEntry).urls.find((url) => !isAppUri(url)) || undefined,
 
 	detailAlert: (entry) =>
 		(entry as LoginEntry).breach?.leaked === true &&

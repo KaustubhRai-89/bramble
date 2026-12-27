@@ -37,8 +37,8 @@ export function isAppUri(url: string): boolean {
 
 /**
  * The app identifier in an app URI (`androidapp://com.example` -> `com.example`),
- * or null. Not used for matching; exposed so the UI can offer to link an
- * imported app entry to a website. See docs/autofill.md.
+ * or null. Not used for matching; a login's details show it for a linked app.
+ * See docs/autofill.md.
  */
 export function appIdFromUri(url: string): string | null {
 	if (!isAppUri(url)) return null;
@@ -46,6 +46,11 @@ export function appIdFromUri(url: string): string | null {
 	// is the host either way.
 	const host = new URL(url).hostname;
 	return host.length > 0 ? host : null;
+}
+
+/** The Android package a login is linked to, or null for a website or another platform's app. */
+export function androidPackageOf(url: string): string | null {
+	return /^\s*android(app)?:/i.test(url) ? appIdFromUri(url) : null;
 }
 
 /**

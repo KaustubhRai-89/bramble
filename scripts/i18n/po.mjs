@@ -68,6 +68,7 @@ const TERMS = [
 	"Notes",
 	"Attachments",
 	"Website",
+	"Linked",
 	"Mailbox",
 	"Account number",
 ];

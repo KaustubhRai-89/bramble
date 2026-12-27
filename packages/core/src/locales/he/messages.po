@@ -3315,6 +3315,15 @@ msgstr "מקושר"
 msgid "Linked {0}"
 msgstr "קושר {0}"
 
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Linked app"
+msgstr "אפליקציה מקושרת"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Linked apps"
+msgstr "אפליקציות מקושרות"
+
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "Linking continues in a window."
 msgstr "הקישור ממשיך בחלון."
@@ -3898,6 +3907,10 @@ msgstr "רק קוד הגישה של המכשיר יכול לפתוח. הוספה
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 msgid "Open"
 msgstr "פתיחה"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Open {appName}"
+msgstr "פתיחת {appName}"
 
 #: packages/core/src/app/components/SshAgentRequests.tsx
 msgid "Open {vaultName}"

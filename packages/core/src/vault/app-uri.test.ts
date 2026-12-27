@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appIdFromUri, extractHostname, isAppUri } from "./autofill-index";
+import { androidPackageOf, appIdFromUri, extractHostname, isAppUri } from "./autofill-index";
 
 // Issue #46, second half. Bramble never writes these; importers carry them
 // through verbatim (androidapp:// is Bitwarden's convention, android:// is
@@ -81,5 +81,24 @@ describe("appIdFromUri", () => {
 	it("is null for a website", () => {
 		expect(appIdFromUri("https://www.skanetrafiken.se/")).toBeNull();
 		expect(appIdFromUri("skanetrafiken.se")).toBeNull();
+	});
+});
+
+describe("androidPackageOf", () => {
+	it.each([
+		[REPORTED, "se.skanetrafiken.washington"],
+		["android://abc_-123==@com.example.app/", "com.example.app"],
+		["ANDROIDAPP://com.Example.App", "com.Example.App"],
+	])("reads the package in %s", (uri, name) => {
+		expect(androidPackageOf(uri)).toBe(name);
+	});
+
+	it.each([
+		"iosapp://com.example.app",
+		"appid:com.example.app",
+		"https://example.com",
+		"androidapp:",
+	])("is null for %s", (url) => {
+		expect(androidPackageOf(url)).toBeNull();
 	});
 });

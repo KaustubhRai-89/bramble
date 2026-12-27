@@ -4091,6 +4091,15 @@ msgstr "Linked"
 msgid "Linked {0}"
 msgstr "Linked {0}"
 
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Linked app"
+msgstr "Linked app"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Linked apps"
+msgstr "Linked apps"
+
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #~ msgid "Linked to the Bramble desktop app."
 #~ msgstr "Linked to the Bramble desktop app."
@@ -4835,6 +4844,10 @@ msgstr "Only your passcode can unlock. Adding or removing a face or fingerprint 
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 msgid "Open"
 msgstr "Open"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Open {appName}"
+msgstr "Open {appName}"
 
 #: packages/core/src/app/components/EntryRow.tsx
 #~ msgid "Open {name}"

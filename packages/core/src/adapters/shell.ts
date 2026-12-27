@@ -79,6 +79,13 @@ interface CornerSavedInfo {
 	hostname: string;
 }
 
+/** An app on this phone that a login is linked to, as the phone names it. */
+export interface InstalledApp {
+	name: string;
+	/** Its launcher icon, as a data: URL. */
+	icon: string;
+}
+
 /** What the OS's accessibility settings ask of the app. See docs/display-accessibility.md. */
 export interface DisplaySettings {
 	/** The OS text size against its default size (iOS Large, Android and Windows 100%) as 1. */
@@ -273,6 +280,11 @@ export interface ShellAdapter {
 	/** Open a login's website in a new tab and fill it there once (extension only). See
 	 * docs/launch-and-fill.md. */
 	launchLogin?(entryId: string, url: string): Promise<void>;
+	/** The installed app with this package name, or null (Android only). Asked as a login linked to
+	 * it is shown; the answer is never stored. */
+	installedApp?(packageName: string): Promise<InstalledApp | null>;
+	/** Open that app. Rejects if it is gone by then. Present wherever installedApp is. */
+	openApp?(packageName: string): Promise<void>;
 	/** Whether the browser's own password manager is switched off for Bramble (extension only; #135). */
 	getDefaultPasswordManager?(): Promise<DefaultPasswordManager>;
 	/** Switch the browser's own password saving and card autofill off (true) or hand them back.

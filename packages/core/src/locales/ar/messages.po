@@ -3315,6 +3315,15 @@ msgstr "مربوط"
 msgid "Linked {0}"
 msgstr "تم الربط {0}"
 
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Linked app"
+msgstr "تطبيق مرتبط"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Linked apps"
+msgstr "تطبيقات مرتبطة"
+
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "Linking continues in a window."
 msgstr "يستمر الربط في نافذة."
@@ -3898,6 +3907,10 @@ msgstr "لا يمكن الفتح إلا برمز الدخول. تؤدي إضاف
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 msgid "Open"
 msgstr "فتح"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Open {appName}"
+msgstr "فتح {appName}"
 
 #: packages/core/src/app/components/SshAgentRequests.tsx
 msgid "Open {vaultName}"

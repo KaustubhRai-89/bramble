@@ -4079,6 +4079,15 @@ msgstr "Vinculado"
 msgid "Linked {0}"
 msgstr "Vinculado {0}"
 
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Linked app"
+msgstr "App vinculado"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Linked apps"
+msgstr "Apps vinculados"
+
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #~ msgid "Linked to the Bramble desktop app."
 #~ msgstr "Vinculado ao aplicativo de desktop do Bramble."
@@ -4819,6 +4828,10 @@ msgstr "Somente seu código de acesso pode desbloquear. Adicionar ou remover um 
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 msgid "Open"
 msgstr "Abrir"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Open {appName}"
+msgstr "Abrir {appName}"
 
 #: packages/core/src/app/components/EntryRow.tsx
 #~ msgid "Open {name}"

@@ -4075,6 +4075,15 @@ msgstr "লিংক করা হয়েছে"
 msgid "Linked {0}"
 msgstr "লিংক হয়েছে {0}"
 
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Linked app"
+msgstr "লিংক করা অ্যাপ"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Linked apps"
+msgstr "লিংক করা অ্যাপগুলো"
+
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #~ msgid "Linked to the Bramble desktop app."
 #~ msgstr "Bramble ডেস্কটপ অ্যাপের সাথে লিংক করা আছে।"
@@ -4819,6 +4828,10 @@ msgstr "শুধুমাত্র আপনার পাসকোড আনল
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 msgid "Open"
 msgstr "খুলুন"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Open {appName}"
+msgstr "{appName} খুলুন"
 
 #: packages/core/src/app/components/EntryRow.tsx
 #~ msgid "Open {name}"

@@ -3315,6 +3315,15 @@ msgstr "Привязано"
 msgid "Linked {0}"
 msgstr "Привязано {0}"
 
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Linked app"
+msgstr "Привязанное приложение"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Linked apps"
+msgstr "Привязанные приложения"
+
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "Linking continues in a window."
 msgstr "Привязка продолжается в окне."
@@ -3898,6 +3907,10 @@ msgstr "Разблокировать может только ваш код-па�
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 msgid "Open"
 msgstr "Открыть"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Open {appName}"
+msgstr "Открыть {appName}"
 
 #: packages/core/src/app/components/SshAgentRequests.tsx
 msgid "Open {vaultName}"

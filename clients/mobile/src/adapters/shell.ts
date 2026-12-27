@@ -11,6 +11,7 @@ import { peekPendingLogins, removePendingLogins } from "../autofill-pending-logi
 import { consumePendingPasskeys as drainPendingPasskeys } from "../autofill-pending-passkeys";
 import { onDisplaySettings, shareTextSize } from "../display-settings";
 import { installedByUpdater } from "../install-source";
+import { installedApp, openApp } from "../linked-apps";
 import { mailboxStore } from "../mailbox-store";
 import { pendingNativeCalls } from "../native-calls";
 import { scanQr } from "../qr-scanner";
@@ -137,6 +138,8 @@ export const mobileShell: ShellAdapter = {
 	...(mobileTarget === "ios" ? { requestStoreReview } : {}),
 	// The mailbox's App Store subscription: iOS only, where the App Store is how apps sell.
 	...(mobileTarget === "ios" ? { appStore: mailboxStore } : {}),
+	// A login's linked apps open on Android only: iOS tells an app nothing about the others.
+	...(mobileTarget === "android" ? { installedApp, openApp } : {}),
 	// A native file picker backgrounds the app; without this the "Immediately" auto-lock
 	// would fire and drop the in-progress import. See ./auto-lock.ts.
 	notifyFilePickerOpening: armFilePickGrace,

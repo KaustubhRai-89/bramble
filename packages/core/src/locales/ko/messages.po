@@ -3866,6 +3866,15 @@ msgstr "연결됨"
 msgid "Linked {0}"
 msgstr "연결됨: {0}"
 
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Linked app"
+msgstr "연결된 앱"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Linked apps"
+msgstr "연결된 앱"
+
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #~ msgid "Linked to the Bramble desktop app."
 #~ msgstr "Bramble 데스크톱 앱에 연결되었습니다."
@@ -4554,6 +4563,10 @@ msgstr "암호로만 잠금 해제할 수 있습니다. 얼굴이나 지문을 �
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 msgid "Open"
 msgstr "열기"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Open {appName}"
+msgstr "{appName} 열기"
 
 #: packages/core/src/app/components/EntryRow.tsx
 #~ msgid "Open {name}"

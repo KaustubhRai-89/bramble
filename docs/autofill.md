@@ -128,9 +128,9 @@ mobile two logins on one host are still offered together.
 ### App URIs are not web hosts
 
 An entry's URL list can contain identifiers for a mobile app rather than a
-website. Bramble never writes these, but importers carry them through verbatim:
-`androidapp://com.example` is Bitwarden's convention, `android://<cert-hash>@com.example`
-is Google Password Manager's. `isAppUri` recognises them and `extractHostname`
+website. Android's "fill and save" writes `androidapp://com.example`, Bitwarden's convention, and
+importers carry others through verbatim: `android://<cert-hash>@com.example` is Google Password
+Manager's. `isAppUri` recognises them and `extractHostname`
 returns empty for them, so they stay out of the match index.
 
 Before that, the package name was indexed as if it were a hostname:
@@ -148,6 +148,16 @@ records such a URI on a confirmed pick; see docs/mobile-port.md). An
 off the trusted list get no package matching at all. Unchanged: a package is never
 reversed into a domain, other platforms' schemes are not Android identities, and the
 extension and iOS provider never see app URIs.
+
+### Linked apps in a login's details
+
+A login's details list its app URIs under **Linked app(s)**, apart from its websites (#438,
+`entry-modes/linked-apps.tsx`). On Android an installed app shows its own name and icon and opens
+when tapped (`LinkedAppsPlugin.kt`). The phone is asked about that login's packages only, as the
+details open, and the answer is never stored or synced. It needs no permission: the manifest's
+`<queries>` already covers every app with a launcher icon, and any other reads as not installed.
+Everywhere else, and for an app that isn't installed, the row is the package name. Copy always
+gives the saved URI. A name and icon are the app's own claim, so they are never used for matching.
 
 ### Why a package name is never turned into a domain
 

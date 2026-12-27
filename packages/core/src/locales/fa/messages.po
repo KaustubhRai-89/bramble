@@ -3315,6 +3315,15 @@ msgstr "پیوندشده"
 msgid "Linked {0}"
 msgstr "پیوندشده از {0}"
 
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Linked app"
+msgstr "برنامهٔ پیوندشده"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Linked apps"
+msgstr "برنامه‌های پیوندشده"
+
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "Linking continues in a window."
 msgstr "ادامهٔ پیوند در یک پنجره انجام می‌شود."
@@ -3898,6 +3907,10 @@ msgstr "فقط کد عبور دستگاه شما می‌تواند قفل را �
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 msgid "Open"
 msgstr "باز کردن"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Open {appName}"
+msgstr "باز کردن {appName}"
 
 #: packages/core/src/app/components/SshAgentRequests.tsx
 msgid "Open {vaultName}"

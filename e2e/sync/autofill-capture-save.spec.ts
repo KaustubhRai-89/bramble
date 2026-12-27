@@ -92,7 +92,8 @@ const nameField = (page: Page) => page.getByLabel("Name", { exact: true });
 
 async function expectForm(page: Page, c: Capture): Promise<void> {
 	await expect(nameField(page)).toHaveValue(c.name);
-	await expect(page.getByLabel("Website URL", { exact: true })).toHaveValue(c.url);
+	const link = c.url.startsWith("androidapp:") ? "Linked app" : "Website URL";
+	await expect(page.getByLabel(link, { exact: true })).toHaveValue(c.url);
 	await expect(page.getByLabel("Username or email", { exact: true })).toHaveValue(c.username);
 	await expect(page.getByLabel("Password", { exact: true })).toHaveValue(c.password);
 }

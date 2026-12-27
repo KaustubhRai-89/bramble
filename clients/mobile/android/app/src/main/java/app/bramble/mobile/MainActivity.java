@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DisplaySettingsPlugin.class);
         registerPlugin(FileSaverPlugin.class);
         registerPlugin(InstallSourcePlugin.class);
+        registerPlugin(LinkedAppsPlugin.class);
         registerPlugin(NativeCryptoPlugin.class);
         registerPlugin(NativeHttpPlugin.class);
         registerPlugin(ScreenCapturePlugin.class);

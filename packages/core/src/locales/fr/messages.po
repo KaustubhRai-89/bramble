@@ -4079,6 +4079,15 @@ msgstr "Lié"
 msgid "Linked {0}"
 msgstr "Lié {0}"
 
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Linked app"
+msgstr "Application liée"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Linked apps"
+msgstr "Applications liées"
+
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #~ msgid "Linked to the Bramble desktop app."
 #~ msgstr "Lié à l’application de bureau Bramble."
@@ -4819,6 +4828,10 @@ msgstr "Seul votre code d’accès peut déverrouiller. L’ajout ou la suppress
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 msgid "Open"
 msgstr "Ouvrir"
+
+#: packages/core/src/app/entry-modes/linked-apps.tsx
+msgid "Open {appName}"
+msgstr "Ouvrir {appName}"
 
 #: packages/core/src/app/components/EntryRow.tsx
 #~ msgid "Open {name}"
