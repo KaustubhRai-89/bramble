@@ -1,10 +1,12 @@
 ---
-version: 0.43.0
+version: 0.44.0
 ---
 
-Las copias de seguridad en la nube ya pueden ejecutarse por sí solas después de guardar algo, y las exportaciones se guardan directamente en su teléfono.
+Abra una aplicación directamente desde su inicio de sesión.
 
-- Active «Hacer una copia de seguridad tras cada guardado» en una copia de seguridad en la nube y los cambios se subirán como máximo cada 15 minutos.
-- Las exportaciones, las copias de seguridad y el código de emergencia abren el diálogo de guardado de Android, para que pueda elegir cualquier carpeta.
-- Guardar un archivo sobre otro más largo ahora reemplaza todo su contenido.
+- Las aplicaciones vinculadas tienen su propia sección en un inicio de sesión, con el icono y el nombre de cada aplicación. Toque una para abrirla.
+- Los inicios de sesión y las claves de acceso ahora funcionan en Firefox Nightly, Titanium y muchos otros navegadores.
+- Asigne a un elemento un icono que otro elemento de su caja fuerte ya tiene.
+- Las nuevas copias de seguridad de Fastmail ya no fallan con un error 409. Si la suya sí falla, cambie su URL del servidor a https://myfiles.fastmail.com.
+- Con tamaños de texto más grandes, la barra de estado ya no cubre un menú abierto.
 - Varias correcciones y mejoras de la interfaz.

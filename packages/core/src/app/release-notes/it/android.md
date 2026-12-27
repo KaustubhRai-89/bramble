@@ -1,10 +1,12 @@
 ---
-version: 0.43.0
+version: 0.44.0
 ---
 
-I backup su cloud ora possono partire da soli dopo un salvataggio, e le esportazioni si salvano direttamente sul telefono.
+Apra un'app direttamente dal suo accesso.
 
-- Attivi «Eseguire il backup dopo ogni salvataggio» per un backup su cloud, e le modifiche vengono caricate al massimo ogni 15 minuti.
-- Le esportazioni, i backup e il codice di emergenza aprono la finestra di salvataggio di Android, così può scegliere qualsiasi cartella.
-- Salvare un file sopra uno più lungo ora lo sostituisce completamente.
+- Le app collegate hanno una sezione dedicata in un accesso, con l'icona e il nome di ogni app. Tocchi una per aprirla.
+- Gli accessi e le chiavi di accesso funzionano ora in Firefox Nightly, Titanium e in molti altri browser.
+- Assegni a un elemento un'icona che un altro elemento della sua cassaforte ha già.
+- I nuovi backup di Fastmail non falliscono più con un errore 409. Se il suo fallisce, cambi l'URL del server in https://myfiles.fastmail.com.
+- Con dimensioni del testo più grandi, la barra di stato non copre più un menu aperto.
 - Diverse correzioni e miglioramenti dell'interfaccia.

@@ -1,10 +1,12 @@
 ---
-version: 0.43.0
+version: 0.44.0
 ---
 
-Cloud-Backups können jetzt eigenständig ausgeführt werden, nachdem Sie etwas gespeichert haben, und Exporte werden direkt auf Ihrem Telefon gespeichert.
+Öffnen Sie eine App direkt aus ihrem Login.
 
-- Aktivieren Sie bei einem Cloud-Backup „Nach jedem Speichern sichern“, und Änderungen werden höchstens alle 15 Minuten hochgeladen.
-- Exporte, Backups und der Notfallcode öffnen den Speicherdialog von Android, sodass Sie jeden Ordner auswählen können.
-- Wenn Sie eine Datei über eine längere Datei speichern, wird jetzt die gesamte Datei ersetzt.
+- Verknüpfte Apps haben in einem Login einen eigenen Abschnitt mit dem Symbol und Namen jeder App. Tippen Sie auf eine, um sie zu öffnen.
+- Logins und Passkeys funktionieren jetzt in Firefox Nightly, Titanium und vielen anderen Browsern.
+- Weisen Sie einem Element ein Symbol zu, das ein anderes Element in Ihrem Tresor bereits hat.
+- Neue Fastmail-Backups schlagen nicht mehr mit einem 409-Fehler fehl. Tritt bei Ihrem dieser Fehler auf, ändern Sie die Server-URL auf https://myfiles.fastmail.com.
+- Bei größeren Textgrößen verdeckt die Statusleiste ein geöffnetes Menü nicht mehr.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

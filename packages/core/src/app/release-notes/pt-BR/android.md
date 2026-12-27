@@ -1,10 +1,12 @@
 ---
-version: 0.43.0
+version: 0.44.0
 ---
 
-Os backups na nuvem agora podem rodar sozinhos depois que você salva algo, e as exportações são salvas direto no seu celular.
+Abra um app direto do seu login.
 
-- Ative “Fazer backup após cada salvamento” em um backup na nuvem, e as alterações são enviadas no máximo a cada 15 minutos.
-- Exportações, backups e o código de emergência abrem a caixa de diálogo de salvar do Android, para que você possa escolher qualquer pasta.
-- Salvar um arquivo por cima de um mais longo agora substitui todo o seu conteúdo.
+- Os apps vinculados têm uma seção própria no login, com o ícone e o nome de cada app. Toque em um deles para abrir.
+- Logins e chaves de acesso agora funcionam no Firefox Nightly, no Titanium e em muitos outros navegadores.
+- Dê a um item um ícone que outro item do seu cofre já tem.
+- Os novos backups do Fastmail não falham mais com um erro 409. Se o seu falhar, altere a URL do servidor para https://myfiles.fastmail.com.
+- Em tamanhos de texto maiores, a barra de status não cobre mais um menu aberto.
 - Várias correções e melhorias na interface.

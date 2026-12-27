@@ -1,10 +1,12 @@
 ---
-version: 0.43.0
+version: 0.44.0
 ---
 
-Les sauvegardes dans le cloud peuvent désormais s'effectuer d'elles-mêmes après un enregistrement, et les exports s'enregistrent directement sur votre téléphone.
+Ouvrir une application directement depuis sa connexion.
 
-- Activez « Sauvegarder après chaque enregistrement » pour une sauvegarde dans le cloud, et les modifications sont envoyées au plus toutes les 15 minutes.
-- Les exports, les sauvegardes et le code d'urgence ouvrent la boîte de dialogue d'enregistrement d'Android, et vous pouvez donc choisir n'importe quel dossier.
-- Enregistrer un fichier par-dessus un fichier plus long remplace désormais tout son contenu.
+- Les applications liées ont leur propre section dans une connexion, avec l'icône et le nom de chaque application. Touchez-en une pour l'ouvrir.
+- Les connexions et les clés de passe fonctionnent désormais dans Firefox Nightly, Titanium et de nombreux autres navigateurs.
+- Donner à un élément l'icône qu'un autre élément de votre coffre-fort utilise déjà.
+- Les nouvelles sauvegardes Fastmail n'échouent plus avec une erreur 409. Si c'est le cas pour la vôtre, modifiez son URL du serveur en https://myfiles.fastmail.com.
+- Avec des tailles de texte plus grandes, la barre d'état ne couvre plus un menu ouvert.
 - Diverses corrections et améliorations de l'interface.

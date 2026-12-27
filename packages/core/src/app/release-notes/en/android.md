@@ -1,10 +1,12 @@
 ---
-version: 0.43.0
+version: 0.44.0
 ---
 
-Cloud backups can now run on their own after you save something, and exports save straight to your phone.
+Open an app straight from its login.
 
-- Turn on Back up after each save for a cloud backup, and changes go up at most every 15 minutes.
-- Exports, backups and the emergency code open Android's save dialog, so you can pick any folder.
-- Saving a file over a longer one now replaces all of it.
+- Linked apps have their own section in a login, with each app's icon and name. Tap one to open it.
+- Logins and passkeys now work in Firefox Nightly, Titanium and many other browsers.
+- Give an item an icon that another item in your vault already has.
+- New Fastmail backups no longer fail with a 409 error. If yours does, change its Server URL to https://myfiles.fastmail.com.
+- At larger text sizes, the status bar no longer covers an open menu.
 - Various fixes and UI improvements.
