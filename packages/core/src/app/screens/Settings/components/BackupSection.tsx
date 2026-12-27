@@ -173,7 +173,8 @@ const PROVIDERS: ProviderDef[] = [
 		kind: "webdav",
 		Icon: Mail,
 		accent: "text-indigo-500",
-		serverUrl: "https://webdav.fastmail.com",
+		// Not webdav.fastmail.com: that opens above the account's own files, where a backup gets a 409.
+		serverUrl: "https://myfiles.fastmail.com",
 	},
 	{
 		id: "webdav",

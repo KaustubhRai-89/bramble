@@ -1151,7 +1151,8 @@ One WebDAV client reaches the self-hosted and privacy ecosystem.
 | Provider | Notes |
 |---|---|
 | **Nextcloud / ownCloud** | self-hosted, the privacy crowd's default. Must-have. |
-| Fastmail, mailbox.org, Koofr | hosted WebDAV |
+| Fastmail | hosted WebDAV at `https://myfiles.fastmail.com`, the account's own files. `webdav.fastmail.com` opens one level above them (every folder shared with the account, its own under `username.domain.tld`), so a backup there fails with a 409 ([Fastmail's article](https://www.fastmail.com/help/articles/1500000277882)) |
+| mailbox.org, Koofr | hosted WebDAV |
 | pCloud | hosted WebDAV |
 | Filen, Internxt | WebDAV only through a **local** server run by their desktop app or CLI (verified November 2026). Both are end-to-end encrypted, so their servers cannot serve plain files; `local.webdav.filen.io` and `webdav.local.internxt.com` resolve to 127.0.0.1. Usable only on a computer running that app, never on mobile. **Filen verified 2026-11-20:** Filen Desktop's WebDAV (Basic auth, `http://127.0.0.1:<port>`) took a backup through the existing WebDAV adapter with no code change; restore not yet recorded. See [Filen through its local WebDAV](#filen-through-its-local-webdav). |
 
