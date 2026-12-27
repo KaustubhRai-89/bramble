@@ -359,10 +359,10 @@ export function VaultHome({
 			className="flex-1 min-h-0 flex flex-col w-full max-w-5xl mx-auto text-large:overflow-y-auto"
 		>
 			{/* Stays in view while the screen scrolls as one (large text), with the selection
-			    actions in it. */}
+			    actions in it. Above the status bar, which its menus can reach (#439). */}
 			<div
 				ref={headerRef}
-				className="shrink-0 px-4 pt-1.5 text-large:sticky text-large:top-0 text-large:z-20 text-large:bg-background"
+				className="shrink-0 px-4 pt-1.5 text-large:sticky text-large:top-0 text-large:z-30 text-large:bg-background"
 			>
 				<VaultSearchBar
 					search={search}
@@ -428,10 +428,10 @@ export function VaultHome({
 									key={row.key}
 									data-index={row.index}
 									ref={rowVirtualizer.measureElement}
-									// has-[[data-menu-open]]:z-10 lifts the row whose dropdown is open above the
-									// rows below it. Each row is transform-positioned (its own stacking
-									// context), so a z-index inside the row can't clear its neighbours.
-									className="list-row absolute top-0 inset-s-0 w-full has-[[data-menu-open]]:z-10"
+									// has-[[data-menu-open]]:z-25 lifts the row whose dropdown is open above the
+									// rows below it and the pinned status bar. Each row is transform-positioned
+									// (its own stacking context), so a z-index inside the row can't clear them.
+									className="list-row absolute top-0 inset-s-0 w-full has-[[data-menu-open]]:z-25"
 									style={{ transform: `translateY(${row.start - scrollMargin}px)` }}
 								>
 									<EntryRow
