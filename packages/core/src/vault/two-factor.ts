@@ -40,25 +40,32 @@ export interface SecondFactors {
 }
 
 export type SecondFactorProblem =
+	/** The vault asks for one, and none was given. */
+	| "needed"
 	| "not-a-key-file"
 	| "newer-key-file"
 	| "other-key-file"
 	| "other-key"
-	| "damaged-slot";
+	/** Both halves were right and the slot still doesn't open. */
+	| "damaged-slot"
+	/** It holds a key the vault no longer uses. */
+	| "out-of-date"
+	/** No slot here can tell whether the master password is right. */
+	| "cannot-check"
+	/** A slot can't be made again for a new password. Nothing was changed. */
+	| "left-behind"
+	/** This version doesn't do that to a two-factor vault. Nothing was changed. */
+	| "needs-update";
 
-/** Why a second factor was turned down. Never a wrong password: that is a plain "no". */
+/** Why a second factor, or something asked of a two-factor vault, was turned down. Never a wrong
+ * password: that is a plain "no". `useSecondFactorMessage` words it. */
 export class SecondFactorError extends Error {
-	constructor(readonly reason: SecondFactorProblem) {
-		super(`second factor refused: ${reason}`);
+	constructor(
+		readonly reason: SecondFactorProblem,
+		message = `second factor refused: ${reason}`,
+	) {
+		super(message);
 		this.name = "SecondFactorError";
-	}
-}
-
-/** A slot this build can't move to a new password. Nothing was changed. */
-export class SlotLeftBehindError extends Error {
-	constructor() {
-		super("a two-factor slot can't be made again for the new password");
-		this.name = "SlotLeftBehindError";
 	}
 }
 
@@ -248,7 +255,8 @@ export async function slotsForNewPassword(
 			? await wrapPasswordSlot(crypto, password)
 			: null;
 	const made = payloads.length > 0 ? await crypto.rewrapTwoFactorSlots(password, payloads) : [];
-	if (made.length !== payloads.length || made.includes(null)) throw new SlotLeftBehindError();
+	if (made.length !== payloads.length || made.includes(null))
+		throw new SecondFactorError("left-behind");
 	const next = new Map(payloads.map((payload, i) => [payload, made[i]!]));
 	const apply = (blob: VaultBlob) => {
 		const now = twoFactorPayloads(blob).map(bytesToBase64);
@@ -259,7 +267,7 @@ export async function slotsForNewPassword(
 		return alone ? upsertPasswordSlot(moved, alone) : moved;
 	};
 	const id = masterPasswordId(apply(before));
-	if (id === undefined) throw new SlotLeftBehindError();
+	if (id === undefined) throw new SecondFactorError("left-behind");
 	return { id, apply };
 }
 
@@ -277,7 +285,7 @@ export interface UnlockedWith {
 	password?: string;
 	/** The two-factor slot that opened the vault. */
 	slot?: TwoFactorSlot;
-	/** Payloads whose key turned out not to open this vault. */
+	/** Payloads whose key didn't open this vault when it was tried. */
 	outOfDate: ReadonlySet<string>;
 }
 
@@ -297,7 +305,12 @@ export async function tidySlots(
 	const next = new Map<string, string | null>();
 
 	for (const payload of twoFactorPayloads(blob).map(bytesToBase64)) {
-		if (outOfDate.has(payload)) next.set(payload, null);
+		if (!outOfDate.has(payload)) continue;
+		// Damaged entries fail an unlock too. The vault's own key opens a slot made for it, whatever
+		// the password, and then the slot stays.
+		if ((await crypto.verifyTwoFactorPassword(password ?? "", payload)) === null) {
+			next.set(payload, null);
+		}
 	}
 	if (next.size > 0) changes.push("out-of-date-removed");
 

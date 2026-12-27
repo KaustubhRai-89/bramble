@@ -15,6 +15,8 @@ import { TRANSFER_LANDED_KEY, TRANSFER_OUT_KEY } from "./transfer";
 
 /** Set when a vault was put back from its snapshot, until the user has seen it. */
 export const RESTORED_COPY_KEY = (vaultId: string) => `vault.restoredCopy:${vaultId}`;
+/** Set when an unlock changed the vault's unlock methods on its own, until the user has seen it. */
+export const SLOT_CHANGES_KEY = (vaultId: string) => `vault.slotChanges:${vaultId}`;
 
 export interface EraseVaultDeps {
 	storage: Pick<StorageAdapter, "deleteVaultBlob" | "getMeta" | "removeMeta">;
@@ -54,6 +56,7 @@ export async function eraseVaultData(deps: EraseVaultDeps, id: string): Promise<
 	await storage.removeMeta(TRANSFER_OUT_KEY(id)).catch(() => {});
 	await storage.removeMeta(TRANSFER_LANDED_KEY(id)).catch(() => {});
 	await storage.removeMeta(RESTORED_COPY_KEY(id)).catch(() => {});
+	await storage.removeMeta(SLOT_CHANGES_KEY(id)).catch(() => {});
 	// Its backup targets, and the credentials they name. The list itself is VEK-wrapped
 	// state that nothing can read once the vek is gone, but where the platform keeps
 	// credentials OUTSIDE the vault (the desktop's OS credential store) they are plaintext
