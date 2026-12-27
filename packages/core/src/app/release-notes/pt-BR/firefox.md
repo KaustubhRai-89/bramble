@@ -1,12 +1,8 @@
 ---
-version: 1.49.0
+version: 1.50.0
 ---
 
-Os backups na nuvem agora podem rodar sozinhos depois que você salva algo.
+Tocar para desbloquear funciona no primeiro clique.
 
-- Ative “Fazer backup após cada salvamento” em um backup na nuvem, e as alterações são enviadas no máximo a cada 15 minutos.
-- Importar do NordPass e importar arquivos de até 200 MB.
-- Um login salvo de uma página com uma porta no endereço, como localhost:3000, mantém o endereço completo.
-- O Fastmail pode dar a cada e-mail mascarado o nome do login correspondente.
-- A linha de sincronização do cofre abre o log de sincronização.
-- Várias correções e melhorias na interface.
+- Com Desbloquear ao abrir ativado, Tocar para desbloquear não falha mais na primeira vez.
+- Mover ou copiar entradas para outro cofre agora é feito em uma janela própria, por isso não se perde quando o pop-up fecha.

@@ -52,6 +52,7 @@ const TERMS = [
 	"Master password",
 	"Emergency code",
 	"Lock vault",
+	"You can close this tab and use the {0} popup.",
 	"Delete entry",
 	"Edit entry",
 	"This device",

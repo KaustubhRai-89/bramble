@@ -1,12 +1,7 @@
 ---
-version: 1.52.0
+version: 1.53.0
 ---
 
-Les sauvegardes dans le cloud peuvent désormais s'effectuer d'elles-mêmes après un enregistrement.
+Le déplacement des entrées entre les coffres-forts est plus fiable.
 
-- Activez « Sauvegarder après chaque enregistrement » pour une sauvegarde dans le cloud, et les modifications sont envoyées au plus toutes les 15 minutes.
-- Import depuis NordPass, et import de fichiers jusqu'à 200 Mo.
-- Une connexion enregistrée depuis une page dont l'adresse comporte un port, comme localhost:3000, conserve l'adresse complète.
-- Fastmail peut nommer chaque e-mail masqué d'après sa connexion.
-- La ligne de synchronisation du coffre-fort ouvre le journal de synchronisation.
-- Diverses corrections et améliorations de l'interface.
+- Le déplacement ou la copie d’entrées vers un autre coffre-fort s’exécute désormais dans sa propre fenêtre, il n’est donc plus perdu à la fermeture de la fenêtre contextuelle.

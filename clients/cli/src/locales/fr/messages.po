@@ -696,7 +696,7 @@ msgstr "Plusieurs entrées correspondent à « {query} » ; désignez-la par son
 #: clients/cli/src/session/vaults.ts
 msgid "More than one vault matches \"{query}\"; name it by number:\n"
 "{list}"
-msgstr "Plusieurs coffre-forts correspondent à « {query} » ; désignez-le par son numéro :\n"
+msgstr "Plusieurs coffres-forts correspondent à « {query} » ; désignez-le par son numéro :\n"
 "{list}"
 
 #: packages/core/src/app/components/sas-emoji-names.tsx

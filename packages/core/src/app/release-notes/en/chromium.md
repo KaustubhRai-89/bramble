@@ -1,12 +1,7 @@
 ---
-version: 1.52.0
+version: 1.53.0
 ---
 
-Cloud backups can now run on their own after you save something.
+Moving entries between vaults is more reliable.
 
-- Turn on Back up after each save for a cloud backup, and changes go up at most every 15 minutes.
-- Import from NordPass, and import files of up to 200 MB.
-- A login saved from a page with a port in its address, such as localhost:3000, keeps the full address.
-- Fastmail can name each masked email after its login.
-- The vault's sync line opens the sync log.
-- Various fixes and UI improvements.
+- Moving or copying entries to another vault now runs in its own window, so it isn't lost when the popup closes.
