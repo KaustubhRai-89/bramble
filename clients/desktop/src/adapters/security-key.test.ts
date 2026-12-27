@@ -210,6 +210,8 @@ describe("installSecurityKeys", () => {
 		expect(pin).toBeDefined();
 		expect(await pin?.keyPresent()).toBe(true);
 		expect(h.calls.map((c) => c.cmd)).toContain("security_key_present");
+		// A key with a fingerprint reader is asked without one.
+		expect(pin?.pinOptional).toBe(true);
 		expect(securityKeyAddPrompts).toBeUndefined();
 	});
 

@@ -260,6 +260,11 @@ on a prompt mid-ceremony:
 - PIN trouble comes back as the command's error, for the screen to show inline: `PinWrong` (with
   `attemptsLeft`), `PinAuthBlocked` (unplug and plug back in), `PinBlocked` (reset the key),
   `PinNotSet` (ask for a new PIN and retry with `newPin`), `PinRequired`, and on Linux `NoAccess`.
+- `pin` may be left out. A key with a fingerprint reader takes the finger in place of its PIN. On a
+  CTAP 2.1 key authenticator-rs asks for the finger even when a PIN came along, and tries the PIN
+  only once the key has refused too many fingers. A key that does need its PIN answers
+  `PinRequired`. The library sends no update while it waits for a finger, so a plugged-in key that
+  says nothing for a second shows as `touch`.
 
 macOS and Linux run authenticator-rs on a background thread with USB HID transports only. PRF
 inputs go in as PRF values (`AuthenticationExtensionsPRFInputs`), and `evalByCredential` carries
@@ -303,8 +308,10 @@ No popup: everything happens in the screen the user is already on (user, 2026-12
   **Security key PIN** field, and **Use master password** turns it back. When a key is plugged in
   the screen opens in PIN mode, and it switches there by itself when a key is plugged in while the
   password field is still empty. After the PIN, "Touch your security key" shows under the field;
-  a wrong PIN shows there too, with the tries left, and the field clears for another go. On
-  Windows the button opens Windows' own dialog instead.
+  a wrong PIN shows there too, with the tries left, and the field clears for another go. The PIN
+  can be left empty for a key with a fingerprint reader, here and in the add form
+  (`SecurityKeyPinAdapter.pinOptional`); any other key then asks for its PIN. On Windows the button
+  opens Windows' own dialog instead.
 - **Require master password to unlock** stays on and cannot be turned off on desktop (a
   `keyOnlyUnlock` capability, true for chromium and firefox only), for the AutoFill reason under
   Non-goals. Invariant B in [auth-and-unlock.md](auth-and-unlock.md) is unchanged.

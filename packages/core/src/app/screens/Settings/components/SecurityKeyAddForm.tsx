@@ -63,8 +63,10 @@ export function SecurityKeyAddForm({
 			if (newPin !== confirm) return setError(i18n._(msg`The PINs don't match.`));
 			opts = { newPin };
 		} else if (keyPin) {
-			if (!pin) return setError(i18n._(msg`Enter your security key's PIN.`));
-			opts = { pin };
+			if (!pin && !keyPin.pinOptional) {
+				return setError(i18n._(msg`Enter your security key's PIN.`));
+			}
+			opts = pin ? { pin } : {};
 		}
 		setError(null);
 		setNotice(null);

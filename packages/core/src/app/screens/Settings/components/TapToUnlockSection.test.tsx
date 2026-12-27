@@ -421,6 +421,23 @@ describe("TapToUnlockSection on desktop", () => {
 		});
 	});
 
+	it("adds a key that reads a fingerprint with the PIN left empty", async () => {
+		await mountDesktop({ ...fakeKeyPin().adapter, pinOptional: true });
+		fireEvent.click(screen.getByRole("button", { name: "Add" }));
+		await addKey();
+		expect(registerWebauthnKey).toHaveBeenCalledWith("Security key", "securityKey", MASTER, {
+			signal: SIGNAL,
+		});
+	});
+
+	it("asks for the PIN first where the key can't be asked without one", async () => {
+		await mountDesktop(fakeKeyPin().adapter, "android");
+		fireEvent.click(screen.getByRole("button", { name: "Add" }));
+		await addKey();
+		expect(screen.getByText("Enter your security key's PIN.")).toBeTruthy();
+		expect(registerWebauthnKey).not.toHaveBeenCalled();
+	});
+
 	it("says the PIN it asks for is never kept", async () => {
 		await mountDesktop(fakeKeyPin().adapter);
 		fireEvent.click(screen.getByRole("button", { name: "Add" }));

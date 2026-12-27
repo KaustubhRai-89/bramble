@@ -49,6 +49,7 @@ const desktopSecurityKeyPin: SecurityKeyPinAdapter = {
 	},
 	keyPresent: () => invoke<boolean>("security_key_present").catch(() => false),
 	cancel: () => invoke("security_key_cancel"),
+	pinOptional: true,
 };
 
 /** What installSecurityKeys gives the screens, spread into the platform. */

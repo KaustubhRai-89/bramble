@@ -662,9 +662,11 @@ export function Auth() {
 												) : undefined
 											}
 											{...register("masterPassword", {
-												required: keyMode
-													? t`Enter your security key's PIN.`
-													: t`Please enter your master password`,
+												required: !keyMode
+													? t`Please enter your master password`
+													: securityKeyPin?.pinOptional
+														? false
+														: t`Enter your security key's PIN.`,
 											})}
 										/>
 										{/* While the key works: what it needs. Before: plug it in, if it isn't. */}
