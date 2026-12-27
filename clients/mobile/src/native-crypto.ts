@@ -158,7 +158,6 @@ interface NativeCryptoPlugin {
 		password: string;
 		magicVersionB64: string;
 	}): Promise<PortableVaultBlob>;
-	// `value` is null for a wrong password; the bridge drops an undefined, so it is nullable.
 	twoFactorUnlock(o: {
 		password: string;
 		payloadB64: string;
@@ -173,6 +172,7 @@ interface NativeCryptoPlugin {
 		payloadsB64: string[];
 	}): Promise<{ values: (string | null)[] }>;
 	twoFactorKeyFile(o: { text: string }): Promise<KeyFile>;
+	// `value` is null for a wrong password; the bridge drops an undefined, so it is nullable.
 	openPortableVault(o: {
 		password: string;
 		file: PortableVaultBlob;

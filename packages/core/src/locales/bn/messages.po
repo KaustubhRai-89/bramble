@@ -694,6 +694,10 @@ msgstr "ফিল্ডে একটি ছোট Bramble চিহ্ন দে
 msgid "A token is at least 16 letters, digits, dashes or underscores"
 msgstr "একটি টোকেনে কমপক্ষে ১৬টি বর্ণ, অঙ্ক, ড্যাশ বা আন্ডারস্কোর থাকে"
 
+#: packages/core/src/app/components/VaultFileCards.tsx
+msgid "A two-factor unlock method that no longer opened this vault was removed."
+msgstr "যে দুই-ফ্যাক্টর আনলক পদ্ধতিটি আর এই ভল্টটি খুলতে পারছিল না, সেটি সরানো হয়েছে।"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "A wrong code was entered on another device."
 msgstr "অন্য একটি ডিভাইসে ভুল কোড প্রবেশ করানো হয়েছে।"
@@ -1106,6 +1110,10 @@ msgstr "একটি এন্ডপয়েন্ট, যা আপনার �
 msgid "An entry these attachments go on was deleted on another device, so nothing was imported. Choose the file again."
 msgstr "যে এন্ট্রিতে এই সংযুক্তিগুলি যুক্ত হওয়ার কথা ছিল, সেটি অন্য ডিভাইসে মুছে ফেলা হয়েছে, তাই কিছুই ইমপোর্ট করা হয়নি। ফাইলটি আবার নির্বাচন করুন।"
 
+#: packages/core/src/app/components/VaultFileCards.tsx
+msgid "An older version of Bramble had added a way to unlock without your second factor. It was removed."
+msgstr "Bramble-এর একটি পুরনো সংস্করণ দ্বিতীয় ফ্যাক্টর ছাড়াই আনলক করার একটি উপায় যোগ করেছিল। এটি সরানো হয়েছে।"
+
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Anchor"
 msgstr "নোঙর"
@@ -1348,6 +1356,7 @@ msgstr "AutoFill সাজেশন"
 msgid "Avoid look-alike characters (0 O l 1)"
 msgstr "দেখতে একই রকম অক্ষর বাদ দিন (0 O l 1)"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Back"
 msgstr "ফিরে যান"
@@ -1385,6 +1394,7 @@ msgstr "এই ভল্ট আনলক করলে ব্যাকআপ হ�
 msgid "Backup folder (optional)"
 msgstr "ব্যাকআপ ফোল্ডার (ঐচ্ছিক)"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 msgid "Backup's master password"
 msgstr "ব্যাকআপের মাস্টার পাসওয়ার্ড"
@@ -1681,6 +1691,7 @@ msgstr "{0} ব্যবহার করা যাবে না: {1}"
 
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 #: packages/core/src/app/components/PasswordGenerator.tsx
+#: packages/core/src/app/components/SecondFactorFields.tsx
 #: packages/core/src/app/components/SshAgentRequests.tsx
 #: packages/core/src/app/components/ui/confirm-dialog.tsx
 #: packages/core/src/app/components/ui/file-password-dialog.tsx
@@ -1885,6 +1896,14 @@ msgstr "অন্য একটি ফাইল বেছে নিন"
 #~ msgid "Choose built-in"
 #~ msgstr "বিল্ট-ইন আইকন বেছে নিন"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Choose key file"
+msgstr "কি ফাইল বেছে নিন"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Choose the file instead"
+msgstr "পরিবর্তে ফাইলটি বেছে নিন"
+
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "Choose the vault these items should go into"
 msgstr "এই আইটেমগুলো কোন ভল্টে যাবে, বেছে নিন"
@@ -1904,6 +1923,10 @@ msgstr "এনক্রিপ্ট করা ব্যাকআপ সংরক
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 #~ msgid "Choose where to store your encrypted vault and pick a master password."
 #~ msgstr "Choose where to store your encrypted vault and pick a master password."
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Choose your key file."
+msgstr "আপনার কি ফাইল বেছে নিন।"
 
 #: packages/core/src/app/screens/Settings/components/AliasSection.tsx
 msgid "Choose..."
@@ -2350,6 +2373,10 @@ msgstr "এটি খোলা যায়নি। আবার চেষ্�
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Couldn't open this database."
 msgstr "এই ডেটাবেস খোলা যায়নি।"
+
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
+msgid "Couldn't open this file."
+msgstr "এই ফাইলটি খোলা যায়নি।"
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Couldn't open this vault. The file may be missing or unreadable."
@@ -2893,6 +2920,7 @@ msgstr "বিকল্প ইমেইল"
 #~ msgstr "Email aliases"
 
 #: packages/core/src/app/components/ReauthField.tsx
+#: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
@@ -2995,6 +3023,10 @@ msgstr "আপনার জরুরি কোড লিখুন"
 msgid "Enter your emergency code. Older copies call it a recovery code."
 msgstr "আপনার জরুরি কোড লিখুন। পুরোনো কপিগুলো একে রিকভারি কোড বলে।"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Enter your key file's code."
+msgstr "আপনার কি ফাইলের কোড দিন।"
+
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Enter your key's PIN. Then hold your key to your phone, or plug it in."
 msgstr "আপনার কী-এর PIN লিখুন। তারপর আপনার ফোনের কাছে কীটি ধরুন, বা প্লাগ ইন করুন।"
@@ -3043,6 +3075,7 @@ msgstr "সিঙ্ক সুরক্ষা সম্পন্ন করতে
 #~ msgid "Enter your recovery code to unlock. After signing in, generate a new one in Settings."
 #~ msgstr "আনলক করতে আপনার রিকভারি কোড দিন। সাইন ইন করার পর সেটিংস থেকে নতুন একটি তৈরি করে নিন।"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
 #: packages/core/src/app/hooks/useSecurityKeyPin.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
@@ -3671,6 +3704,8 @@ msgstr "ব্যবহার করা হচ্ছে:"
 msgid "Include a number"
 msgstr "একটি সংখ্যা যোগ করুন"
 
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
 #: packages/core/src/hooks/useVault.tsx
 msgid "Incorrect emergency code"
 msgstr "ভুল জরুরি কোড"
@@ -3886,7 +3921,7 @@ msgstr "ডিভাইস যুক্ত করা শেষ না হওয�
 msgid "Keep this somewhere safe and offline. Anyone with this code can unlock your vault, and it's the only way back in if you're locked out."
 msgstr "এটি কোনো নিরাপদ ও অফলাইন জায়গায় রাখুন। এই কোডটি থাকলে যে কেউ আপনার ভল্ট আনলক করতে পারে, এবং আপনি লক আউট হয়ে গেলে ফিরে আসার একমাত্র উপায় এটি।"
 
-#: packages/core/src/app/screens/Import/ImportShell.tsx
+#: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "KeePass master password"
 msgstr "KeePass মাস্টার পাসওয়ার্ড"
 
@@ -3909,6 +3944,10 @@ msgstr "চাবি"
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Key file (optional)"
 msgstr "কি ফাইল (ঐচ্ছিক)"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Key file code"
+msgstr "কি ফাইল কোড"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Key name (optional)"
@@ -4548,6 +4587,10 @@ msgstr "এই সাইটে সেভ করার পপআপ দেখা�
 #~ msgid "No save card on this site. Remove to start prompting again."
 #~ msgstr "এই সাইটে সেভ করার পপআপ দেখানো হবে না। আবার জিজ্ঞেস করা চালু করতে তালিকা থেকে সরিয়ে দিন।"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "No security key answered. Try again."
+msgstr "কোনো সিকিউরিটি কি সাড়া দেয়নি। আবার চেষ্টা করুন।"
+
 #: packages/core/src/hooks/useVault.tsx
 msgid "No security key registered on this vault."
 msgstr "এই ভল্টে কোনো সিকিউরিটি কি রেজিস্টার করা নেই।"
@@ -4784,6 +4827,10 @@ msgstr "চালু · {date} পর্যন্ত"
 msgid "On this computer"
 msgstr "এই কম্পিউটারে"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again."
+msgstr "এই ভল্টটির একটি আনলক পদ্ধতি নতুন পাসওয়ার্ডে সরানো যাচ্ছে না, তাই কিছুই পরিবর্তন করা হয়নি। Bramble আপডেট করুন, তারপর আবার চেষ্টা করুন।"
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "One-click sign-in for {name} is coming in a future update. For now, pick a provider under \"Bring your own storage\"."
 msgstr "{name}-এর জন্য এক ক্লিকে সাইন-ইন আসছে সামনের কোনো আপডেটে। আপাতত \"নিজের স্টোরেজ ব্যবহার করুন\" থেকে একটি প্রোভাইডার বেছে নিন।"
@@ -4864,8 +4911,13 @@ msgstr "{vaultName} খুলবেন?"
 
 #. placeholder {0}: picked.name
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
-msgid "Open <0>{0}</0> as the vault on this device. Enter its master password."
-msgstr "এই ডিভাইসের ভল্ট হিসেবে <0>{0}</0> খুলুন। এর মাস্টার পাসওয়ার্ড দিন।"
+msgid "Open <0>{0}</0> as the vault on this device."
+msgstr "এই ডিভাইসে ভল্ট হিসেবে <0>{0}</0> খুলুন।"
+
+#. placeholder {0}: picked.name
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
+#~ msgid "Open <0>{0}</0> as the vault on this device. Enter its master password."
+#~ msgstr "এই ডিভাইসের ভল্ট হিসেবে <0>{0}</0> খুলুন। এর মাস্টার পাসওয়ার্ড দিন।"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Open a Bramble backup, or bring your passwords from another app."
@@ -4920,6 +4972,10 @@ msgstr "ডেটাবেস খুলুন"
 msgid "Open Email Protection settings"
 msgstr "ইমেইল সুরক্ষার সেটিংস খুলুন"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
+msgid "Open file"
+msgstr "ফাইল খুলুন"
+
 #: packages/core/src/app/layouts/AppLayout.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
@@ -4947,8 +5003,13 @@ msgstr "ওই ভল্ট খুলুন"
 msgid "Open website"
 msgstr "ওয়েবসাইট খুলুন"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
+msgid "Open your .bramble file"
+msgstr "আপনার .bramble ফাইল খুলুন"
+
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Opening…"
 msgstr "খোলা হচ্ছে…"
@@ -5128,7 +5189,7 @@ msgstr "{0} পাসওয়ার্ড বদলানো হয়েছে
 msgid "Password for the file"
 msgstr "ফাইলের পাসওয়ার্ড"
 
-#: packages/core/src/app/screens/Import/ImportShell.tsx
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 msgid "Password for the file (a backup's is its master password)"
 msgstr "ফাইলের পাসওয়ার্ড (ব্যাকআপের পাসওয়ার্ড হলো তার মাস্টার পাসওয়ার্ড)"
 
@@ -5509,6 +5570,10 @@ msgstr "হোস্ট সরান"
 msgid "Remove image"
 msgstr "ছবি সরান"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Remove key file"
+msgstr "কি ফাইল সরান"
+
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Remove passkey"
 msgstr "পাসকি সরান"
@@ -5657,8 +5722,13 @@ msgstr "রিস্টোর"
 
 #. placeholder {0}: picked.name
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
-msgid "Restore <0>{0}</0> as a new vault. Enter its master password."
-msgstr "<0>{0}</0>-কে নতুন ভল্ট হিসেবে পুনরুদ্ধার করুন। এর মাস্টার পাসওয়ার্ড লিখুন।"
+msgid "Restore <0>{0}</0> as a new vault."
+msgstr "নতুন ভল্ট হিসেবে <0>{0}</0> পুনরুদ্ধার করুন।"
+
+#. placeholder {0}: picked.name
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
+#~ msgid "Restore <0>{0}</0> as a new vault. Enter its master password."
+#~ msgstr "<0>{0}</0>-কে নতুন ভল্ট হিসেবে পুনরুদ্ধার করুন। এর মাস্টার পাসওয়ার্ড লিখুন।"
 
 #. placeholder {0}: picked.name
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
@@ -6034,6 +6104,7 @@ msgstr "নিরাপত্তা"
 msgid "Security key"
 msgstr "সিকিউরিটি কি"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Security key PIN"
@@ -6831,9 +6902,21 @@ msgstr "ওই ছবিতে একটি আইকনের জন্য অ�
 msgid "That image is over 10 MB."
 msgstr "ওই ছবিটি 10 MB-এর বেশি।"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That isn't a Bramble key file, or its code has a typo."
+msgstr "এটি Bramble কি ফাইল নয়, অথবা এর কোডে টাইপো আছে।"
+
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "That isn't the right number of digits for this type of card."
 msgstr "এই ধরনের কার্ডের জন্য ডিজিটের সংখ্যা ঠিক নেই।"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That key file doesn't open this vault."
+msgstr "সেই কি ফাইল দিয়ে এই ভল্টটি খোলা যায় না।"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That key file needs a newer version of Bramble. Update Bramble, then try again."
+msgstr "সেই কি ফাইলের জন্য Bramble-এর নতুন সংস্করণ দরকার। Bramble আপডেট করুন, তারপর আবার চেষ্টা করুন।"
 
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "That link holds several accounts. Add each one from its own site instead."
@@ -6891,6 +6974,10 @@ msgstr "সেই QR কোডটি {0} সেটআপ করে, Bramble ন�
 #: packages/core/src/hooks/useVault.tsx
 msgid "That relay address after @ isn't valid."
 msgstr "@-এর পরে থাকা রিলে ঠিকানাটি বৈধ নয়।"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That security key doesn't open this vault."
+msgstr "সেই সিকিউরিটি কি দিয়ে এই ভল্টটি খোলা যায় না।"
 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "That shortcut is taken or can't be used. Try another."
@@ -7059,6 +7146,10 @@ msgstr "সেভ ডায়ালগটি খোলেনি। আবার
 msgid "the saved passphrase doesn't open it"
 msgstr "সংরক্ষিত পাসফ্রেজ দিয়ে এটি খোলে না"
 
+#: packages/core/src/app/components/VaultKeyFields.tsx
+msgid "The second factor this needs doesn't work here, and there's no emergency code. Update Bramble, or try another device."
+msgstr "এর জন্য দরকারি দ্বিতীয় ফ্যাক্টরটি এখানে কাজ করছে না, আর কোনো জরুরি কোডও নেই। Bramble আপডেট করুন, অথবা অন্য একটি ডিভাইসে চেষ্টা করুন।"
+
 #: packages/core/src/app/screens/Settings/sync/mailbox-status.tsx
 msgid "The server didn't accept the access token"
 msgstr "সার্ভার অ্যাক্সেস টোকেনটি গ্রহণ করেনি"
@@ -7219,12 +7310,17 @@ msgid "This backup can't be read. It may be damaged, or not a Bramble backup."
 msgstr "এই ব্যাকআপটি পড়া যাচ্ছে না। এটি হয়তো নষ্ট, অথবা Bramble ব্যাকআপ নয়।"
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "This backup has no master password, so it can't be opened here."
-msgstr "এই ব্যাকআপের কোনো মাস্টার পাসওয়ার্ড নেই, তাই এটি এখানে খোলা যাবে না।"
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
+msgid "This backup has no master password or emergency code, so it can't be opened here."
+msgstr "এই ব্যাকআপে কোনো মাস্টার পাসওয়ার্ড বা জরুরি কোড নেই, তাই এটি এখানে খোলা যায় না।"
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+#~ msgid "This backup has no master password, so it can't be opened here."
+#~ msgstr "এই ব্যাকআপের কোনো মাস্টার পাসওয়ার্ড নেই, তাই এটি এখানে খোলা যাবে না।"
 
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
-msgid "This backup has no master password, so it can't be restored here."
-msgstr "এই ব্যাকআপে কোনো মাস্টার পাসওয়ার্ড নেই, তাই এটি এখানে রিস্টোর করা যাবে না।"
+#~ msgid "This backup has no master password, so it can't be restored here."
+#~ msgstr "এই ব্যাকআপে কোনো মাস্টার পাসওয়ার্ড নেই, তাই এটি এখানে রিস্টোর করা যাবে না।"
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This browser already has that vault. Opening it switches you to it."
@@ -7470,6 +7566,14 @@ msgstr "এই পাসওয়ার্ডটি দুর্বল। আপ
 #~ msgid "This removes the vault from this device. Synced copies on your other devices aren't affected, and this can't be undone here. Confirm to continue."
 #~ msgstr "এতে এই ডিভাইস থেকে ভল্ট সরিয়ে ফেলা হবে। আপনার অন্য ডিভাইসে সিঙ্ক করা কপিগুলোতে কোনো প্রভাব পড়বে না, আর এটি এখান থেকে আর ফিরিয়ে আনা যাবে না। চালিয়ে যেতে নিশ্চিত করুন।"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This unlock method is damaged. Use another one, or your emergency code."
+msgstr "এই আনলক পদ্ধতিটি ক্ষতিগ্রস্ত। অন্য একটি ব্যবহার করুন, অথবা আপনার জরুরি কোড।"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This unlock method is out of date. Use another one, or your emergency code."
+msgstr "এই আনলক পদ্ধতিটি পুরনো। অন্য একটি ব্যবহার করুন, অথবা আপনার জরুরি কোড।"
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "This vault"
 msgstr "এই ভল্টটি"
@@ -7477,6 +7581,10 @@ msgstr "এই ভল্টটি"
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This vault already syncs with the desktop app."
 msgstr "এই ভল্ট আগে থেকেই ডেস্কটপ অ্যাপের সাথে সিঙ্ক হয়।"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This vault also needs your second factor."
+msgstr "এই ভল্টটিতে আপনার দ্বিতীয় ফ্যাক্টরও প্রয়োজন।"
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."
@@ -7497,6 +7605,10 @@ msgstr "এই ভল্টে কোনো পাসওয়ার্ড স�
 #: packages/core/src/hooks/useVault.tsx
 #~ msgid "This vault has no recovery code."
 #~ msgstr "এই ভল্টে কোনো রিকভারি কোড নেই।"
+
+#: packages/core/src/app/screens/Auth/Auth.tsx
+msgid "This vault needs a newer version of Bramble."
+msgstr "এই ভল্টটিতে Bramble-এর নতুন সংস্করণ প্রয়োজন।"
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This vault syncs with the desktop app."
@@ -7533,6 +7645,18 @@ msgstr "এই ভল্টের ফোল্ডার: {folder}"
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This vault's key was changed in the desktop app. What changed here comes along."
 msgstr "এই ভল্টের কী ডেস্কটপ অ্যাপে পরিবর্তন করা হয়েছে। এখানে যা পরিবর্তন হয়েছে তা সাথে আসবে।"
+
+#: packages/core/src/app/screens/Auth/Auth.tsx
+msgid "This vault's second factor doesn't work in this app."
+msgstr "এই ভল্টটির দ্বিতীয় ফ্যাক্টর এই অ্যাপে কাজ করে না।"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't check this vault's master password. Update Bramble, then try again."
+msgstr "Bramble-এর এই সংস্করণ এই ভল্টটির মাস্টার পাসওয়ার্ড পরীক্ষা করতে পারে না। Bramble আপডেট করুন, তারপর আবার চেষ্টা করুন।"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again."
+msgstr "দ্বিতীয় ফ্যাক্টর চালু থাকা ভল্টের জন্য Bramble-এর এই সংস্করণ তা করতে পারে না। Bramble আপডেট করুন, তারপর আবার চেষ্টা করুন।"
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
@@ -7788,6 +7912,10 @@ msgstr "ধরন"
 msgid "Type {0} to confirm"
 msgstr "নিশ্চিত করতে {0} টাইপ করুন"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Type its code instead"
+msgstr "এর বদলে কোডটি লিখুন"
+
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Type the 16-digit code, or paste the full code"
 msgstr "১৬ ডিজিটের কোডটি টাইপ করুন, অথবা সম্পূর্ণ কোডটি পেস্ট করুন"
@@ -7820,6 +7948,10 @@ msgstr "ইউনিকর্ন"
 #: packages/core/src/app/screens/Import/components/UnlockGate.tsx
 msgid "Unlock"
 msgstr "আনলক করুন"
+
+#: packages/core/src/app/screens/Auth/Auth.tsx
+msgid "Unlock in a window"
+msgstr "উইন্ডোতে আনলক করুন"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
@@ -8126,10 +8258,19 @@ msgstr "বর্তমান সাইট ব্যবহার করুন"
 msgid "Use digits only."
 msgstr "শুধু সংখ্যা ব্যবহার করুন।"
 
+#: packages/core/src/app/components/VaultKeyFields.tsx
+msgid "Use emergency code instead"
+msgstr "এর পরিবর্তে জরুরি কোড ব্যবহার করুন"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Use key file instead"
+msgstr "এর পরিবর্তে কি ফাইল ব্যবহার করুন"
+
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
 #~ msgid "Use light, dark, or match your system"
 #~ msgstr "লাইট বা ডার্ক থিম ব্যবহার করুন, অথবা সিস্টেমের সাথে মিলিয়ে নিন"
 
+#: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Use master password"
 msgstr "মাস্টার পাসওয়ার্ড ব্যবহার করুন"
@@ -8153,6 +8294,10 @@ msgstr "পাসওয়ার্ড ব্যবহার করুন"
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 #~ msgid "Use security key"
 #~ msgstr "Use security key"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Use security key instead"
+msgstr "এর পরিবর্তে সিকিউরিটি কি ব্যবহার করুন"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "Use the mailbox on this device"
@@ -8524,6 +8669,11 @@ msgstr "আপনি আপনার জরুরি কোড ব্যবহ�
 msgid "You won't be able to see this code again."
 msgstr "আপনি এই কোডটি আর দেখতে পাবেন না।"
 
+#. Right after this button is pressed, the system asks the user to touch their security key
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "You'll be asked for your security key next."
+msgstr "পরবর্তী ধাপে আপনার সিকিউরিটি কি চাওয়া হবে।"
+
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "You'll confirm it's you with one of your keys first."
 msgstr "প্রথমে আপনার একটি সিকিউরিটি কি দিয়ে এটি যে আপনিই তা নিশ্চিত করবেন।"
@@ -8713,6 +8863,10 @@ msgstr "আপনার অন্যান্য ডিভাইসগুলো 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #~ msgid "Your other devices stop being able to read this vault. They all share the key being replaced, so each one has to be paired again from Device sync."
 #~ msgstr "আপনার অন্য ডিভাইসগুলো আর এই ভল্ট পড়তে পারবে না। যে কি বদলানো হচ্ছে, সব ডিভাইস সেটিই ব্যবহার করে। তাই ডিভাইস সিঙ্ক থেকে প্রতিটি ডিভাইস আবার যুক্ত করতে হবে।"
+
+#: packages/core/src/app/components/VaultFileCards.tsx
+msgid "Your other two-factor unlock methods now take your current master password."
+msgstr "আপনার অন্যান্য দুই-ফ্যাক্টর আনলক পদ্ধতি এখন আপনার বর্তমান মাস্টার পাসওয়ার্ড ব্যবহার করে।"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #~ msgid "your passcode"

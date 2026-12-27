@@ -13,6 +13,7 @@ import { RotateSecretSection } from "./RotateSecretSection";
 const h = vi.hoisted(() => ({
 	flag: false,
 	hasPasswordSlot: true,
+	secondFactors: null as { keyFile: boolean; securityKey: boolean } | null,
 	rotateSecret: async (_password: string): Promise<string> => "CODE",
 }));
 
@@ -24,7 +25,7 @@ vi.mock("../../../../flags", async (importOriginal) => ({
 }));
 
 vi.mock("../../../../hooks/useVault", () => ({
-	useVault: () => ({ hasPasswordSlot: h.hasPasswordSlot, rotateSecret: h.rotateSecret }),
+	useVault: () => h,
 }));
 
 const platform = { target: "desktop", clipboard: { copy: async () => {} } } as unknown as Platform;
@@ -48,11 +49,19 @@ afterEach(() => {
 	cleanup();
 	h.flag = false;
 	h.hasPasswordSlot = true;
+	h.secondFactors = null;
 	h.rotateSecret = async () => "CODE";
 });
 
 describe("the rotate-secret section", () => {
 	it("renders nothing while the flag is off", () => {
+		mount();
+		expect(screen.queryByText(/rotate/i)).toBeNull();
+	});
+
+	it("is not offered for a vault with a second factor", () => {
+		h.flag = true;
+		h.secondFactors = { keyFile: true, securityKey: false };
 		mount();
 		expect(screen.queryByText(/rotate/i)).toBeNull();
 	});

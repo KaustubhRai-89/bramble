@@ -470,6 +470,10 @@ msgstr "Éléphant"
 msgid "Email"
 msgstr "E-mail"
 
+#: clients/cli/src/commands/context.ts
+msgid "Emergency code:"
+msgstr "Code d'urgence :"
+
 #: clients/cli/src/commands/mailbox.ts
 msgid "Ended {date}"
 msgstr "Terminé le {date}"
@@ -575,6 +579,10 @@ msgstr "Durée pendant laquelle un coffre-fort déverrouillé reste ouvert en l'
 #: clients/cli/src/commands/config.ts
 msgid "idle-lock takes whole minutes from {min} to {max}."
 msgstr "idle-lock accepte des minutes entières, de {min} à {max}."
+
+#: clients/cli/src/session/session.ts
+msgid "Incorrect emergency code"
+msgstr "Code d'urgence incorrect"
 
 #: clients/cli/src/session/session.ts
 msgid "Incorrect master password"
@@ -844,6 +852,22 @@ msgstr "Activé"
 msgid "On your other device, choose to join a vault you have, and enter:"
 msgstr "Sur votre autre appareil, choisissez de rejoindre un coffre-fort que vous possédez, et saisissez :"
 
+#: clients/cli/src/commands/context.ts
+msgid "Only its emergency code opens this backup here: pass --emergency-code."
+msgstr "Seul son code d'urgence ouvre cette sauvegarde ici : indiquez --emergency-code."
+
+#: clients/cli/src/commands/context.ts
+msgid "Only its emergency code opens this vault here: `bramble unlock --emergency-code`."
+msgstr "Seul son code d'urgence ouvre ce coffre ici : `bramble unlock --emergency-code`."
+
+#: clients/cli/src/commands/context.ts
+#~ msgid "Only this backup's emergency code opens it here: pass --emergency-code."
+#~ msgstr "Seul le code d'urgence de cette sauvegarde l'ouvre ici : passez --emergency-code."
+
+#: clients/cli/src/commands/context.ts
+#~ msgid "Only this vault's emergency code opens it here: `bramble unlock --emergency-code`."
+#~ msgstr "Seul le code d'urgence de ce coffre l'ouvre ici : `bramble unlock --emergency-code`."
+
 #: clients/cli/src/adapters/crypto.ts
 msgid "Opening a KeePass file this way isn't available in the command-line app."
 msgstr "L'ouverture d'un fichier KeePass de cette façon n'est pas disponible dans l'application en ligne de commande."
@@ -998,6 +1022,10 @@ msgstr "Note sécurisée"
 msgid "Security keys aren't available in the command-line app."
 msgstr "Les clés de sécurité ne sont pas disponibles dans l'application en ligne de commande."
 
+#: clients/cli/src/session/session.ts
+msgid "Security keys don't work in the terminal. Pass --key-file or --emergency-code."
+msgstr "Les clés de sécurité ne fonctionnent pas dans le terminal. Passez --key-file ou --emergency-code."
+
 #: clients/cli/src/commands/entries.ts
 msgid "Select a field"
 msgstr "Sélectionner un champ"
@@ -1082,8 +1110,12 @@ msgid "That backup file is damaged and can't be read."
 msgstr "Ce fichier de sauvegarde est endommagé et ne peut pas être lu."
 
 #: clients/cli/src/session/session.ts
-msgid "That backup has no master password to open it with."
-msgstr "Cette sauvegarde ne contient aucun mot de passe maître pour l'ouvrir."
+msgid "That backup has no master password or emergency code to open it with."
+msgstr "Cette sauvegarde n'a ni mot de passe maître ni code d'urgence pour l'ouvrir."
+
+#: clients/cli/src/session/session.ts
+#~ msgid "That backup has no master password to open it with."
+#~ msgstr "Cette sauvegarde ne contient aucun mot de passe maître pour l'ouvrir."
 
 #: clients/cli/src/commands/import.ts
 msgid "That doesn't look like a Bramble export (.bramble) file."
@@ -1092,6 +1124,18 @@ msgstr "Ce fichier ne semble pas être un fichier d’export Bramble (.bramble).
 #: clients/cli/src/session/session.ts
 msgid "That file isn't a Bramble backup."
 msgstr "Ce fichier n'est pas une sauvegarde Bramble."
+
+#: clients/cli/src/session/session.ts
+msgid "That isn't a Bramble key file."
+msgstr "Ce n'est pas un fichier clé Bramble."
+
+#: clients/cli/src/session/session.ts
+msgid "That key file doesn't open this vault."
+msgstr "Ce fichier clé n'ouvre pas ce coffre."
+
+#: clients/cli/src/session/session.ts
+msgid "That key file needs a newer version of Bramble. Run `bramble update`, then try again."
+msgstr "Ce fichier clé nécessite une version plus récente de Bramble. Exécutez `bramble update`, puis réessayez."
 
 #: clients/cli/src/commands/import.ts
 msgid "That password didn't open the file."
@@ -1217,9 +1261,25 @@ msgstr "Il s'agit des coffres-forts de l'application de bureau, et cette version
 msgid "These are the desktop app's vaults: remove one in the app, which also clears what it keeps for the vault outside this folder (its Touch ID key, saved backup credentials, browser link). Nothing was removed."
 msgstr "Il s'agit des coffres-forts de l'application de bureau : supprimez-en un dans l'application, ce qui efface aussi ce qu'elle conserve pour ce coffre-fort en dehors de ce dossier (sa clé Touch ID, les identifiants de sauvegarde enregistrés, le lien vers le navigateur). Rien n'a été supprimé."
 
+#: clients/cli/src/commands/context.ts
+msgid "This backup also needs its key file: pass --key-file <file>."
+msgstr "Cette sauvegarde nécessite aussi son fichier clé : passez --key-file <file>."
+
+#: clients/cli/src/commands/context.ts
+msgid "This backup has no emergency code."
+msgstr "Cette sauvegarde n'a pas de code d'urgence."
+
 #: clients/cli/src/commands/import.ts
-msgid "This backup has no master password, so it can't be opened."
-msgstr "Cette sauvegarde ne comporte aucun mot de passe maître et ne peut donc pas être ouverte."
+msgid "This backup has no master password or emergency code, so it can't be opened."
+msgstr "Cette sauvegarde n'a ni mot de passe maître ni code d'urgence, elle ne peut donc pas être ouverte."
+
+#: clients/cli/src/commands/import.ts
+#~ msgid "This backup has no master password, so it can't be opened."
+#~ msgstr "Cette sauvegarde ne comporte aucun mot de passe maître et ne peut donc pas être ouverte."
+
+#: clients/cli/src/commands/context.ts
+msgid "This backup's second factor doesn't work in the terminal. Its emergency code does: pass --emergency-code."
+msgstr "Le second facteur de cette sauvegarde ne fonctionne pas dans le terminal. Son code d'urgence fonctionne : passez --emergency-code."
 
 #. Marks the device you're on in the device list
 #: clients/cli/src/commands/sync.ts
@@ -1281,8 +1341,43 @@ msgid "This removes {vaultName} from this device. Other devices in its sync grou
 msgstr "Cela supprime {vaultName} de cet appareil. Les autres appareils de son groupe de synchronisation le conservent."
 
 #: clients/cli/src/session/session.ts
+msgid "This unlock method is damaged. Use another one, or --emergency-code."
+msgstr "Cette méthode de déverrouillage est endommagée. Utilisez-en une autre, ou --emergency-code."
+
+#: clients/cli/src/session/session.ts
+msgid "This unlock method is out of date. Use another one, or --emergency-code."
+msgstr "Cette méthode de déverrouillage est obsolète. Utilisez-en une autre, ou --emergency-code."
+
+#: clients/cli/src/commands/context.ts
+#: clients/cli/src/session/session.ts
+msgid "This vault also needs its key file: `bramble unlock --key-file <file>`."
+msgstr "Ce coffre nécessite aussi son fichier clé : `bramble unlock --key-file <file>`."
+
+#: clients/cli/src/session/session.ts
+#~ msgid "This vault also needs its key file: pass --key-file."
+#~ msgstr ""
+
+#: clients/cli/src/commands/context.ts
+#: clients/cli/src/session/session.ts
+msgid "This vault has no emergency code."
+msgstr "Ce coffre ne possède aucun code d'urgence."
+
+#: clients/cli/src/commands/context.ts
+#: clients/cli/src/session/session.ts
 msgid "This vault has no master password set."
 msgstr "Ce coffre-fort n'a aucun mot de passe maître défini."
+
+#: clients/cli/src/commands/context.ts
+msgid "This vault's second factor doesn't work in the terminal. Its emergency code does: `bramble unlock --emergency-code`."
+msgstr "Le second facteur de ce coffre ne fonctionne pas dans le terminal. Son code d'urgence fonctionne : `bramble unlock --emergency-code`."
+
+#: clients/cli/src/session/session.ts
+msgid "This version of Bramble can't check this vault's master password. Run `bramble update`, then try again."
+msgstr "Cette version de Bramble ne peut pas vérifier le mot de passe maître de ce coffre. Exécutez `bramble update`, puis réessayez."
+
+#: clients/cli/src/session/session.ts
+msgid "This version of Bramble can't do that for a vault with two-factor on. Run `bramble update`, then try again."
+msgstr "Cette version de Bramble ne peut pas le faire pour un coffre dont les deux facteurs sont activés. Exécutez `bramble update`, puis réessayez."
 
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Thumbs up"

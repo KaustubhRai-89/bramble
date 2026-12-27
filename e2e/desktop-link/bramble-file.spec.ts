@@ -106,10 +106,10 @@ test("Export selection writes a .bramble that another vault opens, passkeys incl
 	// The file has its own password, and a wrong one is an answer, not an error.
 	await desk(`
 		await fillPasswords(${JSON.stringify(DESKTOP_PW)});
-		await click(/^Open database$/);
+		await click(/^Open file$/);
 		await waitFor(() => /didn't open the file/.test(text()), 20000);
 		await fillPasswords(${JSON.stringify(FILE_PW)});
-		await click(/^Open database$/);
+		await click(/^Open file$/);
 		await waitFor(() => find(/Import 7 items/), 20000);
 	`);
 	expect(await desktopFinishImport(7)).toEqual(passkeys);

@@ -523,6 +523,10 @@ msgstr "输入框中会出现一个小的 Bramble 标记。点击它即可查看
 msgid "A token is at least 16 letters, digits, dashes or underscores"
 msgstr "令牌至少包含 16 个字母、数字、短横线或下划线"
 
+#: packages/core/src/app/components/VaultFileCards.tsx
+msgid "A two-factor unlock method that no longer opened this vault was removed."
+msgstr "一种已无法打开此保险库的双因素解锁方式已被移除。"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "A wrong code was entered on another device."
 msgstr "另一台设备上输入了错误的代码。"
@@ -855,6 +859,10 @@ msgstr "以 JSON 格式返回您自己的 ICE 服务器的端点。默认使用�
 msgid "An entry these attachments go on was deleted on another device, so nothing was imported. Choose the file again."
 msgstr "这些附件所属的条目已在另一台设备上被删除，因此未导入任何内容。请重新选择文件。"
 
+#: packages/core/src/app/components/VaultFileCards.tsx
+msgid "An older version of Bramble had added a way to unlock without your second factor. It was removed."
+msgstr "旧版 Bramble 曾添加过一种无需第二因素即可解锁的方式。该方式已被移除。"
+
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Anchor"
 msgstr "锚"
@@ -1045,6 +1053,7 @@ msgstr "自动填充建议"
 msgid "Avoid look-alike characters (0 O l 1)"
 msgstr "避免外观相似的字符（0 O l 1）"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Back"
 msgstr "返回"
@@ -1082,6 +1091,7 @@ msgstr "在您解锁此保险库时备份"
 msgid "Backup folder (optional)"
 msgstr "备份文件夹（可选）"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 msgid "Backup's master password"
 msgstr "备份的主密码"
@@ -1301,6 +1311,7 @@ msgstr "无法使用 {0}：{1}"
 
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 #: packages/core/src/app/components/PasswordGenerator.tsx
+#: packages/core/src/app/components/SecondFactorFields.tsx
 #: packages/core/src/app/components/SshAgentRequests.tsx
 #: packages/core/src/app/components/ui/confirm-dialog.tsx
 #: packages/core/src/app/components/ui/file-password-dialog.tsx
@@ -1485,6 +1496,14 @@ msgstr "选择要解锁的保险库"
 msgid "Choose another file"
 msgstr "选择其他文件"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Choose key file"
+msgstr "选择密钥文件"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Choose the file instead"
+msgstr "改为选择文件"
+
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "Choose the vault these items should go into"
 msgstr "选择这些条目要放入的保险库"
@@ -1492,6 +1511,10 @@ msgstr "选择这些条目要放入的保险库"
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Choose where to store encrypted backups."
 msgstr "选择加密备份的存储位置。"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Choose your key file."
+msgstr "请选择您的密钥文件。"
 
 #: packages/core/src/app/screens/Settings/components/AliasSection.tsx
 msgid "Choose..."
@@ -1880,6 +1903,10 @@ msgstr "无法打开。请重试。"
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Couldn't open this database."
 msgstr "无法打开此数据库。"
+
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
+msgid "Couldn't open this file."
+msgstr "无法打开此文件。"
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Couldn't open this vault. The file may be missing or unreadable."
@@ -2337,6 +2364,7 @@ msgid "Email alias"
 msgstr "电子邮件别名"
 
 #: packages/core/src/app/components/ReauthField.tsx
+#: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
@@ -2431,6 +2459,10 @@ msgstr "输入紧急代码"
 msgid "Enter your emergency code. Older copies call it a recovery code."
 msgstr "请输入您的紧急代码。旧版本中称其为恢复代码。"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Enter your key file's code."
+msgstr "请输入您的密钥文件代码。"
+
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Enter your key's PIN. Then hold your key to your phone, or plug it in."
 msgstr "请输入密钥的 PIN。然后将密钥贴近手机，或将其插入。"
@@ -2455,6 +2487,7 @@ msgstr "请输入主密码以连接浏览器。"
 msgid "Enter your master password to finish securing sync"
 msgstr "输入主密码以完成同步的安全设置"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
 #: packages/core/src/app/hooks/useSecurityKeyPin.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
@@ -2975,6 +3008,8 @@ msgstr "使用中："
 msgid "Include a number"
 msgstr "包含数字"
 
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
 #: packages/core/src/hooks/useVault.tsx
 msgid "Incorrect emergency code"
 msgstr "紧急代码不正确"
@@ -3147,7 +3182,7 @@ msgstr "请保持此界面打开，直到配对完成。"
 msgid "Keep this somewhere safe and offline. Anyone with this code can unlock your vault, and it's the only way back in if you're locked out."
 msgstr "请将其离线保存在安全的地方。任何拥有此代码的人都能解锁您的保险库；如果您无法打开保险库，这是唯一的恢复途径。"
 
-#: packages/core/src/app/screens/Import/ImportShell.tsx
+#: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "KeePass master password"
 msgstr "KeePass 主密码"
 
@@ -3166,6 +3201,10 @@ msgstr "钥匙"
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Key file (optional)"
 msgstr "密钥文件（可选）"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Key file code"
+msgstr "密钥文件代码"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Key name (optional)"
@@ -3691,6 +3730,10 @@ msgstr "这些网站不显示保存提示"
 msgid "No save card on this site"
 msgstr "此网站不显示保存提示"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "No security key answered. Try again."
+msgstr "没有安全密钥响应。请重试。"
+
 #: packages/core/src/hooks/useVault.tsx
 msgid "No security key registered on this vault."
 msgstr "此保险库未注册安全密钥。"
@@ -3887,6 +3930,10 @@ msgstr "开启 · 至 {date}"
 msgid "On this computer"
 msgstr "在此电脑上"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again."
+msgstr "此保险库的一种解锁方式无法改用新密码，因此未做任何更改。请更新 Bramble，然后重试。"
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "One-click sign-in for {name} is coming in a future update. For now, pick a provider under \"Bring your own storage\"."
 msgstr "{name} 的一键登录将在未来的更新中推出。目前，请在“使用您自己的存储”下选择一个服务商。"
@@ -3939,8 +3986,13 @@ msgstr "打开 {vaultName}？"
 
 #. placeholder {0}: picked.name
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
-msgid "Open <0>{0}</0> as the vault on this device. Enter its master password."
-msgstr "将 <0>{0}</0> 作为此设备上的保险库打开。请输入其主密码。"
+msgid "Open <0>{0}</0> as the vault on this device."
+msgstr "将 <0>{0}</0> 作为此设备上的保险库打开。"
+
+#. placeholder {0}: picked.name
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
+#~ msgid "Open <0>{0}</0> as the vault on this device. Enter its master password."
+#~ msgstr "将 <0>{0}</0> 作为此设备上的保险库打开。请输入其主密码。"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Open a Bramble backup, or bring your passwords from another app."
@@ -3970,6 +4022,10 @@ msgstr "打开数据库"
 msgid "Open Email Protection settings"
 msgstr "打开 Email Protection 设置"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
+msgid "Open file"
+msgstr "打开文件"
+
 #: packages/core/src/app/layouts/AppLayout.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
@@ -3997,8 +4053,13 @@ msgstr "打开那个保险库"
 msgid "Open website"
 msgstr "打开网站"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
+msgid "Open your .bramble file"
+msgstr "打开您的 .bramble 文件"
+
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Opening…"
 msgstr "正在打开…"
@@ -4118,7 +4179,7 @@ msgstr "密码已于 {0} 更改"
 msgid "Password for the file"
 msgstr "文件密码"
 
-#: packages/core/src/app/screens/Import/ImportShell.tsx
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 msgid "Password for the file (a backup's is its master password)"
 msgstr "文件密码（备份文件的密码即其主密码）"
 
@@ -4430,6 +4491,10 @@ msgstr "移除主机"
 msgid "Remove image"
 msgstr "移除图片"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Remove key file"
+msgstr "移除密钥文件"
+
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Remove passkey"
 msgstr "移除通行密钥"
@@ -4561,8 +4626,13 @@ msgstr "恢复"
 
 #. placeholder {0}: picked.name
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
-msgid "Restore <0>{0}</0> as a new vault. Enter its master password."
-msgstr "将 <0>{0}</0> 恢复为新的保险库。请输入其主密码。"
+msgid "Restore <0>{0}</0> as a new vault."
+msgstr "将 <0>{0}</0> 恢复为新保险库。"
+
+#. placeholder {0}: picked.name
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
+#~ msgid "Restore <0>{0}</0> as a new vault. Enter its master password."
+#~ msgstr "将 <0>{0}</0> 恢复为新的保险库。请输入其主密码。"
 
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
 msgid "Restore entry"
@@ -4855,6 +4925,7 @@ msgstr "安全"
 msgid "Security key"
 msgstr "安全密钥"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Security key PIN"
@@ -5515,9 +5586,21 @@ msgstr "该图片细节过多，不适合用作图标。请换一张更简单的
 msgid "That image is over 10 MB."
 msgstr "该图片超过 10 MB。"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That isn't a Bramble key file, or its code has a typo."
+msgstr "这不是 Bramble 密钥文件，或者其代码有输入错误。"
+
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "That isn't the right number of digits for this type of card."
 msgstr "该位数与此类卡片不符。"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That key file doesn't open this vault."
+msgstr "该密钥文件无法打开此保险库。"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That key file needs a newer version of Bramble. Update Bramble, then try again."
+msgstr "该密钥文件需要更新版本的 Bramble。请更新 Bramble，然后重试。"
 
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "That link holds several accounts. Add each one from its own site instead."
@@ -5553,6 +5636,10 @@ msgstr "该 QR 码用于设置 {0}，而不是 Bramble。请在该网站上选�
 #: packages/core/src/hooks/useVault.tsx
 msgid "That relay address after @ isn't valid."
 msgstr "@ 后面的中继地址无效。"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That security key doesn't open this vault."
+msgstr "该安全密钥无法打开此保险库。"
 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "That shortcut is taken or can't be used. Try another."
@@ -5672,6 +5759,10 @@ msgstr "保存对话框未能打开。请重试。"
 msgid "the saved passphrase doesn't open it"
 msgstr "已保存的密码短语无法打开它"
 
+#: packages/core/src/app/components/VaultKeyFields.tsx
+msgid "The second factor this needs doesn't work here, and there's no emergency code. Update Bramble, or try another device."
+msgstr "此处无法使用它所需的第二因素，也没有紧急代码。请更新 Bramble，或尝试其他设备。"
+
 #: packages/core/src/app/screens/Settings/sync/mailbox-status.tsx
 msgid "The server didn't accept the access token"
 msgstr "服务器未接受访问令牌"
@@ -5772,12 +5863,17 @@ msgid "This backup can't be read. It may be damaged, or not a Bramble backup."
 msgstr "无法读取此备份。它可能已损坏，或不是 Bramble 备份。"
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "This backup has no master password, so it can't be opened here."
-msgstr "此备份没有主密码，因此无法在此处打开。"
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
+msgid "This backup has no master password or emergency code, so it can't be opened here."
+msgstr "此备份不包含主密码或紧急代码，因此无法在此打开。"
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+#~ msgid "This backup has no master password, so it can't be opened here."
+#~ msgstr "此备份没有主密码，因此无法在此处打开。"
 
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
-msgid "This backup has no master password, so it can't be restored here."
-msgstr "此备份没有主密码，因此无法在此处恢复。"
+#~ msgid "This backup has no master password, so it can't be restored here."
+#~ msgstr "此备份没有主密码，因此无法在此处恢复。"
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This browser already has that vault. Opening it switches you to it."
@@ -5962,6 +6058,14 @@ msgstr "此密码强度较弱。任何获得此文件的人都可能离线破解
 msgid "This password is weak. Anyone who gets your vault file could crack it offline."
 msgstr "此密码强度较弱。任何获得您保险库文件的人都可能离线破解它。"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This unlock method is damaged. Use another one, or your emergency code."
+msgstr "此解锁方式已损坏。请使用另一种方式，或使用您的紧急代码。"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This unlock method is out of date. Use another one, or your emergency code."
+msgstr "此解锁方式已过期。请使用另一种方式，或使用您的紧急代码。"
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "This vault"
 msgstr "此保险库"
@@ -5969,6 +6073,10 @@ msgstr "此保险库"
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This vault already syncs with the desktop app."
 msgstr "此保险库已与桌面应用同步。"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This vault also needs your second factor."
+msgstr "此保险库还需要您的第二因素。"
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."
@@ -5985,6 +6093,10 @@ msgstr "此保险库没有主密码。请开启主密码，以便新设备同步
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no password set."
 msgstr "此保险库未设置密码。"
+
+#: packages/core/src/app/screens/Auth/Auth.tsx
+msgid "This vault needs a newer version of Bramble."
+msgstr "此保险库需要更新版本的 Bramble。"
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This vault syncs with the desktop app."
@@ -6017,6 +6129,18 @@ msgstr "此保险库的文件夹：{folder}"
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This vault's key was changed in the desktop app. What changed here comes along."
 msgstr "此保险库的密钥已在桌面应用中更改。此处的更改会一并保留。"
+
+#: packages/core/src/app/screens/Auth/Auth.tsx
+msgid "This vault's second factor doesn't work in this app."
+msgstr "此保险库的第二因素在此应用中无法使用。"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't check this vault's master password. Update Bramble, then try again."
+msgstr "此版本的 Bramble 无法检查此保险库的主密码。请更新 Bramble，然后重试。"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again."
+msgstr "此版本的 Bramble 无法对启用了双因素的保险库执行此操作。请更新 Bramble，然后重试。"
 
 #: packages/core/src/app/components/ui/file-password-dialog.tsx
 msgid "Those passwords don't match."
@@ -6246,6 +6370,10 @@ msgstr "类型"
 msgid "Type {0} to confirm"
 msgstr "输入 {0} 以确认"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Type its code instead"
+msgstr "改为输入其代码"
+
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Type the 16-digit code, or paste the full code"
 msgstr "输入 16 位代码，或粘贴完整代码"
@@ -6274,6 +6402,10 @@ msgstr "独角兽"
 #: packages/core/src/app/screens/Import/components/UnlockGate.tsx
 msgid "Unlock"
 msgstr "解锁"
+
+#: packages/core/src/app/screens/Auth/Auth.tsx
+msgid "Unlock in a window"
+msgstr "在窗口中解锁"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
@@ -6508,6 +6640,15 @@ msgstr "使用当前网站"
 msgid "Use digits only."
 msgstr "请只使用数字。"
 
+#: packages/core/src/app/components/VaultKeyFields.tsx
+msgid "Use emergency code instead"
+msgstr "改用紧急代码"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Use key file instead"
+msgstr "改用密钥文件"
+
+#: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Use master password"
 msgstr "使用主密码"
@@ -6523,6 +6664,10 @@ msgstr "只填写主机，例如 github.com 或 10.0.0.5"
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Use password"
 msgstr "使用此密码"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Use security key instead"
+msgstr "改用安全密钥"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "Use the mailbox on this device"
@@ -6842,6 +6987,11 @@ msgstr "您已使用紧急代码。您现在可以重置它。"
 msgid "You won't be able to see this code again."
 msgstr "您将无法再次查看此代码。"
 
+#. Right after this button is pressed, the system asks the user to touch their security key
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "You'll be asked for your security key next."
+msgstr "接下来会要求您提供安全密钥。"
+
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "You'll confirm it's you with one of your keys first."
 msgstr "您需要先使用您的一把密钥确认身份。"
@@ -6958,6 +7108,10 @@ msgstr "您的另一台设备正在显示相同的符号。只有在它们与这
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "Your other devices still use the old master password. Change it there too."
 msgstr "您的其他设备仍在使用旧的主密码。请在那些设备上也进行更改。"
+
+#: packages/core/src/app/components/VaultFileCards.tsx
+msgid "Your other two-factor unlock methods now take your current master password."
+msgstr "您的其他双因素解锁方式现在使用您当前的主密码。"
 
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Your subscription is on this account."

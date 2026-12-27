@@ -523,6 +523,10 @@ msgstr "סימן קטן של Bramble מופיע בשדה. לחיצה עליו מ
 msgid "A token is at least 16 letters, digits, dashes or underscores"
 msgstr "אסימון מכיל לפחות 16 אותיות, ספרות, מקפים או קווים תחתונים"
 
+#: packages/core/src/app/components/VaultFileCards.tsx
+msgid "A two-factor unlock method that no longer opened this vault was removed."
+msgstr "הוסרה שיטת פתיחה דו־גורמית שכבר לא פתחה את הכספת הזו."
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "A wrong code was entered on another device."
 msgstr "הוזן קוד שגוי במכשיר אחר."
@@ -855,6 +859,10 @@ msgstr "נקודת קצה שמחזירה שרתי ICE פרטיים בפורמט 
 msgid "An entry these attachments go on was deleted on another device, so nothing was imported. Choose the file again."
 msgstr "פריט שהקבצים המצורפים האלה שייכים אליו נמחק במכשיר אחר, ולכן שום דבר לא יובא. יש לבחור שוב את הקובץ."
 
+#: packages/core/src/app/components/VaultFileCards.tsx
+msgid "An older version of Bramble had added a way to unlock without your second factor. It was removed."
+msgstr "גרסה ישנה של Bramble הוסיפה דרך לפתיחה ללא הגורם השני שלך. היא הוסרה."
+
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Anchor"
 msgstr "עוגן"
@@ -1045,6 +1053,7 @@ msgstr "הצעות למילוי אוטומטי"
 msgid "Avoid look-alike characters (0 O l 1)"
 msgstr "הימנעות מתווים דומים (0 O l 1)"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Back"
 msgstr "חזרה"
@@ -1082,6 +1091,7 @@ msgstr "גיבוי בכל פתיחה של הכספת הזו"
 msgid "Backup folder (optional)"
 msgstr "תיקיית גיבוי (לא חובה)"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 msgid "Backup's master password"
 msgstr "הסיסמה הראשית של הגיבוי"
@@ -1301,6 +1311,7 @@ msgstr "אי אפשר להשתמש ב־{0}: {1}"
 
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 #: packages/core/src/app/components/PasswordGenerator.tsx
+#: packages/core/src/app/components/SecondFactorFields.tsx
 #: packages/core/src/app/components/SshAgentRequests.tsx
 #: packages/core/src/app/components/ui/confirm-dialog.tsx
 #: packages/core/src/app/components/ui/file-password-dialog.tsx
@@ -1485,6 +1496,14 @@ msgstr "בחירת כספת לפתיחה"
 msgid "Choose another file"
 msgstr "בחירת קובץ אחר"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Choose key file"
+msgstr "בחירת קובץ מפתח"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Choose the file instead"
+msgstr "בחירה בקובץ במקום זאת"
+
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "Choose the vault these items should go into"
 msgstr "בחירת הכספת שאליה ייכנסו הפריטים האלה"
@@ -1492,6 +1511,10 @@ msgstr "בחירת הכספת שאליה ייכנסו הפריטים האלה"
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Choose where to store encrypted backups."
 msgstr "יש לבחור היכן לאחסן גיבויים מוצפנים."
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Choose your key file."
+msgstr "יש לבחור את קובץ המפתח שלך."
 
 #: packages/core/src/app/screens/Settings/components/AliasSection.tsx
 msgid "Choose..."
@@ -1880,6 +1903,10 @@ msgstr "לא ניתן היה לפתוח. יש לנסות שוב."
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Couldn't open this database."
 msgstr "לא ניתן היה לפתוח את מסד הנתונים הזה."
+
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
+msgid "Couldn't open this file."
+msgstr "לא ניתן היה לפתוח את הקובץ הזה."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Couldn't open this vault. The file may be missing or unreadable."
@@ -2337,6 +2364,7 @@ msgid "Email alias"
 msgstr "כינוי דוא״ל"
 
 #: packages/core/src/app/components/ReauthField.tsx
+#: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
@@ -2431,6 +2459,10 @@ msgstr "יש להזין את קוד החירום"
 msgid "Enter your emergency code. Older copies call it a recovery code."
 msgstr "יש להזין את קוד החירום. בעותקים ישנים הוא נקרא קוד שחזור."
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Enter your key file's code."
+msgstr "יש להזין את הקוד של קובץ המפתח שלך."
+
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Enter your key's PIN. Then hold your key to your phone, or plug it in."
 msgstr "יש להזין את ה־PIN של המפתח. לאחר מכן יש להצמיד את המפתח לטלפון, או לחבר אותו."
@@ -2455,6 +2487,7 @@ msgstr "יש להזין את הסיסמה הראשית כדי לחבר דפדפ�
 msgid "Enter your master password to finish securing sync"
 msgstr "יש להזין את הסיסמה הראשית כדי להשלים את אבטחת הסנכרון"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
 #: packages/core/src/app/hooks/useSecurityKeyPin.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
@@ -2975,6 +3008,8 @@ msgstr "בשימוש:"
 msgid "Include a number"
 msgstr "הכללת מספר"
 
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
 #: packages/core/src/hooks/useVault.tsx
 msgid "Incorrect emergency code"
 msgstr "קוד חירום שגוי"
@@ -3147,7 +3182,7 @@ msgstr "יש להשאיר את המסך הזה פתוח עד לסיום הצימ
 msgid "Keep this somewhere safe and offline. Anyone with this code can unlock your vault, and it's the only way back in if you're locked out."
 msgstr "יש לשמור את הקוד במקום בטוח ולא מקוון. כל מי שמחזיק בקוד הזה יכול לפתוח את הכספת, והוא הדרך היחידה לחזור אליה אם אין גישה אליה."
 
-#: packages/core/src/app/screens/Import/ImportShell.tsx
+#: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "KeePass master password"
 msgstr "סיסמה ראשית של KeePass"
 
@@ -3166,6 +3201,10 @@ msgstr "מפתח"
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Key file (optional)"
 msgstr "קובץ מפתח (לא חובה)"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Key file code"
+msgstr "קוד קובץ המפתח"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Key name (optional)"
@@ -3691,6 +3730,10 @@ msgstr "ללא הצעת שמירה באתרים אלה"
 msgid "No save card on this site"
 msgstr "ללא הצעת שמירה באתר הזה"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "No security key answered. Try again."
+msgstr "אף מפתח אבטחה לא הגיב. יש לנסות שוב."
+
 #: packages/core/src/hooks/useVault.tsx
 msgid "No security key registered on this vault."
 msgstr "לא רשום מפתח אבטחה בכספת הזו."
@@ -3887,6 +3930,10 @@ msgstr "פועל · עד {date}"
 msgid "On this computer"
 msgstr "במחשב הזה"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again."
+msgstr "אחת דרכי הפתיחה של הכספת הזו לא יכולה לעבור לסיסמה חדשה, ולכן לא שונה דבר. יש לעדכן את Bramble ואז לנסות שוב."
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "One-click sign-in for {name} is coming in a future update. For now, pick a provider under \"Bring your own storage\"."
 msgstr "כניסה בלחיצה אחת עבור {name} תגיע בעדכון עתידי. בינתיים אפשר לבחור ספק תחת ״אחסון משלכם״."
@@ -3939,8 +3986,13 @@ msgstr "לפתוח את {vaultName}?"
 
 #. placeholder {0}: picked.name
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
-msgid "Open <0>{0}</0> as the vault on this device. Enter its master password."
-msgstr "פתיחת <0>{0}</0> ככספת במכשיר הזה. יש להזין את הסיסמה הראשית שלה."
+msgid "Open <0>{0}</0> as the vault on this device."
+msgstr "יש לפתוח את <0>{0}</0> ככספת במכשיר הזה."
+
+#. placeholder {0}: picked.name
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
+#~ msgid "Open <0>{0}</0> as the vault on this device. Enter its master password."
+#~ msgstr "פתיחת <0>{0}</0> ככספת במכשיר הזה. יש להזין את הסיסמה הראשית שלה."
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Open a Bramble backup, or bring your passwords from another app."
@@ -3970,6 +4022,10 @@ msgstr "פתיחת מסד הנתונים"
 msgid "Open Email Protection settings"
 msgstr "פתיחת הגדרות Email Protection"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
+msgid "Open file"
+msgstr "פתיחת קובץ"
+
 #: packages/core/src/app/layouts/AppLayout.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
@@ -3997,8 +4053,13 @@ msgstr "פתיחת הכספת ההיא"
 msgid "Open website"
 msgstr "פתיחת האתר"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
+msgid "Open your .bramble file"
+msgstr "פתיחת קובץ ה־.bramble שלך"
+
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Opening…"
 msgstr "בפתיחה…"
@@ -4118,7 +4179,7 @@ msgstr "הסיסמה שונתה {0}"
 msgid "Password for the file"
 msgstr "סיסמה לקובץ"
 
-#: packages/core/src/app/screens/Import/ImportShell.tsx
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 msgid "Password for the file (a backup's is its master password)"
 msgstr "סיסמה לקובץ (בגיבוי זו הסיסמה הראשית שלו)"
 
@@ -4430,6 +4491,10 @@ msgstr "הסרת מארח"
 msgid "Remove image"
 msgstr "הסרת תמונה"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Remove key file"
+msgstr "הסרת קובץ מפתח"
+
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Remove passkey"
 msgstr "הסרת מפתח הגישה"
@@ -4561,8 +4626,13 @@ msgstr "שחזור"
 
 #. placeholder {0}: picked.name
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
-msgid "Restore <0>{0}</0> as a new vault. Enter its master password."
-msgstr "שחזור <0>{0}</0> ככספת חדשה. יש להזין את הסיסמה הראשית שלה."
+msgid "Restore <0>{0}</0> as a new vault."
+msgstr "יש לשחזר את <0>{0}</0> ככספת חדשה."
+
+#. placeholder {0}: picked.name
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
+#~ msgid "Restore <0>{0}</0> as a new vault. Enter its master password."
+#~ msgstr "שחזור <0>{0}</0> ככספת חדשה. יש להזין את הסיסמה הראשית שלה."
 
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
 msgid "Restore entry"
@@ -4855,6 +4925,7 @@ msgstr "אבטחה"
 msgid "Security key"
 msgstr "מפתח אבטחה"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Security key PIN"
@@ -5515,9 +5586,21 @@ msgstr "בתמונה הזו יש יותר מדי פרטים בשביל סמל. �
 msgid "That image is over 10 MB."
 msgstr "התמונה הזו גדולה מ־10 MB."
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That isn't a Bramble key file, or its code has a typo."
+msgstr "זה אינו קובץ מפתח של Bramble, או שיש טעות הקלדה בקוד שלו."
+
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "That isn't the right number of digits for this type of card."
 msgstr "מספר הספרות אינו מתאים לסוג הכרטיס הזה."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That key file doesn't open this vault."
+msgstr "קובץ המפתח ההוא לא פותח את הכספת הזו."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That key file needs a newer version of Bramble. Update Bramble, then try again."
+msgstr "קובץ המפתח ההוא דורש גרסה חדשה יותר של Bramble. יש לעדכן את Bramble ואז לנסות שוב."
 
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "That link holds several accounts. Add each one from its own site instead."
@@ -5553,6 +5636,10 @@ msgstr "קוד ה־QR הזה מגדיר את {0}, לא את Bramble. באתר, �
 #: packages/core/src/hooks/useVault.tsx
 msgid "That relay address after @ isn't valid."
 msgstr "כתובת שרת הממסר שאחרי @ אינה תקינה."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That security key doesn't open this vault."
+msgstr "מפתח האבטחה ההוא לא פותח את הכספת הזו."
 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "That shortcut is taken or can't be used. Try another."
@@ -5672,6 +5759,10 @@ msgstr "חלון השמירה לא נפתח. יש לנסות שוב."
 msgid "the saved passphrase doesn't open it"
 msgstr "משפט הסיסמה השמור אינו פותח אותו"
 
+#: packages/core/src/app/components/VaultKeyFields.tsx
+msgid "The second factor this needs doesn't work here, and there's no emergency code. Update Bramble, or try another device."
+msgstr "הגורם השני הנדרש אינו עובד כאן, ואין קוד חירום. יש לעדכן את Bramble או לנסות מכשיר אחר."
+
 #: packages/core/src/app/screens/Settings/sync/mailbox-status.tsx
 msgid "The server didn't accept the access token"
 msgstr "השרת לא קיבל את אסימון הגישה"
@@ -5772,12 +5863,17 @@ msgid "This backup can't be read. It may be damaged, or not a Bramble backup."
 msgstr "אי אפשר לקרוא את הגיבוי הזה. ייתכן שהוא פגום, או שאינו גיבוי של Bramble."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "This backup has no master password, so it can't be opened here."
-msgstr "לגיבוי הזה אין סיסמה ראשית, ולכן אי אפשר לפתוח אותו כאן."
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
+msgid "This backup has no master password or emergency code, so it can't be opened here."
+msgstr "בגיבוי הזה אין סיסמה ראשית או קוד חירום, ולכן לא ניתן לפתוח אותו כאן."
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+#~ msgid "This backup has no master password, so it can't be opened here."
+#~ msgstr "לגיבוי הזה אין סיסמה ראשית, ולכן אי אפשר לפתוח אותו כאן."
 
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
-msgid "This backup has no master password, so it can't be restored here."
-msgstr "לגיבוי הזה אין סיסמה ראשית, ולכן אי אפשר לשחזר אותו כאן."
+#~ msgid "This backup has no master password, so it can't be restored here."
+#~ msgstr "לגיבוי הזה אין סיסמה ראשית, ולכן אי אפשר לשחזר אותו כאן."
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This browser already has that vault. Opening it switches you to it."
@@ -5962,6 +6058,14 @@ msgstr "הסיסמה הזו חלשה. כל מי שישיג את הקובץ הז�
 msgid "This password is weak. Anyone who gets your vault file could crack it offline."
 msgstr "הסיסמה הזו חלשה. כל מי שישיג את קובץ הכספת יוכל לפצח אותה במצב לא מקוון."
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This unlock method is damaged. Use another one, or your emergency code."
+msgstr "שיטת הפתיחה הזו פגומה. יש להשתמש בשיטה אחרת, או בקוד החירום שלך."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This unlock method is out of date. Use another one, or your emergency code."
+msgstr "שיטת הפתיחה הזו מיושנת. יש להשתמש בשיטה אחרת, או בקוד החירום שלך."
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "This vault"
 msgstr "הכספת הזו"
@@ -5969,6 +6073,10 @@ msgstr "הכספת הזו"
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This vault already syncs with the desktop app."
 msgstr "הכספת הזו כבר מסתנכרנת עם אפליקציית שולחן העבודה."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This vault also needs your second factor."
+msgstr "הכספת הזו זקוקה גם לגורם השני שלך."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."
@@ -5985,6 +6093,10 @@ msgstr "לכספת הזו אין סיסמה ראשית. כדי לאפשר למכ
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no password set."
 msgstr "לכספת הזו לא הוגדרה סיסמה."
+
+#: packages/core/src/app/screens/Auth/Auth.tsx
+msgid "This vault needs a newer version of Bramble."
+msgstr "הכספת הזו זקוקה לגרסה חדשה יותר של Bramble."
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This vault syncs with the desktop app."
@@ -6017,6 +6129,18 @@ msgstr "התיקייה של הכספת הזו: {folder}"
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This vault's key was changed in the desktop app. What changed here comes along."
 msgstr "המפתח של הכספת הזו הוחלף באפליקציית שולחן העבודה. מה שהשתנה כאן יועבר יחד איתה."
+
+#: packages/core/src/app/screens/Auth/Auth.tsx
+msgid "This vault's second factor doesn't work in this app."
+msgstr "הגורם השני של הכספת הזו לא עובד באפליקציה הזו."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't check this vault's master password. Update Bramble, then try again."
+msgstr "הגרסה הזו של Bramble לא יכולה לבדוק את הסיסמה הראשית של הכספת הזו. יש לעדכן את Bramble ואז לנסות שוב."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again."
+msgstr "הגרסה הזו של Bramble לא יכולה לעשות זאת בכספת עם גורם שני מופעל. יש לעדכן את Bramble ואז לנסות שוב."
 
 #: packages/core/src/app/components/ui/file-password-dialog.tsx
 msgid "Those passwords don't match."
@@ -6246,6 +6370,10 @@ msgstr "סוג"
 msgid "Type {0} to confirm"
 msgstr "יש להקליד {0} לאישור"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Type its code instead"
+msgstr "הקלדה של הקוד שלו במקום"
+
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Type the 16-digit code, or paste the full code"
 msgstr "יש להקליד את הקוד בן 16 הספרות, או להדביק את הקוד המלא"
@@ -6274,6 +6402,10 @@ msgstr "חד־קרן"
 #: packages/core/src/app/screens/Import/components/UnlockGate.tsx
 msgid "Unlock"
 msgstr "פתיחה"
+
+#: packages/core/src/app/screens/Auth/Auth.tsx
+msgid "Unlock in a window"
+msgstr "פתיחה בחלון"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
@@ -6508,6 +6640,15 @@ msgstr "שימוש באתר הנוכחי"
 msgid "Use digits only."
 msgstr "יש להשתמש בספרות בלבד."
 
+#: packages/core/src/app/components/VaultKeyFields.tsx
+msgid "Use emergency code instead"
+msgstr "שימוש בקוד חירום במקום"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Use key file instead"
+msgstr "שימוש בקובץ מפתח במקום"
+
+#: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Use master password"
 msgstr "שימוש בסיסמה הראשית"
@@ -6523,6 +6664,10 @@ msgstr "יש לציין את המארח בלבד, כמו github.com או 10.0.0.
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Use password"
 msgstr "שימוש בסיסמה"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Use security key instead"
+msgstr "שימוש במפתח אבטחה במקום"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "Use the mailbox on this device"
@@ -6842,6 +6987,11 @@ msgstr "נעשה שימוש בקוד החירום. אפשר לאפס אותו ע
 msgid "You won't be able to see this code again."
 msgstr "לא יהיה אפשר לראות את הקוד הזה שוב."
 
+#. Right after this button is pressed, the system asks the user to touch their security key
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "You'll be asked for your security key next."
+msgstr "בשלב הבא יתבקש מפתח האבטחה שלך."
+
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "You'll confirm it's you with one of your keys first."
 msgstr "קודם יש לאמת את הזהות באמצעות אחד המפתחות."
@@ -6958,6 +7108,10 @@ msgstr "המכשיר האחר מציג את אותם הסמלים. יש לאשר
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "Your other devices still use the old master password. Change it there too."
 msgstr "המכשירים האחרים עדיין משתמשים בסיסמה הראשית הישנה. יש לשנות אותה גם שם."
+
+#: packages/core/src/app/components/VaultFileCards.tsx
+msgid "Your other two-factor unlock methods now take your current master password."
+msgstr "שיטות הפתיחה הדו־גורמיות האחרות שלך משתמשות כעת בסיסמה הראשית הנוכחית שלך."
 
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Your subscription is on this account."

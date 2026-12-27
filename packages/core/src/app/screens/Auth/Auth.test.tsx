@@ -5,14 +5,19 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SecurityKeyError, type SecurityKeyPinAdapter } from "../../../adapters/security-key";
 import { type Platform, PlatformProvider } from "../../../context/PlatformContext";
+import { type SecondFactor, SecondFactorError } from "../../../vault/two-factor";
 import { Auth } from "./Auth";
 
 // The unlock screen with a security key plugged in, where Bramble asks for its PIN itself.
 
 const h = vi.hoisted(() => ({
-	unlock: vi.fn(async (_password: string) => {}),
+	unlock: vi.fn(async (_password: string, _vaultId?: string, _factor?: SecondFactor) => {}),
 	unlockWithWebauthnKey: vi.fn(async (_opts?: { pin?: string }) => {}),
+	unlockWithRecoveryCode: vi.fn(async (_code: string) => {}),
 }));
+const vault = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
+const popup = vi.hoisted(() => ({ canPopOut: false, mustHandOff: false, openWindow: vi.fn() }));
+const keys = vi.hoisted(() => ({ reachable: true }));
 
 vi.mock("../../../hooks/useVault", () => ({
 	useVault: () => ({
@@ -31,7 +36,9 @@ vi.mock("../../../hooks/useVault", () => ({
 		refreshBiometric: async () => {},
 		vaultError: null,
 		olderVaultFile: null,
+		secondFactors: null,
 		...h,
+		...vault.state,
 	}),
 }));
 vi.mock("../../../hooks/usePrefs", () => ({ usePrefs: () => ({ prefs: {} }) }));
@@ -46,11 +53,11 @@ vi.mock("../../../hooks/useSshAgentRequests", () => ({
 	useSshAgentRequests: () => ({ current: null }),
 }));
 vi.mock("../../components/SshAgentRequests", () => ({ SshAgentRequestLine: () => null }));
-vi.mock("../../hooks/usePopOut", () => ({ usePopOut: () => ({ canPopOut: false }) }));
+vi.mock("../../hooks/usePopOut", () => ({ usePopOut: () => ({ canPopOut: popup.canPopOut }) }));
 vi.mock("../../hooks/useWebauthnHandoff", () => ({
-	useWebauthnHandoff: () => ({ mustHandOff: false, handOff: () => {} }),
+	useWebauthnHandoff: () => ({ ...popup, handOff: () => {} }),
 }));
-vi.mock("../../hooks/useWebauthnUnlock", () => ({ useWebauthnUnlock: () => true }));
+vi.mock("../../hooks/useWebauthnUnlock", () => ({ useWebauthnUnlock: () => keys.reachable }));
 
 beforeAll(() => {
 	i18n.load("en", {});
@@ -60,10 +67,16 @@ afterEach(() => {
 	cleanup();
 	h.unlock.mockReset();
 	h.unlockWithWebauthnKey.mockReset();
+	h.unlockWithRecoveryCode.mockReset();
+	vault.state = {};
+	popup.canPopOut = false;
+	popup.mustHandOff = false;
+	popup.openWindow.mockReset();
+	keys.reachable = true;
 });
 
-async function mount(keyPin: Partial<SecurityKeyPinAdapter> = {}) {
-	const securityKeyPin: SecurityKeyPinAdapter = {
+async function mount(keyPin: Partial<SecurityKeyPinAdapter> | null = {}) {
+	const securityKeyPin: SecurityKeyPinAdapter | null = keyPin && {
 		onStatus: () => () => {},
 		keyPresent: async () => true,
 		cancel: async () => {},
@@ -119,5 +132,201 @@ describe("Auth with a security key plugged in", () => {
 		});
 		expect(screen.getByText("Please enter your master password")).toBeTruthy();
 		expect(h.unlock).not.toHaveBeenCalled();
+	});
+});
+
+describe("Auth for a vault with a second factor", () => {
+	const type = (label: string, value: string) =>
+		fireEvent.change(screen.getByLabelText(label), { target: { value } });
+	const submit = () =>
+		act(async () => {
+			fireEvent.submit(screen.getByLabelText("Master password").closest("form")!);
+		});
+	const pick = (text: string, name = "bramble.key") =>
+		act(async () => {
+			fireEvent.change(screen.getByTestId("key-file-input"), {
+				target: { files: [new File([text], name)] },
+			});
+		});
+	const with2fa = (secondFactors: { keyFile: boolean; securityKey: boolean }, more = {}) => {
+		vault.state = { hasWebauthnSlot: false, secondFactors, ...more };
+	};
+	const KEY_FILE = { keyFile: true, securityKey: false };
+	const BOTH = { keyFile: true, securityKey: true };
+
+	it("gives the password and the picked key file together", async () => {
+		with2fa(KEY_FILE);
+		await mount(null);
+		type("Master password", "pw");
+		await pick("the file");
+		expect(screen.getByText("bramble.key")).toBeTruthy();
+		await submit();
+		expect(h.unlock.mock.calls).toEqual([
+			["pw", undefined, { kind: "key-file", text: "the file" }],
+		]);
+	});
+
+	it("takes the key file's code typed in", async () => {
+		with2fa(KEY_FILE);
+		await mount(null);
+		type("Master password", "pw");
+		fireEvent.click(screen.getByText("Type its code instead"));
+		type("Key file code", " 7K2M-ABCD ");
+		await submit();
+		expect(h.unlock.mock.calls[0]?.[2]).toEqual({ kind: "key-file", text: "7K2M-ABCD" });
+	});
+
+	it("never reads a file too long to be a key file", async () => {
+		with2fa(KEY_FILE);
+		await mount(null);
+		type("Master password", "pw");
+		await pick("x".repeat(4097), "film.mov");
+		await submit();
+		expect(h.unlock.mock.calls[0]?.[2]).toEqual({ kind: "key-file", text: "" });
+	});
+
+	it("asks for the second factor before trying the password", async () => {
+		with2fa(KEY_FILE);
+		await mount(null);
+		type("Master password", "pw");
+		await submit();
+		expect(screen.getByText("Choose your key file.")).toBeTruthy();
+		expect(h.unlock).not.toHaveBeenCalled();
+	});
+
+	it("says which half was wrong, where that is known", async () => {
+		with2fa(KEY_FILE);
+		await mount(null);
+		type("Master password", "pw");
+		await pick("the file");
+		h.unlock.mockRejectedValueOnce(new SecondFactorError("other-key-file", "Not this file."));
+		await submit();
+		expect(screen.getByRole("alert").textContent).toBe("Not this file.");
+		h.unlock.mockRejectedValueOnce(new Error("Incorrect master password"));
+		await submit();
+		expect(screen.queryByText("Not this file.")).toBeNull();
+		expect(screen.getByText("Incorrect master password")).toBeTruthy();
+	});
+
+	it("asks for the key's PIN beside the password, and either factor will do", async () => {
+		with2fa(BOTH);
+		await mount();
+		type("Master password", "pw");
+		type("Security key PIN", "1234");
+		await submit();
+		expect(h.unlock.mock.calls[0]?.[2]).toEqual({ kind: "security-key", pin: "1234" });
+		fireEvent.click(screen.getByText("Use key file instead"));
+		await pick("the file");
+		await submit();
+		expect(h.unlock.mock.calls[1]?.[2]).toEqual({ kind: "key-file", text: "the file" });
+	});
+
+	it("takes an empty PIN only from a key that can go without one", async () => {
+		with2fa(BOTH);
+		await mount();
+		type("Master password", "pw");
+		await submit();
+		expect(screen.getByText("Enter your security key's PIN.")).toBeTruthy();
+		expect(h.unlock).not.toHaveBeenCalled();
+		cleanup();
+
+		await mount({ pinOptional: true });
+		type("Master password", "pw");
+		await submit();
+		expect(h.unlock).toHaveBeenCalledWith("pw", undefined, { kind: "security-key" });
+	});
+
+	it("asks for the key file alone where no security key can be reached", async () => {
+		with2fa(BOTH);
+		keys.reachable = false;
+		await mount(null);
+		expect(screen.getByText("Choose key file")).toBeTruthy();
+		expect(screen.queryByText("Use security key instead")).toBeNull();
+	});
+
+	it("shows a wrong PIN on the PIN, and empties it", async () => {
+		with2fa(BOTH);
+		await mount();
+		type("Master password", "pw");
+		type("Security key PIN", "1111");
+		h.unlock.mockRejectedValueOnce(new SecurityKeyError("wrong", "PIN", 3));
+		await submit();
+		expect(screen.getByText("Wrong PIN. 3 tries left.")).toBeTruthy();
+		expect((screen.getByLabelText("Security key PIN") as HTMLInputElement).value).toBe("");
+		expect((screen.getByLabelText("Master password") as HTMLInputElement).value).toBe("pw");
+	});
+
+	it.each([
+		["Cancel", () => fireEvent.click(screen.getByText("Cancel"))],
+		["Escape", () => fireEvent.keyDown(window, { key: "Escape" })],
+	])(
+		"gives up on a key that is waited for with %s, without calling it an error",
+		async (_, stop) => {
+			with2fa(BOTH);
+			let fail = (_e: unknown) => {};
+			h.unlock.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+			const cancel = vi.fn(async () =>
+				fail(new SecondFactorError("no-key-answered", "No answer.")),
+			);
+			await mount({
+				cancel,
+				onStatus: (cb) => {
+					cb({ state: "touch" });
+					return () => {};
+				},
+			});
+			type("Master password", "pw");
+			type("Security key PIN", "1234");
+			await submit();
+			await act(async () => {
+				stop();
+			});
+			expect(cancel).toHaveBeenCalledOnce();
+			expect(screen.queryByText("No answer.")).toBeNull();
+		},
+	);
+
+	it("unlocks in a window where a prompt or a picker would close the popup", async () => {
+		with2fa(BOTH);
+		popup.canPopOut = true;
+		popup.mustHandOff = true;
+		await mount(null);
+		expect(screen.queryByLabelText("Master password")).toBeNull();
+		fireEvent.click(screen.getByText("Unlock in a window"));
+		expect(popup.openWindow).toHaveBeenCalledOnce();
+		cleanup();
+
+		with2fa(KEY_FILE);
+		popup.mustHandOff = false;
+		await mount(null);
+		expect(screen.getByText("Unlock in a window")).toBeTruthy();
+		cleanup();
+
+		// The key works right here, and only its file needs the window.
+		with2fa(BOTH);
+		popup.openWindow.mockReset();
+		await mount(null);
+		fireEvent.click(screen.getByText("Use key file instead"));
+		fireEvent.click(screen.getByText("Choose key file"));
+		expect(popup.openWindow).toHaveBeenCalledOnce();
+	});
+
+	it("goes straight to the emergency code when nothing else can be given here", async () => {
+		with2fa({ keyFile: false, securityKey: false }, { hasRecoveryCode: true });
+		await mount(null);
+		expect(screen.getByText("This vault's second factor doesn't work in this app.")).toBeTruthy();
+		expect(screen.queryByLabelText("Master password")).toBeNull();
+		expect(screen.queryByText("Cancel")).toBeNull();
+		type("Emergency code", "ABCDE");
+		await act(async () => {
+			fireEvent.submit(screen.getByLabelText("Emergency code").closest("form")!);
+		});
+		expect(h.unlockWithRecoveryCode).toHaveBeenCalledWith("ABCDE");
+	});
+
+	it("says when only a newer Bramble can read the vault's unlock methods", async () => {
+		with2fa({ keyFile: false, securityKey: false }, { hasPasswordSlot: false });
+		await mount(null);
+		expect(screen.getByText("This vault needs a newer version of Bramble.")).toBeTruthy();
 	});
 });

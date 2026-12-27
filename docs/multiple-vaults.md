@@ -361,13 +361,13 @@ the other vault's file. A move that can't finish becomes a copy, never a loss.
 ## Restore destination
 
 Reachable from the setup flow and from Settings -> Data -> "Restore from backup". After
-the backup password is verified (non-destructively, as today):
+the backup has been opened (non-destructively, as today):
 
 - **0 vaults (true first run):** restore fills the first vault and unlocks it in place
   (the un-suffixed legacy blob), with an optional label. Unchanged.
 - **A vault already exists:** restore is added as a **new** vault (`createRecord(label)` +
   `writeVaultBlob(bytes, newId)`), created **locked**; the user opens it from the picker
-  with the backup's password. It never overwrites an existing vault, and its sync identity
+  with what opened the backup. It never overwrites an existing vault, and its sync identity
   is empty (namespaced keys don't exist yet), so no `resetSyncState` is called and other
   vaults' sync state is untouched.
 

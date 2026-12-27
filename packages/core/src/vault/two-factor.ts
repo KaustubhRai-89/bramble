@@ -28,10 +28,11 @@ type Core = Pick<
 	"verifyPasswordSlot" | "verifyTwoFactorPassword" | "rewrapTwoFactorSlots"
 >;
 
-/** A second factor, as the person gives it. */
+/** A second factor, as the person gives it, or as an earlier step already got it. */
 export type SecondFactor =
 	| { kind: "key-file"; text: string }
-	| { kind: "security-key"; pin?: string };
+	| { kind: "security-key"; pin?: string }
+	| { kind: "held"; payloadB64: string; secretB64: string };
 
 /** The second factors this app can ask for. Neither: only the emergency code, or another device. */
 export interface SecondFactors {
@@ -46,6 +47,8 @@ export type SecondFactorProblem =
 	| "newer-key-file"
 	| "other-key-file"
 	| "other-key"
+	/** No security key answered, or its prompt was closed. */
+	| "no-key-answered"
 	/** Both halves were right and the slot still doesn't open. */
 	| "damaged-slot"
 	/** It holds a key the vault no longer uses. */
@@ -117,7 +120,11 @@ async function tapKey(slots: KeySlot[], pin: string | undefined) {
 			rpIds,
 			verify(keys),
 			pin,
-		);
+		).catch((e: unknown) => {
+			// Its own words offer the master password instead, which isn't enough here.
+			if ((e as { cause?: { name?: string } })?.cause?.name !== "NotAllowedError") throw e;
+			throw new SecondFactorError("no-key-answered");
+		});
 	const rpIds = new Set(slots.map((s) => askableRpId(s.factor.rpId)?.rpId));
 	const first = await ask(
 		slots,
@@ -144,17 +151,22 @@ export async function withSecondFactor<T>(
 	blob: VaultBlob,
 	factor: SecondFactor,
 	open: (slot: { payloadB64: string; secretB64: string }) => Promise<T | null>,
-): Promise<{ slot: TwoFactorSlot; opened: T } | null> {
+): Promise<{ slot: TwoFactorSlot; opened: T; held: SecondFactor } | null> {
 	const slots = findTwoFactorSlots(blob);
 	const attempt = async (slot: TwoFactorSlot, secretB64: string) => {
-		const opened = await open({ payloadB64: bytesToBase64(slot.payload), secretB64 }).catch(
-			(e: unknown) => {
-				if (/slot is damaged/.test(String(e))) throw new SecondFactorError("damaged-slot");
-				throw e;
-			},
-		);
-		return opened === null ? null : { slot, opened };
+		const half = { payloadB64: bytesToBase64(slot.payload), secretB64 };
+		const opened = await open(half).catch((e: unknown) => {
+			if (/slot is damaged/.test(String(e))) throw new SecondFactorError("damaged-slot");
+			throw e;
+		});
+		return opened === null ? null : { slot, opened, held: { kind: "held" as const, ...half } };
 	};
+
+	if (factor.kind === "held") {
+		const slot = slots.find((s) => bytesToBase64(s.payload) === factor.payloadB64);
+		if (!slot) throw new SecondFactorError("needed");
+		return attempt(slot, factor.secretB64);
+	}
 
 	if (factor.kind === "key-file") {
 		const file = await crypto.readKeyFile(factor.text);

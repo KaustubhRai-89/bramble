@@ -3,7 +3,8 @@ import { ArrowLeft, ArrowLeftRight, Loader2, ShieldCheck, Upload } from "lucide-
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { MAX_ATTACHMENT_BYTES } from "../../../backup/archive";
-import { fileSource } from "../../../backup/restore";
+import type { BackupAsks, BackupKey } from "../../../backup/open-with";
+import { fileSource, type PickFailure, readPickedBackup } from "../../../backup/restore";
 import { usePlatform } from "../../../context/PlatformContext";
 import { importFromOs } from "../../../exchange";
 import { useCryptoErrorMessage } from "../../../hooks/useCryptoErrorMessage";
@@ -52,6 +53,7 @@ import { useCanAddFiles } from "../../hooks/useCanAddFiles";
 import { useSetupFinished } from "../../hooks/useSetupFinished";
 import { PasswordCard } from "../VaultSetup/components/PasswordCard";
 import type { VaultSetupFormValues } from "../VaultSetup/types";
+import { BrambleUnlock } from "./components/BrambleUnlock";
 import { Header } from "./components/Header";
 import { KdbxUnlock } from "./components/KdbxUnlock";
 import { ImportEmbedded, Shell } from "./components/Shell";
@@ -133,7 +135,6 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 		hasVault,
 		isLocked,
 		vaultOpen,
-		unlock,
 		switchVault,
 		importEntries,
 		openBrambleFile,
@@ -166,6 +167,8 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 	const [kdbxPending, setKdbxPending] = useState<{
 		provider: ImportProviderInfo;
 		file: File;
+		/** What opens it, for a .bramble. */
+		asks?: BackupAsks;
 	} | null>(null);
 	// The files an import brings, placed on their entries, and what holds a KeePass import's until
 	// then: they are the database's attachments in the clear, so they go as soon as they are
@@ -485,7 +488,18 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 		);
 	}
 
-	if (isLocked && !into) return <UnlockGate onUnlock={unlock} />;
+	if (isLocked && !into) return <UnlockGate />;
+
+	const brambleFailure = (reason: PickFailure) => {
+		switch (reason) {
+			case "damaged":
+				return t`This backup can't be read. It may be damaged, or not a Bramble backup.`;
+			case "no-way-in":
+				return t`This backup has no master password or emergency code, so it can't be opened here.`;
+			case "not-a-backup":
+				return t`That doesn't look like a Bramble export (.bramble) file.`;
+		}
+	};
 
 	const onFile = async (p: ImportProviderInfo, file: File | undefined) => {
 		if (!file) return;
@@ -504,7 +518,16 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 			}
 			// Encrypted .kdbx or .bramble: keep the file, collect the password in the next step.
 			if (p.needsCredential) {
-				setKdbxPending({ provider: p, file });
+				let asks: BackupAsks | undefined;
+				if (p.id === "bramble") {
+					const read = await readPickedBackup(fileSource(file));
+					if (!read.ok) {
+						setError(brambleFailure(read.reason));
+						return;
+					}
+					asks = read.picked.asks;
+				}
+				setKdbxPending({ provider: p, file, asks });
 				return;
 			}
 			const raw = p.reads === "text" ? await file.text() : new Uint8Array(await file.arrayBuffer());
@@ -570,15 +593,12 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 		}
 	};
 
-	// Open the pending .kdbx in WASM, then preview. Throws a friendly message
-	// (caught by KdbxUnlock) so a wrong password keeps the user on this step.
-	const openKdbxAndPreview = async (password: string, keyfileB64?: string) => {
+	// Open the pending file in WASM, then preview. Throws a friendly message (caught by
+	// KdbxUnlock or BrambleUnlock) so a wrong password keeps the user on this step.
+	const openPending = async (open: () => Promise<ImportResult>) => {
 		if (!kdbxPending) return;
 		try {
-			const res =
-				kdbxPending.provider.id === "bramble"
-					? await openBramble(password)
-					: await openKdbxFile(password, keyfileB64);
+			const res = await open();
 			// A backup of this vault may bring nothing but files, or nothing it doesn't already have.
 			if (res.imported.length === 0 && !res.alreadyHere && !res.attachments?.length) {
 				throw new Error(t`No importable items were found in this database.`);
@@ -610,23 +630,23 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 	// Bramble's own format: an export, or a full backup, which merges like any other import rather
 	// than becoming a vault of its own. Entries come back already normalized, so unlike every
 	// foreign format there is nothing to map: passkeys and password history ride along untouched.
-	const openBramble = async (password: string): Promise<ImportResult> => {
+	const openBramble = async (key: BackupKey): Promise<ImportResult> => {
 		if (!kdbxPending) throw new Error("no pending file");
 		let res: ImportResult | null;
 		try {
-			res = await openBrambleFile(fileSource(kdbxPending.file), password);
+			res = await openBrambleFile(fileSource(kdbxPending.file), key);
 		} catch (e) {
 			if (!(e instanceof BrambleFileError)) throw e;
-			throw new Error(
-				e.reason === "damaged"
-					? t`This backup can't be read. It may be damaged, or not a Bramble backup.`
-					: e.reason === "no-password"
-						? t`This backup has no master password, so it can't be opened here.`
-						: t`That doesn't look like a Bramble export (.bramble) file.`,
-			);
+			throw new Error(brambleFailure(e.reason));
 		}
 		// null is a wrong password, distinct from a file this can't read at all.
-		if (res === null) throw new Error(t`That password didn't open the file.`);
+		if (res === null) {
+			throw new Error(
+				"emergencyCode" in key
+					? t`Incorrect emergency code`
+					: t`That password didn't open the file.`,
+			);
+		}
 		return res;
 	};
 
@@ -867,20 +887,21 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 	}
 
 	if (kdbxPending) {
-		return (
+		const onBack = () => {
+			setKdbxPending(null);
+			setError(null);
+		};
+		return kdbxPending.asks ? (
+			<BrambleUnlock
+				asks={kdbxPending.asks}
+				onOpen={(key) => openPending(() => openBramble(key))}
+				onBack={onBack}
+			/>
+		) : (
 			<KdbxUnlock
 				providerLabel={kdbxPending.provider.label}
-				passwordLabel={
-					kdbxPending.provider.id === "bramble"
-						? t`Password for the file (a backup's is its master password)`
-						: t`KeePass master password`
-				}
-				allowKeyfile={kdbxPending.provider.id !== "bramble"}
-				onOpen={openKdbxAndPreview}
-				onBack={() => {
-					setKdbxPending(null);
-					setError(null);
-				}}
+				onOpen={(password, keyfileB64) => openPending(() => openKdbxFile(password, keyfileB64))}
+				onBack={onBack}
 			/>
 		);
 	}

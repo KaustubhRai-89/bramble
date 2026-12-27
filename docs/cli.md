@@ -167,6 +167,11 @@ Every question has a flag, so scripts and servers never need a terminal:
   by the user. An argument is visible to other users' `ps` on most systems and lands in shell
   history, so the same value is also taken from standard input (`--master-password-stdin`) or the
   `BRAMBLE_MASTER_PASSWORD` environment variable, which only the same user can read.
+- `--emergency-code` on `unlock`, `vault create --backup-file` and `import` of a Bramble file opens
+  it with its emergency code instead: piped in, or typed unseen. Never an argument's value.
+- `--key-file <file>` for a vault or backup that takes a key file beside its master password.
+  `BRAMBLE_KEY_FILE` names the same file for any command that would unlock. Security keys need the
+  apps; the emergency code works everywhere.
 - `--yes` for confirmations (`rm`, `vault remove`).
 - `--json` for output a script can read (Output, below).
 - `--name` for the vault name on `init`, `--device-name` for how this device appears to the others.
@@ -214,22 +219,23 @@ bramble pair 4821-0937-5562-1847 [@ relay.example.org] [--master-password P] [--
 ## Vaults
 
 ```
-bramble vault create [--name N] [--master-password P] [--backup-file F]   also: bramble init
+bramble vault create [--name N] [--master-password P]                  also: bramble init
+bramble vault create --backup-file F [--master-password P | --emergency-code] [--key-file K]
 bramble vault create --import F [--from APP] [--skip-vault NAME]... [--file-password P] [--key-file K]
 bramble vaults                                                         also: bramble vault
 bramble vault remove <vault> [--yes]                                   also: vault rm
 bramble select <vault>                                 the vault later commands use
-bramble unlock [vault] [--master-password P]           the selected vault when none is named
+bramble unlock [vault] [--master-password P | --emergency-code]   the selected one when none is named
 ```
 
 - `vault create` makes a vault as the apps do: a password slot and an emergency-code slot,
   registered in `vault.registry`. It prints the emergency code once (and in `--json`), to write
   down. The new vault is selected and left unlocked.
 - `--backup-file` creates it from a backup instead, as the apps' Restore screen does
-  (`backup/restore.ts`: `readPickedBackup`, `checkBackupPassword`, `commitRestore`): a plain vault
-  file or an archive, opened with the master password it had when it was backed up. Attachments in
-  an archive are counted but not kept in v1 (the CLI has no attachment store); the vault still
-  lists them.
+  (`backup/restore.ts`: `readPickedBackup`, `checkBackupKey`, `commitRestore`): a plain vault file
+  or an archive, opened with the master password it had when it was backed up, or its emergency
+  code. Attachments in an archive are counted but not kept in v1 (the CLI has no attachment store);
+  the vault still lists them.
 - `--import` creates it holding another app's export instead, as the apps' setup does on its
   "Restore or import" tab (docs/setup-import.md): read as `import` reads it (`--from`,
   `--file-password`, `--key-file` as there), split by core's `splitEachVault`, `keptVaults` and
@@ -291,7 +297,8 @@ same core code (`packages/core/src/import`):
   tip shows the line with `--from`); a script gets an error listing the names. A file left out is
   asked for in a terminal, before the request goes, since the request must grant it.
 - A KeePass or Bramble file's password: asked in a terminal, `--file-password` or
-  `BRAMBLE_FILE_PASSWORD` otherwise. A KeePass key file: `--key-file`, granted with the database.
+  `BRAMBLE_FILE_PASSWORD` otherwise, or `--emergency-code` for a Bramble backup. A KeePass key file,
+  or the one a Bramble backup takes: `--key-file`, granted with the file.
   The database is opened in Rust from its path (`fs_open_kdbx`), so it never crosses into
   JavaScript whole.
 - Exact copies of entries already in the vault (or repeated in the file) are left out, counted.

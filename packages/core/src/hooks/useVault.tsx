@@ -22,6 +22,7 @@ import {
 import type { PickedAttachment } from "../adapters/files";
 import { buildBackup } from "../backup/archive";
 import { noteSave } from "../backup/on-save";
+import type { BackupKey } from "../backup/open-with";
 import type { RandomAccessSource } from "../backup/zip";
 import { usePlatform } from "../context/PlatformContext";
 import { type IconResult, queueIconFetch, savedWantsIcon } from "../entry-icons/fetch-queue";
@@ -717,7 +718,7 @@ export interface VaultActions {
 	 * Open a .bramble to import into this vault: a portable export, or a full backup, whose file
 	 * keys are moved over to this vault's key. Null for a wrong password.
 	 */
-	openBrambleFile(source: RandomAccessSource, password: string): Promise<ImportResult | null>;
+	openBrambleFile(source: RandomAccessSource, key: BackupKey): Promise<ImportResult | null>;
 	/** The displayed version of an entry, for an edit form to save against (see `updateEntry`). */
 	openVersion(id: string): OpenedVersion | undefined;
 	/**
@@ -812,7 +813,8 @@ export interface VaultActions {
 	/** Pair this vault again with the group that replaced its own when another device rotated the
 	 * key, keeping what changed here. Refuses a code from another vault. See pairAgain. */
 	pairAgain(pairingCode: string, password: string, opts?: { viaLink?: boolean }): Promise<void>;
-	unlockWithRecoveryCode(code: string): Promise<void>;
+	/** `vaultId` as for `unlock`. */
+	unlockWithRecoveryCode(code: string, vaultId?: string): Promise<void>;
 	/** Cache the in-memory VEK behind the device biometric gate. Requires the vault unlocked.
 	 * `allowPasscode` picks the OS gate; re-calling it is how that setting is changed. Turning it on,
 	 * or letting the passcode in, is a new way in, so those need `auth` as for exportKdbx. */
@@ -2319,7 +2321,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	);
 
 	const openBramble = useCallback(
-		(source: RandomAccessSource, password: string) =>
+		(source: RandomAccessSource, key: BackupKey) =>
 			openBrambleFile(
 				{
 					crypto,
@@ -2327,9 +2329,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					held: new Set(snapshotEntries().entries.map((e) => e.id)),
 				},
 				source,
-				password,
-			),
-		[crypto, describeFile, snapshotEntries],
+				key,
+			).catch((e: unknown) => {
+				throw secondFactorMessage(e);
+			}),
+		[crypto, describeFile, snapshotEntries, secondFactorMessage],
 	);
 
 	const importEntries = useCallback(
@@ -3041,7 +3045,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
 	/** Unlock by trying the code against every recovery slot. */
 	const unlockWithRecoveryCode = useCallback(
-		async (code: string) => {
+		async (code: string, vaultId?: string) => {
 			setError(null);
 			let slots: RecoverySlot[];
 			try {
@@ -3053,7 +3057,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			}
 			if (slots.length === 0) throw new Error(t`This vault has no emergency code.`);
 			// See unlock(): record the active vault before the unwrap so sync-on-unlock targets it.
-			await shell.setActiveVault?.(activeId ?? null);
+			const target = vaultId ?? activeId ?? null;
+			await shell.setActiveVault?.(target);
 			const normalized = normalizeRecoveryCode(code);
 			let opened = false;
 			for (const slot of slots) {
@@ -3072,7 +3077,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				}
 			}
 			if (!opened) throw new Error(t`Incorrect emergency code`);
-			await openUnlocked(activeId ?? null, true);
+			await openUnlocked(target, true);
 			setIsLocked(false);
 			setUnlockedWithRecoveryCode(true);
 			void shell.flushPendingCornerCapture().catch(() => {});
@@ -3181,7 +3186,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	// Device enrollment lives in its own hook; it consumes the shared clock, blob
 	// read, unlock, and entries-payload read from here.
 	const {
-		inviteDevice,
+		inviteDevice: invite,
 		joinGroup,
 		removeDevice,
 		removeWaitingDevice,
@@ -3204,6 +3209,14 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	});
 
 	groupPasswordChange.current = changeGroupPassword;
+
+	const inviteDevice = useCallback(
+		(...args: Parameters<typeof invite>) =>
+			invite(...args).catch((e: unknown) => {
+				throw secondFactorMessage(e);
+			}),
+		[invite, secondFactorMessage],
+	);
 
 	// The other device hands the full code over once. Kept for a retry after a failure here, such
 	// as a wrong password, until it pairs or its invite runs out: it carries the group key.

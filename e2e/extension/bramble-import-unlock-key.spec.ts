@@ -48,7 +48,7 @@ async function importBramble(page: Page, extensionId: string, file: string) {
 		.first();
 	await card.locator('input[type="file"]').setInputFiles(file);
 	await page.locator('input[type="password"]').first().fill(FILE_PW);
-	await page.getByRole("button", { name: /Open database/i }).click();
+	await page.getByRole("button", { name: /Open file/i }).click();
 }
 
 test("a .bramble can't plant an unlock key, and a date out of range still exports", async ({

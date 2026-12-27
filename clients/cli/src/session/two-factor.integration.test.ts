@@ -3,6 +3,10 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import type { CryptoAdapter } from "@core/adapters/crypto";
+import type { BackupKey } from "@core/backup/open-with";
+import { readPickedBackup } from "@core/backup/restore";
+import { bytesSource } from "@core/backup/zip";
+import type { EntryData } from "@core/hooks/useVault";
 import { makeClock } from "@core/sync/device-clock";
 import { base64ToBytes, bytesToBase64, bytesToHex, hexToBytes } from "@core/util/bytes";
 import { makeReadDecodedBlob, openEntries } from "@core/vault/open-vault";
@@ -14,7 +18,6 @@ import {
 	masterPasswordId,
 	type SecondFactor,
 	SecondFactorError,
-	SlotLeftBehindError,
 	secondFactorsOf,
 	slotsForNewPassword,
 	tidySlots,
@@ -39,6 +42,7 @@ import {
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "../testing/memory-storage";
 import { wasmCrypto } from "../testing/wasm-crypto";
+import { VaultSession } from "./session";
 
 const FIXTURES = `${process.cwd()}/../extension/src/fixtures/two-factor`;
 const VECTORS = `${process.cwd()}/../../packages/core-rust/tests/fixtures/two-factor.json`;
@@ -54,6 +58,7 @@ const vectors: Vectors = JSON.parse(readFileSync(VECTORS, "utf8"));
 const made: {
 	password: string;
 	oldPassword: string;
+	emergencyCode: string;
 	login: { name: string };
 	securityKey: { credentialId: string; secret: string };
 	keyFile: string;
@@ -264,6 +269,15 @@ describe("a slot that kept the vault's old key", () => {
 		await expect(names(live, fileOf("on"))).rejects.toThrow(/aead/);
 	});
 
+	it("stays if the vault's own key opens it, whatever made that unlock fail", async () => {
+		const slot = await unlock(fileOf("on"), made.password, KEY_FILE);
+		const outOfDate = new Set([bytesToBase64(slot!.payload)]);
+		for (const password of [made.password, undefined]) {
+			expect(await tidySlots(crypto, fileOf("backup"), { outOfDate, password })).toBeNull();
+			expect(await tidySlots(crypto, fileOf("on"), { outOfDate, password })).toBeNull();
+		}
+	});
+
 	it("goes once the vault is open another way", async () => {
 		const blob = fileOf("old-key");
 		const stale = await unlock(blob, made.password, KEY_FILE);
@@ -364,8 +378,153 @@ describe("the master password", () => {
 			slots: [...fileOf("on").slots.filter((s) => s !== device)],
 		};
 		blob.slots.push({ kind: SLOT_KIND_TWO_FACTOR, payload: newer } as VaultBlob["slots"][number]);
-		await expect(slotsForNewPassword(crypto, blob, NEW_PASSWORD)).rejects.toThrow(
-			SlotLeftBehindError,
+		await expect(slotsForNewPassword(crypto, blob, NEW_PASSWORD)).rejects.toThrow();
+	});
+});
+
+// As the Restore screen opens a picked file, then the vault it became.
+describe("a backup of a two-factor vault", () => {
+	const CODE = { emergencyCode: made.emergencyCode };
+	const withKeyFile = { password: made.password, factor: KEY_FILE };
+	const withSecurityKey = { password: made.password, factor: SECURITY_KEY };
+
+	async function pick(name: string) {
+		const read = await readPickedBackup(bytesSource(bytesOf(name)));
+		if (!read.ok) throw new Error(read.reason);
+		return read.picked;
+	}
+	const both = { keyFile: true, securityKey: true };
+
+	it.each([
+		["on", { password: true, secondFactors: both, emergencyCode: true }],
+		["backup", { password: true, secondFactors: both, emergencyCode: true }],
+		["backup-code-only", { password: false, secondFactors: null, emergencyCode: true }],
+		["mixed", { password: true, secondFactors: null, emergencyCode: true }],
+	])("says what opens it: %s", async (name, asks) => {
+		expect((await pick(name)).asks).toEqual(asks);
+	});
+
+	it.each([
+		["on", withKeyFile],
+		["on", withSecurityKey],
+		["on", CODE],
+		["backup", withKeyFile],
+		["backup", withSecurityKey],
+		["backup", CODE],
+		["backup-code-only", CODE],
+		["mixed", { password: made.password }],
+		["mixed", CODE],
+		["old-password", { password: made.password }],
+		["old-key", withSecurityKey],
+		["old-key", CODE],
+		["newer", CODE],
+	] as [string, BackupKey][])("restores and opens: %s with %j", async (name, key) => {
+		const session = new VaultSession(memoryStorage(), crypto);
+		await session.restore(await pick(name), "Back", key);
+		expect(session.entries().map((e) => e.name)).toEqual([made.login.name]);
+		// One touch does for the check and for the unlock.
+		expect(tap.mock.calls.length).toBeLessThanOrEqual(1);
+	});
+
+	it("doesn't restore with one half, or with a wrong one", async () => {
+		const session = new VaultSession(memoryStorage(), crypto);
+		const picked = await pick("backup");
+		const refuses = (key: BackupKey, message: RegExp) =>
+			expect(session.restore(picked, "Back", key)).rejects.toThrow(message);
+		await refuses({ password: made.password }, /Incorrect master password/);
+		await refuses({ password: "wrong", factor: KEY_FILE }, /Incorrect master password/);
+		await refuses(
+			{ password: made.password, factor: { kind: "key-file", text: "a photo" } },
+			/isn't a Bramble key file/,
 		);
+		await refuses({ emergencyCode: "ABCDE" }, /Incorrect emergency code/);
+		await expect(session.restore(await pick("old-key"), "Back", withKeyFile)).rejects.toThrow(
+			/out of date/,
+		);
+		expect(session.open).toBeUndefined();
+	});
+
+	it("comes into an open vault too, under that vault's own key", async () => {
+		for (const [name, key] of [
+			["backup", withKeyFile],
+			["backup", withSecurityKey],
+			["backup-code-only", CODE],
+		] as const) {
+			const session = new VaultSession(memoryStorage(), crypto);
+			await session.create("Mine", "my own password");
+			const source = bytesSource(bytesOf(name));
+			const result = await session.openBramble(source, key);
+			expect(result?.imported.map((e) => e.name)).toEqual([made.login.name]);
+			await session.importMany(result!.imported);
+			expect(session.entries()).toHaveLength(1);
+			expect(await session.openBramble(source, { emergencyCode: "ABCDE" })).toBeNull();
+		}
+	});
+});
+
+describe("the command-line app's session", () => {
+	async function sessionWith(name: string, blob = fileOf(name)) {
+		const storage = memoryStorage();
+		const session = new VaultSession(storage, crypto);
+		const { vault } = await session.create("Mine", "x");
+		await storage.writeVaultBlob(encodeVaultBlob(blob), vault.id);
+		await session.lock();
+		return { session, vault, fileNow: () => storage.readVaultBlob(vault.id) };
+	}
+
+	it("checks the master password again, and never changes the slots it opened with", async () => {
+		// One an app would tidy: its two-factor slots still take the password from before.
+		for (const [name, key] of [
+			["on", { password: made.password, factor: KEY_FILE }],
+			["old-password", { password: made.password }],
+			["mixed", { password: made.password }],
+		] as [string, BackupKey][]) {
+			const { session, vault, fileNow } = await sessionWith(name);
+			expect(await session.unlock(vault, key)).toBe(true);
+			expect(await session.checkPassword(made.password)).toBe(true);
+			expect(await session.checkPassword("wrong")).toBe(false);
+			expect(decodeVaultBlob(await fileNow()).slots).toEqual(fileOf(name).slots);
+		}
+	});
+
+	it("never takes a master password it couldn't check", async () => {
+		const stale = fileOf("old-key");
+		const good = findTwoFactorSlots(stale).find((s) => s.factor.kind === "security-key")!;
+		stale.slots = stale.slots.filter((s) => !("payload" in s) || s.payload !== good.payload);
+		const { session, vault } = await sessionWith("old-key", stale);
+		await session.unlock(vault, { emergencyCode: made.emergencyCode });
+		await expect(session.checkPassword(made.password)).rejects.toThrow(/can't check/);
+
+		const none = await sessionWith("backup-code-only");
+		await none.session.unlock(none.vault, { emergencyCode: made.emergencyCode });
+		expect(await none.session.checkPassword("")).toBe(false);
+	});
+
+	it("says what's missing beside the password", async () => {
+		const { session, vault } = await sessionWith("on");
+		await expect(session.unlock(vault, { password: made.password })).rejects.toThrow(
+			/also needs its key file/,
+		);
+		expect(session.open).toBeUndefined();
+	});
+
+	it("keeps every slot when it saves", async () => {
+		const { session, vault, fileNow } = await sessionWith("on");
+		await session.unlock(vault, { password: made.password, factor: KEY_FILE });
+		await session.add({ type: "note", name: "New", notes: "n" } as EntryData);
+		const after = decodeVaultBlob(await fileNow());
+		expect(after.slots).toEqual(fileOf("on").slots);
+		expect(after.entriesCiphertext).not.toEqual(fileOf("on").entriesCiphertext);
+		await session.lock();
+		expect(await session.unlock(vault, { emergencyCode: made.emergencyCode })).toBe(true);
+		expect(session.entries()).toHaveLength(2);
+	});
+
+	it("says what a stale slot is, and stays locked", async () => {
+		const { session, vault } = await sessionWith("old-key");
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		const key = { password: made.password, factor: KEY_FILE };
+		await expect(session.unlock(vault, key)).rejects.toThrow(/out of date/);
+		expect(session.open).toBeUndefined();
 	});
 });

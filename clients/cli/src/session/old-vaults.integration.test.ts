@@ -3,6 +3,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { CryptoAdapter } from "@core/adapters/crypto";
+import type { BackupKey } from "@core/backup/open-with";
 import { readPickedBackup } from "@core/backup/restore";
 import { bytesSource } from "@core/backup/zip";
 import { bytesToBase64 } from "@core/util/bytes";
@@ -46,9 +47,10 @@ describe.each(versions)("a vault made in %s", (version) => {
 	const read = (name: string) => new Uint8Array(readFileSync(`${FIXTURES}/${version}/${name}`));
 	const old: OldVault = JSON.parse(readFileSync(`${FIXTURES}/${version}/vault.json`, "utf8"));
 
-	const restored = async (name: string) => {
+	const restored = async (name: string, key: BackupKey = { password: old.password }) => {
 		const session = new VaultSession(memoryStorage(), crypto);
-		const { report } = await session.restore(bytesSource(read(name)), "Old", old.password);
+		const picked = await session.readBackup(bytesSource(read(name)));
+		const { report } = await session.restore(picked, "Old", key);
 		return { session, report };
 	};
 	const expectTheLogin = (session: VaultSession) =>
@@ -79,6 +81,14 @@ describe.each(versions)("a vault made in %s", (version) => {
 
 	it.skipIf(version === OLD_ENTRIES)("opens while it's still empty", async () => {
 		expect((await restored("empty.bramble")).session.entries()).toEqual([]);
+	});
+
+	it.skipIf(version === OLD_ENTRIES)("restores and opens with its emergency code", async () => {
+		const { session } = await restored("vault.bramble", { emergencyCode: old.emergencyCode });
+		expectTheLogin(session);
+		await expect(restored("vault.bramble", { emergencyCode: "ABCDE" })).rejects.toThrow(
+			/Incorrect emergency code/,
+		);
 	});
 
 	it("opens with its emergency code", async () => {

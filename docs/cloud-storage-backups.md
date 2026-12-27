@@ -325,16 +325,17 @@ which merges its entries and attachments into the open vault (Settings → Impor
 or the Bramble card in Import). See encrypted-import.md, "Importing a full backup".
 
 The decisions live in `core/backup/restore.ts` rather than in the screen, so they are
-tested: `readPickedBackup` classifies the file, and `commitRestore` runs once the password
-is verified, in a fixed order (record, vault, attachments, unlock) so the restored vault
+tested: `readPickedBackup` classifies the file, and `commitRestore` runs once the backup
+has opened, in a fixed order (record, vault, attachments, unlock) so the restored vault
 never opens with its files missing.
 
-The password is checked by opening the backup's vault (`checkBackupPassword`), which also
-counts the attachments its list names that the file does not carry. A backup made from a
-rewritten list, or a vault file restored on its own, comes through with those missing, and
-the finished screen says how many and that an older backup may have them, even when
-embedded in vault setup, which otherwise moves straight on. Where the vault won't open that
-way, only the password slot is checked and nothing is counted.
+A backup opens with the master password it had, or with its emergency code. Either is
+checked by opening the backup's vault (`checkBackupKey`), which also counts the
+attachments its list names that the file does not carry. A backup made from a rewritten
+list, or a vault file restored on its own, comes through with those missing, and the
+finished screen says how many and that an older backup may have them, even when embedded
+in vault setup, which otherwise moves straight on. Where the vault won't open that way,
+only the slot is checked and nothing is counted.
 
 ### Backups with attachments
 

@@ -9,7 +9,7 @@ export function useSecondFactorMessage(): (e: unknown) => unknown {
 		(reason: SecondFactorProblem): string => {
 			switch (reason) {
 				case "needed":
-					return t`This vault now needs a second factor too. Try again.`;
+					return t`This vault also needs your second factor.`;
 				case "not-a-key-file":
 					return t`That isn't a Bramble key file, or its code has a typo.`;
 				case "newer-key-file":
@@ -18,6 +18,8 @@ export function useSecondFactorMessage(): (e: unknown) => unknown {
 					return t`That key file doesn't open this vault.`;
 				case "other-key":
 					return t`That security key doesn't open this vault.`;
+				case "no-key-answered":
+					return t`No security key answered. Try again.`;
 				case "damaged-slot":
 					return t`This unlock method is damaged. Use another one, or your emergency code.`;
 				case "out-of-date":

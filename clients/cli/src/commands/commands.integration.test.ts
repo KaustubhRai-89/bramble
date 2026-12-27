@@ -21,8 +21,16 @@ import { accountKeyOf, parseAccountNumber } from "@core/sync/mailbox/protocol";
 import { syncKeyFor } from "@core/sync/sync-keys";
 import { bytesToBase64 } from "@core/util/bytes";
 import { normalizeRecoveryCode } from "@core/vault/recovery-code";
-import { decodeVaultBlob, findRecoverySlots, verifierPrefix } from "@core/vault-format";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { parseTwoFactorSlot } from "@core/vault/two-factor-slot";
+import {
+	decodeVaultBlob,
+	encodeVaultBlob,
+	findRecoverySlots,
+	SLOT_KIND_RECOVERY,
+	type Slot,
+	verifierPrefix,
+} from "@core/vault-format";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Host, setHost } from "../host";
 import { i18nFor } from "../i18n";
 import { VaultSession, WrongPasswordError } from "../session/session";
@@ -1443,5 +1451,176 @@ describe("sync in the desktop app's folder", () => {
 		expect(shown.text).toContain("Lock it there to sync from here.");
 		await expect(run("sync", { now: true })).rejects.toThrow("Lock it there to sync from here.");
 		await expect(run("pair", { invite: true })).rejects.toThrow("Lock it there");
+	});
+});
+
+// Vaults that take the master password and a key file, or only their emergency code
+// (clients/extension/src/fixtures/two-factor/README.md).
+describe("a vault with a second factor", () => {
+	const FIXTURES = `${process.cwd()}/../extension/src/fixtures/two-factor`;
+	const made = JSON.parse(readFileSync(`${FIXTURES}/vault.json`, "utf8")) as {
+		password: string;
+		emergencyCode: string;
+		login: { name: string };
+		keyFile: string;
+	};
+	const FILES: Record<string, Uint8Array> = {
+		"/my.key": new TextEncoder().encode(made.keyFile),
+		"/film.mov": new Uint8Array(5000),
+	};
+	for (const name of ["on", "backup", "backup-code-only", "newer"]) {
+		FILES[`/${name}.bramble`] = new Uint8Array(readFileSync(`${FIXTURES}/${name}.bramble`));
+	}
+	/** `on.bramble` with only the slots `keep` keeps. */
+	const slimmed = (keep: (slot: Slot) => boolean) => {
+		const blob = decodeVaultBlob(FILES["/on.bramble"]!);
+		return encodeVaultBlob({ ...blob, slots: blob.slots.filter(keep) });
+	};
+	FILES["/no-key-file.bramble"] = slimmed(
+		(s) => !("payload" in s) || parseTwoFactorSlot(s.payload)?.factor.kind !== "key-file",
+	);
+	FILES["/no-code.bramble"] = slimmed((s) => s.kind !== SLOT_KIND_RECOVERY);
+	const reads: string[] = [];
+	beforeEach(() => {
+		reads.length = 0;
+		setHost({
+			invoke: async (command: string, argsJson: string) => {
+				const args = JSON.parse(argsJson) as { path: string; offset: number; length: number };
+				const file = FILES[args.path];
+				if (!file) throw new Error("not granted");
+				if (command === "fs_stat") return JSON.stringify({ size: file.length });
+				reads.push(args.path);
+				return file.subarray(args.offset, args.offset + args.length);
+			},
+		} as unknown as Host);
+	});
+	afterEach(() => setHost(undefined));
+
+	const HALVES = { password: made.password, keyFile: "/my.key" };
+	const theLogin = { entries: [{ name: made.login.name }] };
+
+	async function locked(name = "on") {
+		const s = setup();
+		await s.run("vault.create", { name: "Mine" }, { password: "x" });
+		const [vaultId] = [...s.storage.vaults.keys()];
+		await s.storage.writeVaultBlob(FILES[`/${name}.bramble`]!, vaultId);
+		await s.run("lock");
+		return s;
+	}
+
+	it("unlocks with both halves, by `unlock` or by any command", async () => {
+		const { run } = await locked();
+		await run("unlock", {}, HALVES);
+		expect(await run("list")).toMatchObject(theLogin);
+		await run("lock");
+		expect(await run("list", {}, HALVES)).toMatchObject(theLogin);
+		await run("lock");
+		await expect(run("list", {}, { ...HALVES, password: "wrong" })).rejects.toBeInstanceOf(
+			WrongPasswordError,
+		);
+	});
+
+	it("says it needs the key file before it asks for the password", async () => {
+		const { run } = await locked();
+		for (const command of ["unlock", "list"]) {
+			const ui = scriptedUi(["never typed"]);
+			await expect(run(command, {}, { ui })).rejects.toThrow(/bramble unlock --key-file <file>/);
+			expect(ui.asked).toEqual([]);
+		}
+	});
+
+	it("says when the file isn't a key file, and never reads one too long to be", async () => {
+		const { run } = await locked();
+		const wrong = { password: made.password, keyFile: "/film.mov" };
+		await expect(run("unlock", {}, wrong)).rejects.toThrow("That isn't a Bramble key file.");
+		expect(reads).toEqual([]);
+	});
+
+	it("unlocks with the emergency code, piped in or asked for", async () => {
+		const { run } = await locked("newer");
+		await expect(run("unlock", {}, HALVES)).rejects.toThrow(/bramble unlock --emergency-code/);
+		await run("unlock", { emergencyCode: made.emergencyCode });
+		expect(await run("list")).toMatchObject(theLogin);
+		await run("lock");
+		const ui = scriptedUi([made.emergencyCode.toLowerCase()]);
+		await run("unlock", { emergencyCode: true }, { ui });
+		expect(ui.asked).toEqual(["Emergency code:"]);
+		await run("lock");
+		await expect(run("unlock", { emergencyCode: "ABCDE" })).rejects.toThrow(
+			"Incorrect emergency code",
+		);
+	});
+
+	it("points to the emergency code where the second factor needs an app", async () => {
+		const { run } = await locked("no-key-file");
+		await expect(run("unlock", {}, HALVES)).rejects.toThrow(/`bramble unlock --emergency-code`/);
+		const create = { name: "Back", backupFile: "/no-key-file.bramble" };
+		await expect(run("vault.create", create, HALVES)).rejects.toThrow(/pass --emergency-code/);
+		await run("unlock", { emergencyCode: made.emergencyCode });
+		expect(await run("list")).toMatchObject(theLogin);
+	});
+
+	it("says when there is no emergency code, before asking for one", async () => {
+		const { run } = await locked("no-code");
+		const ui = scriptedUi(["never typed"]);
+		const code = { emergencyCode: true };
+		await expect(run("unlock", code, { ui })).rejects.toThrow("This vault has no emergency code.");
+		const create = { name: "Back", backupFile: "/no-code.bramble", ...code };
+		await expect(run("vault.create", create, { ui })).rejects.toThrow(
+			"This backup has no emergency code.",
+		);
+		expect(ui.asked).toEqual([]);
+	});
+
+	it("takes an empty line piped in for a wrong code, not for none", async () => {
+		const { run } = await locked();
+		const nothing = { emergencyCode: "" };
+		await expect(run("unlock", nothing, HALVES)).rejects.toThrow("Incorrect emergency code");
+		const create = { name: "Back", backupFile: "/backup.bramble", ...nothing };
+		await expect(run("vault.create", create, HALVES)).rejects.toThrow("Incorrect emergency code");
+	});
+
+	it("makes a vault from a backup with both halves, or with its emergency code", async () => {
+		for (const [file, args, more] of [
+			["/backup.bramble", {}, HALVES],
+			["/backup.bramble", { emergencyCode: made.emergencyCode }, {}],
+			["/backup-code-only.bramble", { emergencyCode: made.emergencyCode }, {}],
+		] as const) {
+			const { run } = setup();
+			await run("vault.create", { name: "Back", backupFile: file, ...args }, more);
+			expect(await run("list")).toMatchObject(theLogin);
+		}
+		const { run, storage } = setup();
+		const create = (backupFile: string, more = {}) =>
+			run("vault.create", { name: "Back", backupFile }, { password: made.password, ...more });
+		await expect(create("/backup.bramble")).rejects.toThrow(/pass --key-file <file>/);
+		await expect(create("/backup-code-only.bramble")).rejects.toThrow(/pass --emergency-code/);
+		expect(storage.vaults.size).toBe(0);
+	});
+
+	it("imports a backup into the open vault the same ways", async () => {
+		const { run } = setup();
+		await run("vault.create", { name: "Mine" }, { password: "x" });
+		const backup = { file: "/backup.bramble", filePassword: made.password };
+		await expect(run("import", backup)).rejects.toThrow(/pass --key-file <file>/);
+		// The key file named for the import is the backup's; the vault's own isn't tried on it.
+		await expect(run("import", backup, { keyFile: "/my.key" })).rejects.toThrow(/--key-file/);
+		await run("import", { ...backup, keyFile: "/my.key" });
+		expect(await run("list")).toMatchObject(theLogin);
+		await expect(
+			run("import", { file: "/backup.bramble", emergencyCode: "ABCDE" }),
+		).rejects.toThrow("Incorrect emergency code");
+	});
+
+	it("exports to KeePass only once the master password is checked again", async () => {
+		const { run } = await locked();
+		await run("unlock", {}, HALVES);
+		await expect(
+			run(
+				"export",
+				{ file: "/out.kdbx", format: "kdbx", filePassword: "f" },
+				{ password: "wrong" },
+			),
+		).rejects.toBeInstanceOf(WrongPasswordError);
 	});
 });

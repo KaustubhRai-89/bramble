@@ -97,8 +97,10 @@ export function VaultHomeRoute({ currentId }: { currentId?: string } = {}) {
 		hasPasswordSlot,
 		olderVaultFile,
 		restoredCopy,
+		slotChanges,
 		lock,
 		dismissRestoredCopy,
+		dismissSlotChanges,
 	} = useVault();
 	// Read when the list unmounts: true only if leaving the app locked it, the one lock whose
 	// unlock comes back here.
@@ -299,6 +301,7 @@ export function VaultHomeRoute({ currentId }: { currentId?: string } = {}) {
 					cards={{
 						olderFile: olderVaultFile ? { onLock: () => void leaveVault(lock) } : null,
 						restoredCopy: restoredCopy ? { onClose: dismissRestoredCopy } : null,
+						slotChanges: slotChanges ? { changes: slotChanges, onClose: dismissSlotChanges } : null,
 						appUpdate,
 						whatsNew,
 						mailboxExpiry,

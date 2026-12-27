@@ -20,7 +20,7 @@ import { Section } from "./primitives";
  * failure. This collects the password and shows the new recovery code once.
  */
 export function RotateSecretSection() {
-	const { hasPasswordSlot, rotateSecret } = useVault();
+	const { hasPasswordSlot, secondFactors, rotateSecret } = useVault();
 	// Through the hook, not a direct flags import: the dev panel can flip this at runtime and a
 	// captured value would leave the section hidden after the box was ticked.
 	const enabled = useFlag("rotateVaultSecret");
@@ -39,6 +39,8 @@ export function RotateSecretSection() {
 	// Nothing to rotate with: rotation re-wraps the password slot, so the password is the one
 	// credential that has to survive it.
 	if (!hasPasswordSlot) return null;
+	// The second factors would each have to be asked for again, which this version doesn't do.
+	if (secondFactors) return null;
 
 	const rotate = async (e: React.FormEvent) => {
 		e.preventDefault();

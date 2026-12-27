@@ -58,6 +58,7 @@ impl Home {
             .current_dir(self.dir.path())
             .env("BRAMBLE_CLI_HOME", self.data())
             .env_remove("BRAMBLE_MASTER_PASSWORD")
+            .env_remove("BRAMBLE_KEY_FILE")
             .stdin(Stdio::null());
         for (k, v) in &self.env {
             c.env(k, v);
@@ -421,6 +422,93 @@ fn a_vault_is_created_from_a_backup_file_named_relative_to_the_working_directory
         h.ok(&["get", "kept", "--notes"])["value"],
         "from the backup"
     );
+}
+
+#[test]
+fn a_vault_with_a_second_factor_opens_with_its_key_file_or_its_emergency_code() {
+    let fixtures =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extension/src/fixtures/two-factor");
+    let made: Value =
+        serde_json::from_slice(&std::fs::read(fixtures.join("vault.json")).unwrap()).unwrap();
+    let (password, code) = (
+        made["password"].as_str().unwrap(),
+        made["emergencyCode"].as_str().unwrap(),
+    );
+    let h = Home::new();
+    std::fs::copy(
+        fixtures.join("backup.bramble"),
+        h.dir.path().join("b.bramble"),
+    )
+    .unwrap();
+    let key = h.dir.path().join("my.key");
+    std::fs::write(&key, made["keyFile"].as_str().unwrap()).unwrap();
+
+    let create = [
+        "vault",
+        "create",
+        "--name",
+        "Back",
+        "--backup-file",
+        "b.bramble",
+    ];
+    let with = |more: &[&'static str]| -> Vec<String> {
+        create.iter().chain(more).map(|s| s.to_string()).collect()
+    };
+    let run = |args: &[String], env: Option<&Path>, stdin: Option<&str>| {
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let mut c = h.command(&args);
+        c.env("BRAMBLE_MASTER_PASSWORD", password);
+        if let Some(path) = env {
+            c.env("BRAMBLE_KEY_FILE", path);
+        }
+        let mut child = c
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut pipe = child.stdin.take().unwrap();
+        // A command that doesn't read it may be gone already.
+        let _ = pipe.write_all(stdin.unwrap_or_default().as_bytes());
+        drop(pipe);
+        Home::parse(child.wait_with_output().unwrap())
+    };
+    let words = |line: &str| -> Vec<String> { line.split(' ').map(String::from).collect() };
+    let lists_the_login = |v: &Value| v["entries"][0]["name"] == made["login"]["name"];
+
+    let (exit, v) = run(&with(&[]), None, None);
+    assert!(
+        exit == 1 && v["error"].as_str().unwrap().contains("--key-file"),
+        "{v}"
+    );
+    let (exit, v) = run(&with(&["--key-file", "my.key"]), None, None);
+    assert_eq!(exit, 0, "{v}");
+    h.ok(&["lock"]);
+
+    let (exit, v) = run(&words("list"), None, None);
+    assert!(
+        exit == 1 && v["error"].as_str().unwrap().contains("--key-file"),
+        "{v}"
+    );
+    let (exit, v) = run(&words("list"), Some(&key), None);
+    assert!(exit == 0 && lists_the_login(&v), "{v}");
+    h.ok(&["lock"]);
+    let (exit, v) = run(&words("unlock --key-file my.key"), None, None);
+    assert_eq!(exit, 0, "{v}");
+    h.ok(&["lock"]);
+
+    let (exit, v) = run(&words("unlock --emergency-code"), None, Some("WRONG\n"));
+    assert_eq!(
+        (exit, &v["error"]),
+        (1, &Value::from("Incorrect emergency code"))
+    );
+    let (exit, v) = run(
+        &words("unlock --emergency-code"),
+        None,
+        Some(&format!("{code}\n")),
+    );
+    assert_eq!(exit, 0, "{v}");
+    assert!(lists_the_login(&h.ok(&["list"])));
 }
 
 #[test]

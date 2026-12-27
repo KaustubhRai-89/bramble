@@ -694,6 +694,10 @@ msgstr "Ein kleines Bramble-Symbol erscheint im Feld. Klicke darauf, um gespeich
 msgid "A token is at least 16 letters, digits, dashes or underscores"
 msgstr "Ein Token besteht aus mindestens 16 Buchstaben, Ziffern, Bindestrichen oder Unterstrichen"
 
+#: packages/core/src/app/components/VaultFileCards.tsx
+msgid "A two-factor unlock method that no longer opened this vault was removed."
+msgstr "Eine Zwei-Faktor-Entsperrmethode, die diesen Tresor nicht mehr geöffnet hat, wurde entfernt."
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "A wrong code was entered on another device."
 msgstr "Auf einem anderen Gerät wurde ein falscher Code eingegeben."
@@ -1106,6 +1110,10 @@ msgstr "Ein Endpunkt, der Ihre eigenen ICE-Server als JSON zurückgibt. Standard
 msgid "An entry these attachments go on was deleted on another device, so nothing was imported. Choose the file again."
 msgstr "Ein Eintrag, zu dem diese Anhänge gehören, wurde auf einem anderen Gerät gelöscht, daher wurde nichts importiert. Wählen Sie die Datei erneut aus."
 
+#: packages/core/src/app/components/VaultFileCards.tsx
+msgid "An older version of Bramble had added a way to unlock without your second factor. It was removed."
+msgstr "Eine ältere Version von Bramble hatte eine Möglichkeit hinzugefügt, ohne den zweiten Faktor zu entsperren. Sie wurde entfernt."
+
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Anchor"
 msgstr "Anker"
@@ -1348,6 +1356,7 @@ msgstr "AutoFill-Vorschläge"
 msgid "Avoid look-alike characters (0 O l 1)"
 msgstr "Verwechselbare Zeichen vermeiden (0 O l 1)"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Back"
 msgstr "Zurück"
@@ -1385,6 +1394,7 @@ msgstr "Sichert beim Entsperren dieses Tresors"
 msgid "Backup folder (optional)"
 msgstr "Sicherungsordner (optional)"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
 msgid "Backup's master password"
 msgstr "Master-Passwort des Backups"
@@ -1685,6 +1695,7 @@ msgstr "Kann {0} nicht verwenden: {1}"
 
 #: packages/core/src/app/components/MoveEntriesDialog.tsx
 #: packages/core/src/app/components/PasswordGenerator.tsx
+#: packages/core/src/app/components/SecondFactorFields.tsx
 #: packages/core/src/app/components/SshAgentRequests.tsx
 #: packages/core/src/app/components/ui/confirm-dialog.tsx
 #: packages/core/src/app/components/ui/file-password-dialog.tsx
@@ -1889,6 +1900,14 @@ msgstr "Andere Datei auswählen"
 #~ msgid "Choose built-in"
 #~ msgstr "Integriertes Symbol wählen"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Choose key file"
+msgstr "Schlüsseldatei auswählen"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Choose the file instead"
+msgstr "Stattdessen die Datei auswählen"
+
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "Choose the vault these items should go into"
 msgstr "Wählen Sie den Tresor, in den diese Einträge gelangen sollen."
@@ -1908,6 +1927,10 @@ msgstr "Speicherort für verschlüsselte Backups wählen."
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 #~ msgid "Choose where to store your encrypted vault and pick a master password."
 #~ msgstr "Wählen Sie den Speicherort für Ihren verschlüsselten Tresor und legen Sie ein Master-Passwort fest."
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Choose your key file."
+msgstr "Wählen Sie Ihre Schlüsseldatei."
 
 #: packages/core/src/app/screens/Settings/components/AliasSection.tsx
 msgid "Choose..."
@@ -2354,6 +2377,10 @@ msgstr "Es konnte nicht geöffnet werden. Versuchen Sie es erneut."
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Couldn't open this database."
 msgstr "Die Datenbank konnte nicht geöffnet werden."
+
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
+msgid "Couldn't open this file."
+msgstr "Diese Datei konnte nicht geöffnet werden."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "Couldn't open this vault. The file may be missing or unreadable."
@@ -2893,6 +2920,7 @@ msgid "Email alias"
 msgstr "E-Mail-Alias"
 
 #: packages/core/src/app/components/ReauthField.tsx
+#: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #: packages/core/src/app/screens/Settings/components/SecuritySection.tsx
@@ -2995,6 +3023,10 @@ msgstr "Notfallcode eingeben"
 msgid "Enter your emergency code. Older copies call it a recovery code."
 msgstr "Geben Sie Ihren Notfallcode ein. Ältere Kopien nennen ihn Wiederherstellungscode."
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Enter your key file's code."
+msgstr "Geben Sie den Code Ihrer Schlüsseldatei ein."
+
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Enter your key's PIN. Then hold your key to your phone, or plug it in."
 msgstr "Geben Sie die PIN Ihres Schlüssels ein. Halten Sie dann Ihren Schlüssel an Ihr Telefon oder schließen Sie ihn an."
@@ -3043,6 +3075,7 @@ msgstr "Geben Sie Ihr Master-Passwort ein, um die Synchronisierung vollständig 
 #~ msgid "Enter your recovery code to unlock. After signing in, generate a new one in Settings."
 #~ msgstr "Geben Sie Ihren Wiederherstellungscode ein, um zu entsperren. Erstellen Sie nach der Anmeldung einen neuen Code in den Einstellungen."
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
 #: packages/core/src/app/hooks/useSecurityKeyPin.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
@@ -3671,6 +3704,8 @@ msgstr "In Verwendung:"
 msgid "Include a number"
 msgstr "Zahl einschließen"
 
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
 #: packages/core/src/hooks/useVault.tsx
 msgid "Incorrect emergency code"
 msgstr "Falscher Notfallcode"
@@ -3886,7 +3921,7 @@ msgstr "Halten Sie diesen Bildschirm geöffnet, bis die Kopplung abgeschlossen i
 msgid "Keep this somewhere safe and offline. Anyone with this code can unlock your vault, and it's the only way back in if you're locked out."
 msgstr "Bewahren Sie diesen Code sicher und offline auf. Jeder, der diesen Code besitzt, kann Ihren Tresor entsperren, und er ist der einzige Weg zurück, falls Sie ausgesperrt sind."
 
-#: packages/core/src/app/screens/Import/ImportShell.tsx
+#: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "KeePass master password"
 msgstr "KeePass Master-Passwort"
 
@@ -3909,6 +3944,10 @@ msgstr "Schlüssel"
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Key file (optional)"
 msgstr "Schlüsseldatei (optional)"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Key file code"
+msgstr "Code der Schlüsseldatei"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Key name (optional)"
@@ -4548,6 +4587,10 @@ msgstr "Kein Angebot zum Speichern auf dieser Website"
 #~ msgid "No save card on this site. Remove to start prompting again."
 #~ msgstr "Auf dieser Website wurde keine Karte gespeichert. Entfernen Sie sie, um die Abfrage erneut zu starten."
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "No security key answered. Try again."
+msgstr "Kein Sicherheitsschlüssel hat geantwortet. Versuchen Sie es erneut."
+
 #: packages/core/src/hooks/useVault.tsx
 msgid "No security key registered on this vault."
 msgstr "Für diesen Tresor ist kein Sicherheitsschlüssel registriert."
@@ -4784,6 +4827,10 @@ msgstr "Aktiv · bis {date}"
 msgid "On this computer"
 msgstr "Auf diesem Computer"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again."
+msgstr "Eine der Entsperrmethoden dieses Tresors kann nicht auf ein neues Passwort übertragen werden, daher wurde nichts geändert. Aktualisieren Sie Bramble und versuchen Sie es dann erneut."
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "One-click sign-in for {name} is coming in a future update. For now, pick a provider under \"Bring your own storage\"."
 msgstr "Die Ein-Klick-Anmeldung für {name} wird in einem zukünftigen Update verfügbar sein. Wählen Sie vorerst einen Anbieter unter „"
@@ -4864,8 +4911,13 @@ msgstr "{vaultName} öffnen?"
 
 #. placeholder {0}: picked.name
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
-msgid "Open <0>{0}</0> as the vault on this device. Enter its master password."
-msgstr "Öffnen Sie <0>{0}</0> als Tresor auf diesem Gerät. Geben Sie dessen Master-Passwort ein."
+msgid "Open <0>{0}</0> as the vault on this device."
+msgstr "Öffnen Sie <0>{0}</0> auf diesem Gerät als Tresor."
+
+#. placeholder {0}: picked.name
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
+#~ msgid "Open <0>{0}</0> as the vault on this device. Enter its master password."
+#~ msgstr "Öffnen Sie <0>{0}</0> als Tresor auf diesem Gerät. Geben Sie dessen Master-Passwort ein."
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Open a Bramble backup, or bring your passwords from another app."
@@ -4920,6 +4972,10 @@ msgstr "Datenbank öffnen"
 msgid "Open Email Protection settings"
 msgstr "E-Mail-Schutz-Einstellungen öffnen"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
+msgid "Open file"
+msgstr "Datei öffnen"
+
 #: packages/core/src/app/layouts/AppLayout.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
@@ -4947,8 +5003,13 @@ msgstr "Diesen Tresor öffnen"
 msgid "Open website"
 msgstr "Website öffnen"
 
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
+msgid "Open your .bramble file"
+msgstr "Öffnen Sie Ihre .bramble-Datei"
+
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Opening…"
 msgstr "Öffnen..."
@@ -5128,7 +5189,7 @@ msgstr "Passwort geändert {0}"
 msgid "Password for the file"
 msgstr "Passwort für die Datei"
 
-#: packages/core/src/app/screens/Import/ImportShell.tsx
+#: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 msgid "Password for the file (a backup's is its master password)"
 msgstr "Passwort für die Datei (das Passwort eines Backups ist dessen Master-Passwort)"
 
@@ -5509,6 +5570,10 @@ msgstr "Host entfernen"
 msgid "Remove image"
 msgstr "Bild entfernen"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Remove key file"
+msgstr "Schlüsseldatei entfernen"
+
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Remove passkey"
 msgstr "Passkey entfernen"
@@ -5657,8 +5722,13 @@ msgstr "Wiederherstellen"
 
 #. placeholder {0}: picked.name
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
-msgid "Restore <0>{0}</0> as a new vault. Enter its master password."
-msgstr "Stellen Sie <0>{0}</0> als neuen Tresor wieder her. Geben Sie dessen Master-Passwort ein."
+msgid "Restore <0>{0}</0> as a new vault."
+msgstr "Stellen Sie <0>{0}</0> als neuen Tresor wieder her."
+
+#. placeholder {0}: picked.name
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
+#~ msgid "Restore <0>{0}</0> as a new vault. Enter its master password."
+#~ msgstr "Stellen Sie <0>{0}</0> als neuen Tresor wieder her. Geben Sie dessen Master-Passwort ein."
 
 #. placeholder {0}: picked.name
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
@@ -6042,6 +6112,7 @@ msgstr "Sicherheit"
 msgid "Security key"
 msgstr "Sicherheitsschlüssel"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Security key PIN"
@@ -6843,9 +6914,21 @@ msgstr "Dieses Bild hat zu viele Details für ein Symbol. Versuchen Sie es mit e
 msgid "That image is over 10 MB."
 msgstr "Dieses Bild ist größer als 10 MB."
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That isn't a Bramble key file, or its code has a typo."
+msgstr "Das ist keine Bramble-Schlüsseldatei, oder ihr Code enthält einen Tippfehler."
+
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "That isn't the right number of digits for this type of card."
 msgstr "Das ist nicht die richtige Anzahl an Ziffern für diesen Kartentyp."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That key file doesn't open this vault."
+msgstr "Diese Schlüsseldatei öffnet diesen Tresor nicht."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That key file needs a newer version of Bramble. Update Bramble, then try again."
+msgstr "Diese Schlüsseldatei benötigt eine neuere Version von Bramble. Aktualisieren Sie Bramble und versuchen Sie es dann erneut."
 
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "That link holds several accounts. Add each one from its own site instead."
@@ -6903,6 +6986,10 @@ msgstr "Dieser QR-Code richtet {0} ein, nicht Bramble. Wählen Sie auf der Websi
 #: packages/core/src/hooks/useVault.tsx
 msgid "That relay address after @ isn't valid."
 msgstr "Diese Relay-Adresse nach @ ist ungültig."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "That security key doesn't open this vault."
+msgstr "Dieser Sicherheitsschlüssel öffnet diesen Tresor nicht."
 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "That shortcut is taken or can't be used. Try another."
@@ -7062,6 +7149,10 @@ msgstr "Der Speicherdialog hat sich nicht geöffnet. Versuchen Sie es erneut."
 #: packages/core/src/app/screens/Settings/components/SshAgentSection.tsx
 msgid "the saved passphrase doesn't open it"
 msgstr "die gespeicherte Passphrase öffnet ihn nicht"
+
+#: packages/core/src/app/components/VaultKeyFields.tsx
+msgid "The second factor this needs doesn't work here, and there's no emergency code. Update Bramble, or try another device."
+msgstr "Der dafür benötigte zweite Faktor funktioniert hier nicht, und es gibt keinen Notfallcode. Aktualisieren Sie Bramble oder versuchen Sie es mit einem anderen Gerät."
 
 #: packages/core/src/app/screens/Settings/sync/mailbox-status.tsx
 msgid "The server didn't accept the access token"
@@ -7223,12 +7314,17 @@ msgid "This backup can't be read. It may be damaged, or not a Bramble backup."
 msgstr "Diese Sicherung kann nicht gelesen werden. Sie ist möglicherweise beschädigt oder keine Bramble-Sicherung."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "This backup has no master password, so it can't be opened here."
-msgstr "Dieses Backup hat kein Master-Passwort und kann daher hier nicht geöffnet werden."
+#: packages/core/src/app/screens/Restore/RestoreShell.tsx
+msgid "This backup has no master password or emergency code, so it can't be opened here."
+msgstr "Dieses Backup enthält weder ein Master-Passwort noch einen Notfallcode und kann daher hier nicht geöffnet werden."
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+#~ msgid "This backup has no master password, so it can't be opened here."
+#~ msgstr "Dieses Backup hat kein Master-Passwort und kann daher hier nicht geöffnet werden."
 
 #: packages/core/src/app/screens/Restore/RestoreShell.tsx
-msgid "This backup has no master password, so it can't be restored here."
-msgstr "Dieses Backup hat kein Master-Passwort und kann daher hier nicht wiederhergestellt werden."
+#~ msgid "This backup has no master password, so it can't be restored here."
+#~ msgstr "Dieses Backup hat kein Master-Passwort und kann daher hier nicht wiederhergestellt werden."
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This browser already has that vault. Opening it switches you to it."
@@ -7474,6 +7570,14 @@ msgstr "Dieses Passwort ist schwach. Jeder, der Ihre Tresordatei erhält, könnt
 #~ msgid "This removes the vault from this device. Synced copies on your other devices aren't affected, and this can't be undone here. Confirm to continue."
 #~ msgstr "Dadurch wird der Tresor von diesem Gerät entfernt. Synchronisierte Kopien auf Ihren anderen Geräten sind nicht betroffen, und dieser Vorgang kann hier nicht rückgängig gemacht werden. Bestätigen Sie, um fortzufahren."
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This unlock method is damaged. Use another one, or your emergency code."
+msgstr "Diese Entsperrmethode ist beschädigt. Verwenden Sie eine andere oder Ihren Notfallcode."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This unlock method is out of date. Use another one, or your emergency code."
+msgstr "Diese Entsperrmethode ist veraltet. Verwenden Sie eine andere oder Ihren Notfallcode."
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "This vault"
 msgstr "Dieser Tresor"
@@ -7481,6 +7585,10 @@ msgstr "Dieser Tresor"
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This vault already syncs with the desktop app."
 msgstr "Dieser Tresor wird bereits mit der Desktop-App synchronisiert."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This vault also needs your second factor."
+msgstr "Dieser Tresor benötigt zusätzlich Ihren zweiten Faktor."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."
@@ -7501,6 +7609,10 @@ msgstr "Dieser Tresor hat kein festgelegtes Passwort."
 #: packages/core/src/hooks/useVault.tsx
 #~ msgid "This vault has no recovery code."
 #~ msgstr "Dieser Tresor hat keinen Wiederherstellungscode."
+
+#: packages/core/src/app/screens/Auth/Auth.tsx
+msgid "This vault needs a newer version of Bramble."
+msgstr "Dieser Tresor benötigt eine neuere Version von Bramble."
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This vault syncs with the desktop app."
@@ -7537,6 +7649,18 @@ msgstr "Ordner dieses Tresors: {folder}"
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "This vault's key was changed in the desktop app. What changed here comes along."
 msgstr "Der Schlüssel dieses Tresors wurde in der Desktop-App geändert. Was hier geändert wurde, wird übernommen."
+
+#: packages/core/src/app/screens/Auth/Auth.tsx
+msgid "This vault's second factor doesn't work in this app."
+msgstr "Der zweite Faktor dieses Tresors funktioniert in dieser App nicht."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't check this vault's master password. Update Bramble, then try again."
+msgstr "Diese Version von Bramble kann das Master-Passwort dieses Tresors nicht prüfen. Aktualisieren Sie Bramble und versuchen Sie es dann erneut."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again."
+msgstr "Diese Version von Bramble kann dies bei einem Tresor mit aktivierter Zwei-Faktor-Authentifizierung nicht ausführen. Aktualisieren Sie Bramble und versuchen Sie es dann erneut."
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
@@ -7800,6 +7924,10 @@ msgstr "Typ"
 msgid "Type {0} to confirm"
 msgstr "Zum Bestätigen {0} eingeben"
 
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Type its code instead"
+msgstr "Stattdessen den Code eingeben"
+
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Type the 16-digit code, or paste the full code"
 msgstr "16-stelligen Code eingeben oder vollständigen Code einfügen"
@@ -7832,6 +7960,10 @@ msgstr "Einhorn"
 #: packages/core/src/app/screens/Import/components/UnlockGate.tsx
 msgid "Unlock"
 msgstr "Entsperren"
+
+#: packages/core/src/app/screens/Auth/Auth.tsx
+msgid "Unlock in a window"
+msgstr "In einem Fenster entsperren"
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
@@ -8138,10 +8270,19 @@ msgstr "Aktuelle Website verwenden"
 msgid "Use digits only."
 msgstr "Nur Ziffern verwenden."
 
+#: packages/core/src/app/components/VaultKeyFields.tsx
+msgid "Use emergency code instead"
+msgstr "Stattdessen Notfallcode verwenden"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Use key file instead"
+msgstr "Stattdessen Schlüsseldatei verwenden"
+
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
 #~ msgid "Use light, dark, or match your system"
 #~ msgstr "Verwenden Sie helles, dunkles oder passendes System"
 
+#: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
 msgid "Use master password"
 msgstr "Master-Passwort verwenden"
@@ -8165,6 +8306,10 @@ msgstr "Passwort verwenden"
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 #~ msgid "Use security key"
 #~ msgstr "Sicherheitsschlüssel verwenden"
+
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "Use security key instead"
+msgstr "Stattdessen Sicherheitsschlüssel verwenden"
 
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 msgid "Use the mailbox on this device"
@@ -8536,6 +8681,11 @@ msgstr "Sie haben Ihren Notfallcode verwendet. Sie können ihn jetzt zurücksetz
 msgid "You won't be able to see this code again."
 msgstr "Sie werden diesen Code nicht wieder sehen."
 
+#. Right after this button is pressed, the system asks the user to touch their security key
+#: packages/core/src/app/components/SecondFactorFields.tsx
+msgid "You'll be asked for your security key next."
+msgstr "Als Nächstes werden Sie nach Ihrem Sicherheitsschlüssel gefragt."
+
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "You'll confirm it's you with one of your keys first."
 msgstr "Zuerst bestätigen Sie mit einem Ihrer Schlüssel, dass Sie es sind."
@@ -8725,6 +8875,10 @@ msgstr "Ihre anderen Geräte verwenden noch das alte Master-Passwort. Ändern Si
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #~ msgid "Your other devices stop being able to read this vault. They all share the key being replaced, so each one has to be paired again from Device sync."
 #~ msgstr "Ihre anderen Geräte können diesen Tresor nicht mehr lesen. Sie alle teilen den zu ersetzenden Schlüssel, daher muss jedes erneut über die Gerätesynchronisierung gekoppelt werden."
+
+#: packages/core/src/app/components/VaultFileCards.tsx
+msgid "Your other two-factor unlock methods now take your current master password."
+msgstr "Ihre anderen Zwei-Faktor-Entsperrmethoden verwenden jetzt Ihr aktuelles Master-Passwort."
 
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
 #~ msgid "your passcode"

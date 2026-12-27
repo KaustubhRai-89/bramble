@@ -130,7 +130,7 @@ async fn converse(stream: UnixStream, request: &Request) -> Result<Option<Outcom
         line
     };
     if write
-        .write_all(send(&ToAgent::Request(request.clone())).as_bytes())
+        .write_all(send(&ToAgent::Request(Box::new(request.clone()))).as_bytes())
         .await
         .is_err()
     {

@@ -470,6 +470,10 @@ msgstr "코끼리"
 msgid "Email"
 msgstr "이메일"
 
+#: clients/cli/src/commands/context.ts
+msgid "Emergency code:"
+msgstr "비상 코드:"
+
 #: clients/cli/src/commands/mailbox.ts
 msgid "Ended {date}"
 msgstr "{date}에 종료됨"
@@ -575,6 +579,10 @@ msgstr "잠금 해제된 보관함이 아무 요청 없이 열린 상태로 유�
 #: clients/cli/src/commands/config.ts
 msgid "idle-lock takes whole minutes from {min} to {max}."
 msgstr "idle-lock은 {min}에서 {max}까지 분 단위의 정수만 받습니다."
+
+#: clients/cli/src/session/session.ts
+msgid "Incorrect emergency code"
+msgstr "잘못된 비상 코드"
 
 #: clients/cli/src/session/session.ts
 msgid "Incorrect master password"
@@ -844,6 +852,22 @@ msgstr "켬"
 msgid "On your other device, choose to join a vault you have, and enter:"
 msgstr "다른 기기에서 이미 보유한 보관함에 참여할 것을 선택하고 다음을 입력하세요:"
 
+#: clients/cli/src/commands/context.ts
+msgid "Only its emergency code opens this backup here: pass --emergency-code."
+msgstr "여기서 이 백업을 열 수 있는 것은 비상 코드뿐입니다: --emergency-code를 전달하세요."
+
+#: clients/cli/src/commands/context.ts
+msgid "Only its emergency code opens this vault here: `bramble unlock --emergency-code`."
+msgstr "여기서 이 보관함을 열 수 있는 것은 비상 코드뿐입니다: `bramble unlock --emergency-code`."
+
+#: clients/cli/src/commands/context.ts
+#~ msgid "Only this backup's emergency code opens it here: pass --emergency-code."
+#~ msgstr "여기에서는 이 백업의 비상 코드만으로 열 수 있습니다: --emergency-code를 지정하십시오."
+
+#: clients/cli/src/commands/context.ts
+#~ msgid "Only this vault's emergency code opens it here: `bramble unlock --emergency-code`."
+#~ msgstr "여기에서는 이 보관함의 비상 코드만으로 열 수 있습니다: `bramble unlock --emergency-code`."
+
 #: clients/cli/src/adapters/crypto.ts
 msgid "Opening a KeePass file this way isn't available in the command-line app."
 msgstr "이 방법으로 KeePass 파일을 여는 기능은 명령줄 앱에서 사용할 수 없습니다."
@@ -998,6 +1022,10 @@ msgstr "보안 메모"
 msgid "Security keys aren't available in the command-line app."
 msgstr "보안 키는 명령줄 앱에서 사용할 수 없습니다."
 
+#: clients/cli/src/session/session.ts
+msgid "Security keys don't work in the terminal. Pass --key-file or --emergency-code."
+msgstr "보안 키는 터미널에서 사용할 수 없습니다. --key-file 또는 --emergency-code를 지정하십시오."
+
 #: clients/cli/src/commands/entries.ts
 msgid "Select a field"
 msgstr "필드 선택"
@@ -1082,8 +1110,12 @@ msgid "That backup file is damaged and can't be read."
 msgstr "해당 백업 파일이 손상되어 읽을 수 없습니다."
 
 #: clients/cli/src/session/session.ts
-msgid "That backup has no master password to open it with."
-msgstr "해당 백업에는 여는 데 사용할 마스터 비밀번호가 없습니다."
+msgid "That backup has no master password or emergency code to open it with."
+msgstr "해당 백업에는 열 때 사용할 마스터 비밀번호나 비상 코드가 없습니다."
+
+#: clients/cli/src/session/session.ts
+#~ msgid "That backup has no master password to open it with."
+#~ msgstr "해당 백업에는 여는 데 사용할 마스터 비밀번호가 없습니다."
 
 #: clients/cli/src/commands/import.ts
 msgid "That doesn't look like a Bramble export (.bramble) file."
@@ -1092,6 +1124,18 @@ msgstr "Bramble 내보내기(.bramble) 파일처럼 보이지 않습니다."
 #: clients/cli/src/session/session.ts
 msgid "That file isn't a Bramble backup."
 msgstr "해당 파일은 Bramble 백업이 아닙니다."
+
+#: clients/cli/src/session/session.ts
+msgid "That isn't a Bramble key file."
+msgstr "Bramble 키 파일이 아닙니다."
+
+#: clients/cli/src/session/session.ts
+msgid "That key file doesn't open this vault."
+msgstr "해당 키 파일로는 이 보관함을 열 수 없습니다."
+
+#: clients/cli/src/session/session.ts
+msgid "That key file needs a newer version of Bramble. Run `bramble update`, then try again."
+msgstr "해당 키 파일은 더 새로운 Bramble 버전이 필요합니다. `bramble update`를 실행한 다음 다시 시도하십시오."
 
 #: clients/cli/src/commands/import.ts
 msgid "That password didn't open the file."
@@ -1217,9 +1261,25 @@ msgstr "이 보관함들은 데스크톱 앱의 것이며, 이 앱 버전이 자
 msgid "These are the desktop app's vaults: remove one in the app, which also clears what it keeps for the vault outside this folder (its Touch ID key, saved backup credentials, browser link). Nothing was removed."
 msgstr "이 보관함들은 데스크톱 앱의 것입니다. 앱에서 삭제하면 앱이 이 폴더 외부에 보관 중인 해당 보관함의 항목(Touch ID 키, 저장된 백업 자격 증명, 브라우저 연결)도 함께 지워집니다. 삭제된 항목은 없습니다."
 
+#: clients/cli/src/commands/context.ts
+msgid "This backup also needs its key file: pass --key-file <file>."
+msgstr "이 백업에는 키 파일도 필요합니다: --key-file <file>을 지정하십시오."
+
+#: clients/cli/src/commands/context.ts
+msgid "This backup has no emergency code."
+msgstr "이 백업에는 비상 코드가 없습니다."
+
 #: clients/cli/src/commands/import.ts
-msgid "This backup has no master password, so it can't be opened."
-msgstr "이 백업에는 마스터 비밀번호가 없어 열 수 없습니다."
+msgid "This backup has no master password or emergency code, so it can't be opened."
+msgstr "이 백업에는 마스터 비밀번호나 비상 코드가 없으므로 열 수 없습니다."
+
+#: clients/cli/src/commands/import.ts
+#~ msgid "This backup has no master password, so it can't be opened."
+#~ msgstr "이 백업에는 마스터 비밀번호가 없어 열 수 없습니다."
+
+#: clients/cli/src/commands/context.ts
+msgid "This backup's second factor doesn't work in the terminal. Its emergency code does: pass --emergency-code."
+msgstr "이 백업의 두 번째 인증 수단은 터미널에서 작동하지 않습니다. 비상 코드는 작동합니다: --emergency-code를 전달하세요."
 
 #. Marks the device you're on in the device list
 #: clients/cli/src/commands/sync.ts
@@ -1281,8 +1341,43 @@ msgid "This removes {vaultName} from this device. Other devices in its sync grou
 msgstr "이 기기에서 {vaultName}을(를) 제거합니다. 동기화 그룹의 다른 기기는 그대로 유지합니다."
 
 #: clients/cli/src/session/session.ts
+msgid "This unlock method is damaged. Use another one, or --emergency-code."
+msgstr "이 잠금 해제 방법이 손상되었습니다. 다른 방법을 사용하거나 --emergency-code를 사용하세요."
+
+#: clients/cli/src/session/session.ts
+msgid "This unlock method is out of date. Use another one, or --emergency-code."
+msgstr "이 잠금 해제 방법이 오래되었습니다. 다른 방법을 사용하거나 --emergency-code를 사용하세요."
+
+#: clients/cli/src/commands/context.ts
+#: clients/cli/src/session/session.ts
+msgid "This vault also needs its key file: `bramble unlock --key-file <file>`."
+msgstr "이 보관함에는 키 파일도 필요합니다: `bramble unlock --key-file <file>`."
+
+#: clients/cli/src/session/session.ts
+#~ msgid "This vault also needs its key file: pass --key-file."
+#~ msgstr ""
+
+#: clients/cli/src/commands/context.ts
+#: clients/cli/src/session/session.ts
+msgid "This vault has no emergency code."
+msgstr "이 저장소에는 비상 코드가 없습니다."
+
+#: clients/cli/src/commands/context.ts
+#: clients/cli/src/session/session.ts
 msgid "This vault has no master password set."
 msgstr "이 보관함에는 마스터 비밀번호가 설정되어 있지 않습니다."
+
+#: clients/cli/src/commands/context.ts
+msgid "This vault's second factor doesn't work in the terminal. Its emergency code does: `bramble unlock --emergency-code`."
+msgstr "이 보관함의 두 번째 인증 수단은 터미널에서 작동하지 않습니다. 비상 코드는 작동합니다: `bramble unlock --emergency-code`."
+
+#: clients/cli/src/session/session.ts
+msgid "This version of Bramble can't check this vault's master password. Run `bramble update`, then try again."
+msgstr "이 버전의 Bramble은 이 보관함의 마스터 비밀번호를 확인할 수 없습니다. `bramble update`를 실행한 다음 다시 시도하세요."
+
+#: clients/cli/src/session/session.ts
+msgid "This version of Bramble can't do that for a vault with two-factor on. Run `bramble update`, then try again."
+msgstr "이 버전의 Bramble은 이중 인증이 켜진 보관함에서는 이 작업을 할 수 없습니다. `bramble update`를 실행한 다음 다시 시도하세요."
 
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Thumbs up"
