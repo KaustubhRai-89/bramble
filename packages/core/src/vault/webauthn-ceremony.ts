@@ -103,6 +103,15 @@ export function slotRpId(label: { kind?: WebauthnKeyKind; rpId?: string } | unde
 }
 
 /**
+ * The rpID to ask under for a key that a vault file says was added under `rpId`, "" being the
+ * browser's own. Undefined where this app has no such rpID: a file never picks another one.
+ */
+export function askableRpId(rpId: string): { rpId: string | undefined } | undefined {
+	if (rpId === "") return implicitRpIdUsable ? { rpId: undefined } : undefined;
+	return rpId === platformRpId ? { rpId } : undefined;
+}
+
+/**
  * The rpIDs an unlock asks under, in order, from each slot's (`slotRpId`). The vault file does not
  * record them, so a slot with no label may be under either, and the wrong guess costs a prompt.
  * The shared rpID goes first: it is where every key now goes. See docs/security-keys.md.

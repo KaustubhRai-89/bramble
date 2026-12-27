@@ -2,9 +2,8 @@
 // the same Rust as the binary links natively), storage in memory, a scripted terminal. The binary's
 // own tests (src-rust/tests/agent.rs) cover the same commands end to end through the agent.
 
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import type { CryptoAdapter } from "@core/adapters/crypto";
-import { buildCryptoAdapter } from "@core/adapters/crypto-wasm";
 import type { SyncEvent } from "@core/adapters/shell";
 import type { StorageAdapter } from "@core/adapters/storage";
 import { backupTargetsKeyFor } from "@core/backup/config";
@@ -23,7 +22,6 @@ import { syncKeyFor } from "@core/sync/sync-keys";
 import { bytesToBase64 } from "@core/util/bytes";
 import { normalizeRecoveryCode } from "@core/vault/recovery-code";
 import { decodeVaultBlob, findRecoverySlots, verifierPrefix } from "@core/vault-format";
-import type { VaultCrypto } from "@core/wasm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { type Host, setHost } from "../host";
 import { i18nFor } from "../i18n";
@@ -32,19 +30,15 @@ import { SELECTED_VAULT_KEY } from "../session/vaults";
 import type { CliSync } from "../sync/host";
 import { memoryStorage } from "../testing/memory-storage";
 import { scriptedUi } from "../testing/scripted-ui";
+import { wasmCrypto } from "../testing/wasm-crypto";
 import { NeedsTerminal, type Ui } from "../ui";
 import type { Context } from "./context";
 import { runCommand } from "./index";
 
-const WASM_DIR = `${process.cwd()}/../extension/public/wasm`;
 let crypto: CryptoAdapter;
 
 beforeAll(async () => {
-	if (!existsSync(`${WASM_DIR}/vault_crypto.js`))
-		throw new Error(`no WASM at ${WASM_DIR} (gitignored artifact): run \`pnpm run wasm:build\``);
-	const mod = await import(`${WASM_DIR}/vault_crypto.js`);
-	await mod.default({ module_or_path: readFileSync(`${WASM_DIR}/vault_crypto_bg.wasm`) });
-	crypto = buildCryptoAdapter(async () => mod as unknown as VaultCrypto);
+	crypto = await wasmCrypto();
 });
 
 const PW = "correct horse battery staple";

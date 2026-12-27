@@ -9,6 +9,7 @@ import {
 	type VaultBlob,
 	type WebauthnSlot,
 } from "../vault-format";
+import { isUsableTwoFactor } from "./two-factor-slot";
 import type { WebauthnKeyKind } from "./webauthn-ceremony";
 
 // Pure slot-mutation policy for unlock methods.
@@ -21,9 +22,14 @@ function uint8Equal(a: Uint8Array, b: Uint8Array): boolean {
 	return true;
 }
 
+/** Opens the vault by itself, unlike a two-factor slot. */
+export function isLoneKey(slot: Slot): boolean {
+	return slot.kind === SLOT_KIND_PASSWORD || slot.kind === SLOT_KIND_WEBAUTHN;
+}
+
 // recovery codes are not a primary unlock method (invariant B)
 function isPrimaryUnlock(slot: Slot): boolean {
-	return slot.kind === SLOT_KIND_PASSWORD || slot.kind === SLOT_KIND_WEBAUTHN;
+	return isLoneKey(slot) || isUsableTwoFactor(slot);
 }
 
 // core-rust passkey.rs UNLOCK_CREDENTIAL_ID_PREFIX: Bramble Desktop's AutoFill extension made it.
@@ -41,10 +47,10 @@ function isIndependentUnlock(slot: Slot): boolean {
 	return isPrimaryUnlock(slot);
 }
 
-/** Whether a key that opens the vault alone may join the file. Not beside a slot kind this build
- * doesn't know, which may be there so that no key does. */
+/** Whether a key that opens the vault alone may join the file. Not beside a two-factor slot, nor a
+ * kind this build doesn't know, which may be there so that no key does. */
 export function takesLoneKeys(blob: VaultBlob): boolean {
-	return blob.slots.every((slot) => isPrimaryUnlock(slot) || slot.kind === SLOT_KIND_RECOVERY);
+	return blob.slots.every((slot) => isLoneKey(slot) || slot.kind === SLOT_KIND_RECOVERY);
 }
 
 const HELD_ONLY = "Bramble Desktop holds your only other key. Add a security key or passkey first.";

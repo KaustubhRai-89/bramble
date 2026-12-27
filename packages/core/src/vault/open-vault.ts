@@ -19,7 +19,7 @@ import { decodeVaultBlob, type EncryptedEntry, type VaultBlob } from "../vault-f
 import { createEntriesBlobStore } from "./entries-blob";
 import { normalizeEntryData } from "./entry-normalize";
 import { quarantineEntries } from "./quarantine";
-import { decryptEntriesOrRecover } from "./recover-entries";
+import { decryptEntriesOrRecover, type KeyFromSlot } from "./recover-entries";
 import { OlderVaultFileError, type SlotGuard } from "./slot-mark";
 import { vaultWriteLockHeldHere, withVaultWriteLock } from "./write-lock";
 
@@ -103,7 +103,7 @@ export async function openEntries(
 	deps: OpenEntriesDeps,
 	targetId: string | null | undefined,
 	superseded?: () => boolean,
-	keyFromSlot = false,
+	keyFromSlot: KeyFromSlot = false,
 ): Promise<OpenedEntries | null> {
 	const { crypto, storage, readDecodedBlob } = deps;
 	const ensureClock = deps.clock;

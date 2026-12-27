@@ -11,8 +11,10 @@ import {
 	LEN_VERIFIER,
 	LEN_WRAP_IV,
 	LEN_WRAPPED_VEK,
+	type OpaqueSlot,
 	type PasswordSlot,
 	SLOT_KIND_PASSWORD,
+	SLOT_KIND_TWO_FACTOR,
 	type VaultBlob,
 } from "../vault-format";
 
@@ -31,6 +33,36 @@ export function passwordSlot(): PasswordSlot {
 		wrappedVek: fill(LEN_WRAPPED_VEK, 0x50),
 	};
 }
+
+/** A two-factor slot as vault/two-factor-slot.ts reads it: factor 1 is a security key, 2 this device,
+ * 3 a key file. What it seals is filler. */
+export function twoFactorSlot(factor: number, params: Uint8Array, salt = 0x20): OpaqueSlot {
+	return {
+		kind: SLOT_KIND_TWO_FACTOR,
+		payload: Uint8Array.from([
+			...[1, 1, factor],
+			...fill(16, 0x10),
+			...fill(16, salt),
+			...[params.length >> 8, params.length & 0xff],
+			...params,
+			...fill(152, 0x30),
+		]),
+	};
+}
+
+export const securityKeySlot = (
+	credential: string,
+	{ flags = 1, prfSalt = 0x40, rpId = "bramble.sh" } = {},
+): OpaqueSlot =>
+	twoFactorSlot(
+		1,
+		Uint8Array.from([
+			flags,
+			...fill(32, prfSalt),
+			rpId.length,
+			...new TextEncoder().encode(rpId + credential),
+		]),
+	);
 
 /** A one-slot vault holding `entriesCiphertext`, empty by default. */
 export function testVaultBlob(entriesCiphertext: Uint8Array = new Uint8Array(0)): VaultBlob {

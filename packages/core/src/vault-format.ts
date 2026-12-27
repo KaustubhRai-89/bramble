@@ -24,6 +24,9 @@ const LEN_ENTRIES_TAG = 16;
 export const SLOT_KIND_PASSWORD = 0x01;
 export const SLOT_KIND_WEBAUTHN = 0x02;
 export const SLOT_KIND_RECOVERY = 0x03;
+/** The master password and a second factor together. Decoded as an opaque slot, so its bytes are
+ * always written back as they came; vault/two-factor-slot.ts reads what it asks for. */
+export const SLOT_KIND_TWO_FACTOR = 0x04;
 
 const HEADER_FIXED_LEN = MAGIC.length + 1 + 1; // magic + version + slotCount
 const TLV_PREFIX_LEN = 1 + 2; // kind + len

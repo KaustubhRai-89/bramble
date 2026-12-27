@@ -1,0 +1,132 @@
+// Which key is asked for, and how. What the slots open with is tested against the real crypto:
+// clients/cli/src/session/two-factor.integration.test.ts.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	fill,
+	passwordSlot,
+	securityKeySlot,
+	testVaultBlob,
+	twoFactorSlot,
+} from "../test/vault-fixtures";
+import { bytesToBase64 } from "../util/bytes";
+import type { Slot, VaultBlob } from "../vault-format";
+import { hasTriedWayIn, removePasswordSlot, takesLoneKeys } from "./slot-policy";
+import { secondFactorsOf, withSecondFactor } from "./two-factor";
+import {
+	type BackendGetResult,
+	browserBackend,
+	setWebauthnBackend,
+	setWebauthnRpId,
+} from "./webauthn-ceremony";
+
+const vault = (...slots: Slot[]): VaultBlob => ({ ...testVaultBlob(), slots });
+const crypto = { readKeyFile: vi.fn() };
+const secret = (n: number) => fill(32, n);
+
+const get = vi.fn();
+const answer = (credential: string, prf: number, uv = true): BackendGetResult => ({
+	rawId: new TextEncoder().encode(credential),
+	prfFirst: secret(prf),
+	uv,
+});
+
+beforeEach(() => {
+	get.mockReset();
+	setWebauthnRpId("bramble.sh");
+	setWebauthnBackend({ create: vi.fn(), get });
+});
+afterEach(() => {
+	setWebauthnRpId(undefined);
+	setWebauthnBackend(browserBackend);
+});
+
+/** Opens with the one secret, as the core would. */
+const opensWith = (prf: number) =>
+	vi.fn(async ({ secretB64 }: { secretB64: string }) =>
+		secretB64 === bytesToBase64(secret(prf)) ? true : null,
+	);
+const tap = (blob: VaultBlob, open: ReturnType<typeof opensWith>) =>
+	withSecondFactor(crypto, blob, { kind: "security-key" }, open);
+
+describe("asking for a security key", () => {
+	it("offers every key in one prompt and opens the slot of the one that answered", async () => {
+		get.mockResolvedValue(answer("bbb", 2));
+		const open = opensWith(2);
+		const blob = vault(securityKeySlot("aaa"), securityKeySlot("bbb"));
+		const got = await tap(blob, open);
+		expect(got!.slot.factor).toMatchObject({ credentialId: new TextEncoder().encode("bbb") });
+		expect(get).toHaveBeenCalledTimes(1);
+		expect(get.mock.calls[0]![0].allow).toHaveLength(2);
+		expect(open).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		["required", 1, 1],
+		["discouraged", 0, 0],
+		["preferred", 0, 1],
+	])("asks for the PIN as the keys were added: %s", async (wanted, a, b) => {
+		get.mockResolvedValue(answer("aaa", 1, a === 1));
+		await tap(
+			vault(securityKeySlot("aaa", { flags: a }), securityKeySlot("bbb", { flags: b })),
+			opensWith(1),
+		);
+		expect(get.mock.calls[0]![0].userVerification).toBe(wanted);
+	});
+
+	it("asks the key alone when it answered the other way", async () => {
+		get.mockResolvedValueOnce(answer("bbb", 9, false)).mockResolvedValueOnce(answer("bbb", 2));
+		const blob = vault(securityKeySlot("aaa", { flags: 0 }), securityKeySlot("bbb"));
+		expect(await tap(blob, opensWith(2))).not.toBeNull();
+		expect(get).toHaveBeenCalledTimes(2);
+		expect(get.mock.calls[1]![0]).toMatchObject({ userVerification: "required" });
+		expect(get.mock.calls[1]![0].allow).toHaveLength(1);
+	});
+
+	it("asks the key alone when it may have been given another key's salt", async () => {
+		get.mockResolvedValueOnce(answer("bbb", 9)).mockResolvedValueOnce(answer("bbb", 2));
+		const blob = vault(securityKeySlot("aaa"), securityKeySlot("bbb", { prfSalt: 0x60 }));
+		expect(await tap(blob, opensWith(2))).not.toBeNull();
+		expect(get).toHaveBeenCalledTimes(2);
+	});
+
+	it("asks once when every key has the same salt, so a wrong password costs one tap", async () => {
+		get.mockResolvedValue(answer("bbb", 9));
+		expect(
+			await tap(vault(securityKeySlot("aaa"), securityKeySlot("bbb")), opensWith(2)),
+		).toBeNull();
+		expect(get).toHaveBeenCalledTimes(1);
+	});
+
+	it("asks under the shared site first, then the browser's own", async () => {
+		get
+			.mockRejectedValueOnce(new DOMException("", "NotAllowedError"))
+			.mockResolvedValueOnce(answer("aaa", 1));
+		const blob = vault(securityKeySlot("aaa", { rpId: "" }), securityKeySlot("bbb"));
+		await tap(blob, opensWith(1));
+		expect(get.mock.calls.map(([o]) => o.rpId)).toEqual(["bramble.sh", undefined]);
+	});
+
+	it("never asks under a site the file names", async () => {
+		const blob = vault(securityKeySlot("aaa", { rpId: "example.com" }));
+		expect(secondFactorsOf(blob)).toEqual({ keyFile: false, securityKey: false });
+		await expect(tap(blob, opensWith(1))).rejects.toMatchObject({ reason: "other-key" });
+		expect(get).not.toHaveBeenCalled();
+	});
+});
+
+describe("a two-factor slot among the other ways in", () => {
+	const keyFile = twoFactorSlot(3, new TextEncoder().encode("K7QM"));
+	const newer = { ...keyFile, payload: Uint8Array.from([2, ...keyFile.payload.slice(1)]) };
+
+	it("is one, though not one known to work on this device", () => {
+		expect(removePasswordSlot(vault(passwordSlot(), keyFile)).slots).toEqual([keyFile]);
+		expect(() => removePasswordSlot(vault(passwordSlot(), newer))).toThrow(/Can't disable/);
+		expect(hasTriedWayIn(vault(keyFile), {}, bytesToBase64)).toBe(false);
+	});
+
+	it("keeps lone keys out", () => {
+		expect(takesLoneKeys(vault(passwordSlot()))).toBe(true);
+		expect(takesLoneKeys(vault(passwordSlot(), keyFile))).toBe(false);
+	});
+});

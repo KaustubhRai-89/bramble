@@ -3,7 +3,6 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { CryptoAdapter } from "@core/adapters/crypto";
-import { buildCryptoAdapter } from "@core/adapters/crypto-wasm";
 import { readPickedBackup } from "@core/backup/restore";
 import { bytesSource } from "@core/backup/zip";
 import { bytesToBase64 } from "@core/util/bytes";
@@ -15,12 +14,11 @@ import {
 	findWebauthnSlots,
 	verifierPrefix,
 } from "@core/vault-format";
-import type { VaultCrypto } from "@core/wasm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "../testing/memory-storage";
+import { wasmCrypto } from "../testing/wasm-crypto";
 import { VaultSession } from "./session";
 
-const WASM_DIR = `${process.cwd()}/../extension/public/wasm`;
 const FIXTURES = `${process.cwd()}/../extension/src/fixtures/old-vaults`;
 const versions = readdirSync(FIXTURES, { withFileTypes: true })
 	.filter((d) => d.isDirectory())
@@ -41,11 +39,7 @@ const OLD_ENTRIES = "1.0.0";
 let crypto: CryptoAdapter;
 
 beforeAll(async () => {
-	if (!existsSync(`${WASM_DIR}/vault_crypto.js`))
-		throw new Error(`no WASM at ${WASM_DIR} (gitignored artifact): run \`pnpm run wasm:build\``);
-	const mod = await import(`${WASM_DIR}/vault_crypto.js`);
-	await mod.default({ module_or_path: readFileSync(`${WASM_DIR}/vault_crypto_bg.wasm`) });
-	crypto = buildCryptoAdapter(async () => mod as unknown as VaultCrypto);
+	crypto = await wasmCrypto();
 });
 
 describe.each(versions)("a vault made in %s", (version) => {

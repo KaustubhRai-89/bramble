@@ -12,9 +12,16 @@
 
 import type { CryptoAdapter } from "../adapters/crypto";
 import type { StorageAdapter } from "../adapters/storage";
-import { bytesToBase64 } from "../util/bytes";
-import { decodeVaultBlob, type VaultBlob } from "../vault-format";
+import { bytesToBase64, sameBytes } from "../util/bytes";
+import { decodeVaultBlob, encodeSlots, type VaultBlob } from "../vault-format";
 import { withVaultWriteLock } from "./write-lock";
+
+/**
+ * Whether the key was just unwrapped from this file's own slot. "two-factor" when that was a
+ * two-factor slot: an older Bramble keeps those through a key change, so one can hold the key from
+ * before it, and that key opens a copy which would undo the change. Such a copy has other slots.
+ */
+export type KeyFromSlot = boolean | "two-factor";
 
 export interface RecoverEntriesDeps {
 	crypto: Pick<CryptoAdapter, "decryptWithVek">;
@@ -22,27 +29,29 @@ export interface RecoverEntriesDeps {
 		Partial<Pick<StorageAdapter, "readVaultBackup">>;
 	/** Reported when a snapshot is actually used, so the swap is never silent. */
 	onRestored?: () => void;
-	/** The key was just unwrapped from this file's own slot. Without it nothing is recovered. */
-	keyFromSlot?: boolean;
+	/** Nothing is recovered without it. */
+	keyFromSlot?: KeyFromSlot;
 }
 
 const outer = (crypto: RecoverEntriesDeps["crypto"], blob: VaultBlob) =>
 	crypto.decryptWithVek(bytesToBase64(blob.entriesIv), bytesToBase64(blob.entriesCiphertext));
 
-/** The payload of a stored copy that opens under the key held, or null. */
+/** A stored copy's slots, and its payload if that opens under the key held. */
 async function openStored(
 	crypto: RecoverEntriesDeps["crypto"],
 	read: () => Promise<Uint8Array | null>,
-): Promise<string | null> {
+): Promise<{ slots: Uint8Array | null; payload: string | null }> {
+	let slots: Uint8Array | null = null;
 	try {
 		const bytes = await read();
-		if (!bytes) return null;
+		if (!bytes) return { slots, payload: null };
 		const blob = decodeVaultBlob(bytes);
+		slots = encodeSlots(blob.slots);
 		// An empty copy proves nothing and would silently blank the vault.
-		if (blob.entriesCiphertext.length === 0) return null;
-		return await outer(crypto, blob);
+		if (blob.entriesCiphertext.length === 0) return { slots, payload: null };
+		return { slots, payload: await outer(crypto, blob) };
 	} catch {
-		return null; // unreadable, undecodable, or equally unopenable
+		return { slots, payload: null }; // unreadable, undecodable, or equally unopenable
 	}
 }
 
@@ -67,13 +76,15 @@ export async function decryptEntriesOrRecover(
 		// since the caller read it is kept, and none can land before the restore.
 		return withVaultWriteLock(async () => {
 			const live = await openStored(crypto, () => storage.readVaultBlob());
-			if (live !== null) return live;
-			const recovered = await openStored(crypto, () => readVaultBackup());
-			if (recovered === null) throw err;
+			if (live.payload !== null) return live.payload;
+			const saved = await openStored(crypto, () => readVaultBackup());
+			if (saved.payload === null) throw err;
+			const sameSlots = live.slots && saved.slots && sameBytes(live.slots, saved.slots);
+			if (keyFromSlot === "two-factor" && !sameSlots) throw err;
 			// Refused or gone by now (vault/slot-mark): nothing was swapped, so nothing opens.
 			if (!(await storage.restoreVaultFromBackup())) throw err;
 			onRestored?.();
-			return recovered;
+			return saved.payload;
 		});
 	}
 }

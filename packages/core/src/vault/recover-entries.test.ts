@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { emptyEntriesPayload } from "../sync/entries-payload";
-import { testVaultBlob } from "../test/vault-fixtures";
+import { fill, testVaultBlob } from "../test/vault-fixtures";
 import { bytesToBase64 } from "../util/bytes";
-import { encodeVaultBlob } from "../vault-format";
-import { decryptEntriesOrRecover } from "./recover-entries";
+import { encodeVaultBlob, SLOT_KIND_TWO_FACTOR } from "../vault-format";
+import { decryptEntriesOrRecover, type KeyFromSlot } from "./recover-entries";
 import { withVaultWriteLock } from "./write-lock";
 
 // Issue #27 recovery. Restoring is destructive — it overwrites the live file, the user's only
@@ -24,7 +24,7 @@ function deps(opts: {
 	live?: Uint8Array;
 	beforeBackup?: () => Promise<void>;
 	/** The key came from the file's own slot. Default true, the unlock recovery exists for. */
-	keyFromSlot?: boolean;
+	keyFromSlot?: KeyFromSlot;
 }) {
 	const crypto = {
 		decryptWithVek: vi.fn(async (_iv: string, ct: string) => {
@@ -141,6 +141,27 @@ describe("decryptEntriesOrRecover", () => {
 		expect(d.storage.readVaultBackup).not.toHaveBeenCalled();
 		expect(d.storage.restoreVaultFromBackup).not.toHaveBeenCalled();
 		expect(d.onRestored).not.toHaveBeenCalled();
+	});
+
+	it("recovers with a two-factor slot's key from a copy that has the same slots", async () => {
+		const d = deps({ opens: [SNAPSHOT], keyFromSlot: "two-factor" });
+		await expect(decryptEntriesOrRecover(d, testVaultBlob(LIVE))).resolves.toBe(PAYLOAD);
+		expect(d.onRestored).toHaveBeenCalledTimes(1);
+	});
+
+	it("doesn't undo a key change with a two-factor slot that kept the old key", async () => {
+		const before = testVaultBlob(SNAPSHOT);
+		before.slots.push({ kind: SLOT_KIND_TWO_FACTOR, payload: fill(200, 1) });
+		const d = deps({
+			opens: [SNAPSHOT],
+			backup: encodeVaultBlob(before),
+			keyFromSlot: "two-factor",
+		});
+		// The caller read the file from before the change, and the copy's slots match that one.
+		for (const read of [testVaultBlob(LIVE), { ...before, entriesCiphertext: LIVE }]) {
+			await expect(decryptEntriesOrRecover(d, read)).rejects.toThrow(/aead::Error/);
+		}
+		expect(d.storage.restoreVaultFromBackup).not.toHaveBeenCalled();
 	});
 
 	it("self-disables where the platform has no snapshot store", async () => {
