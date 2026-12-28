@@ -13,4 +13,5 @@ version: 1.50.0
 - Elija dónde ofrece Bramble un inicio de sesión, para cada uno de sus sitios web: en cualquier parte del sitio, en un solo host, en una dirección exacta o nunca. Haga clic en el engranaje junto al sitio web.
 - Un elemento nuevo ahora se abre después de guardarlo, para que pueda copiar sus datos de inmediato.
 - La lista de inicios de sesión, el icono en los campos y la tarjeta de guardado ahora se muestran por encima de los cuadros emergentes de inicio de sesión que antes los ocultaban, como en amctheatres.com.
+- Guarde el sitio web de un inicio de sesión sin escribir https://.
 - Varias correcciones y mejoras de la interfaz.

@@ -17,4 +17,5 @@ Abra una aplicación directamente desde su inicio de sesión.
 - Un inicio de sesión guardado para accounts.example.com ahora también aparece en shop.example.com y en el resto de example.com.
 - Un elemento nuevo ahora se abre después de guardarlo, para que pueda copiar sus datos de inmediato.
 - Después de bloquear Bramble, el autorrelleno siempre le pedirá que lo desbloquee de nuevo.
+- Guarde el sitio web de un inicio de sesión sin escribir https://.
 - Varias correcciones y mejoras de la interfaz.

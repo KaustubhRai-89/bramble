@@ -11,4 +11,5 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Un accesso salvato per accounts.example.com ora compare anche su shop.example.com e sul resto di example.com.
 - Un nuovo elemento ora si apre dopo il salvataggio, così può copiarne subito i dati.
 - Dopo che ha bloccato Bramble, il riempimento automatico chiede sempre di sbloccarlo di nuovo.
+- Salvi il sito web di un accesso senza digitare https://.
 - Diverse correzioni e miglioramenti dell'interfaccia.

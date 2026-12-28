@@ -17,4 +17,5 @@ Abra um app direto do seu login.
 - Um login salvo para accounts.example.com agora também aparece em shop.example.com e no restante de example.com.
 - Um novo item agora abre depois de ser salvo, para que você possa copiar os dados dele na hora.
 - Depois que você bloquear o Bramble, o preenchimento automático sempre pedirá para você desbloqueá-lo novamente.
+- Salve o website de um login sem digitar https://.
 - Várias correções e melhorias na interface.

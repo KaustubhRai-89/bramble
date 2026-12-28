@@ -11,4 +11,5 @@ The last sync time is right when you use the mailbox.
 - A login saved for accounts.example.com now also shows on shop.example.com and the rest of example.com.
 - A new item now opens after you save it, so you can copy from it right away.
 - After you lock Bramble, autofill always asks you to unlock again.
+- Save a login's website without typing https://.
 - Various fixes and UI improvements.

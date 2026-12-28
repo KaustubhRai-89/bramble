@@ -11,4 +11,5 @@ version: 0.31.0
 - 在 Mac 和 Windows 上，可通过菜单栏或托盘中的 Bramble 图标允许截屏 10 分钟，以应对屏幕共享隐藏窗口的情况。
 - 为 accounts.example.com 保存的登录信息，现在也会显示在 shop.example.com 和 example.com 的其他网址上。
 - 新条目保存后现在会直接打开，方便您立即复制其中的内容。
+- 保存登录信息的网站时，无需输入 https://。
 - 多项修复与界面改进。

@@ -11,4 +11,5 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - No Mac e no Windows, permita capturas de tela por 10 minutos pelo ícone do Bramble na barra de menus ou na bandeja, para quando o compartilhamento de tela ocultar a janela.
 - Um login salvo para accounts.example.com agora também aparece em shop.example.com e no restante de example.com.
 - Um novo item agora abre depois de ser salvo, para que você possa copiar os dados dele na hora.
+- Salve o website de um login sem digitar https://.
 - Várias correções e melhorias na interface.

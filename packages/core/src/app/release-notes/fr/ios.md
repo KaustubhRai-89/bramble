@@ -11,4 +11,5 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Un identifiant enregistré pour accounts.example.com s'affiche désormais aussi sur shop.example.com et sur le reste d'example.com.
 - Un nouvel élément s'ouvre désormais après son enregistrement, pour que vous puissiez en copier les informations aussitôt.
 - Après avoir verrouillé Bramble, le remplissage automatique vous demande toujours de le déverrouiller à nouveau.
+- Enregistrez le site web d'un identifiant sans saisir https://.
 - Diverses corrections et améliorations de l'interface.

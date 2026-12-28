@@ -11,4 +11,5 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Su Mac e Windows, consenta gli screenshot per 10 minuti dall'icona di Bramble nella barra dei menu o nell'area di notifica, quando la condivisione dello schermo nasconde la finestra.
 - Un accesso salvato per accounts.example.com ora compare anche su shop.example.com e sul resto di example.com.
 - Un nuovo elemento ora si apre dopo il salvataggio, così può copiarne subito i dati.
+- Salvi il sito web di un accesso senza digitare https://.
 - Diverse correzioni e miglioramenti dell'interfaccia.

@@ -11,4 +11,5 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Sur Mac et Windows, autorisez les captures d’écran pendant 10 minutes depuis l’icône de Bramble dans la barre de menus ou la zone de notification, lorsque le partage d’écran masque la fenêtre.
 - Un identifiant enregistré pour accounts.example.com s'affiche désormais aussi sur shop.example.com et sur le reste d'example.com.
 - Un nouvel élément s'ouvre désormais après son enregistrement, pour que vous puissiez en copier les informations aussitôt.
+- Enregistrez le site web d'un identifiant sans saisir https://.
 - Diverses corrections et améliorations de l'interface.

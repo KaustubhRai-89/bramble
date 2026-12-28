@@ -11,4 +11,5 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Ein Login, der für accounts.example.com gespeichert ist, erscheint jetzt auch auf shop.example.com und dem Rest von example.com.
 - Ein neues Element wird jetzt nach dem Speichern geöffnet, sodass Sie sofort daraus kopieren können.
 - Nachdem Sie Bramble gesperrt haben, fordert Autofill Sie immer zur erneuten Entsperrung auf.
+- Speichern Sie die Website eines Logins, ohne https:// einzugeben.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

@@ -11,4 +11,5 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Unter Mac und Windows können Sie Screenshots für 10 Minuten über das Bramble-Symbol in der Menüleiste oder im Infobereich zulassen, wenn die Bildschirmfreigabe das Fenster ausblendet.
 - Ein Login, der für accounts.example.com gespeichert ist, erscheint jetzt auch auf shop.example.com und dem Rest von example.com.
 - Ein neues Element wird jetzt nach dem Speichern geöffnet, sodass Sie sofort daraus kopieren können.
+- Speichern Sie die Website eines Logins, ohne https:// einzugeben.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

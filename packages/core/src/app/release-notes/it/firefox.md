@@ -13,4 +13,5 @@ version: 1.50.0
 - Scelga dove Bramble propone un accesso, per ciascuno dei suoi siti web: ovunque sul sito, su un solo host, su un solo indirizzo esatto o mai. Faccia clic sull'ingranaggio accanto al sito web.
 - Un nuovo elemento ora si apre dopo il salvataggio, così può copiarne subito i dati.
 - La lista degli accessi, l'icona nei campi e la scheda di salvataggio ora appaiono sopra le finestre di accesso a comparsa che prima le nascondevano, come su amctheatres.com.
+- Salvi il sito web di un accesso senza digitare https://.
 - Diverse correzioni e miglioramenti dell'interfaccia.
