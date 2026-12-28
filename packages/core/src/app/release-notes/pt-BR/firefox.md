@@ -12,4 +12,5 @@ Tocar para desbloquear funciona no primeiro clique.
 - Arraste os sites de um login para ordená-los como quiser.
 - Escolha onde o Bramble oferece um login, para cada um dos seus sites: em qualquer lugar do site, em apenas um host, em um endereço exato ou nunca. Clique na engrenagem ao lado do website.
 - Um novo item agora abre depois de ser salvo, para que você possa copiar os dados dele na hora.
+- A lista de logins, o ícone nos campos e o cartão de salvamento agora aparecem sobre as caixas de login em pop-up que antes as escondiam, como no amctheatres.com.
 - Várias correções e melhorias na interface.

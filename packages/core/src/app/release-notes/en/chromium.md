@@ -11,4 +11,5 @@ Moving entries between vaults is more reliable.
 - Drag a login's websites into the order you want.
 - Choose where Bramble offers a login, for each of its websites: anywhere on the site, on one host only, on one exact address, or never. Click the gear next to the website.
 - A new item now opens after you save it, so you can copy from it right away.
+- The login list, the icon in fields and the save card now show on top of pop-up sign-in boxes that used to hide them, as on amctheatres.com.
 - Various fixes and UI improvements.

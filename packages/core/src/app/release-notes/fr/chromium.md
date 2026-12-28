@@ -11,4 +11,5 @@ Le déplacement des entrées entre les coffres-forts est plus fiable.
 - Faites glisser les sites web d'une connexion dans l'ordre de votre choix.
 - Choisissez où Bramble propose un identifiant, pour chacun de ses sites web : partout sur le site, sur un seul hôte, sur une adresse exacte, ou jamais. Cliquez sur l'engrenage à côté du site web.
 - Un nouvel élément s'ouvre désormais après son enregistrement, pour que vous puissiez en copier les informations aussitôt.
+- La liste des identifiants, l'icône dans les champs et la carte d'enregistrement s'affichent désormais au-dessus des boîtes de connexion contextuelles qui les masquaient, comme sur amctheatres.com.
 - Diverses corrections et améliorations de l'interface.

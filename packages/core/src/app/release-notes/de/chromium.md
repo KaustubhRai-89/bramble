@@ -11,4 +11,5 @@ Das Verschieben von Einträgen zwischen Tresoren ist zuverlässiger.
 - Ziehen Sie die Websites eines Logins in die gewünschte Reihenfolge.
 - Legen Sie für jede Website eines Logins fest, wo Bramble es anbietet: überall auf der Website, nur auf einem Host, nur auf einer genauen Adresse oder nie. Klicken Sie auf das Zahnrad neben der Website.
 - Ein neues Element wird jetzt nach dem Speichern geöffnet, sodass Sie sofort daraus kopieren können.
+- Die Login-Liste, das Symbol in Feldern und die Speicher-Karte werden jetzt über Pop-up-Anmeldefenstern angezeigt, die sie früher verdeckt haben, wie auf amctheatres.com.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.
