@@ -1141,7 +1141,7 @@ export async function addLogin(page: Page, name: string): Promise<void> {
 		.fill("hunter2-c0rrect-h0rse");
 	await page.getByRole("button", { name: /Save Login/i }).click();
 	await savedToList(page);
-	await expect(page.getByText(name)).toBeVisible();
+	await expect(entryRow(page, name)).toBeVisible();
 }
 
 /**
