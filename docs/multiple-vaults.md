@@ -42,8 +42,8 @@ this document only describes the deltas.
   UI, then per-vault sync, then mobile autofill / biometric, then per-vault
   backups. Each phase ships on its own.
 - **Planned ([#356](https://github.com/bramble-sh/bramble/issues/356)): keeping several vaults
-  open.** An opt-in per vault keeps it unlocked after a switch until auto-lock, and autofill
-  suggests from every open vault. See [Keeping several vaults open](#keeping-several-vaults-open).
+  open.** A vault stays unlocked after a switch until its own auto-lock timer runs out, and autofill
+  suggests from every open vault, grouped by vault. See [Keeping several vaults open](#keeping-several-vaults-open).
 
 ## What single-vault looks like today
 
@@ -275,8 +275,8 @@ things differ:
 
 Cancelling at the target's unlock screen leaves you there; the vault you left needs unlocking
 again. Keeping it open for a way back would mean two keys held at once, which mobile can't do.
-[Keeping several vaults open](#keeping-several-vaults-open) plans an opt-in for that, with the Rust
-core holding the extra keys on desktop and mobile.
+[Keeping several vaults open](#keeping-several-vaults-open) changes that, with the Rust core holding the
+extra keys on desktop and mobile.
 
 ## Vault colours
 
@@ -1090,7 +1090,7 @@ per-vault lock removes its entry.
   MRU head, then clear-active-but-keep-others-cached - were dropped: the first hijacked the locked
   view into another vault; the second left a "locked" vault openable, contradicting "locking locks
   everything".) Planned for #356: Lock stays the clean slate, and a switch keeps the vault it leaves
-  open when that vault's setting is on. See
+  open until its own timer runs out. See
   [Keeping several vaults open](#keeping-several-vaults-open).
 - **Walk-away locks stay global**: the idle auto-lock alarm, the `lock-vault` command, OS
   screen-lock, and view-lock's last-view-close (Immediate mode) clear the entire map,
@@ -1605,36 +1605,40 @@ one a person could meet.
 
 ## Keeping several vaults open
 
-Status: design, not built (2026-12-13). Asked for in
+Status: design (2026-12-13, changed 2026-12-27), being built with
+[several passwords for one vault](multiple-passwords.md). Asked for in
 [#356](https://github.com/bramble-sh/bramble/issues/356).
 
 Switching vaults locks the one you leave ([Switching from the header](#switching-from-the-header)),
 so going back and forth means typing passwords again, and autofill only offers the vault that is
-open. This adds an opt-in that keeps a vault unlocked after you switch away from it, until it would
-have locked anyway, and has autofill suggest from every open vault.
+open. Now a vault stays open when you switch away from it, until its own auto-lock timer runs out, and
+autofill suggests from every open vault.
 
 Nothing new is stored and there is no new secret. One vault is on screen at a time, as now.
 
-### The setting
-
-A toggle in each vault's Settings, shown once there are two vaults: "Stay unlocked when switching
-vaults". Off by default. It is a per-vault device pref (`"vault"` in `PREF_SCOPE`, `usePrefs.tsx`)
-like `biometricAutoPrompt`, so it never syncs, and a phone and a laptop holding the same vault can
-answer differently.
-
-The header menu shows which vaults are open.
-
 ### What locks
 
-- Switching away from a vault with the setting on keeps it open. Coming back to it doesn't ask.
-- Switching away from a vault with the setting off locks that vault. Others stay open.
+Each open vault has its own timer, all of the length set in Settings ("Auto-lock timeout").
+
+- Switching away from a vault doesn't lock it, and coming back to it doesn't ask for anything.
+- **A vault's timer** starts when it's opened, starts again whenever that vault is used, and locks that
+  vault only. Using one vault doesn't keep another open. Used means what it does today (opened, saved to,
+  or filled from), and a fill counts for the vault it came from.
 - **Lock** locks every vault.
-- Every walk-away lock locks every vault: auto-lock (one timer for all open vaults, reset by
-  activity in any of them), screen lock and sleep where they lock the vault, the extension's
-  `lock-vault` command and its last window closing in Immediate mode, and leaving the app on a
-  phone set to Immediately.
-- Deleting a vault drops its key. So will remote erase ([remote-erase.md](remote-erase.md)) once
-  it's built.
+- So does everything that locks because you left: screen lock and sleep where they lock the vault, the
+  extension's `lock-vault` command, and with "Immediately" its last window closing or leaving the app on a
+  phone. With several vaults open these ask whether any is, not just the one on screen.
+- Deleting a vault locks every vault, as Lock does. So will remote erase
+  ([remote-erase.md](remote-erase.md)) once it's built.
+
+There is no setting for this, and no exception for a vault several people open or a device several people
+use (2026-12-27): the timer is the one rule. On a shared tablet that means Sam's own vault stays open for
+whoever picks it up next, until its timer runs out or somebody presses Lock.
+
+A vault that asked for a second factor doesn't ask for it again while it's open. Once locked it asks for
+both.
+
+The header menu shows which vaults are open.
 
 ### Switching on the extension
 
@@ -1646,14 +1650,14 @@ whose key is held, the vault screen opens it, since the mount effect in `useVaul
 
 What changes:
 
-- `switchVault` calls `lock()` first. With the setting on it drops the decrypted state
-  (`closeOpenVault`) and selects the target, leaving the key in the map.
-- With the setting off, the switch locks one vault and leaves the others open. `lockVault` only
-  does that today for a vault that isn't active (`removeVek`); for the active one it is the clean
-  slate, which Lock keeps.
-- Today a switch locks every window, so two windows never have different vaults open. With the
-  setting on they can. Each window's saves are bound to its own vault (`withVault`) and the
-  background services follow the active one, so this should hold, but it needs an e2e test.
+- `switchVault` calls `lock()` today. Instead it drops the decrypted state (`closeOpenVault`) and selects
+  the target, leaving the key in the map.
+- The auto-lock alarm becomes one per open vault. When it fires, `lockVault` drops that vault's key. For
+  the active vault it also stops sync and clears the autofill index, as the clean slate does, and leaves
+  the other keys.
+- Today a switch locks every window, so two windows never have different vaults open. Now they can. Each
+  window's saves are bound to its own vault (`withVault`) and the background services follow the active
+  one, so this should hold, but it needs an e2e test.
 
 ### Switching on desktop and mobile
 
@@ -1678,8 +1682,9 @@ and the slot only ever holds the vault on screen.
 On phones the switch isn't a lock, so it gets its own cause and `startAutofillLockSync` leaves the
 autofill sessions alone (it calls `AutofillBridge.lock` on a lock).
 
-Walk-away locks drop the parked keys along with the slot: `autolock.rs` on desktop,
-`lockForLifecycle` on phones. Quitting the app loses them with the process.
+Each parked key keeps its vault's timer, and is dropped when that runs out: `autolock.rs` on desktop,
+`auto-lock.ts` on phones. Walk-away locks drop them all along with the slot. Quitting the app loses them
+with the process.
 
 New phone installs auto-lock Immediately (`clients/mobile/src/main.tsx`), which locks on leaving
 the app, so on a phone this only helps someone who set a timeout.
@@ -1695,9 +1700,31 @@ the middle of [Moving and copying](#moving-and-copying-entries-between-vaults).
 
 ### Autofill from every open vault
 
-A vault offers its logins to autofill while it's open, on screen or not. When matches come from
-more than one vault, each row shows its vault's name and colour, and a fill names the vault along
+A vault offers its logins to autofill while it's open, on screen or not. A fill names the vault along
 with the entry.
+
+**With more than one vault open, the rows are grouped by vault.** Each group has the vault's name over it
+and a light tint of its [colour](#vault-colours) behind its rows, also when only one of them has a match,
+so it's always clear where a login comes from. The vault on screen comes first, then the others by when
+they were last used. Inside a group the order is today's. With one vault open nothing changes.
+
+```
+ ┌─────────────────────────────┐
+ │ Personal                    │
+ │ ░ Example Shop   sam@…    ░ │   ░ tinted in Personal's colour
+ │ ░ Example Shop   sam-work ░ │
+ │ Family                      │
+ │ ▒ Example Shop   home@…   ▒ │   ▒ tinted in Family's colour
+ └─────────────────────────────┘
+```
+
+- The name is there for whoever can't tell the colours apart, and for two vaults with the same one. Text
+  on a tint keeps the contrast the theme already checks ([themes.md](themes.md)), in light and dark. A
+  vault set to black and white gets a grey.
+- A field fills by itself only when there is one match across all open vaults.
+- The fill shortcut goes through the rows in the order they're shown.
+- Where the system draws the suggestion (the keyboard's on iPhone and Android) it may not take a tint. The
+  vault's name goes in its second line instead.
 
 - **Extension.** The index has one owner today, the active vault's session (`AutofillIndexCache`
   in `background/autofill-index.ts`). It becomes one index per open vault, each owned by that
@@ -1713,15 +1740,12 @@ with the entry.
   write for a vault that isn't on screen waits until it is, as passkeys made in the macOS sheet
   already do (`restore_pending`).
 - **iOS.** Keep-unlocked sessions are already per vault (`vek:<vaultId>` items). The sheet merges
-  every vault that has the setting on and a live session. A vault that would need Face ID or its
-  password is one row to unlock, instead of a prompt per vault. The app never hands its unlock to
-  the sheet (it only deletes sessions), so open here means open in the sheet.
+  every vault with a live session. A vault that would need Face ID or its password is one row to
+  unlock, instead of a prompt per vault. The app never hands its unlock to the sheet (it only deletes
+  sessions), so open here means open in the sheet.
 - **Android.** `KeepUnlockedStore` holds one session on purpose ("opening another on these screens
   ends the first's"). It becomes one per vault, and the service decrypts each open vault's file and
   merges the lists, keyboard suggestions included.
-
-iOS mirrors the setting into the App Group, as it does `autofill.keepUnlockedMinutes`. Android's
-service reads the app's prefs.
 
 ### Corner prompts
 
@@ -1779,14 +1803,14 @@ Underneath:
 
 Each step ships on its own.
 
-1. The setting, and switching on the extension.
-2. Parked keys in the Rust core, and switching on desktop and phones.
-3. Autofill across open vaults on the extension, corner prompts included.
+1. Switching on the extension, with a timer per vault.
+2. Autofill across open vaults on the extension, corner prompts included.
+3. Parked keys in the Rust core, and switching on desktop and phones.
 4. Desktop: `index_store` per vault, the browser link, the panel and the macOS sheet.
 5. The iOS sheet.
 6. Android's service and screens.
 
-Rust unit tests cover the parked keys (a walk-away lock leaves none, and unparking an unknown id
-fails). Chromium e2e covers a switch that doesn't ask again, Lock and the idle alarm closing every
-vault, two windows on two vaults, and the corner card's menu and starting vault. The Mac, iPhone
-and Pixel are checked by hand.
+Rust unit tests cover the parked keys (a walk-away lock leaves none, one timer drops one key, and
+unparking an unknown id fails). Chromium e2e covers a switch that doesn't ask again, Lock closing every
+vault, a timer closing one, two windows on two vaults, the grouped rows, and the corner card's menu and
+starting vault. The Mac, iPhone and Pixel are checked by hand.
