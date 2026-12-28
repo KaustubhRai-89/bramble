@@ -59,7 +59,16 @@ test("links back to what the mailbox does", async ({ page }) => {
 
 test("a new account is created behind the check, shown once, and bought", async ({ page }) => {
 	await page.goto("/account/");
-	await page.getByRole("button", { name: "Create an account" }).click();
+	const create = page.getByRole("button", { name: "Create an account" });
+	const agree = page.getByRole("checkbox", { name: /I agree to the Terms of Service/ });
+	await expect(agree).not.toBeChecked();
+	await expect(create).toBeDisabled();
+	await agree.check();
+	await expect(create).toBeEnabled();
+	await agree.uncheck();
+	await expect(create).toBeDisabled();
+	await agree.check();
+	await create.click();
 	await expect(page.getByText(NUMBER, { exact: true })).toBeVisible();
 	await payByCard(page);
 	await page.waitForURL(/checkout\.stripe\.com/);
@@ -171,14 +180,14 @@ test("one day reads as one day", async ({ page }) => {
 	await expect(page.getByText(/You pay for 1 day, and the other 183 come off/)).toBeVisible();
 });
 
-test("the page says card refunds take off the days since buying, and Monero has none", async ({
+test("the page says card refunds take off the days since buying, and Monero's go by email", async ({
 	page,
 }) => {
 	await fromApp(page);
 	await expect(
 		page.getByText(/can be refunded within 14\s+days, less the days\s+since you bought it/),
 	).toBeVisible();
-	await expect(page.getByText(/A Monero payment can't be refunded/)).toBeVisible();
+	await expect(page.getByText(/email us the transaction ID and a Monero\s+address/)).toBeVisible();
 	await expect(page.getByText(/a\s+code to enter here within 48 hours/)).toBeVisible();
 });
 
@@ -279,6 +288,7 @@ test("Create an account shows it's working until the account is open", async ({ 
 	};
 	await page.goto("/account/");
 	const create = page.getByRole("button", { name: "Create an account" });
+	await page.getByRole("checkbox", { name: /I agree/ }).check();
 	await create.click();
 	await expect(create).toHaveAttribute("aria-busy", "true");
 	await expect(create).toBeDisabled();

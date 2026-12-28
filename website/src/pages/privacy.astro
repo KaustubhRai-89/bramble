@@ -118,7 +118,7 @@ const description = resolveGates(
 	gateStatus,
 );
 // The policy changes when a release switches text that waits for it, so the date moves then.
-const POSTED = new Date("2026-12-25T00:00:00Z");
+const POSTED = new Date("2026-12-28T00:00:00Z");
 const switched = changedOn(source, gateStatus, "privacy.astro");
 const effective = switched && switched > POSTED ? switched : POSTED;
 ---
@@ -459,7 +459,8 @@ const effective = switched && switched > POSTED ? switched : POSTED;
 			for. For 120 days after you enter the code, our records can link your email, the transaction
 			ID and your account; after that, billing keeps only a scrambled transaction ID, so it can't
 			pay twice. Your email stays in our support inbox, so a throwaway address is
-			fine. Monero payments can't be refunded.
+			fine. To refund one within 14 days, we send Monero to an address you
+			give us by email.
 		</li>
 		<li>
 			<strong>What Bramble keeps about a payment.</strong> To handle refunds and disputes, a record

@@ -136,6 +136,7 @@ export function start(
 		error.hidden = !message;
 	};
 	const create = part<HTMLButtonElement>("create");
+	const agree = part<HTMLInputElement>("agree");
 	const checking = part("checking");
 	const input = part<HTMLInputElement>("number-input");
 	const numberError = part("number-error");
@@ -412,6 +413,12 @@ export function start(
 		showStart();
 	});
 
+	const allowCreate = () => {
+		create.disabled = busy || !agree.checked;
+	};
+	agree.addEventListener("change", allowCreate);
+	// A reload can keep the box ticked.
+	allowCreate();
 	create.addEventListener("click", async () => {
 		if (busy) return;
 		busy = true;
@@ -430,6 +437,7 @@ export function start(
 		} finally {
 			busy = false;
 			working(create, false);
+			allowCreate();
 			checking.hidden = true;
 		}
 	});
