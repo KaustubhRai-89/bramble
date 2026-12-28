@@ -120,6 +120,25 @@ describe("pendingAutofillSaves", () => {
 	});
 });
 
+describe("a captured app's website", () => {
+	const capture = (website: unknown) =>
+		JSON.stringify({ name: "Collie", url: "androidapp://im.collie.app", website, password: "pw" });
+
+	it("comes with the capture", async () => {
+		disk.set("autofill_pending_saves/1-a.json", capture("https://collie.im"));
+		expect((await pendingAutofillSaves())[0]).toMatchObject({
+			url: "androidapp://im.collie.app",
+			website: "https://collie.im",
+		});
+	});
+
+	it("is left out when it isn't an https address", async () => {
+		disk.set("autofill_pending_saves/1-a.json", capture("http://collie.im"));
+		disk.set("autofill_pending_saves/2-b.json", capture(7));
+		for (const s of await pendingAutofillSaves()) expect(s).not.toHaveProperty("website");
+	});
+});
+
 describe("createPendingSaves", () => {
 	it("offers each capture in turn, removing its file once the person is done with its form", async () => {
 		disk.set("autofill_pending_saves/1-a.json", save("first"));

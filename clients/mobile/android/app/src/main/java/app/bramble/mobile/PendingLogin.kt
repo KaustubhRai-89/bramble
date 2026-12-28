@@ -10,10 +10,11 @@ import org.json.JSONObject
 object PendingLogin {
     const val FILE = "autofill_pending_logins.json"
 
-    fun write(context: Context, name: String, url: String, username: String, password: String) {
+    fun write(context: Context, name: String, url: String, website: String?, username: String, password: String) {
         val json = JSONObject()
             .put("name", name)
             .put("url", url)
+            .put("website", website) // null: left out
             .put("username", username)
             .put("password", password)
         EncryptedHandoff.append(context, FILE, json.toString())

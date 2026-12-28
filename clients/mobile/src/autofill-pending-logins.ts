@@ -35,10 +35,12 @@ export async function peekPendingLogins(): Promise<PendingNewLogin[]> {
 			const password = str(d?.password);
 			if (!password) throw new Error("no password");
 			const entryId = str(d?.entryId);
+			const website = str(d?.website);
 			out.push({
 				key: record.iv,
 				name: str(d?.name),
 				url: str(d?.url),
+				...(website.startsWith("https://") ? { website } : {}),
 				username: str(d?.username),
 				password,
 				...(entryId ? { entryId } : {}),

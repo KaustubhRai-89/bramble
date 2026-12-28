@@ -81,6 +81,19 @@ class DigitalAssetLinksTest {
         assertTrue(DigitalAssetLinks.candidateDomains("").isEmpty())
     }
 
+    // ---- the website saved with an app's new login (#393) ----
+
+    @Test
+    fun savesTheConfirmedWebsiteWithAnAppsLogin() {
+        assertEquals("https://collie.im", DigitalAssetLinks.websiteOf(listOf("collie.im"), expiresAt = 2, now = 1))
+    }
+
+    @Test
+    fun savesNoWebsiteWithoutACurrentConfirmation() {
+        assertEquals(null, DigitalAssetLinks.websiteOf(emptyList(), expiresAt = 2, now = 1))
+        assertEquals(null, DigitalAssetLinks.websiteOf(listOf("collie.im"), expiresAt = 1, now = 1))
+    }
+
     // ---- B3: SSRF hardening on the assetlinks.json fetch ----
 
     @Test

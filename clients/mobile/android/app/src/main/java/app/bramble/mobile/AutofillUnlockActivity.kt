@@ -387,7 +387,9 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
     // user out of the account they are making. Only then fill.
     private fun saveNewLogin(name: String, username: String, password: String, onError: () -> Unit) {
         try {
-            PendingLogin.write(this, name, assocUri ?: "", username, password)
+            // matchPackage is null for a browser: its page is the site already.
+            val website = DigitalAssetLinks.websiteToSaveFor(this, matchPackage)
+            PendingLogin.write(this, name, assocUri ?: "", website, username, password)
         } catch (e: Exception) {
             onError()
             return

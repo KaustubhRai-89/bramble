@@ -22,10 +22,8 @@ function sameLogin(
 /** Saved for this site already, as a drain stopped between add and remove leaves it. One with no
  * site (an app the provider couldn't name) is saved wherever it is. */
 function savedFor(urls: readonly string[], p: PendingNewLogin) {
-	const host = extractHostname(p.url);
-	return (
-		p.url === "" || urls.some((u) => u === p.url || (host !== "" && extractHostname(u) === host))
-	);
+	const hosts = [p.url, p.website ?? ""].map(extractHostname).filter((h) => h !== "");
+	return p.url === "" || urls.some((u) => u === p.url || hosts.includes(extractHostname(u)));
 }
 
 function sameUser(a: string, b: string) {
@@ -34,13 +32,14 @@ function sameUser(a: string, b: string) {
 
 /** The same login told again with as much or more, such as a password filled into a form and then
  * the form sent with its username: same site and password, `earlier`'s username empty or the same,
- * and nothing of `earlier`'s lost: the login it updates, or its name (one typed in New login) unless
+ * and nothing of `earlier`'s lost: its website, the login it updates, or its name (one typed in New login) unless
  * `later` updates a login. The records decide, since iOS reuses its form ids across pages
  * (PendingLogin.replaces). */
 function replaces(later: PendingNewLogin, earlier: PendingNewLogin) {
 	return (
 		later.url === earlier.url &&
 		later.password === earlier.password &&
+		(earlier.website === undefined || earlier.website === later.website) &&
 		(earlier.username.trim() === "" || sameUser(earlier.username, later.username)) &&
 		(earlier.entryId === undefined || earlier.entryId === later.entryId) &&
 		(later.name === earlier.name || later.entryId !== undefined)
@@ -78,7 +77,7 @@ export function planPendingLogins(entries: Entry[], pending: PendingNewLogin[]):
 			data: {
 				type: "login",
 				name,
-				urls: url ? [url] : [],
+				urls: [url, p.website ?? ""].filter((u) => u !== ""),
 				username: p.username,
 				password: p.password,
 			},

@@ -38,6 +38,8 @@ export interface PendingNewLogin {
 	name: string;
 	/** `https://<host>` for a web form, `androidapp://<package>` for an app; empty when unknown. */
 	url: string;
+	/** The `https://<host>` that vouches for the app in `url`, if one does (Android). */
+	website?: string;
 	username: string;
 	password: string;
 	/** The login this is a new password for (iOS save), when it is not a new login. */

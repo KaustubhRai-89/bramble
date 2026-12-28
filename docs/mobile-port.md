@@ -619,7 +619,9 @@ each capture to its own file under `autofill_pending_saves/` in the app's files 
 `.tmp` and renamed, so no reader sees half of one, and excluded from backup and device transfer.
 A capture names the site or app the way a "fill and save" pick would (below): a verified
 browser's `https://<host>`, an app's `androidapp://<package>` under its label, and no URL for an
-unverified browser. The app lists the folder on launch and resume (`autofill-pending.ts`; a single
+unverified browser. When the app's own site vouches for it (Digital Asset Links, a check still
+current), the capture also carries that `https://` website, so the login works on the site and in
+its other apps (#393). The app lists the folder on launch and resume (`autofill-pending.ts`; a single
 `autofill_pending_save.json` an older build left reads as the oldest, its bare `host` as the name
 only, since it can't say whether that was a site or an app). Root offers App one capture
 at a time; App opens a prefilled add-login form once the vault is unlocked and no entry form is
@@ -673,7 +675,8 @@ the login it updates) in its own handoff (`autofill_pending_logins.json`
 on Android, `pending-logins.json` in the App Group on iOS) and only then fills; if the queue write
 fails nothing is filled, since a password on the site and saved nowhere locks the user out of the
 new account. The URL is the same identifier "fill and save" would record (`https://<host>` or
-`androidapp://<package>`), empty when there is none.
+`androidapp://<package>`), empty when there is none; Android adds the app's confirmed website, as
+for a capture. A "fill and save" pick still records only the app its prompt names.
 
 Unlike the other handoffs the app never takes this queue: `peekPendingLogins` reads it, each login
 is added through the ordinary `add` mutation, and only then is its record removed by iv

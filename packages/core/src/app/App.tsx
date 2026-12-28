@@ -170,7 +170,7 @@ function InnerApp({
 			setPendingCreateEntry({
 				type: "login",
 				name: login.name || login.username,
-				urls: login.url ? [login.url] : [],
+				urls: [login.url, login.website].filter((u): u is string => !!u),
 				username: login.username,
 				password: login.password,
 			});

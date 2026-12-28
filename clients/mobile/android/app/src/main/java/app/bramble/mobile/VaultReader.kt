@@ -308,7 +308,7 @@ object VaultReader {
                 val data = JSONObject(decryptWithVek(iv, record.optString("ciphertext")))
                 val password = data.optString("password", "")
                 if (password.isEmpty()) continue
-                val urls = listOf(data.optString("url", "")).filter { it.isNotEmpty() }
+                val urls = listOf(data.optString("url", ""), data.optString("website", "")).filter { it.isNotEmpty() }
                 out.add(
                     AutofillLogin(
                         id = "pending:$iv",

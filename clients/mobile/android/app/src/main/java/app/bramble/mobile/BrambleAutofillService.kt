@@ -364,7 +364,8 @@ class BrambleAutofillService : AutofillService() {
                     val browserApp = trustedBrowser || TrustedBrowsers.isBrowserApp(this, parsed.packageName)
                     val site = associationFor(parsed, trustedBrowser, browserApp)
                     val name = site?.label ?: parsed.packageName ?: ""
-                    PendingSave.write(this, name, site?.uri ?: "", parsed.username ?: "", password)
+                    val website = if (browserApp) null else DigitalAssetLinks.websiteToSaveFor(this, parsed.packageName)
+                    PendingSave.write(this, name, site?.uri ?: "", website, parsed.username ?: "", password)
                     val launch = Intent(this, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     startActivity(launch)

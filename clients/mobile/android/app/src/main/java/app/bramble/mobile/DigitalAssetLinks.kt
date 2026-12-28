@@ -56,6 +56,19 @@ object DigitalAssetLinks {
     }
 
     /**
+     * The website to save beside an app's own link on a new login, so the site and its other apps
+     * are offered it too (#393). It stays on the login, so unlike a fill it needs a check that is
+     * still current. NON-BLOCKING: the fill request before the save started the check.
+     */
+    fun websiteToSaveFor(context: Context, packageName: String?): String? {
+        val cached = readCache(context, packageName ?: return null) ?: return null
+        return websiteOf(cached.domains, cached.expiresAt, nowMillis())
+    }
+
+    internal fun websiteOf(domains: List<String>, expiresAt: Long, now: Long): String? =
+        if (expiresAt > now) domains.firstOrNull()?.let { "https://$it" } else null
+
+    /**
      * Whether `rpId`'s assetlinks.json grants this app (package + one of `fingerprints`) its
      * credentials, so the app may use that site's passkeys. BLOCKING on a cache miss (one fetch),
      * so call it off the main thread. Only a grant is cached: a failed fetch must not lock an app

@@ -5,6 +5,8 @@ export interface PendingLogin {
 	name: string;
 	/** `https://<host>` or `androidapp://<package>`; empty when the caller isn't vouched for. */
 	url: string;
+	/** The `https://<host>` that vouches for the app in `url`, if one does. */
+	website?: string;
 	username: string;
 	password: string;
 }
