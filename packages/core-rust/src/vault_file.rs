@@ -35,13 +35,15 @@ pub struct VaultFilePasswordSlot {
 pub struct VaultFile {
     pub password_slot: Option<VaultFilePasswordSlot>,
     pub entries_iv: Vec<u8>,
-    pub entries_ciphertext: Vec<u8>,
+    /// Where the entries ciphertext starts; it runs to the end of the file. An offset because the
+    /// binding copies a returned `Vec<u8>` one byte at a time, 34 ms for a 5 MB vault.
+    pub entries_start: u32,
 }
 
 /// Decode a vault file. Nothing in it is decrypted.
 #[cfg_attr(feature = "ffi", uniffi::export)]
-pub fn read_vault_file(bytes: Vec<u8>) -> Result<VaultFile, CryptoError> {
-    let mut rest = bytes.as_slice();
+pub fn read_vault_file(bytes: &[u8]) -> Result<VaultFile, CryptoError> {
+    let mut rest = bytes;
     if take(&mut rest, MAGIC.len(), "magic")? != MAGIC {
         return Err(bad("invalid vault magic bytes (not a VLT1 file)"));
     }
@@ -71,7 +73,8 @@ pub fn read_vault_file(bytes: Vec<u8>) -> Result<VaultFile, CryptoError> {
     Ok(VaultFile {
         password_slot,
         entries_iv: take(&mut rest, LEN_IV, "entries IV")?.to_vec(),
-        entries_ciphertext: rest.to_vec(),
+        // Small: at most 16 slots of 64 KB come before it.
+        entries_start: (bytes.len() - rest.len()) as u32,
     })
 }
 
@@ -122,14 +125,22 @@ mod tests {
         bytes(&case["file"])
     }
 
+    /// A file as Android sees it: what was read, and the ciphertext the offset points at.
+    fn read(file: &[u8]) -> Option<(VaultFile, Vec<u8>)> {
+        let v = read_vault_file(file).ok()?;
+        let ciphertext = file[v.entries_start as usize..].to_vec();
+        Some((v, ciphertext))
+    }
+
     /// What Android gives for a case: its own entry under `except` where it has one.
-    fn expected(case: &Value) -> Option<VaultFile> {
+    fn expected(case: &Value) -> Option<(VaultFile, Vec<u8>)> {
         let reads = case["except"].get("android").unwrap_or(&case["reads"]);
         if reads.is_null() {
             return None;
         }
         let slots = reads["slots"].as_array().unwrap();
-        Some(VaultFile {
+        let ciphertext = bytes(&reads["entriesCiphertext"]);
+        let file = VaultFile {
             password_slot: slots
                 .iter()
                 .find(|s| s["kind"] == 1)
@@ -141,8 +152,9 @@ mod tests {
                     wrapped_vek: bytes(&s["wrappedVek"]),
                 }),
             entries_iv: bytes(&reads["entriesIv"]),
-            entries_ciphertext: bytes(&reads["entriesCiphertext"]),
-        })
+            entries_start: (bytes(&case["file"]).len() - ciphertext.len()) as u32,
+        };
+        Some((file, ciphertext))
     }
 
     #[test]
@@ -150,7 +162,7 @@ mod tests {
         let cases = cases();
         assert!(!cases.is_empty());
         for case in &cases {
-            let got = read_vault_file(bytes(&case["file"])).ok();
+            let got = read(&bytes(&case["file"]));
             assert_eq!(got, expected(case), "{}", case["name"]);
         }
     }
@@ -174,10 +186,10 @@ mod tests {
         let entries = offsets(&whole).1 + LEN_IV;
         assert!(entries < whole.len());
         for end in 0..whole.len() {
-            match read_vault_file(whole[..end].to_vec()) {
+            match read_vault_file(&whole[..end]) {
                 Ok(v) => {
                     assert!(end >= entries, "read a file cut at {end}");
-                    assert_eq!(v.entries_ciphertext, whole[entries..end]);
+                    assert_eq!(v.entries_start as usize, entries);
                 }
                 Err(_) => assert!(end < entries, "refused a file cut at {end}"),
             }
@@ -193,15 +205,15 @@ mod tests {
             for value in 0..=u8::MAX {
                 let mut changed = whole.clone();
                 changed[at] = value;
-                if let Ok(v) = read_vault_file(changed) {
+                if let Ok(v) = read_vault_file(&changed) {
                     assert_eq!(v.entries_iv.len(), LEN_IV);
-                    assert!(v.entries_ciphertext.len() < whole.len());
+                    assert!(v.entries_start as usize <= whole.len());
                 }
             }
         }
         // The longest payload a slot can name, in a file that ends there.
         let mut short = whole[..slots[0] + 3].to_vec();
         short[slots[0] + 1..].fill(0xff);
-        assert!(read_vault_file(short).is_err());
+        assert!(read_vault_file(&short).is_err());
     }
 }
