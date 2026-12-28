@@ -1335,7 +1335,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 			$0.rpId == req.rpId && (req.allowed.isEmpty || req.allowed.contains($0.credentialId))
 		}
 		guard let creds = loadLogins() else { return retireStaleKey() }
-		let logins = closestFirst(creds.filter { matchesRequested($0) })
+		let logins = requested(creds)
 		switch PasskeyList.step(passkeys: passkeys.count, logins: logins.count, unlocked: unlockedHere) {
 		case .unlock:
 			showUnlock()
@@ -1728,7 +1728,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 		if let rid = pendingRecordId, let c = creds.first(where: { $0.recordId == rid }) {
 			select(c)
 		} else {
-			let matches = closestFirst(creds.filter { matchesRequested($0) })
+			let matches = requested(creds)
 			showList(matches: matches, all: creds, requestedHost: pendingHosts.first)
 		}
 	}
@@ -2152,28 +2152,11 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 		return (try? JSONDecoder().decode([VaultItem].self, from: Data(json.utf8))) ?? []
 	}
 
-	// Normalize a service identifier or a stored URL/hostname to a bare registrable host:
-	// prefer the parsed URL host (Safari passes the full page URL), else strip any
-	// scheme/path/query/port by hand, then drop a leading "www." and lowercase. Without
-	// this, a requested "https://github.com/login" never equals a stored "github.com".
-	// A login matches the page if any of its (normalized) hostnames equals the requested
-	// host or is a subdomain either way (login.github.com ~ github.com), unless the login
-	// narrows that (hostMatches).
-	private func matchesRequested(_ c: Cred) -> Bool {
-		AutofillMatch.matchesHosts(
-			c.services,
-			hostRules: c.hostRules,
-			subdomainMatch: c.subdomainMatch,
-			requested: pendingHosts
-		)
-	}
+	private func matchesRequested(_ c: Cred) -> Bool { !requested([c]).isEmpty }
 
-	// The page's own host first, then the nearest; ties keep vault order.
-	private func closestFirst(_ creds: [Cred]) -> [Cred] {
-		creds.enumerated()
-			.map { (rank: AutofillMatch.hostRank($0.element.services.map { AutofillMatch.normalizeHost($0) }, pendingHosts), index: $0.offset, cred: $0.element) }
-			.sorted { ($0.rank, $0.index) < ($1.rank, $1.index) }
-			.map(\.cred)
+	/// The logins for the page's hosts, closest first.
+	private func requested(_ creds: [Cred]) -> [Cred] {
+		AutofillMatch.closest(creds, pendingHosts).map(\.login)
 	}
 
 	// --- the vault copies (AutofillCopies) ---

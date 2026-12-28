@@ -9,4 +9,5 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Faites glisser les sites web d'une connexion dans l'ordre de votre choix.
 - Choisissez où Bramble propose un identifiant, pour chacun de ses sites web : partout sur le site, sur un seul hôte, ou jamais. Cliquez sur l'engrenage à côté du site web.
 - Sur Mac et Windows, autorisez les captures d’écran pendant 10 minutes depuis l’icône de Bramble dans la barre de menus ou la zone de notification, lorsque le partage d’écran masque la fenêtre.
+- Un identifiant enregistré pour accounts.example.com s'affiche désormais aussi sur shop.example.com et sur le reste d'example.com.
 - Diverses corrections et améliorations de l'interface.

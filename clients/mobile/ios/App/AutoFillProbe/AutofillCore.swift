@@ -6,7 +6,7 @@ import AuthenticationServices
 import CryptoKit
 import Foundation
 
-struct Cred: Identifiable, Decodable {
+struct Cred: Identifiable, Decodable, HostCandidate {
 	var id: String { recordId }
 	let recordId: String
 	let name: String

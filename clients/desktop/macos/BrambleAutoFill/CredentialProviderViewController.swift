@@ -493,16 +493,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 
 	/// The logins for the page's hosts, closest first.
 	private func matching(_ creds: [Cred], _ hosts: [String]) -> [Cred] {
-		let rank = { (c: Cred) in AutofillMatch.hostRank(c.services.map(AutofillMatch.normalizeHost), hosts) }
-		return creds.filter { cred in
-			AutofillMatch.matchesHosts(
-				cred.services,
-				hostRules: cred.hostRules,
-				subdomainMatch: cred.subdomainMatch,
-				requested: hosts
-			)
-		}
-		.sorted { rank($0) < rank($1) }
+		AutofillMatch.closest(creds, hosts).map(\.login)
 	}
 
 	private func offer(

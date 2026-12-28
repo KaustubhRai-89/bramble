@@ -154,10 +154,9 @@ class BrambleAutofillService : AutofillService() {
 
             val now = System.currentTimeMillis()
             // Filtered before the loop so a login with nothing for this form takes no inline slot.
-            val matches = logins.filter {
-                VaultReader.matches(it, hosts, matchPackage, callerCerts, association?.pageInApp) &&
-                    Datasets.canFill(it, parsed.usernameIds.isNotEmpty(), parsed.passwordIds.isNotEmpty(), parsed.otpIds.isNotEmpty(), now)
-            }.sortedBy { VaultReader.rank(it, hosts, matchPackage, callerCerts) }
+            val matches = VaultReader.offered(logins, hosts, matchPackage, callerCerts, association?.pageInApp).filter {
+                Datasets.canFill(it, parsed.usernameIds.isNotEmpty(), parsed.passwordIds.isNotEmpty(), parsed.otpIds.isNotEmpty(), now)
+            }
             val copyTotp = TotpCopy.enabled(this)
             for (login in matches) {
                 val inlinePres = inline?.next(login.displayTitle(this), login.username)

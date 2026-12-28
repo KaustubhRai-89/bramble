@@ -212,63 +212,10 @@ class AutofillLogicTest {
     }
 
     @Test
-    fun `a page is offered its own host's login before its parent's (#183)`() {
-        val page = listOf("stats.example.com")
-        assertEquals(0, VaultReader.hostRank(listOf("stats.example.com"), page))
-        assertEquals(1, VaultReader.hostRank(listOf("example.com"), page))
-        assertEquals(2, VaultReader.hostRank(listOf("example.com"), listOf("a.b.example.com")))
-        assertTrue(VaultReader.hostRank(listOf("a.stats.example.com"), page) > 1)
-        assertEquals(0, VaultReader.hostRank(listOf("d1.example.com", "stats.example.com"), page))
-        val offered = listOf("example.com", "stats.example.com").sortedBy { VaultReader.hostRank(listOf(it), page) }
-        assertEquals(listOf("stats.example.com", "example.com"), offered)
-    }
-
-    @Test
-    fun `a login's subdomain match setting narrows the pages it is offered on`() {
-        // Unset (or the extension's "etld1"): parent or child, either way.
-        assertTrue(VaultReader.hostMatches("example.com", "stats.example.com", null))
-        assertTrue(VaultReader.hostMatches("stats.example.com", "example.com", "etld1"))
-        assertFalse(VaultReader.hostMatches("example.org", "example.com", null))
-        // "exact": that host only.
-        assertTrue(VaultReader.hostMatches("example.com", "example.com", "exact"))
-        assertFalse(VaultReader.hostMatches("example.com", "stats.example.com", "exact"))
-        assertFalse(VaultReader.hostMatches("stats.example.com", "example.com", "exact"))
-        // "subdomain": that host and the hosts under it, never its parent.
-        assertTrue(VaultReader.hostMatches("example.com", "stats.example.com", "subdomain"))
-        assertFalse(VaultReader.hostMatches("stats.example.com", "example.com", "subdomain"))
-        assertFalse(VaultReader.hostMatches("ample.com", "example.com", "subdomain"))
-        val hostMode = VaultReader.effectiveHostMode(VaultReader.explicitHostRule("host"), null)
-        assertTrue(VaultReader.hostMatches("admin.example.com", "admin.example.com", hostMode))
-        assertFalse(VaultReader.hostMatches("admin.example.com", "example.com", hostMode))
-        assertFalse(VaultReader.hostMatches("admin.example.com", "sub.admin.example.com", hostMode))
-        assertEquals("host", VaultReader.effectiveHostMode(VaultReader.explicitHostRule("host"), "subdomain"))
-        assertEquals("subdomain", VaultReader.effectiveHostMode(VaultReader.explicitHostRule("subdomain"), "exact"))
-        assertEquals(null, VaultReader.effectiveHostMode(VaultReader.explicitHostRule("baseDomain"), "exact"))
-
-        val vetoed = AutofillLogin(
-            id = "v1",
-            name = "Vetoed",
-            username = "u",
-            password = "p",
-            totp = null,
-            hostnames = listOf("example.com", "admin.example.com"),
-            hostRules = listOf(null, VaultReader.explicitHostRule("never")),
-        )
-        val norm: (String) -> String = { it.trim().lowercase().removePrefix("www.") }
-        assertFalse(VaultReader.matchesNormalized(vetoed, listOf("admin.example.com"), norm))
-        assertTrue(VaultReader.matchesNormalized(vetoed, listOf("example.com"), norm))
-
-        val extOnly = AutofillLogin(
-            id = "e1",
-            name = "ExactOnly",
-            username = "u",
-            password = "p",
-            totp = null,
-            hostnames = listOf("example.com"),
-            hostRules = listOf(VaultReader.explicitHostRule("exact")),
-        )
-        assertFalse(VaultReader.matchesNormalized(extOnly, listOf("example.com"), norm))
-        assertEquals(listOf("example.com"), extOnly.hostnames)
+    fun `a website's rule becomes one a bare host can answer`() {
+        for (rule in listOf("host", "subdomain", "baseDomain", "never")) assertEquals(rule, VaultReader.explicitHostRule(rule))
+        for (rule in listOf("exact", "startsWith", "regex")) assertEquals("extensionOnly", VaultReader.explicitHostRule(rule))
+        for (rule in listOf(null, "", "NEVER", 1)) assertNull(VaultReader.explicitHostRule(rule))
     }
 
     @Test
@@ -343,7 +290,7 @@ class AutofillLogicTest {
 
     @Test
     fun `fill and save is offered only when a saved URI could make the entry match`() {
-        // android.net.Uri isn't mocked on the host JVM, so only the empty-hosts branch runs.
+        // The Rust core isn't on the host JVM, so only the empty-hosts branch runs.
         val pkg = "com.instagram.android"
         val pin = TrustedBrowsers.facetCertHash("play build".toByteArray())
         val fdroid = TrustedBrowsers.facetCertHash("f-droid build".toByteArray())
@@ -364,7 +311,7 @@ class AutofillLogicTest {
 
     @Test
     fun `combined matching unions hosts and app ids, and an empty context matches nothing`() {
-        // android.net.Uri isn't mocked on the host JVM, so only the empty-hosts branch runs.
+        // The Rust core isn't on the host JVM, so only the empty-hosts branch runs.
         val associated = AutofillLogin(
             "id-1", "Instagram", "me@x.y", "pw", null,
             listOf("instagram.com"), listOf("com.instagram.android"),
@@ -441,7 +388,6 @@ class AutofillLogicTest {
         assertFalse(VaultReader.matches(entry, listOf("a.example.com")))
         assertFalse(VaultReader.matches(entry, listOf("a.example.com"), "com.example.app"))
         assertFalse(VaultReader.matchesApp(entry, "com.example.app"))
-        assertEquals(Int.MAX_VALUE, VaultReader.rank(entry, listOf("a.example.com"), null))
         assertEquals(
             listOf("#NO_MATCHES", "Example"),
             describe(pickerRows(listOf(entry), emptyList(), showAll = false, hasLabel = true, tokens = emptyList())),

@@ -69,6 +69,12 @@ struct AutofillSaveTests {
 		check(decide("", "new", ["example.org"], .formDidDisappear) == "ask x", "no username, one login: ask about it")
 		check(decide("", "new", ["unknown.net"], .formDidDisappear) == "add", "no username, nothing here: add")
 
+		// The same username on another host of the site may have another password: ask, whatever the event.
+		check(decide("ada@example.com", "new", ["www2.github.com"], .userInitiated) == "update gh", "the site's own login")
+		let sibling = [Login(recordId: "s", username: "u", password: "p", services: ["accounts.example.com"])]
+		check(describe(AutofillSave.decide(username: "u", password: "q", hosts: ["shop.example.com"], event: .userInitiated, logins: sibling)) == "ask s",
+			"another host's login is never changed unasked")
+
 		// Exact-match logins don't answer for a subdomain.
 		let exact = [Login(recordId: "e", username: "u", password: "p", services: ["example.com"], subdomainMatch: "exact")]
 		check(describe(AutofillSave.decide(username: "u", password: "q", hosts: ["login.example.com"], event: .userInitiated, logins: exact)) == "add",

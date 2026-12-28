@@ -8,4 +8,5 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Désactiver puis réactiver la boîte aux lettres ne perd plus les modifications effectuées entre-temps.
 - Faites glisser les sites web d'une connexion dans l'ordre de votre choix.
 - Choisissez où Bramble propose un identifiant, pour chacun de ses sites web : partout sur le site, sur un seul hôte, ou jamais. Touchez l'engrenage à côté du site web.
+- Un identifiant enregistré pour accounts.example.com s'affiche désormais aussi sur shop.example.com et sur le reste d'example.com.
 - Diverses corrections et améliorations de l'interface.

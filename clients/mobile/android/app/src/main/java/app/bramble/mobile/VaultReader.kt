@@ -7,8 +7,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 import java.io.File
+import uniffi.vault_crypto.HostFit
+import uniffi.vault_crypto.LoginHosts
 import uniffi.vault_crypto.decryptEntry
 import uniffi.vault_crypto.decryptWithVek
+import uniffi.vault_crypto.fitHosts
 
 // One decrypted login projected for autofill. Mirrors the iOS extension's `Cred` and the
 // shared autofill index (autofill-index.ts): only logins with a password reach autofill.
@@ -352,13 +355,6 @@ object VaultReader {
         else -> null
     }
 
-    internal fun effectiveHostMode(explicitRule: String?, subdomainMatch: String?): String? = when (explicitRule) {
-        "host" -> "host"
-        "subdomain" -> "subdomain"
-        "baseDomain" -> null
-        else -> subdomainMatch
-    }
-
     private fun hostnamesOf(urls: List<String>): List<String> {
         val out = ArrayList<String>(urls.size)
         for (url in urls) {
@@ -432,91 +428,36 @@ object VaultReader {
         return host ?: raw
     }
 
-    // Normalize a service identifier or stored URL to a bare registrable host: prefer the
-    // parsed host, else strip scheme/path/query/port by hand, drop "www.", lowercase.
-    // Mirrors the iOS extension's normalizeHost.
-    fun normalizeHost(raw: String): String {
-        var s = raw.trim().lowercase()
-        if (s.isEmpty()) return s
-        val parsed = Uri.parse(if (s.contains("://")) s else "https://$s").host
-        if (parsed != null) {
-            s = parsed
-        } else {
-            s.indexOf("://").let { if (it >= 0) s = s.substring(it + 3) }
-            s.indexOf('/').let { if (it >= 0) s = s.substring(0, it) }
-            s.indexOf('?').let { if (it >= 0) s = s.substring(0, it) }
-            s.indexOf(':').let { if (it >= 0) s = s.substring(0, it) }
-        }
-        if (s.startsWith("www.")) s = s.substring(4)
-        return s
+    // How each login fits a site, null for one that doesn't. The Rust core decides (core-rust's
+    // host_match.rs), as it does for iOS and the desktop. One call for them all: each call costs.
+    private fun fits(logins: List<AutofillLogin>, hosts: List<String>): List<HostFit?> {
+        if (hosts.isEmpty() || logins.all { it.hostnames.isEmpty() }) return logins.map { null }
+        return fitHosts(
+            logins.map { LoginHosts(it.hostnames, it.hostRules, it.subdomainMatch) },
+            page = hosts,
+            parents = emptyList(),
+        )
     }
 
-    // A login matches the page if any of its hostnames equals a requested host or is a
-    // subdomain either way (login.github.com ~ github.com), unless the login narrows that
-    // (hostMatches). Mirrors iOS matchesRequested.
-    fun matches(login: AutofillLogin, requestedHosts: List<String>): Boolean =
-        matchesNormalized(login, requestedHosts, ::normalizeHost)
-
-    internal fun matchesNormalized(
-        login: AutofillLogin,
-        requestedHosts: List<String>,
-        normalize: (String) -> String,
-    ): Boolean {
-        if (requestedHosts.isEmpty()) return false
-        for (i in login.hostnames.indices) {
-            val s = normalize(login.hostnames[i])
-            if (s.isEmpty()) continue
-            if (login.hostRules.getOrNull(i) == "never" && requestedHosts.any { it == s }) {
-                return false
-            }
-        }
-        return login.hostnames.indices.any { i ->
-            val s = normalize(login.hostnames[i])
-            if (s.isEmpty()) return@any false
-            val rule = login.hostRules.getOrNull(i)
-            if (rule == "never" || rule == "extensionOnly") return@any false
-            val mode = effectiveHostMode(rule, login.subdomainMatch)
-            requestedHosts.any { w -> hostMatches(s, w, mode) }
-        }
-    }
-
-    // One saved host against one page host, both normalized, under the login's subdomain match
-    // setting: "exact" is that host only, "subdomain" adds the hosts under it. Mirrors iOS
-    // hostMatches.
-    fun hostMatches(saved: String, page: String, mode: String?): Boolean = when (mode) {
-        "exact", "host" -> saved == page
-        "subdomain" -> saved == page || page.endsWith(".$saved")
-        else -> saved == page || saved.endsWith(".$page") || page.endsWith(".$saved")
-    }
-
-    // How closely hosts fit the requested ones, lower first, for ordering what a page is offered
-    // (#183): the same host (0), then parent domains nearest first, then hosts under it. Pure, on
-    // hosts already through normalizeHost. Mirrors the extension's hostSpecificity.
-    fun hostRank(services: List<String>, requestedHosts: List<String>): Int {
-        var best = Int.MAX_VALUE
-        for (s in services) for (w in requestedHosts) {
-            val score = when {
-                s == w -> 0
-                w.endsWith(".$s") -> labels(w) - labels(s)
-                s.endsWith(".$w") -> 100 + labels(s) - labels(w)
-                else -> 1000
-            }
-            if (score < best) best = score
-        }
-        return best
-    }
-
-    private fun labels(host: String): Int = host.count { it == '.' } + 1
-
-    // A login matched by the calling app's own package ranks with an exact host.
-    fun rank(
-        login: AutofillLogin,
+    // The logins to offer, closest first (#183): one linked to the calling app counts as the page's
+    // own. `pageInApp` is the host of a website the app is showing, empty when it can't be told, and
+    // null on the app's own screens. A link to the app is not enough there: the login must be the
+    // website's too.
+    fun offered(
+        logins: List<AutofillLogin>,
         requestedHosts: List<String>,
         callerPackage: String?,
         callerCertHashes: Set<String> = emptySet(),
-    ): Int =
-        if (callerPackage != null && matchesApp(login, callerPackage, callerCertHashes)) 0
-        else hostRank(login.hostnames.map { normalizeHost(it) }.filter { it.isNotEmpty() }, requestedHosts)
+        pageInApp: String? = null,
+    ): List<AutofillLogin> {
+        val here = fits(logins, requestedHosts)
+        val linked = logins.map { callerPackage != null && matchesApp(it, callerPackage, callerCertHashes) }
+        val onPage = if (pageInApp.isNullOrEmpty() || true !in linked) null else fits(logins, listOf(pageInApp))
+        return logins.indices
+            .filter { here[it] != null || (linked[it] && (pageInApp == null || onPage?.get(it) != null)) }
+            .sortedBy { if (linked[it]) 0u else here[it]?.rank ?: UInt.MAX_VALUE }
+            .map { logins[it] }
+    }
 
     // Exact package equality only: a package name is never reversed into a domain. A pinned
     // android://<hash>@<package> hash must additionally match the caller's facetCertHash
@@ -531,19 +472,13 @@ object VaultReader {
         return callerCertHashes.contains(pinned)
     }
 
-    // `pageInApp` is the host of a website the app is showing, empty when it can't be told, and null
-    // on the app's own screens. A link to the app is not enough there: the login must be the
-    // website's too.
     fun matches(
         login: AutofillLogin,
         requestedHosts: List<String>,
-        callerPackage: String?,
+        callerPackage: String? = null,
         callerCertHashes: Set<String> = emptySet(),
         pageInApp: String? = null,
-    ): Boolean =
-        matches(login, requestedHosts) ||
-            (callerPackage != null && matchesApp(login, callerPackage, callerCertHashes) &&
-                (pageInApp == null || (pageInApp.isNotEmpty() && matches(login, listOf(pageInApp)))))
+    ): Boolean = offered(listOf(login), requestedHosts, callerPackage, callerCertHashes, pageInApp).isNotEmpty()
 
     /** What "fill and save" adds to a login: the site or app asking, or the website that app is showing. */
     enum class Link { CALLER, PAGE_IN_APP }

@@ -8,4 +8,5 @@ The last sync time is right when you use the mailbox.
 - Turning the mailbox off and back on no longer misses changes made in between.
 - Drag a login's websites into the order you want.
 - Choose where Bramble offers a login, for each of its websites: anywhere on the site, on one host only, or never. Tap the gear next to the website.
+- A login saved for accounts.example.com now also shows on shop.example.com and the rest of example.com.
 - Various fixes and UI improvements.

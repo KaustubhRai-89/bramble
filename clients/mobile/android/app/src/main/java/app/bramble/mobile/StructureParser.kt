@@ -6,6 +6,7 @@ import android.view.View
 import android.view.autofill.AutofillId
 import androidx.annotation.RequiresApi
 import kotlin.math.abs
+import uniffi.vault_crypto.hostOf
 
 // Walks an AssistStructure to find the autofillable fields (username / password / one-time
 // code) and the target identity: the browser web domain (getWebDomain) for web forms, else
@@ -33,7 +34,7 @@ class ParsedStructure(
     val allIds: List<AutofillId> get() = usernameIds + passwordIds + otpIds
 
     /** The host of the page or frame the fields are in. */
-    val fieldHost: String? get() = origin?.site?.let { VaultReader.normalizeHost(it) }?.ifEmpty { null }
+    val fieldHost: String? get() = origin?.site?.let { hostOf(it) }?.ifEmpty { null }
 
     /** Hosts to match saved logins against: the fields' own page or frame, never another one on
      * screen, whose login they would receive. `webDomain` is attacker-controllable (any app can set
@@ -42,7 +43,7 @@ class ParsedStructure(
      * package. An untrusted caller gets no host-based auto-match; the user can still open the full
      * searchable list. */
     /** The web pages in the form, which only a trusted browser vouches for. */
-    fun pageHosts(): List<String> = webDomains.map { VaultReader.normalizeHost(it) }.filter { it.isNotEmpty() }
+    fun pageHosts(): List<String> = webDomains.map { hostOf(it) }.filter { it.isNotEmpty() }
 
     fun requestedHosts(isTrustedBrowser: Boolean): List<String> {
         return if (isTrustedBrowser) listOfNotNull(fieldHost) else emptyList()

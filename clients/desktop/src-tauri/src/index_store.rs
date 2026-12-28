@@ -22,6 +22,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 use tauri_plugin_clipboard_manager::ClipboardExt;
+use vault_crypto::host_match::{fit_hosts, LoginHosts};
 
 use crate::totp::Totp;
 
@@ -249,52 +250,42 @@ pub fn spotlight_search(query: String, limit: usize) -> Vec<SpotlightMatch> {
         .collect()
 }
 
-fn entry_matches_host(entry: &IndexEntry, page: &str, allow_subdomains: bool) -> bool {
-    let page_lower = page.to_ascii_lowercase();
-    for (i, host) in entry.hostnames.iter().enumerate() {
-        let h = host.to_ascii_lowercase();
-        if h.is_empty() {
-            continue;
-        }
-        let rule = entry.host_rules.get(i).and_then(|r| r.as_deref());
-        if rule == Some("never") && page_lower == h {
-            return false;
-        }
-    }
-    for (i, host) in entry.hostnames.iter().enumerate() {
-        let h = host.to_ascii_lowercase();
-        if h.is_empty() {
-            continue;
-        }
-        let rule = entry.host_rules.get(i).and_then(|r| r.as_deref());
-        if matches!(rule, Some("never") | Some("extensionOnly")) {
-            continue;
-        }
-        let matched = if allow_subdomains {
-            let mode = rule.or(entry.subdomain_match.as_deref());
-            match mode {
-                Some("host") | Some("exact") => page_lower == h,
-                _ => page_lower == h || page_lower.ends_with(&format!(".{h}")),
-            }
-        } else {
-            let mode = rule.or(entry.subdomain_match.as_deref());
-            match mode {
-                Some("subdomain") => page_lower == h || page_lower.ends_with(&format!(".{h}")),
-                _ => page_lower == h,
-            }
-        };
-        if matched {
-            return true;
-        }
-    }
-    false
-}
-
+/// Whether the panel may fill this entry on `page`: the rules every app offers logins by.
 pub fn entry_allows_host(entry: &IndexEntry, page: &str) -> bool {
     if entry.hostnames.is_empty() {
         return true;
     }
-    entry_matches_host(entry, page, true)
+    let login = LoginHosts {
+        hosts: entry.hostnames.clone(),
+        rules: entry.host_rules.clone(),
+        subdomain_match: entry.subdomain_match.clone(),
+    };
+    fit_hosts(vec![login], vec![page.to_string()], Vec::new())
+        .iter()
+        .any(Option::is_some)
+}
+
+/// `query`'s own, stricter rule: the same host, or one under it for a login that asks for that.
+fn entry_is_for_host(entry: &IndexEntry, page: &str) -> bool {
+    let rule = |i: usize| entry.host_rules.get(i).and_then(|r| r.as_deref());
+    let hosts = || {
+        entry
+            .hostnames
+            .iter()
+            .map(|h| h.to_ascii_lowercase())
+            .enumerate()
+            .filter(|(_, h)| !h.is_empty())
+    };
+    if hosts().any(|(i, h)| rule(i) == Some("never") && page == h) {
+        return false;
+    }
+    hosts().any(
+        |(i, h)| match rule(i).or(entry.subdomain_match.as_deref()) {
+            Some("never" | "extensionOnly") => false,
+            Some("subdomain") => page == h || page.ends_with(&format!(".{h}")),
+            _ => page == h,
+        },
+    )
 }
 
 /// Logins registered against `hostname`, as metadata only.
@@ -309,7 +300,7 @@ pub fn query(hostname: &str) -> Vec<MatchSummary> {
         .unwrap()
         .iter()
         .filter(|e| e.kind == "login")
-        .filter(|e| !e.hostnames.is_empty() && entry_matches_host(e, &needle, false))
+        .filter(|e| entry_is_for_host(e, &needle))
         .map(|e| MatchSummary {
             id: e.id.clone(),
             name: e.name.clone(),
@@ -383,12 +374,22 @@ mod tests {
         // name is what the user gave the entry, so it is what they are typing at.
         let hits = spotlight_search("github".into(), 10);
         assert_eq!(
-            hits.iter().map(|m| m.summary.id.as_str()).collect::<Vec<_>>(),
+            hits.iter()
+                .map(|m| m.summary.id.as_str())
+                .collect::<Vec<_>>(),
             ["a", "b"]
         );
 
-        assert_eq!(spotlight_search("HUE".into(), 10).len(), 1, "case-insensitive");
-        assert_eq!(spotlight_search("mail.example".into(), 10).len(), 1, "hostname substring");
+        assert_eq!(
+            spotlight_search("HUE".into(), 10).len(),
+            1,
+            "case-insensitive"
+        );
+        assert_eq!(
+            spotlight_search("mail.example".into(), 10).len(),
+            1,
+            "hostname substring"
+        );
     }
 
     #[test]
@@ -407,7 +408,10 @@ mod tests {
         }]);
 
         let json = serde_json::to_string(&spotlight_search("git".into(), 10)).unwrap();
-        assert!(!json.contains("hunter2"), "password in a search answer: {json}");
+        assert!(
+            !json.contains("hunter2"),
+            "password in a search answer: {json}"
+        );
         assert!(!json.contains("otpauth"), "totp in a search answer: {json}");
     }
 
@@ -474,7 +478,6 @@ mod tests {
         // dumping the vault into it would be both useless and a shoulder-surfing surface.
         assert!(spotlight_search("   ".into(), 8).is_empty());
     }
-
 
     #[test]
     fn a_query_answers_with_no_secret() {
@@ -577,6 +580,20 @@ mod tests {
         exact_only.subdomain_match = Some("exact".into());
         assert!(entry_allows_host(&exact_only, "github.com"));
         assert!(!entry_allows_host(&exact_only, "gist.github.com"));
+
+        // The rest of the site, as in the extension, but never another tenant of a shared host.
+        assert!(entry_allows_host(
+            &login("s", "accounts.example.com", ""),
+            "shop.example.com"
+        ));
+        assert!(!entry_allows_host(
+            &login("t", "alice.github.io", ""),
+            "bob.github.io"
+        ));
+        let mut nowhere = login("n", "", "");
+        assert!(!entry_allows_host(&nowhere, "github.com"));
+        nowhere.hostnames.clear();
+        assert!(entry_allows_host(&nowhere, "github.com"));
     }
 
     #[test]
@@ -621,15 +638,24 @@ mod tests {
         let hit = |q: &str| spotlight_search(q.into(), 1).remove(0);
 
         let gh = hit("GitHub");
-        assert_eq!((gh.site.as_deref(), gh.brand.as_deref()), (Some("github.com"), None));
+        assert_eq!(
+            (gh.site.as_deref(), gh.brand.as_deref()),
+            (Some("github.com"), None)
+        );
         let pk = hit("Passkey");
         assert_eq!(pk.site.as_deref(), Some("example.com"));
         let visa = hit("Personal");
-        assert_eq!((visa.site.as_deref(), visa.brand.as_deref()), (None, Some("Visa")));
+        assert_eq!(
+            (visa.site.as_deref(), visa.brand.as_deref()),
+            (None, Some("Visa"))
+        );
 
         // Keeping the relying party must not keep the key that came with it.
         let kept = serde_json::to_string(&snapshot()).unwrap();
-        assert!(!kept.contains("PRIVATE-KEY-BYTES"), "a passkey's key in the index: {kept}");
+        assert!(
+            !kept.contains("PRIVATE-KEY-BYTES"),
+            "a passkey's key in the index: {kept}"
+        );
     }
 
     #[test]

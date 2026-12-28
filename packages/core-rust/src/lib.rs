@@ -82,6 +82,8 @@ pub mod mailbox;
 pub mod sigv4;
 // One-time codes and vault file reading, for native code only: the TypeScript in the webview and the
 // extension has its own, so the main wasm build leaves both out.
+#[cfg(feature = "host-match")]
+pub mod host_match;
 #[cfg(feature = "totp")]
 pub mod totp;
 #[cfg(feature = "vault-file")]

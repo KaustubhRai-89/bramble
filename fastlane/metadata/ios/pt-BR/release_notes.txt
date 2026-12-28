@@ -4,6 +4,7 @@ Novidades nesta versão:
 - Desativar e reativar a caixa de correio não perde mais as alterações feitas nesse meio tempo.
 - Arraste os sites de um login para ordená-los como quiser.
 - Escolha onde o Bramble oferece um login, para cada um dos seus sites: em qualquer lugar do site, em apenas um host ou nunca. Toque na engrenagem ao lado do site.
+- Um login salvo para accounts.example.com agora também aparece em shop.example.com e no restante de example.com.
 - Várias correções e melhorias na interface.
 
 Não é necessário criar conta, e tudo o que sai do seu dispositivo é criptografado de ponta a ponta.

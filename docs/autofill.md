@@ -167,8 +167,17 @@ login or a full-URL rule (`exact`, `startsWith`, `regex`, `never`). Not
 port-aware: the desktop app's link query and panel fill check (`index_store.rs`
 `query`, `socket.rs` `spotlight_request_fill`, which compare bare hostnames),
 and both mobile providers. Android's `AutofillService` gets `webDomain` with no
-port, and the iOS provider normalizes the service identifier to a bare host;
-both also ignore legacy `subdomainMatch`.
+port, and the iOS provider normalizes the service identifier to a bare host.
+
+One matcher answers for all the native callers: core-rust's `host_match.rs`, used by
+Android (`VaultReader.offered`), the iOS and macOS extensions (`AutofillMatch.closest`)
+and the desktop's panel fill check (`entry_allows_host`). It runs the shared cases in
+`uri-match.vectors.json`, takes the Public Suffix List from the `psl` crate (update it
+together with `tldts`), and orders logins closest first. It also marks a `sibling`, a login
+saved for another host of the same site (`accounts.example.com` on `shop.example.com`):
+that is offered, but a password iOS asks to save never replaces it without asking. The
+desktop's link `query` stays stricter on purpose: the same host, or one under it for a
+`subdomain` login.
 
 On Android a login is matched against the address of the page or frame that holds the
 tapped field, and fills only fields at that same address (`StructureScan.scan`). A

@@ -80,7 +80,9 @@ username and password are anywhere in the vault, and queued new otherwise.
 
 Queued records are VEK-encrypted pending logins, so the app adds them on its next open and the
 extension offers them meanwhile. A new login is named by its site's host, as New login names one,
-or by the app's own name. An update record names the entry (`entryId`); the app applies it
+or by the app's own name. A login for another host of the same site (`accounts.example.com` on
+`shop.example.com`) may have a password of its own, so "Save password" asks before updating it too. An
+update record names the entry (`entryId`); the app applies it
 with the ordinary update, which moves the old password into the password changelog
 (docs/password-changelog.md), so an update is never destructive. "Save as new login" is always the
 other choice. A record replaces an earlier one it tells again with as much or more: same site, same

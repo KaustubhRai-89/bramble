@@ -8,4 +8,5 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Wenn Sie das Postfach ausschalten und wieder einschalten, gehen keine in der Zwischenzeit vorgenommenen Änderungen mehr verloren.
 - Ziehen Sie die Websites eines Logins in die gewünschte Reihenfolge.
 - Legen Sie für jede Website eines Logins fest, wo Bramble es anbietet: überall auf der Website, nur auf einem Host oder nie. Tippen Sie auf das Zahnrad neben der Website.
+- Ein Login, der für accounts.example.com gespeichert ist, erscheint jetzt auch auf shop.example.com und dem Rest von example.com.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.
