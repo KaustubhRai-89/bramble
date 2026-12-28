@@ -461,8 +461,14 @@ private struct RoundedEnds: Shape {
 	}
 }
 
+/// What is typed in a list's search, kept while a vault is unlocked for it or a login is made.
+private final class ListSearch: ObservableObject {
+	@Published var text = ""
+}
+
 private struct CredentialListView: View {
 	let list: LoginList
+	@ObservedObject var search: ListSearch
 	let requestedHost: String?
 	let onSelect: (Cred) -> Void
 	/// Nil where a new login has nothing to fill (a one-time-code field).
@@ -473,15 +479,15 @@ private struct CredentialListView: View {
 	let title: LocalizedStringKey
 	let newLabel: LocalizedStringKey
 	@State private var showAll = false
-	@State private var query = ""
 
 	init(
-		list: LoginList, requestedHost: String?, onSelect: @escaping (Cred) -> Void,
+		list: LoginList, search: ListSearch, requestedHost: String?, onSelect: @escaping (Cred) -> Void,
 		onNew: (() -> Void)?, onCancel: @escaping () -> Void,
 		onPasskey: @escaping (Passkey) -> Void = { _ in }, onUnlock: @escaping (String) -> Void = { _ in },
 		title: LocalizedStringKey = "Bramble", newLabel: LocalizedStringKey = "New login"
 	) {
 		self.list = list
+		self.search = search
 		self.requestedHost = requestedHost
 		self.onSelect = onSelect
 		self.onNew = onNew
@@ -500,7 +506,7 @@ private struct CredentialListView: View {
 		case .noMatches: return requestedHost.map { loc("No matches for \($0)") } ?? loc("Items (\(list.count))")
 		case .rest: return loc("All items")
 		case .results(let count): return loc("Results (\(count))")
-		case .noResults: return loc("No logins matching \(query)")
+		case .noResults: return loc("No logins matching \(search.text)")
 		}
 	}
 
@@ -514,13 +520,13 @@ private struct CredentialListView: View {
 					.font(.app(.footnote)).foregroundColor(Theme.muted).multilineTextAlignment(.center).padding(24)
 				Spacer()
 			} else {
-				if list.count > 0 { SearchField(query: $query, placeholder: "Search logins") }
+				if list.count > 0 { SearchField(query: $search.text, placeholder: "Search logins") }
 				// Flat rows, so `List` builds only what is on screen. Building every row at once got the
 				// extension killed at its memory cap (220 MB) on a vault of ~1,800 logins.
 				List {
 					// It leads, ahead of the page's matches: on a sign-up form it is the row wanted.
 					if let onNew { newLogin(onNew).sheetRow() }
-					ForEach(list.rows(query: query, showAll: showAll)) { row in rowView(row).sheetRow() }
+					ForEach(list.rows(query: search.text, showAll: showAll)) { row in rowView(row).sheetRow() }
 				}
 				.sheetList()
 			}
@@ -793,17 +799,17 @@ private struct SavedView: View {
 
 private struct InsertPickerView: View {
 	let list: InsertList
+	@ObservedObject var search: ListSearch
 	let onSelect: (InsertItem) -> Void
 	let onUnlock: (String) -> Void
 	let onCancel: () -> Void
-	@State private var query = ""
 
 	var body: some View {
 		VStack(spacing: 0) {
 			SheetHeader(title: "Bramble", onCancel: onCancel)
-			if !list.isEmpty { SearchField(query: $query, placeholder: "Search") }
+			if !list.isEmpty { SearchField(query: $search.text, placeholder: "Search") }
 			List {
-				ForEach(list.rows(query: query)) { row in rowView(row).sheetRow() }
+				ForEach(list.rows(query: search.text)) { row in rowView(row).sheetRow() }
 			}
 			.sheetList()
 		}
@@ -815,7 +821,7 @@ private struct InsertPickerView: View {
 	private func rowView(_ row: InsertRow) -> some View {
 		switch row {
 		case .nothing:
-			SectionLabel(text: list.isEmpty ? loc("Nothing saved yet.") : loc("Nothing matching \(query)"))
+			SectionLabel(text: list.isEmpty ? loc("Nothing saved yet.") : loc("Nothing matching \(search.text)"))
 		case .kind(let kind):
 			SectionLabel(text: words(kind))
 		case .vault(let at, _):
@@ -1201,6 +1207,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 	/// While unlocking a vault from another screen: what follows, and the way back.
 	private var afterUnlock: (() -> Void)?
 	private var back: (() -> Void)?
+	private let search = ListSearch()
 	// The sheet is on screen, so a prompt can be put up at once (viewDidAppear has run).
 	private var appeared = false
 	// An unlock screen is up and still owes its automatic biometric prompt (fired in viewDidAppear).
@@ -1893,7 +1900,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 		aboutOpen()
 		host(
 			CredentialListView(
-				list: LoginList(vaults: vaults, closed: closed), requestedHost: pendingHosts.first,
+				list: LoginList(vaults: vaults, closed: closed), search: search, requestedHost: pendingHosts.first,
 				onSelect: { [weak self] in self?.select($0) },
 				onNew: pendingOneTimeCode ? nil : { [weak self] in self?.showNewLogin() },
 				onCancel: { [weak self] in self?.cancel(.userCanceled) },
@@ -1914,8 +1921,8 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 		aboutOpen()
 		host(
 			CredentialListView(
-				list: LoginList(vaults: vaults, closed: closed), requestedHost: pendingPasskey?.rpId, onSelect: { _ in },
-				onNew: nil, onCancel: { [weak self] in self?.cancel(.userCanceled) },
+				list: LoginList(vaults: vaults, closed: closed), search: search, requestedHost: pendingPasskey?.rpId,
+				onSelect: { _ in }, onNew: nil, onCancel: { [weak self] in self?.cancel(.userCanceled) },
 				onPasskey: { [weak self] in self?.signIn(with: $0) },
 				onUnlock: { [weak self] in self?.unlockFromList($0) }, title: "Choose a passkey"))
 	}
@@ -2235,8 +2242,8 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 		aboutOpen()
 		host(
 			CredentialListView(
-				list: LoginList(vaults: vaults), requestedHost: save.hosts.first, onSelect: update, onNew: saveNew,
-				onCancel: notNow, title: "Update password", newLabel: "Save as new login"))
+				list: LoginList(vaults: vaults), search: search, requestedHost: save.hosts.first, onSelect: update,
+				onNew: saveNew, onCancel: notNow, title: "Update password", newLabel: "Save as new login"))
 	}
 
 	/// Queue `save`'s password for `login`, dropping the records in `told`. A login the app hasn't
@@ -2326,7 +2333,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 		aboutOpen()
 		host(
 			InsertPickerView(
-				list: InsertList(vaults: vaults, closed: closed),
+				list: InsertList(vaults: vaults, closed: closed), search: search,
 				onSelect: { [weak self] in self?.showInsertFields($0) },
 				onUnlock: { [weak self] in self?.unlockFromList($0) },
 				onCancel: { [weak self] in self?.cancel(.userCanceled) }))
@@ -2378,6 +2385,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 		lock()
 		open = []
 		chosen = false
+		search.text = ""
 		let defaults = UserDefaults(suiteName: BrambleVault.appGroup)
 		let all = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: BrambleVault.appGroup)
 			.map { AutofillCopies.read(in: $0, defaults: defaults) } ?? []

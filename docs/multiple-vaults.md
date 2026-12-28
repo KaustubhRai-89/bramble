@@ -1766,7 +1766,7 @@ they were last used. Inside a group the order is today's. With one vault open no
     (`InsertList`). The vault in hand is first, then the ones used last.
   - **A closed vault is one row, "Unlock Family"**, instead of a prompt per vault: after the page's logins,
     before the whole vault when nothing matches, and under what a search finds. Its unlock screen's Cancel
-    goes back to the list.
+    goes back to the list, and what was typed in the search is kept either way.
   - **A request that names its vault opens only that one**: a suggestion, or a passkey the system picked.
   - **A session's window starts again when its own vault is used** (unlocked, filled from, saved to). Listing
     a vault's logins doesn't count, or opening the sheet would keep them all open.
@@ -1781,7 +1781,7 @@ they were last used. Inside a group the order is today's. With one vault open no
     it can't read is left out, and with none open there is the one "Unlock to autofill" row.
   - The dropdown's rows are tinted and say "Family · sam@example.com". The keyboard draws its own chips, so
     there the words do it alone.
-  - `pickerRows` (PickerRows.kt) orders the list. Searching keeps its text across an unlock.
+  - `pickerRows` (PickerRows.kt) orders the list.
   - **Android doesn't say which suggestion was picked**, so offering a vault's login for the page counts as
     using that vault, and its window starts again. Any other open vault's runs on.
   - `CoreSession` counts who holds each vault's key. A request, a screen and a 2FA copy can overlap in the
