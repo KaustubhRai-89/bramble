@@ -11,6 +11,7 @@ mod autostart;
 mod backup;
 mod biometric;
 mod browsers;
+mod capture_menu;
 mod crypto;
 mod display;
 mod files;

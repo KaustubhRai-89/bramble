@@ -115,6 +115,9 @@ export interface ScreenCaptureControl {
 	pause(ms: number): Promise<number>;
 	/** When the current pause ends (epoch ms), or 0. It outlives a reload of the page. */
 	pausedUntil(): Promise<number>;
+	/** Desktop: a pause started or ended, which the tray can do too. Passes when it ends (epoch
+	 * ms), or 0. Returns an unsubscribe. */
+	onPauseChange?(callback: (until: number) => void): () => void;
 	/** iOS: a screenshot was taken while blocked, so it came out blank. Returns an unsubscribe. */
 	onBlockedScreenshot?(callback: () => void): () => void;
 }

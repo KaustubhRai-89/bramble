@@ -7,4 +7,5 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - O horário da última sincronização agora considera a caixa de correio, e não apenas as sincronizações diretas entre dispositivos.
 - Desativar e reativar a caixa de correio não perde mais as alterações feitas nesse meio tempo.
 - Arraste os sites de um login para ordená-los como quiser.
+- No Mac e no Windows, permita capturas de tela por 10 minutos pelo ícone do Bramble na barra de menus ou na bandeja, para quando o compartilhamento de tela ocultar a janela.
 - Várias correções e melhorias na interface.

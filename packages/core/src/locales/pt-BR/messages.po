@@ -1295,8 +1295,8 @@ msgid "Ask to save a sign-in that Bramble doesn't have yet."
 msgstr "Perguntar se deve salvar um login que o Bramble ainda não tem."
 
 #: packages/core/src/app/screens/Settings/components/ScreenCaptureRow.tsx
-msgid "Asks macOS to keep Bramble out of screenshots and screen sharing. Many apps ignore it."
-msgstr "Pede ao macOS que mantenha o Bramble fora das capturas de tela e do compartilhamento de tela. Muitos aplicativos ignoram isso."
+#~ msgid "Asks macOS to keep Bramble out of screenshots and screen sharing. Many apps ignore it."
+#~ msgstr "Pede ao macOS que mantenha o Bramble fora das capturas de tela e do compartilhamento de tela. Muitos aplicativos ignoram isso."
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 #~ msgid "Asks once on the vault list."
@@ -3588,6 +3588,10 @@ msgstr "Ocultar chave privada"
 #: packages/core/src/app/entry-modes/custom-fields.tsx
 msgid "Hide value"
 msgstr "Ocultar valor"
+
+#: packages/core/src/app/screens/Settings/components/ScreenCaptureRow.tsx
+msgid "Hides Bramble from screenshots and screen sharing. Some apps can still capture it."
+msgstr "Oculta o Bramble das capturas de tela e do compartilhamento de tela. Alguns apps ainda podem capturá-lo."
 
 #: packages/core/src/app/bulk-actions/archive.tsx
 msgid "Hides them from the list and autofill."

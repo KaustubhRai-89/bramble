@@ -175,6 +175,12 @@ export const desktopShell: ShellAdapter = {
 		setBlocked: (blocked: boolean) => invoke<void>("screen_capture_set", { blocked }),
 		pause: (ms: number) => invoke<number>("screen_capture_pause", { ms }),
 		pausedUntil: () => invoke<number>("screen_capture_paused_until"),
+		onPauseChange: (callback) => {
+			const stop = listen<number>("screen-capture-paused", (e) => callback(e.payload));
+			return () => {
+				void stop.then((off) => off());
+			};
+		},
 	},
 
 	// The Windows and GNOME text size (src-tauri/src/display.rs); 1 on macOS, which has none.

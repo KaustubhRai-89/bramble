@@ -159,7 +159,7 @@ security-framework = { version = "3.7", features = ["OSX_10_15"] }
 core-foundation = "0.10"
 objc2 = { version = "0.6.4", features = ["exception"] }
 block2 = "0.6.2"
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSDate", "NSDateFormatter", "NSFormatter", "NSString"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 # The browser link's transport. Windows has no unix sockets, so it is a named pipe, and a pipe
@@ -201,6 +201,9 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_RemoteDesktop",
     "Win32_System_SystemInformation",
     "Win32_System_WindowsProgramming",
+    # The end of a screenshot pause, in the user's time format (src/capture_menu.rs).
+    "Win32_Globalization",
+    "Win32_System_Time",
     "Win32_UI_Input_KeyboardAndMouse",
     # ipc::shutdown flushes a pipe before disconnecting it.
     "Win32_Storage_FileSystem",

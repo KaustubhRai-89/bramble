@@ -73,6 +73,7 @@ const TERMS = [
 	"Linked",
 	"Mailbox",
 	"Account number",
+	"Block screenshots",
 ];
 
 /** The shared words in core's translation for `code`, as an instruction for the model. */

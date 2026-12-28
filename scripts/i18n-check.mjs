@@ -204,7 +204,7 @@ if (existsSync(tauriSrc)) {
 		const dropped = Object.entries(src).filter(
 			([k, v]) =>
 				have[k] &&
-				["{app}", "{author}"].some((p) => v.includes(p) !== have[k].includes(p)),
+				["{app}", "{author}", "{time}"].some((p) => v.includes(p) !== have[k].includes(p)),
 		);
 		if (dropped.length) {
 			note(`tauri-locales[${code}]: placeholder lost in ${dropped.map(([k]) => k).join(", ")}`);

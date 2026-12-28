@@ -1207,8 +1207,8 @@ msgid "Ask to save a sign-in that Bramble doesn't have yet."
 msgstr "Bramble에 아직 없는 로그인 정보 저장 여부 묻기"
 
 #: packages/core/src/app/screens/Settings/components/ScreenCaptureRow.tsx
-msgid "Asks macOS to keep Bramble out of screenshots and screen sharing. Many apps ignore it."
-msgstr "macOS에 Bramble을 스크린샷과 화면 공유에서 제외하도록 요청합니다. 많은 앱이 이를 무시합니다."
+#~ msgid "Asks macOS to keep Bramble out of screenshots and screen sharing. Many apps ignore it."
+#~ msgstr "macOS에 Bramble을 스크린샷과 화면 공유에서 제외하도록 요청합니다. 많은 앱이 이를 무시합니다."
 
 #: packages/core/src/app/screens/Settings/components/SupportSection.tsx
 #~ msgid "Asks once on the vault list."
@@ -3420,6 +3420,10 @@ msgstr "비공개 키 숨기기"
 #: packages/core/src/app/entry-modes/custom-fields.tsx
 msgid "Hide value"
 msgstr "값 숨기기"
+
+#: packages/core/src/app/screens/Settings/components/ScreenCaptureRow.tsx
+msgid "Hides Bramble from screenshots and screen sharing. Some apps can still capture it."
+msgstr "스크린샷과 화면 공유에서 Bramble을 숨깁니다. 일부 앱은 여전히 캡처할 수 있습니다."
 
 #: packages/core/src/app/bulk-actions/archive.tsx
 msgid "Hides them from the list and autofill."

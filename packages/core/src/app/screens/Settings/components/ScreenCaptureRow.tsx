@@ -27,12 +27,11 @@ export function ScreenCaptureRow() {
 				minute: "2-digit",
 			})
 		: "";
-	// macOS's ScreenCaptureKit ignores the window setting, and most capture tools now use it.
 	const about =
 		target !== "desktop"
 			? t`Keeps Bramble out of screenshots, screen recordings and AI assistants.`
 			: mac
-				? t`Asks macOS to keep Bramble out of screenshots and screen sharing. Many apps ignore it.`
+				? t`Hides Bramble from screenshots and screen sharing. Some apps can still capture it.`
 				: t`Keeps Bramble out of screenshots, screen sharing and Recall.`;
 
 	return (
