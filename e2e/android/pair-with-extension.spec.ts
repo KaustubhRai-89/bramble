@@ -1,7 +1,7 @@
 import { rmSync } from "node:fs";
 import type { BrowserContext, Page } from "@playwright/test";
 import { launchPeerBrowser } from "../extension/fixtures";
-import { optionsUrl, popupUrl, STRONG_PW } from "../extension/helpers";
+import { optionsUrl, popupUrl, STRONG_PW, savedToList } from "../extension/helpers";
 import { fullCode } from "../sync/fixtures";
 import { adbReverse, expect, test } from "./fixtures";
 
@@ -70,6 +70,7 @@ test("the extension pairs with the app on the device and its data lands there", 
 			.first()
 			.fill("hunter2-c0rrect-h0rse");
 		await inviter.page.getByRole("button", { name: /Save Login/i }).click();
+		await savedToList(inviter.page);
 		await expect(inviter.page.getByText(NAME)).toBeVisible();
 
 		// --- inviter: point at the local relay, then invite ---

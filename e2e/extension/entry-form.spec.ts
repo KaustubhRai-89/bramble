@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { createVault, entryRow, openPopup, POPOUT_SIZE } from "./helpers";
+import { createVault, entryRow, openPopup, POPOUT_SIZE, savedToList } from "./helpers";
 import { layoutProblems } from "./text-size-walk";
 
 // The entry form in use: its menus open over its fields, only the fields scroll, and it keeps
@@ -28,6 +28,7 @@ test("the tag suggestions open over the custom fields below them", async ({
 		await tags.press("Enter");
 	}
 	await popup.getByRole("button", { name: /^Save/ }).click();
+	await savedToList(popup);
 	await expect(entryRow(popup, "Everyday card")).toBeVisible();
 
 	await startCard(popup, "Travel card");

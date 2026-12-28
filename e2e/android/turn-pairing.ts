@@ -1,7 +1,7 @@
 import { rmSync } from "node:fs";
 import type { BrowserContext, Page } from "@playwright/test";
 import { launchPeerBrowser } from "../extension/fixtures";
-import { optionsUrl, popupUrl, STRONG_PW } from "../extension/helpers";
+import { optionsUrl, popupUrl, STRONG_PW, savedToList } from "../extension/helpers";
 import { fullCode } from "../sync/fixtures";
 import { adbShell, expect } from "./fixtures";
 
@@ -143,6 +143,7 @@ export async function pairOverHostedRelay(
 		await popup.getByLabel(/Username or email/i).fill("me@example.com");
 		if (opts.note) await popup.getByLabel(/Notes/i).fill(opts.note);
 		await popup.getByRole("button", { name: /Save Login/i }).click();
+		await savedToList(popup);
 		await expect(popup.getByText(opts.entry)).toBeVisible();
 
 		// Invite over the hosted relay, the default, from the popup's own Sync page.

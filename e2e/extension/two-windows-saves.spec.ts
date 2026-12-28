@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { createVault, expectUnlocked, openPopup } from "./helpers";
+import { createVault, expectUnlocked, openPopup, savedToList } from "./helpers";
 
 // Each open extension window holds the vault in its own memory, and writes the whole vault from it.
 // The toolbar popup and a Settings window are two such windows, which these pages stand in for: same
@@ -14,6 +14,7 @@ async function addLogin(page: Page, name: string) {
 	await page.getByLabel(/Username or email/i).fill("me@example.com");
 	await page.locator('input[type="password"]').first().fill("Some-pw-123456");
 	await page.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(page);
 	await expect(page.getByText(name).first()).toBeVisible();
 }
 

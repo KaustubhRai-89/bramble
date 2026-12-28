@@ -15,4 +15,5 @@ Abra una aplicación directamente desde su inicio de sesión.
 - Arrastre los sitios web de un inicio de sesión al orden que desee.
 - Elija dónde ofrece Bramble un inicio de sesión, para cada uno de sus sitios web: en cualquier parte del sitio, en un solo host o nunca. Toque el engranaje junto al sitio web.
 - Un inicio de sesión guardado para accounts.example.com ahora también aparece en shop.example.com y en el resto de example.com.
+- Un elemento nuevo ahora se abre después de guardarlo, para que pueda copiar sus datos de inmediato.
 - Varias correcciones y mejoras de la interfaz.

@@ -5,6 +5,7 @@ Novedades de esta versión:
 - Arrastre los sitios web de un inicio de sesión al orden que desee.
 - Elija dónde ofrece Bramble un inicio de sesión, para cada uno de sus sitios web: en cualquier parte del sitio, solo en un host o nunca. Toque el engranaje junto al sitio web.
 - Un inicio de sesión guardado para accounts.example.com ahora también aparece en shop.example.com y en el resto de example.com.
+- Un elemento nuevo ahora se abre después de guardarlo, para que pueda copiar sus datos de inmediato.
 - Varias correcciones y mejoras de la interfaz.
 
 No es necesario crear una cuenta y todo lo que sale de su dispositivo está cifrado de extremo a extremo.

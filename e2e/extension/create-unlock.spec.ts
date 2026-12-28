@@ -1,5 +1,13 @@
 import { expect, test } from "./fixtures";
-import { backgroundWorker, createVault, expectUnlocked, lock, openPopup, unlock } from "./helpers";
+import {
+	backgroundWorker,
+	createVault,
+	expectUnlocked,
+	lock,
+	openPopup,
+	savedToList,
+	unlock,
+} from "./helpers";
 
 // Increment 3: the common path through the real UI - create a vault, then lock and unlock it.
 test("create a vault, then lock and unlock it", async ({ context, extensionId }) => {
@@ -41,6 +49,7 @@ test("a named vault keeps its entries when the popup reopens on it", async ({
 	await popup.getByLabel(/Username or email/i).fill("me@example.com");
 	await popup.locator('input[type="password"]').first().fill("Keep-me-pw-123");
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await expect(popup.getByText("Keep me")).toBeVisible();
 	await popup.getByRole("button", { name: "Settings" }).click();
 	await popup.getByRole("button", { name: "General", exact: true }).click();
@@ -141,6 +150,7 @@ test("a detached pop-out still floats the current site to the top", async ({
 		await popup.getByLabel("Username or email", { exact: true }).fill("user@example.com");
 		await popup.getByLabel("Password", { exact: true }).fill("pw-123456");
 		await popup.getByRole("button", { name: /Save Login/i }).click();
+		await savedToList(popup);
 		await expect(popup.getByText(name)).toBeVisible();
 	};
 	// "Zebra" sorts last under Name A-Z, so it can only lead by matching the current tab.
@@ -202,6 +212,7 @@ test("an open row menu is not covered by the rows below it", async ({ context, e
 		await popup.getByLabel("Username or email", { exact: true }).fill("u@e.com");
 		await popup.getByLabel("Password", { exact: true }).fill("pw-123456");
 		await popup.getByRole("button", { name: /Save Login/i }).click();
+		await savedToList(popup);
 		await expect(popup.getByText(name)).toBeVisible();
 	}
 

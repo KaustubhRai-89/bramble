@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, rmSync } from "node:fs";
 import type { BrowserContext, Page } from "@playwright/test";
 import { launchPeerBrowser } from "../extension/fixtures";
-import { attachmentRow, optionsUrl, popupUrl, STRONG_PW } from "../extension/helpers";
+import { attachmentRow, optionsUrl, popupUrl, STRONG_PW, savedToList } from "../extension/helpers";
 import { fullCode } from "../sync/fixtures";
 import { adb, adbReverse, adbShell, expect, test } from "./fixtures";
 
@@ -75,6 +75,7 @@ test("an attachment crosses between the extension and the phone, both ways", asy
 			.first()
 			.fill("hunter2-c0rrect-h0rse");
 		await inviter.page.getByRole("button", { name: /Save Login/i }).click();
+		await savedToList(inviter.page);
 		await expect(inviter.page.getByText(NAME)).toBeVisible();
 
 		await inviter.page.getByRole("button", { name: "Settings" }).click();

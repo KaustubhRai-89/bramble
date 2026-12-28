@@ -5,6 +5,7 @@ Nouveautés de cette version :
 - Faites glisser les sites web d'une connexion dans l'ordre de votre choix.
 - Choisissez où Bramble propose un identifiant, pour chacun de ses sites web : partout sur le site, sur un seul hôte, ou jamais. Touchez l'engrenage à côté du site web.
 - Un identifiant enregistré pour accounts.example.com s'affiche désormais aussi sur shop.example.com et sur le reste d'example.com.
+- Un nouvel élément s'ouvre désormais après son enregistrement, pour que vous puissiez en copier les informations aussitôt.
 - Diverses corrections et améliorations de l'interface.
 
 Aucun compte n’est nécessaire, et tout ce qui quitte votre appareil est chiffré de bout en bout.

@@ -9,7 +9,7 @@ import {
 } from "@playwright/test";
 import { BLOB_TICK_MS, REBROADCAST_MS } from "../../packages/core/src/sync/transport/sync-timing";
 import { launchPeerBrowser } from "../extension/fixtures";
-import { popupUrl, toAppHeader } from "../extension/helpers";
+import { popupUrl, savedToList, toAppHeader } from "../extension/helpers";
 
 /**
  * Two REAL peers pairing over WebRTC through a real signaling relay.
@@ -502,6 +502,7 @@ export async function addLogin(page: Page, name: string): Promise<void> {
 		.first()
 		.fill("hunter2-c0rrect-h0rse");
 	await page.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(page);
 	await expect(page.getByText(name)).toBeVisible();
 }
 

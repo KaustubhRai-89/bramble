@@ -11,6 +11,7 @@ import {
 	markOn,
 	openPopup,
 	pickerStillUp,
+	savedToList,
 	seedExampleCard,
 	seedExampleLogin,
 	shadowMenuHas,
@@ -279,6 +280,7 @@ async function seedLogin(
 	await popup.getByLabel("Username or email", { exact: true }).fill(username);
 	await popup.getByLabel("Password", { exact: true }).fill(password);
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await expect(entryRow(popup, name)).toBeVisible();
 }
 

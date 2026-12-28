@@ -39,7 +39,6 @@ test("Ctrl/Cmd+S saves an entry being created, then the same one being edited", 
 
 	await startLogin(popup, "Example Login");
 	await popup.keyboard.press(SAVE);
-	await entryRow(popup, "Example Login").click();
 
 	await popup.getByRole("button", { name: "Edit entry" }).click();
 	await popup.getByLabel("Username or email", { exact: true }).fill("alice@example.com");

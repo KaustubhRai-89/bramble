@@ -279,6 +279,12 @@ export async function toVaultList(page: Page) {
 	await expect(page.getByRole("button", { name: /Add New/i })).toBeVisible();
 }
 
+/** Wait for the entry form to finish saving, which opens the new entry, then go to the list. */
+export async function savedToList(page: Page) {
+	await expect(page.locator('form[data-form-type="other"]')).toHaveCount(0);
+	await toVaultList(page);
+}
+
 /** An entry's row in the list, by the entry's exact name: the button that opens it. The button is
  * named by all it shows (name, badge, username), so it is found by the name's own heading. */
 export function entryRow(page: Page, name: string): Locator {
@@ -372,6 +378,7 @@ export async function seedExampleLogin(
 	await popup.getByLabel("Username or email", { exact: true }).fill("alice@example.com");
 	await popup.getByLabel("Password", { exact: true }).fill("s3cr3t-pw-01");
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await expect(popup.getByText(name)).toBeVisible();
 }
 
@@ -418,6 +425,7 @@ export async function seedTotpLogin(popup: Page, name: string, key: string) {
 	await popup.getByLabel("Password", { exact: true }).fill("s3cr3t-pw-01");
 	await popup.getByLabel("Authenticator key (TOTP)", { exact: true }).fill(key);
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await expect(popup.getByText(name)).toBeVisible();
 }
 
@@ -432,6 +440,7 @@ export async function seedExampleCard(popup: Page) {
 	await popup.getByLabel("Year (YY)", { exact: true }).fill("2030");
 	await popup.getByLabel("CVV", { exact: true }).fill("123");
 	await popup.getByRole("button", { name: /^Save/i }).click();
+	await savedToList(popup);
 	await expect(popup.getByText("Personal Visa")).toBeVisible();
 }
 
@@ -493,6 +502,7 @@ export async function seedIdentity(popup: Page, who: SeededIdentity) {
 		.getByLabel(who.country === "US" ? "ZIP code" : "Postal code", { exact: true })
 		.fill(who.postal);
 	await popup.getByRole("button", { name: /^Save/i }).click();
+	await savedToList(popup);
 	await expect(popup.getByText(who.name, { exact: true }).first()).toBeVisible();
 }
 
@@ -507,6 +517,7 @@ export async function seedSecondCard(popup: Page) {
 	await popup.getByLabel("Year (YY)", { exact: true }).fill("2032");
 	await popup.getByLabel("CVV", { exact: true }).fill("987");
 	await popup.getByRole("button", { name: /^Save/i }).click();
+	await savedToList(popup);
 	await expect(popup.getByText("Travel Mastercard")).toBeVisible();
 }
 
@@ -1054,6 +1065,7 @@ export async function addLogin(page: Page, name: string): Promise<void> {
 		.first()
 		.fill("hunter2-c0rrect-h0rse");
 	await page.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(page);
 	await expect(page.getByText(name)).toBeVisible();
 }
 

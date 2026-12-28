@@ -14,6 +14,7 @@ import {
 	pickBackup,
 	popupUrl,
 	STRONG_PW,
+	savedToList,
 	seedExampleLogin,
 	selectVault,
 	unlock,
@@ -136,6 +137,7 @@ test("duplicates a login from the list's menu (#259)", async ({ context, extensi
 	await popup.getByRole("button", { name: "Duplicate" }).click();
 	await expect(popup.getByLabel("Name", { exact: true })).toHaveValue("Example Login (copy)");
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await expect(entryRow(popup, "Example Login (copy)")).toBeVisible();
 	await expect(entryRow(popup, "Example Login")).toBeVisible();
 });

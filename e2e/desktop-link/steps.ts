@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { savedToList } from "../extension/helpers";
 import { DESKTOP_PW, desk, expect, RELAY_URL } from "./fixtures";
 
 // The moves a person makes on each screen. Desktop steps run in its window through the bridge;
@@ -332,6 +333,7 @@ export async function addLogin(
 		await popup.getByLabel("Add a tag").press("Enter");
 	}
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await expect(popup.getByText(name)).toBeVisible();
 }
 

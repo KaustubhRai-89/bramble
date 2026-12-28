@@ -2,7 +2,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, launchExtensionContext, test } from "./fixtures";
-import { createVault, entryRow, expectUnlocked, openPopup, seedExampleLogin } from "./helpers";
+import {
+	createVault,
+	entryRow,
+	expectUnlocked,
+	openPopup,
+	savedToList,
+	seedExampleLogin,
+} from "./helpers";
 import { rootFontAt, setTextSize, walkScreensAtEverySize } from "./text-size-walk";
 
 // Display settings (docs/display-accessibility.md) in the extension popup: Text size, and the OS's
@@ -243,6 +250,7 @@ test("the picker grows with the Text size, its bottom edge inside its frame", as
 		await popup.getByLabel("Username or email", { exact: true }).fill(`user${i}@example.com`);
 		await popup.getByLabel("Password", { exact: true }).fill(`s3cr3t-pw-0${i}`);
 		await popup.getByRole("button", { name: /Save Login/i }).click();
+		await savedToList(popup);
 		await expect(entryRow(popup, name)).toBeVisible();
 	}
 

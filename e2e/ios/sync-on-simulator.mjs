@@ -26,6 +26,7 @@ const addLoginInPopup = async (popup, name) => {
 	await popup.getByLabel(/Username or email/i).fill("octocat@example.com");
 	await popup.getByLabel(/^Password$/).first().fill("hunter2-c0rrect-h0rse");
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await popup.getByRole("button", { name: "Go back", exact: true }).click();
 	await popup.getByText(name).waitFor();
 };
 
@@ -83,6 +84,7 @@ try {
 		await app.call("fill", "Username or email", "octocat@example.com");
 		await app.call("fill", "^Password$", "hunter2-c0rrect-h0rse");
 		await app.clickWhenThere("Save Login");
+		await app.clickWhenThere("^Go back$");
 		await app.until(`${name} on the app`, async () => (await app.call("text")).includes(name));
 		const t = Date.now();
 		await popup.getByText(name).waitFor({ timeout: WITHIN_MS });

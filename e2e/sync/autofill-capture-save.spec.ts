@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { entryRow, toAppHeader } from "../extension/helpers";
+import { entryRow, savedToList, toAppHeader } from "../extension/helpers";
 import { createVault, expect, PW, test } from "./fixtures";
 
 // Android's "Save to Bramble?" hands each captured sign-in to the app as its own file under
@@ -140,6 +140,7 @@ test("every captured sign-in opens its own form in turn, and none comes back", a
 	await expectForm(page, B);
 	await expect.poll(() => queued(page)).toEqual(["1700000000002-b.json"]);
 	await page.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(page);
 	await expect.poll(() => queued(page)).toEqual([]);
 	await expect(entryRow(page, "Bank")).toBeVisible();
 	await expect(entryRow(page, "a.example")).toBeVisible();
@@ -158,4 +159,28 @@ test("every captured sign-in opens its own form in turn, and none comes back", a
 	await resume(page);
 	await unlock(page);
 	await expect(nameField(page)).toHaveValue("c.example");
+});
+
+test("after a lock midway through a new login, back from the saved one is the list", async ({
+	mobile,
+}) => {
+	const { page } = mobile;
+	await freshVault(page);
+	await page.getByRole("button", { name: /Add New/i }).click();
+	await page
+		.getByRole("button", { name: /^Login/ })
+		.first()
+		.click();
+	await expect(nameField(page)).toBeVisible();
+	await leaveAndReturn(page);
+	await expect(nameField(page)).toHaveCount(0);
+	await unlock(page);
+
+	await nameField(page).fill("Typed by hand");
+	await page.getByLabel("Password", { exact: true }).fill("pw-c-Tz5q-Rn8w");
+	await page.getByRole("button", { name: /Save Login/i }).click();
+	await expect(page.getByRole("button", { name: "Edit entry" })).toBeVisible();
+	await page.getByRole("button", { name: "Go back", exact: true }).click();
+	await expect(entryRow(page, "Typed by hand")).toBeVisible();
+	await expect(nameField(page)).toHaveCount(0);
 });

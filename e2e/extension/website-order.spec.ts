@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { createVault, openPopup } from "./helpers";
+import { createVault, openPopup, savedToList } from "./helpers";
 
 // Issue #441: a login's websites dragged into a new order, which saving keeps.
 
@@ -21,6 +21,7 @@ test("drags a website to the top, and the login keeps it there", async ({
 		await websites.nth(i).fill(url);
 	}
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await popup.getByText("Example Login").click();
 	await popup.getByRole("button", { name: "Edit entry" }).click();
 
@@ -69,6 +70,7 @@ test("a website moved with the keyboard keeps its own match rule", async ({
 	await expect(websites.first()).toHaveValue("https://admin.example.com");
 
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await popup.getByText("Example Login").click();
 	await popup.getByRole("button", { name: "Edit entry" }).click();
 	await expect(websites.first()).toHaveValue("https://admin.example.com");

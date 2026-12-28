@@ -689,7 +689,8 @@ export interface VaultActions {
 	 * where the platform has no exchange adapter. See docs/credential-exchange.md.
 	 */
 	exportToApp(auth: VaultReauth): Promise<string[]>;
-	addEntry(data: EntryData): Promise<void>;
+	/** Resolves with the new entry's id, or undefined when another vault came on screen meanwhile. */
+	addEntry(data: EntryData): Promise<string | undefined>;
 	/**
 	 * Attach a file to an entry, or to none for a standalone Files item. Rejects where the
 	 * platform has no file adapter, so check `canAttachFiles` first.
@@ -2368,8 +2369,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			const held = new Set(before.entries.map((e) => e.id));
 			const added = next.entries.find((e) => !held.has(e.id));
 			if (added && savedWantsIcon(added)) void queueIconFetch(storage, [added.id]).catch(() => {});
+			return holdsOwnVault() ? added?.id : undefined;
 		},
-		[mutations, snapshotEntries, commitSave, storage],
+		[mutations, snapshotEntries, commitSave, storage, holdsOwnVault],
 	);
 	const canAttachFiles = fileMutations !== null;
 	const requireFiles = useCallback(() => {

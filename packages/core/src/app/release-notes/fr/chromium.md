@@ -10,4 +10,5 @@ Le déplacement des entrées entre les coffres-forts est plus fiable.
 - Appuyer de nouveau sur Ctrl+Shift+L (Cmd+Shift+L sur un Mac) remplit l'identifiant suivant enregistré pour le site.
 - Faites glisser les sites web d'une connexion dans l'ordre de votre choix.
 - Choisissez où Bramble propose un identifiant, pour chacun de ses sites web : partout sur le site, sur un seul hôte, sur une adresse exacte, ou jamais. Cliquez sur l'engrenage à côté du site web.
+- Un nouvel élément s'ouvre désormais après son enregistrement, pour que vous puissiez en copier les informations aussitôt.
 - Diverses corrections et améliorations de l'interface.

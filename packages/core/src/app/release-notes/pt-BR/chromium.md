@@ -10,4 +10,5 @@ Mover entradas entre cofres é mais confiável.
 - Pressionar Ctrl+Shift+L (Cmd+Shift+L em um Mac) novamente preenche o próximo login salvo para o site.
 - Arraste os sites de um login para ordená-los como quiser.
 - Escolha onde o Bramble oferece um login, para cada um dos seus sites: em qualquer lugar do site, em apenas um host, em um endereço exato ou nunca. Clique na engrenagem ao lado do website.
+- Um novo item agora abre depois de ser salvo, para que você possa copiar os dados dele na hora.
 - Várias correções e melhorias na interface.

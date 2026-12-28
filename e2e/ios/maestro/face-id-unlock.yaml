@@ -33,7 +33,8 @@ env:
 - tapOn: "Password"
 - inputText: "hunter2-c0rrect-h0rse"
 - tapOn: "Save Login"
-# The list, not the form: its Name field reads the same.
+# The new login opens; back is the list.
+- tapOn: "Go back"
 - assertVisible: "1 item"
 
 - tapOn: "Settings"

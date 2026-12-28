@@ -1,4 +1,4 @@
-import { STRONG_PW } from "../extension/helpers";
+import { STRONG_PW, savedToList } from "../extension/helpers";
 import { APP_ID, adbShell, deleteActiveVault, expect, test, toCreateNew } from "./fixtures";
 
 // #438: a login's linked apps on a real phone. Only Android can say what LinkedAppsPlugin.kt does:
@@ -41,6 +41,7 @@ test("a login's linked app shows its icon and name, and opens", async ({ page })
 		}
 		await expect(page.getByLabel("Linked app", { exact: true })).toHaveCount(3);
 		await page.getByRole("button", { name: /Save Login/i }).click();
+		await savedToList(page);
 		await page.getByText("Alarm", { exact: true }).first().click();
 
 		await expect(page.getByText("Linked apps", { exact: true })).toBeVisible();

@@ -7,6 +7,7 @@ import {
 	contentScriptCaughtUp,
 	createVault,
 	openPopup,
+	savedToList,
 	seedExampleLogin,
 	watchContentScript,
 } from "./helpers";
@@ -107,6 +108,7 @@ async function addLogin(popup: Page, name: string, username: string): Promise<vo
 	await popup.getByLabel("Username or email", { exact: true }).fill(username);
 	await popup.getByLabel("Password", { exact: true }).fill(PASSWORDS[username]!);
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await expect(popup.getByText(name)).toBeVisible();
 }
 
@@ -290,6 +292,7 @@ test("on a 2FA field the shortcut fills the site's code", async ({ context, exte
 	await popup.getByLabel("Password", { exact: true }).fill("s3cr3t-pw-01");
 	await popup.getByLabel("Authenticator key (TOTP)", { exact: true }).fill("JBSWY3DPEHPK3PXP");
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await expect(popup.getByText("With 2FA")).toBeVisible();
 
 	const page = await context.newPage();

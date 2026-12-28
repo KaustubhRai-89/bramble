@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { axeViolations, OPEN_NEW_MENU } from "./a11y";
 import { expect, test } from "./fixtures";
-import { createVault, entryRow, optionsUrl, popupUrl } from "./helpers";
+import { createVault, entryRow, optionsUrl, popupUrl, savedToList } from "./helpers";
 import { layoutProblems } from "./text-size-walk";
 
 // WCAG 2.2 A and AA (axe) over the main screens, in German: its long words ("Wiederverwendet",
@@ -74,6 +74,7 @@ async function addLogins(page: Page) {
 			.first()
 			.fill(password);
 		await page.getByRole("button", { name: /Save Login/i }).click();
+		await savedToList(page);
 		await expect(page.getByText(name, { exact: true })).toBeVisible();
 	}
 }

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { launchPeerBrowser, olderExtension } from "../extension/fixtures";
-import { attachmentRow, optionsUrl, popupUrl, unlock } from "../extension/helpers";
+import { attachmentRow, optionsUrl, popupUrl, savedToList, unlock } from "../extension/helpers";
 import {
 	addLogin,
 	createVault,
@@ -62,6 +62,7 @@ async function addTheFile(ext: Peer & { extensionId: string }): Promise<void> {
 		.first()
 		.fill("hunter2-c0rrect-h0rse");
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await popup.getByText("Passport").click();
 	const sources = mkdtempSync(path.join(tmpdir(), "bramble-attach-sync-"));
 	const source = path.join(sources, FILE.name);

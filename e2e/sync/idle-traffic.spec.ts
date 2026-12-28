@@ -1,5 +1,5 @@
 import { REBROADCAST_MS } from "../../packages/core/src/sync/transport/sync-timing";
-import { popupUrl } from "../extension/helpers";
+import { popupUrl, savedToList } from "../extension/helpers";
 import {
 	createVault,
 	enterCode,
@@ -41,6 +41,7 @@ test("an idle vault costs the relay less than one envelope a minute", async ({ e
 	await popup.getByLabel(/Username or email/i).fill("me@example.com");
 	await popup.getByLabel(/Notes/i).fill(NOTE);
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await expect(popup.getByText("Big note")).toBeVisible();
 
 	await ext.page.goto(popupUrl(ext.extensionId));

@@ -10,4 +10,5 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - Elija dónde ofrece Bramble un inicio de sesión, para cada uno de sus sitios web: en cualquier parte del sitio, en un solo host o nunca. Haga clic en el engranaje junto al sitio web.
 - En Mac y Windows, permita las capturas de pantalla durante 10 minutos desde el icono de Bramble en la barra de menús o la bandeja, para cuando compartir la pantalla oculte la ventana.
 - Un inicio de sesión guardado para accounts.example.com ahora también aparece en shop.example.com y en el resto de example.com.
+- Un elemento nuevo ahora se abre después de guardarlo, para que pueda copiar sus datos de inmediato.
 - Varias correcciones y mejoras de la interfaz.

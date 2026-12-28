@@ -9,4 +9,5 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Trascini i siti web di un accesso nell'ordine che desidera.
 - Scelga dove Bramble propone un accesso, per ciascuno dei suoi siti web: ovunque sul sito, su un solo host o mai. Tocchi l'ingranaggio accanto al sito web.
 - Un accesso salvato per accounts.example.com ora compare anche su shop.example.com e sul resto di example.com.
+- Un nuovo elemento ora si apre dopo il salvataggio, così può copiarne subito i dati.
 - Diverse correzioni e miglioramenti dell'interfaccia.

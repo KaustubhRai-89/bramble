@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { popupUrl, toVaultList } from "../extension/helpers";
+import { popupUrl, savedToList, toVaultList } from "../extension/helpers";
 import {
 	createVault,
 	enterCode,
@@ -33,6 +33,7 @@ async function addLogin(page: Page, name: string): Promise<void> {
 		.first()
 		.fill("hunter2-c0rrect-h0rse");
 	await page.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(page);
 	await expect(page.getByText(name)).toBeVisible();
 }
 

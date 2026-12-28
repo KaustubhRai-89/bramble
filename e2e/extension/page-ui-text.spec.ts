@@ -9,6 +9,7 @@ import {
 	markCenter,
 	markOn,
 	openPopup,
+	savedToList,
 	seedExampleCard,
 	seedExampleLogin,
 	waitOutPickerClickGuard,
@@ -179,6 +180,7 @@ test("the update card's logins are read out, and the page can neither find nor s
 		await popup.getByLabel("Username or email", { exact: true }).fill(username);
 		await popup.getByLabel("Password", { exact: true }).fill(password);
 		await popup.getByRole("button", { name: /Save Login/i }).click();
+		await savedToList(popup);
 		await expect(popup.getByText(name, { exact: true })).toBeVisible();
 	}
 

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { createVault, openPopup } from "./helpers";
+import { createVault, openPopup, savedToList } from "./helpers";
 
 // #294: the Overview's Strong counted every login that wasn't breached or reused, test / letr0237
 // included. And a
@@ -21,6 +21,7 @@ async function addLogin(popup: Page, name: string, password: string) {
 		.first()
 		.fill(password);
 	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
 	await expect(popup.getByText(name, { exact: true })).toBeVisible();
 }
 
