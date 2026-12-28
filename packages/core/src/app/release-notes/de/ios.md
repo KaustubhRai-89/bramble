@@ -6,3 +6,4 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 
 - Der Zeitpunkt der letzten Synchronisierung berücksichtigt jetzt auch das Postfach, nicht nur direkte Synchronisierungen zwischen Geräten.
 - Wenn Sie das Postfach ausschalten und wieder einschalten, gehen keine in der Zwischenzeit vorgenommenen Änderungen mehr verloren.
+- Verschiedene Fehlerbehebungen und UI-Verbesserungen.

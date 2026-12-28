@@ -6,3 +6,4 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 
 - L'heure de la dernière synchronisation prend désormais en compte la boîte aux lettres, et non seulement les synchronisations directes entre appareils.
 - Désactiver puis réactiver la boîte aux lettres ne perd plus les modifications effectuées entre-temps.
+- Diverses corrections et améliorations de l'interface.

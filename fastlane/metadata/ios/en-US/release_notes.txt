@@ -2,5 +2,6 @@ What's new in this release:
 
 - The last sync time now counts the mailbox, not only direct syncs between devices.
 - Turning the mailbox off and back on no longer misses changes made in between.
+- Various fixes and UI improvements.
 
 No account needed, and anything that leaves your device is end-to-end encrypted.
