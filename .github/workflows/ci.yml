@@ -586,6 +586,64 @@ jobs:
           [ ! -e "$keyring" ] || { echo "::error::apt purge left $keyring"; exit 1; }
           echo "ok: install writes the committed keyring, remove keeps it, purge deletes it"
 
+  # The Kotlin the autofill service and the passkey provider run, which nothing else here compiles.
+  android:
+    name: Android (unit tests)
+    if: *not-a-version-bump
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v2.0.2
+
+      - name: Cache Rust deps
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/core-rust
+
+      - name: Install JS deps
+        run: pnpm install --frozen-lockfile
+
+      # Gradle reads files Capacitor writes from the web bundle, and the app compiles against the
+      # Rust core's Kotlin bindings. Neither is in git. The tests load no native library, so the
+      # core isn't built for Android here.
+      - name: Generate what the app compiles against
+        run: |
+          pnpm --filter @vault/platform-mobile run build
+          pnpm --filter @vault/platform-mobile exec cap sync android
+          bash scripts/build-crypto-ffi.sh kotlin
+
+      - name: Test
+        working-directory: clients/mobile/android
+        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew :app:testDebugUnitTest --console=plain
+
+  # The Swift the iOS and macOS AutoFill extensions run. Its script needs Node and swiftc alone.
+  autofill-swift:
+    name: AutoFill (Swift tests)
+    if: *not-a-version-bump
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Test
+        run: node clients/desktop/scripts/test-appex.mjs
+
   desktop-windows:
     name: Desktop (Windows installer)
     if: *not-a-version-bump

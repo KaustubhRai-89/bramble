@@ -9,6 +9,7 @@
 #
 # Subcommands:
 #   bindings   Generate Swift + Kotlin sources only (host build; no device toolchain).
+#   kotlin     The Kotlin sources alone, installed: what the Android unit tests compile against.
 #   ios        + cross-compile the iOS XCFramework (needs Xcode + rustup iOS targets).
 #   android    + cross-compile the Android jniLibs (needs the NDK + cargo-ndk).
 #   macos      slim Swift glue + a universal staticlib for the macOS AutoFill extension.
@@ -146,6 +147,11 @@ build_macos() {
   echo "==> installed universal staticlib + Swift glue to $mac_ffi"
 }
 
+install_kotlin() {
+  mkdir -p "$and_kt"
+  cp "$out/kotlin/uniffi/vault_crypto/vault_crypto.kt" "$and_kt/vault_crypto.kt"
+}
+
 # --- android: jniLibs per ABI via cargo-ndk ---
 build_android() {
   command -v cargo-ndk >/dev/null || { echo "error: cargo-ndk not found (cargo install cargo-ndk)"; exit 1; }
@@ -168,17 +174,18 @@ build_android() {
       build --locked --release $ffi_android --lib )
   # Install into the committed Android project: jniLibs (AGP auto-bundles) + the
   # uniffi Kotlin glue into its package source dir.
-  mkdir -p "$and_jni" "$and_kt"
+  mkdir -p "$and_jni"
   rm -rf "$and_jni"; cp -R "$out/android/jniLibs" "$and_jni"
-  cp "$out/kotlin/uniffi/vault_crypto/vault_crypto.kt" "$and_kt/vault_crypto.kt"
+  install_kotlin
   echo "==> installed jniLibs to $and_jni + Kotlin glue to $and_kt"
 }
 
 case "$cmd" in
   bindings) gen_bindings ;;
+  kotlin)   gen_lang kotlin "$ffi_android"; install_kotlin ;;
   ios)      gen_bindings; build_ios ;;
   android)  gen_bindings; build_android ;;
   macos)    gen_lang swift "$ffi" "$out/swift-autofill"; build_macos ;;
   all)      gen_bindings; build_ios; build_android; build_macos ;;
-  *) echo "usage: $0 {bindings|ios|android|macos|all}"; exit 1 ;;
+  *) echo "usage: $0 {bindings|kotlin|ios|android|macos|all}"; exit 1 ;;
 esac
