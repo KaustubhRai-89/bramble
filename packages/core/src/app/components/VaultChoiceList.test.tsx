@@ -1,9 +1,10 @@
 /** @vitest-environment happy-dom */
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { type Platform, PlatformProvider } from "../../context/PlatformContext";
+import { clearOverrides, setOverride } from "../../dev-flags";
 import { VaultChoiceList } from "./VaultChoiceList";
 
 vi.mock("../../hooks/useVaultRegistry", () => ({
@@ -20,7 +21,10 @@ beforeAll(() => {
 	i18n.load("en", {});
 	i18n.activate("en");
 });
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	clearOverrides();
+});
 
 const device = (publicKey: string) => ({
 	id: publicKey,
@@ -83,6 +87,10 @@ it("says which vaults are still open behind the one on screen, until they close"
 		</I18nProvider>,
 	);
 	const rows = screen.getAllByTestId("vault-row");
+	await waitFor(() => expect(rows[1]!.textContent).toContain("This device only"));
+	expect(rows[1]!.textContent).not.toContain("Unlocked");
+
+	act(() => void setOverride("severalVaults", true));
 	await waitFor(() => expect(rows[1]!.textContent).toContain("Unlocked · This device only"));
 	expect(rows[0]!.textContent).toContain("This device only");
 	expect(rows[0]!.textContent).not.toContain("Unlocked");

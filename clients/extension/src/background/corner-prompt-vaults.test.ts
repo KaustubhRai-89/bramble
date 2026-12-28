@@ -130,6 +130,7 @@ beforeEach(() => {
 	disk.blobs.clear();
 	disk.meta.clear();
 	disk.meta.set("vault.registry", { vaults: REGISTRY });
+	disk.meta.set("dev.flagOverrides", { severalVaults: true });
 	putVault("v1", []);
 	putVault("v2", []);
 	vi.spyOn(console, "error").mockImplementation(() => {});
@@ -376,5 +377,28 @@ describe("saving in a vault that is locked", () => {
 		await unlock(bg, "v2");
 		await flush(bg);
 		expect([saved("v1"), saved("v2")]).toEqual([[], ["ama:changed"]]);
+	});
+});
+
+describe("with several open vaults turned off", () => {
+	beforeEach(() => void disk.meta.delete("dev.flagOverrides"));
+
+	it("asks about no vault, and saves in the one on screen", async () => {
+		putVault("v2", [AMA]);
+		const bg = await start();
+		const card = await capture(bg, BOB);
+		expect(card.kind).toBe("save-login");
+		expect(card).not.toHaveProperty("vaults");
+		expect(card).not.toHaveProperty("vaultId");
+		const { promptId } = card;
+		expect((await answer(bg, { promptId, action: "save", vaultId: "v2" })).ok).toBe(false);
+		expect((await answer(bg, { promptId, action: "save" })).ok).toBe(true);
+		expect([saved("v1"), saved("v2")]).toEqual([["bob:bob-pw"], ["ama:ama-pw"]]);
+	});
+
+	it("takes a login only another vault has for a new one", async () => {
+		putVault("v2", [AMA]);
+		const card = await capture(await start(), { username: "ama", password: "changed" });
+		expect(card).toMatchObject({ kind: "save-login", username: "ama" });
 	});
 });

@@ -4,5 +4,6 @@
 	"rotateVaultSecret": true,
 	"identityEntries": false,
 	"securityKeySync": false,
-	"twoFactor": false
+	"twoFactor": false,
+	"severalVaults": false
 }

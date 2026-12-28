@@ -2,10 +2,8 @@
 version: 0.44.0
 ---
 
-Keep several vaults open, and autofill from all of them.
+Open an app straight from its login.
 
-- Switching vaults no longer locks the one you leave. Each stays unlocked until its own auto-lock timer runs out, and Lock still locks them all.
-- Autofill lists logins from every vault you've unlocked in it, grouped under the vault's name and color. Tap a locked vault to add its logins.
 - Linked apps have their own section in a login, with each app's icon and name. Tap one to open it.
 - Logins and passkeys now work in Firefox Nightly, Titanium and many other browsers.
 - Give an item an icon that another item in your vault already has.

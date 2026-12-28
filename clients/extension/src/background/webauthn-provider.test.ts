@@ -405,6 +405,7 @@ describe("with several vaults open", () => {
 
 	async function loadSeveral() {
 		const m = await load();
+		(await import("@core/dev-flags")).setOverride("severalVaults", true);
 		h.open = ["v1", "v2"];
 		h.registry = {
 			vaults: [

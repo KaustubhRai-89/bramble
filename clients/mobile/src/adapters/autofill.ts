@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Device } from "@capacitor/device";
+import { flagValue, subscribeFlags } from "@core/dev-flags";
 import { PREF_AUTOFILL_QUICKTYPE } from "@core/hooks/usePrefs";
 import type { AutofillAdapter, IndexEntry } from "@core/index";
 import type { GeneratorSettings } from "@core/util/password-gen";
@@ -73,6 +74,8 @@ interface AutofillBridgePlugin {
 	lock(): Promise<void>;
 	/** Android: the vault the app has open, where the autofill screens start. */
 	opened(o: { vaultId: string }): Promise<void>;
+	/** Whether the autofill screens may have several vaults open at once. */
+	setSeveralVaults(o: { on: boolean }): Promise<void>;
 }
 
 // Normalize a stored hostname to a bare registrable host for QuickType matching
@@ -208,4 +211,15 @@ export function startAutofillLockSync(): () => void {
 	return onVaultStateChange((locked, cause) => {
 		if (locked && cause !== "auto") void Bridge.lock().catch(() => {});
 	});
+}
+
+/** Tell the phone's autofill screens, which read no flags, whether several vaults may be open. Until
+ * told, they keep to one. Returns an unsubscribe. */
+export function startSeveralVaultsSync(): () => void {
+	const tell = () => {
+		if (isIos || isAndroid)
+			void Bridge.setSeveralVaults({ on: flagValue("severalVaults") }).catch(() => {});
+	};
+	tell();
+	return subscribeFlags(tell);
 }

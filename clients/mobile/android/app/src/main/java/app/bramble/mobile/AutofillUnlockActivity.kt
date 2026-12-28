@@ -95,7 +95,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
 
     // Opened by the base; decrypt their logins off the main thread, then show the list.
     override fun onOpened(ids: List<String?>) = background({ ids.mapNotNull { read(it) } }) { opened ->
-        open = opened + open.filter { vault -> opened.none { it.id == vault.id } }
+        open = opened + if (several) open.filter { vault -> opened.none { it.id == vault.id } } else emptyList()
         val next = afterUnlock ?: ::showList
         when {
             opened.isEmpty() -> showUnlockError(getString(R.string.af_err_load_logins))
@@ -127,7 +127,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
         tint(only?.id)
         val outer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        only?.let { vaultTag(it.id) }?.let { tag ->
+        only?.let { vaultTag(it.id, onPick = if (several) null else ::switchVault) }?.let { tag ->
             outer.addView(tag, LinearLayout.LayoutParams(WRAP, WRAP).apply {
                 marginStart = dp(20)
                 marginEnd = dp(20)

@@ -37,7 +37,7 @@ updatedDate: 2026-12-15
 - Bramble is your autofill service in Android's settings. See [Set up autofill on Android](/docs/set-up-autofill-android).
 - The login's **Websites** include this site, or the login is linked to this app.
 - The login has a password. Bramble on Android doesn't offer logins without one.
-- You're in the right vault. Autofill starts on the vault you last opened, in Bramble or in autofill. With more than one vault, <Since commit="fa1c49b7" on="android">the vault's name shows on the unlock screen: choose it to unlock another.</Since><Until commit="fa1c49b7" on="android">its name shows at the top of Bramble's autofill screens: choose it to switch.</Until>
+- You're in the right vault. Autofill starts on the vault you last opened, in Bramble or in autofill. With more than one vault, its name shows at the top of Bramble's autofill screens: choose it to switch.
 - Your browser is on [the list Bramble trusts](/docs/set-up-autofill-android#browsers-that-match-the-site).
 
 ## "No sign-in info"
@@ -58,7 +58,7 @@ Bramble always lets you pick a login, even when only one matches.
 
 - <Since commit="7c68a8c2" on="android">**The other logins are saved for a different site.** Bramble offers a login anywhere on its site: one for `accounts.example.com` also shows on `shop.example.com`, but not on `example.org`. Add the other site under the login's **Websites**. A setting on the login can also keep it to one address.</Since><Until commit="7c68a8c2" on="android">**The other logins are saved for a different subdomain.** On Android, Bramble matches the same site, its parent domain and its subdomains, but not sibling subdomains, unlike the browser extension. A login for `accounts.example.com` doesn't show on `shop.example.com`. Add the site under the login's **Websites**, or save the parent domain, such as `example.com`. A login's **Subdomain match** setting narrows this further, as in the browser.</Until>
 - **They have no password**, or they're archived.
-- **They're in another vault.** Tap **Show all logins**, then <Since commit="fa1c49b7" on="android">**Unlock** and the vault's name.</Since><Until commit="fa1c49b7" on="android">choose the vault's name at the top of the list and the vault they're in.</Until>
+- **They're in another vault.** Tap **Show all logins**, then choose the vault's name at the top of the list and the vault they're in.
 - **Your keyboard shows a limited number.** With **Keyboard suggestions** on, the keyboard decides how many suggestions fit. Turn **Keyboard suggestions** off in **Settings → General** to get the full list in a dropdown.
 
 Tap **Show all logins** to search your whole vault from any field.

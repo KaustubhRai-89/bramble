@@ -2,10 +2,8 @@
 version: 0.44.0
 ---
 
-Tenere aperte più casseforti e compilare automaticamente da tutte.
+Apra un'app direttamente dal suo accesso.
 
-- Il cambio di cassaforte non blocca più quella che si lascia. Ciascuna resta sbloccata finché non scade il proprio timer di blocco automatico, e "Blocca" le blocca ancora tutte.
-- La compilazione automatica elenca gli accessi di ogni cassaforte sbloccata al suo interno, raggruppati per nome e colore della cassaforte. Toccare una cassaforte bloccata per aggiungere i suoi accessi.
 - Le app collegate hanno una sezione dedicata in un accesso, con l'icona e il nome di ogni app. Tocchi una per aprirla.
 - Gli accessi e le chiavi di accesso funzionano ora in Firefox Nightly, Titanium e in molti altri browser.
 - Assegni a un elemento un'icona che un altro elemento della sua cassaforte ha già.

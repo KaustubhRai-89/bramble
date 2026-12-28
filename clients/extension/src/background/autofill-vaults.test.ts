@@ -15,6 +15,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+const ON = { "dev.flagOverrides": { severalVaults: true } };
 const REGISTRY = {
 	vaults: [
 		{ id: "v1", label: "Personal", createdAt: 1, color: "leaf" },
@@ -73,7 +74,7 @@ async function bothOpen(
 ): Promise<BackgroundHarness> {
 	const bg = await loadBackground({
 		sessionSeed: { [TEST_VEK_KEY]: "ONE", "vault.vek:v2": "TWO" },
-		localSeed: { ...TWO_VAULTS, "vault.registry": registry },
+		localSeed: { ...TWO_VAULTS, ...ON, "vault.registry": registry },
 		...options,
 	});
 	await setIndex(bg, "v2", family);
@@ -124,7 +125,7 @@ describe("several vaults open", () => {
 	it("says nothing of vaults with one open, on screen or not", async () => {
 		const bg = await loadBackground({
 			sessionSeed: { "vault.vek:v2": "TWO" },
-			localSeed: { ...TWO_VAULTS, "vault.registry": REGISTRY },
+			localSeed: { ...TWO_VAULTS, ...ON, "vault.registry": REGISTRY },
 		});
 		await setIndex(bg, "v2", [...FAMILY, login("v2-old", "old", "pw-old")]);
 		const result = await query(bg);
@@ -297,5 +298,35 @@ describe("several vaults open", () => {
 		const result = await query(bg);
 		expect(ids(result.logins)).toEqual(["both", "f1"]);
 		expect(result.carriedLoginId).toBe("f1");
+	});
+});
+
+// Two keys can still be held with it off: making a vault leaves the last one's.
+describe("with several open vaults turned off", () => {
+	const localSeed = { ...TWO_VAULTS, "vault.registry": REGISTRY };
+
+	it("offers the vault on screen's logins alone, and names no vault", async () => {
+		const bg = await bothOpen({}, { localSeed });
+		const result = await query(bg);
+		expect(result.vaults).toBeUndefined();
+		expect(ids(result.logins)).toEqual(["p1", "both"]);
+		expect((await select(bg, "both")).data.payload.password).toBe("personal-pw");
+		expect((await select(bg, "v2/f1")).ok).toBe(false);
+		expect((await select(bg, "f1")).ok).toBe(false);
+	});
+
+	it("is locked once the vault on screen is", async () => {
+		const bg = await bothOpen({}, { localSeed });
+		bg.fireAlarm("vault:autolock:v1");
+		await bg.flush();
+		expect(await query(bg)).toMatchObject({ locked: true, logins: [], cards: [] });
+	});
+
+	it("follows the flags panel, whose overrides a page writes", async () => {
+		const bg = await bothOpen({}, { localSeed });
+		await bg.chrome.storage.local.set(ON);
+		expect(ids((await query(bg)).logins)).toEqual(["v1/p1", "v1/both", "v2/both", "v2/f1"]);
+		await bg.chrome.storage.local.remove(Object.keys(ON));
+		expect(ids((await query(bg)).logins)).toEqual(["p1", "both"]);
 	});
 });

@@ -15,6 +15,7 @@ import { clearIndex, forgetVault } from "./autofill-index";
 import { runDueBackups } from "./backup";
 import { CAPTURE_KEY_PREFIX } from "./corner-prompt";
 import { retargetLink } from "./desktop-link";
+import { flagsHydration } from "./flags";
 import { mailboxDriver, retargetMailboxToOpenVault } from "./mailbox";
 import { sendToOffscreen } from "./offscreen-client";
 import { closeUnlockPopout, POPOUT_HANDOFF_KEY } from "./popout";
@@ -87,7 +88,7 @@ export function autofillSessionIsStable(generation: number): boolean {
 
 /** The secret-returning path additionally requires an open vault: any, since a page may draw on each. */
 export function autofillSessionIsCurrent(generation: number): boolean {
-	return autofillSessionIsStable(generation) && anyVaultOpen();
+	return autofillSessionIsStable(generation) && vekStore.openVaultIds().length > 0;
 }
 
 /**
@@ -217,7 +218,7 @@ export function unlockedVaultIds(): string[] {
 // build left in session. Awaited (with the index hydration) before any handler runs.
 export const sessionHydration = (async () => {
 	try {
-		await vekStore.vekStoreHydration;
+		await Promise.all([vekStore.vekStoreHydration, flagsHydration]);
 		await api.storage.session.remove([LEGACY_AUTOFILL_INDEX_KEY]).catch(() => {});
 	} catch (e) {
 		console.warn("[bramble:bg] session hydration failed", e);

@@ -2,6 +2,7 @@ import type { BrowserContext, Frame, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
 	autoLock,
+	enableSeveralVaults,
 	pickVault,
 	seedLogin,
 	shadowMenuHas,
@@ -12,6 +13,7 @@ import {
 
 // With more than one vault open, the autofill menu lists every open vault's logins, grouped under
 // the vault's name in its colour. See docs/multiple-vaults.md, "Autofill from every open vault".
+test.beforeEach(({ context }) => enableSeveralVaults(context));
 
 const LOGIN = `<!doctype html><html><head><title>login</title></head><body style="margin:40px">
 	<form>

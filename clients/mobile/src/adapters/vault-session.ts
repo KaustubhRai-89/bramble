@@ -1,12 +1,14 @@
 import { Capacitor } from "@capacitor/core";
 import type { ExternalLockCause } from "@core/adapters/crypto";
-import { createVaultSession } from "@core/vault/vault-session";
+import { createVaultSession, keepOneOpen } from "@core/vault/vault-session";
 import type { VaultCrypto } from "@core/wasm";
 import { loadNativeCrypto } from "../native-crypto";
 import { loadWasm } from "../wasm-loader";
 
 // The vault session lifecycle, kept separate from crypto operations: the crypto adapter and the
 // auto-lock report here, and the UI, sync, mailbox and backups listen (@core/vault/vault-session).
+
+const session = createVaultSession();
 
 export const {
 	onExternalLock,
@@ -17,7 +19,7 @@ export const {
 	opened,
 	closed,
 	changed,
-} = createVaultSession();
+} = session;
 
 let onScreen: string | null = null;
 
@@ -32,6 +34,13 @@ const load = (): Promise<VaultCrypto> =>
 	Capacitor.isNativePlatform() ? loadNativeCrypto() : loadWasm();
 
 export const openVaults = async (): Promise<string[]> => (await load()).open_vaults();
+
+/** With several open vaults turned off, opening one closes the rest. */
+export const startKeepingOneOpen = (): (() => void) =>
+	keepOneOpen(session, {
+		openVaults,
+		closeVault: async (vaultId) => (await load()).close_vault(vaultId),
+	});
 
 /** Auto-lock: close `vaultId`, or every vault without one, and tell the UI and sync. Distinct from
  * the UI-driven crypto adapter's own. `away` is a lock from leaving the app, whose unlock returns

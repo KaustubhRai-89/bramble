@@ -3,9 +3,12 @@ import {
 	addLogin,
 	backgroundWorker,
 	createVault as createAnotherVault,
+	enableSeveralVaults,
 	lockToPicker,
+	pickVault,
 	popupUrl,
 	selectVault,
+	vaultName,
 } from "../extension/helpers";
 import {
 	createVault,
@@ -132,11 +135,16 @@ test("...even when that vault's sync group lists the same devices", async ({ ext
 	await openAlongside(ext, mobile, { sharedDevices: true });
 });
 
+test("...nor while several vaults stay open (#356)", async ({ ext, mobile }) => {
+	await openAlongside(ext, mobile, { sharedDevices: true, severalOpen: true });
+});
+
 async function openAlongside(
 	ext: Peer & { extensionId: string },
 	mobile: Peer,
-	{ sharedDevices }: { sharedDevices: boolean },
+	{ sharedDevices, severalOpen = false }: { sharedDevices: boolean; severalOpen?: boolean },
 ): Promise<void> {
+	if (severalOpen) await enableSeveralVaults(ext.context);
 	await pair(ext, mobile);
 	const sw = await backgroundWorker(ext.context);
 	const stamp = Date.now().toString(36);
@@ -182,14 +190,13 @@ async function openAlongside(
 	await expect(popup.getByText(beforeSwitch)).toHaveCount(0);
 
 	// Positive control: the peer's post-switch edit still reaches its own vault.
-	if (sharedDevices) {
+	if (severalOpen) {
+		// Still open behind the other one, so it opens and syncs again without its password.
+		await pickVault(popup, /Vault 1/);
+		await expect(vaultName(popup)).toHaveText("Vault 1");
+	} else {
 		await lockToPicker(popup);
 		await selectVault(popup, /Vault 1/);
-	} else {
-		// Still open behind the other one, so it opens and syncs again without its password.
-		await popup.getByTestId("active-vault-label").click();
-		await popup.getByRole("menuitem", { name: /Vault 1/ }).click();
-		await expect(popup.getByTestId("active-vault-label")).toHaveText("Vault 1");
 	}
 	await showVaultList(popup);
 	await expect(popup.getByText(afterSwitch)).toBeVisible({ timeout: 90_000 });

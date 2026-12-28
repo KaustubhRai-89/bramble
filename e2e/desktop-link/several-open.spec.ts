@@ -42,6 +42,7 @@ async function bothOpen(): Promise<void> {
 		const { vaults } = await desktopStorage.getMeta("vault.registry");
 		return vaults.some((v) => v.label === ${JSON.stringify(SECOND)});
 	`);
+	if (await desk<boolean>("return !!find(/^Unlock Vault$/);")) await unlock();
 	if (known) await desktopOpenVault(FIRST);
 	else {
 		await desktopAddVaultBeside(SECOND);
@@ -141,3 +142,43 @@ test("a vault closes by its own clock, and the one on screen stays", async ({ de
 	expect(await desktopSwitchTo(FIRST)).toContain("Master password");
 	expect(await desktopOpenVaults()).toEqual([SECOND]);
 });
+
+// What ships: the severalVaults flag is off, and only a development build like this one has it on.
+test("with the flag off, one vault is open at a time", async ({ desktop }) => {
+	void desktop;
+	await bothOpen();
+	await desk("await click(/^Lock vault$/);");
+	await setSeveralVaults(false);
+	try {
+		await unlock();
+		expect(await desktopOpenVaults()).toEqual([FIRST]);
+
+		// A switch locks the vault it leaves, both ways.
+		expect(await desktopSwitchTo(SECOND)).toContain("Master password");
+		expect(await desktopOpenVaults()).toEqual([]);
+		await unlock();
+		expect(await desktopOpenVaults()).toEqual([SECOND]);
+		expect((await search(BOTH)).matches.map((m) => m.name)).toEqual([SECOND_ENTRY]);
+		expect(await desktopSwitchTo(FIRST)).toContain("Master password");
+		await unlock();
+
+		// So does making another one beside it.
+		await desktopAddVaultBeside("Third");
+		await expect.poll(desktopOpenVaults).toEqual(["Third"]);
+		expect((await search(BOTH)).matches).toEqual([]);
+	} finally {
+		await setSeveralVaults(true);
+	}
+});
+
+/** Tick or clear the flag in the dev flags panel (Cmd+Shift+Alt+F). */
+async function setSeveralVaults(on: boolean): Promise<void> {
+	await desk(`
+		await front();
+		window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyF", metaKey: true, shiftKey: true, altKey: true }));
+		const box = (await waitFor(() => find(/^severalVaults/))).control;
+		if (box.checked !== ${on}) box.click();
+		await waitFor(() => box.checked === ${on});
+		await click(/^Close$/);
+	`);
+}

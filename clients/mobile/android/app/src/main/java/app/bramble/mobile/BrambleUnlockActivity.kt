@@ -70,6 +70,9 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
     /** The user must be verified now, so a live keep-unlocked session doesn't count. Read after onPrepare. */
     protected open fun requiresFreshUnlock(): Boolean = false
 
+    /** Several vaults may be open on this screen at once. Off, opening one closes the last. */
+    protected val several by lazy { BrambleAutofill.severalVaults(this) }
+
     /** The screen draws on every vault with a live session, not only the one in hand. */
     protected open fun opensEveryVault(): Boolean = false
 
@@ -129,12 +132,13 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
     /** The vaults the screen can open, by name; empty when the request has chosen one. */
     private var menu: List<Pair<String, String>> = emptyList()
 
-    /** Those of them it hasn't opened. */
-    protected val closed get() = menu.filter { it.first !in held }
+    /** Those of them it could open beside the rest. */
+    protected val closed get() = if (several) menu.filter { it.first !in held } else emptyList()
 
-    /** Chosen from the unlock screen's menu: its live session, or its unlock screen. */
-    private fun switchVault(id: String) {
+    /** Chosen from a vault menu in place of the one in hand: its live session, or its unlock screen. */
+    protected fun switchVault(id: String) {
         if (busy || id == vaultId) return
+        if (!several) releaseHeld()
         setVault(id)
         errorView = null
         openInHand()
@@ -200,6 +204,10 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
 
     private fun closeVaults() {
         moveOn()
+        releaseHeld()
+    }
+
+    private fun releaseHeld() {
         held.forEach { CoreSession.release(it) }
         held.clear()
     }
@@ -351,6 +359,7 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
             },
             late = { ids -> ids.forEach { CoreSession.release(it) } },
         ) { ids ->
+            if (!several && ids.isNotEmpty()) releaseHeld()
             for (id in ids) if (!held.add(id)) CoreSession.release(id)
             if (unlocked) verified.addAll(ids)
             if (ids.isEmpty()) showUnlockError(getString(R.string.af_err_unlock_failed)) else onOpened(ids)
@@ -398,7 +407,7 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
         }
         // Asked for by name from another screen: that vault and no other.
-        val others = if (goBack == null) closed else emptyList()
+        val others = if (goBack != null) emptyList() else if (several) closed else menu
         if (others.size < 2) return title
         title.maxLines = 1
         title.ellipsize = android.text.TextUtils.TruncateAt.END

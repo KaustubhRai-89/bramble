@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SshAgentAdapter, SshAgentRequest } from "../../adapters/ssh-agent";
 import { type Platform, PlatformProvider } from "../../context/PlatformContext";
+import { clearOverrides, setOverride } from "../../dev-flags";
 import { SshAgentRequestsProvider } from "../../hooks/useSshAgentRequests";
 import { holdLock } from "../entry-save";
 import { requestLine, SshAgentRequestLine, SshAgentRequests } from "./SshAgentRequests";
@@ -32,7 +33,10 @@ vi.mock("../../hooks/useVaultRegistry", () => ({
 	}),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	clearOverrides();
+});
 beforeAll(() => {
 	i18n.load("en", {});
 	i18n.activate("en");
@@ -134,11 +138,21 @@ describe("SSH agent requests", () => {
 		expect(screen.queryByText("bastion wants to use your SSH keys")).toBeNull();
 	});
 
-	it("the switch card picks out the key and its vault", async () => {
+	it("the switch card picks out the key and both vaults", async () => {
 		h.isLocked = false;
 		const agent = fakeAgent();
 		mount(agent.adapter);
 		await agent.ask({ ...deploy, mode: "switch", vaultId: "W", vaultName: "Work" });
+		expect(names()).toEqual(["Deploy", "Work", "Personal"]);
+	});
+
+	it("the switch card doesn't say the open vault will lock when it stays open", async () => {
+		h.isLocked = false;
+		setOverride("severalVaults", true);
+		const agent = fakeAgent();
+		mount(agent.adapter);
+		await agent.ask({ ...deploy, mode: "switch", vaultId: "W", vaultName: "Work" });
+		expect(screen.getByText(sentence("ssh wants to use Deploy from Work."))).toBeTruthy();
 		expect(names()).toEqual(["Deploy", "Work"]);
 	});
 
@@ -155,7 +169,9 @@ describe("SSH agent requests", () => {
 		mount(agent.adapter);
 		await agent.ask({ ...deploy, mode: "switch", vaultId: "W", vaultName: "Work" });
 		expect(screen.getByText("Open Work?")).toBeTruthy();
-		expect(screen.getByText(sentence("ssh wants to use Deploy from Work."))).toBeTruthy();
+		expect(
+			screen.getByText(sentence("ssh wants to use Deploy from Work. Personal will lock.")),
+		).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Open Work" }));
 		await waitFor(() => expect(h.calls).toEqual(["switch W"]));
 		expect(agent.answers).toEqual([]);

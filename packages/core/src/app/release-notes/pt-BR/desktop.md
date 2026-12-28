@@ -2,10 +2,8 @@
 version: 0.31.0
 ---
 
-Mantenha vários cofres abertos e faça o preenchimento automático a partir de todos eles.
+O horário da última sincronização está correto quando você usa a caixa de correio.
 
-- Trocar de cofre não bloqueia mais o cofre que você deixa. Cada um permanece desbloqueado até que seu próprio temporizador de bloqueio automático expire, e Bloquear ainda bloqueia todos eles.
-- O Acesso rápido e o Preenchimento automático no Mac listam logins de todos os cofres desbloqueados, agrupados pelo nome e pela cor do cofre.
 - O horário da última sincronização agora considera a caixa de correio, e não apenas as sincronizações diretas entre dispositivos.
 - Desativar e reativar a caixa de correio não perde mais as alterações feitas nesse meio tempo.
 - Arraste os sites de um login para ordená-los como quiser.

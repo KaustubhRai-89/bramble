@@ -269,8 +269,8 @@ msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>."
 msgstr "{caller} quiere usar <0>{keyName}</0> de <1>{vaultName}</1>."
 
 #: packages/core/src/app/components/SshAgentRequests.tsx
-#~ msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>. <2>{openVault}</2> will lock."
-#~ msgstr "{caller} quiere usar <0>{keyName}</0> de <1>{vaultName}</1>. <2>{openVault}</2> se bloqueará."
+msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>. <2>{openVault}</2> will lock."
+msgstr "{caller} quiere usar <0>{keyName}</0> de <1>{vaultName}</1>. <2>{openVault}</2> se bloqueará."
 
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 msgid "{conflicted, plural, one {# entry has a sync conflict. Only the version shown came across.} other {# entries have a sync conflict. Only the version shown came across.}}"

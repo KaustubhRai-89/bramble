@@ -21,6 +21,7 @@ public class AutofillBridgePlugin: CAPPlugin, CAPBridgedPlugin {
 		CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "setKeepUnlocked", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "lock", returnType: CAPPluginReturnPromise),
+		CAPPluginMethod(name: "setSeveralVaults", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "consumePendingPasskeys", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "restorePendingPasskeys", returnType: CAPPluginReturnPromise),
 		CAPPluginMethod(name: "consumePendingAssociations", returnType: CAPPluginReturnPromise),
@@ -317,6 +318,13 @@ public class AutofillBridgePlugin: CAPPlugin, CAPBridgedPlugin {
 		let minutes = call.getInt("minutes") ?? 0
 		UserDefaults(suiteName: BrambleVault.appGroup)?.set(minutes, forKey: BrambleVault.keepUnlockedKey)
 		if minutes == 0 { Self.deleteAllSessions() }
+		call.resolve()
+	}
+
+	/// The app's flag, for the extension's sheets.
+	@objc func setSeveralVaults(_ call: CAPPluginCall) {
+		UserDefaults(suiteName: BrambleVault.appGroup)?
+			.set(call.getBool("on") ?? false, forKey: BrambleVault.severalVaultsKey)
 		call.resolve()
 	}
 

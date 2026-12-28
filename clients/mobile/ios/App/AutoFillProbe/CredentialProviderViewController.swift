@@ -476,6 +476,7 @@ private struct CredentialListView: View {
 	let onCancel: () -> Void
 	let onPasskey: (Passkey) -> Void
 	let onUnlock: (String) -> Void
+	let onVault: (String) -> Void
 	let title: LocalizedStringKey
 	let newLabel: LocalizedStringKey
 	@State private var showAll = false
@@ -484,7 +485,8 @@ private struct CredentialListView: View {
 		list: LoginList, search: ListSearch, requestedHost: String?, onSelect: @escaping (Cred) -> Void,
 		onNew: (() -> Void)?, onCancel: @escaping () -> Void,
 		onPasskey: @escaping (Passkey) -> Void = { _ in }, onUnlock: @escaping (String) -> Void = { _ in },
-		title: LocalizedStringKey = "Bramble", newLabel: LocalizedStringKey = "New login"
+		onVault: @escaping (String) -> Void, title: LocalizedStringKey = "Bramble",
+		newLabel: LocalizedStringKey = "New login"
 	) {
 		self.list = list
 		self.search = search
@@ -494,6 +496,7 @@ private struct CredentialListView: View {
 		self.onCancel = onCancel
 		self.onPasskey = onPasskey
 		self.onUnlock = onUnlock
+		self.onVault = onVault
 		self.title = title
 		self.newLabel = newLabel
 		// iOS 15's List is a UITableView with an opaque background; iOS 16+ uses scrollContentBackground.
@@ -512,7 +515,7 @@ private struct CredentialListView: View {
 
 	var body: some View {
 		VStack(spacing: 0) {
-			SheetHeader(title: title, onCancel: onCancel)
+			SheetHeader(title: title, onVault: onVault, onCancel: onCancel)
 
 			if onNew == nil && list.rows().isEmpty {
 				Spacer()
@@ -802,11 +805,12 @@ private struct InsertPickerView: View {
 	@ObservedObject var search: ListSearch
 	let onSelect: (InsertItem) -> Void
 	let onUnlock: (String) -> Void
+	let onVault: (String) -> Void
 	let onCancel: () -> Void
 
 	var body: some View {
 		VStack(spacing: 0) {
-			SheetHeader(title: "Bramble", onCancel: onCancel)
+			SheetHeader(title: "Bramble", onVault: onVault, onCancel: onCancel)
 			if !list.isEmpty { SearchField(query: $search.text, placeholder: "Search") }
 			List {
 				ForEach(list.rows(query: search.text)) { row in rowView(row).sheetRow() }
@@ -1198,6 +1202,8 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 	/// Every vault's copy (AutofillCopies), and those this request has open, the one used last first.
 	private var copies: [VaultCopy] = []
 	private var open: [OpenVault] = []
+	/// Several may be open at once. Off, opening one closes the last, and a list's vault menu changes which.
+	private var several = false
 	/// The vault in hand: the one an unlock screen opens, and where a save starts.
 	private var copy: VaultCopy?
 	/// The request names its vault (a suggestion, a passkey a sign-in lists), so that one has to be open.
@@ -1251,7 +1257,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 	/// request for one entry names. The unlock screen comes first when that leaves nothing to show.
 	private func resume() {
 		let one = pinned && (pendingRecordId != nil || pendingPasskey?.chosen != nil)
-		openLive(one ? [copy].compactMap { $0 } : copies)
+		openLive(one ? inHand : reachable)
 		if pinned ? opened(copy) != nil : !open.isEmpty { answer() } else { showUnlock() }
 	}
 
@@ -1831,6 +1837,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 			return cred
 		}
 		open.removeAll { $0.id == vault.vaultId }
+		if !several { closeOpen() }
 		open.insert(OpenVault(copy: vault, saved: saved, unlockedHere: unlockedHere), at: 0)
 		return true
 	}
@@ -1845,6 +1852,15 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 				clearSession(vault.vaultId)
 			}
 		}
+	}
+
+	private var inHand: [VaultCopy] { [copy].compactMap { $0 } }
+	/// The vaults a request may draw on together.
+	private var reachable: [VaultCopy] { several ? copies : inHand }
+
+	private func closeOpen() {
+		for vault in open { closeVault(vault: vault.id) }
+		open = []
 	}
 
 	private func opened(_ vault: VaultCopy?) -> OpenVault? {
@@ -1882,7 +1898,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 
 	/// The vaults a list offers to unlock, in the menu's order; none for a request that names its vault.
 	private var closed: [ClosedVault] {
-		if pinned { return [] }
+		if pinned || !several { return [] }
 		return copies.filter { opened($0) == nil }
 			.map { ClosedVault(id: $0.vaultId ?? "", name: menuLabel($0), color: $0.vaultColor) }
 			.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -1907,7 +1923,8 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 				onPasskey: { [weak self] pk in
 					if #available(iOS 17.0, *) { self?.signIn(with: pk) }
 				},
-				onUnlock: { [weak self] in self?.unlockFromList($0) }))
+				onUnlock: { [weak self] in self?.unlockFromList($0) },
+				onVault: { [weak self] in self?.switchVault(to: $0) }))
 	}
 
 	/// The site's passkeys alone, when no login is for it.
@@ -1924,7 +1941,8 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 				list: LoginList(vaults: vaults, closed: closed), search: search, requestedHost: pendingPasskey?.rpId,
 				onSelect: { _ in }, onNew: nil, onCancel: { [weak self] in self?.cancel(.userCanceled) },
 				onPasskey: { [weak self] in self?.signIn(with: $0) },
-				onUnlock: { [weak self] in self?.unlockFromList($0) }, title: "Choose a passkey"))
+				onUnlock: { [weak self] in self?.unlockFromList($0) },
+				onVault: { [weak self] in self?.switchVault(to: $0) }, title: "Choose a passkey"))
 	}
 
 	/// A closed vault picked from a list: once it is open, its rows join the rest.
@@ -1948,7 +1966,11 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 				login: login ?? NewLogin(name: pendingHosts.first ?? ""),
 				onVault: { [weak self] next, login in
 					guard let self, let copy = self.copies.first(where: { $0.vaultId == next }), next != id else { return }
-					if self.opened(copy) != nil { return self.showNewLogin(login, to: next) }
+					if !self.several { self.openLive([copy]) }
+					if self.opened(copy) != nil {
+						self.copy = copy
+						return self.showNewLogin(login, to: next)
+					}
 					self.unlock(
 						copy, back: { [weak self] in self?.showNewLogin(login, to: id) },
 						then: { [weak self] in self?.showNewLogin(login, to: next) })
@@ -2139,7 +2161,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 			return
 		}
 		openCopy()
-		openLive(copies)
+		openLive(reachable)
 		if open.isEmpty { saveLater(save) } else { decideSave(save, interactive: false) }
 	}
 
@@ -2243,7 +2265,8 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 		host(
 			CredentialListView(
 				list: LoginList(vaults: vaults), search: search, requestedHost: save.hosts.first, onSelect: update,
-				onNew: saveNew, onCancel: notNow, title: "Update password", newLabel: "Save as new login"))
+				onNew: saveNew, onCancel: notNow, onVault: { [weak self] in self?.switchVault(to: $0) },
+				title: "Update password", newLabel: "Save as new login"))
 	}
 
 	/// Queue `save`'s password for `login`, dropping the records in `told`. A login the app hasn't
@@ -2336,6 +2359,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 				list: InsertList(vaults: vaults, closed: closed), search: search,
 				onSelect: { [weak self] in self?.showInsertFields($0) },
 				onUnlock: { [weak self] in self?.unlockFromList($0) },
+				onVault: { [weak self] in self?.switchVault(to: $0) },
 				onCancel: { [weak self] in self?.cancel(.userCanceled) }))
 	}
 
@@ -2387,6 +2411,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 		chosen = false
 		search.text = ""
 		let defaults = UserDefaults(suiteName: BrambleVault.appGroup)
+		several = defaults?.bool(forKey: BrambleVault.severalVaultsKey) ?? false
 		let all = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: BrambleVault.appGroup)
 			.map { AutofillCopies.read(in: $0, defaults: defaults) } ?? []
 		let last = defaults?.dictionary(forKey: BrambleVault.openedVaultKey)
@@ -2414,11 +2439,11 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 
 	private func about(_ vaultId: String?) { about(open.first { $0.id == vaultId }?.copy) }
 
-	/// A list of what is open: the one vault, or several.
-	private func aboutOpen() { about(open.count == 1 ? open[0].copy : nil) }
+	/// A list of what is open: the one vault, with the menu when it is all that can be, or several.
+	private func aboutOpen() { about(open.count == 1 ? open[0].copy : nil, menu: !several && !pinned) }
 
-	/// Chosen from an unlock screen's menu: the request starts again in that vault, from its own
-	/// session or its unlock. Once it is open, the next request starts there too, such as the save once
+	/// Chosen from an unlock screen's menu, or a list's: the request starts again in that vault, from its
+	/// own session or its unlock. Once it is open, the next request starts there too, such as the save once
 	/// this sign-up's form is sent. A passkey always unlocks afresh.
 	/// Not while an unlock runs: it would finish against the vault chosen meanwhile.
 	private func switchVault(to vaultId: String) {
@@ -2427,7 +2452,12 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 		else { return }
 		copy = next
 		chosen = true
-		if pendingPasskey == nil, pendingPasskeyCreate == nil, opened(next) != nil {
+		let resumes = pendingPasskey == nil && pendingPasskeyCreate == nil
+		if !several {
+			closeOpen()
+			if resumes { openLive([next]) }
+		}
+		if resumes, opened(next) != nil {
 			leaveUnlock()
 			answer()
 		} else {

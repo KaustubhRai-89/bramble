@@ -36,10 +36,15 @@ object KeepUnlockedStore {
         return raw?.trim()?.toIntOrNull() ?: BrambleAutofill.DEFAULT_AUTOLOCK_MINUTES
     }
 
-    /** `vaultId` was unlocked here, or used: its own window starts again, and no other vault's. No-op
-     * when keep-unlocked is off. */
+    /** `vaultId` was unlocked here, or used: its own window starts again, and no other vault's. When
+     * several can't be open, every other vault's session ends. No-op when keep-unlocked is off. */
     fun save(context: Context, vekB64: String, vaultId: String?) {
-        if (windowMinutes(context) != null) write(context, session(vaultId), vekB64)
+        if (windowMinutes(context) == null) return
+        write(context, session(vaultId), vekB64)
+        if (BrambleAutofill.severalVaults(context)) return
+        val edit = prefs(context).edit()
+        prefs(context).all.keys.filter { it.startsWith(SESSION) && it != session(vaultId) }.forEach { edit.remove(it) }
+        edit.apply()
     }
 
     /** `vaultId` while its session is live; null when off, absent, or the window has elapsed. */
@@ -84,9 +89,10 @@ object KeepUnlockedStore {
 
     // --- slots: a wrapped VEK and when it was put there, as "at|iv|ciphertext" ---
 
+    private const val SESSION = "session:"
     private const val CEREMONY = "ceremony:"
 
-    private fun session(vaultId: String?) = "session:${vaultId.orEmpty()}"
+    private fun session(vaultId: String?) = SESSION + vaultId.orEmpty()
 
     private fun ceremony(vaultId: String?) = CEREMONY + vaultId.orEmpty()
 

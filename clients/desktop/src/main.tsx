@@ -25,7 +25,7 @@ import { desktopShell, registerOpenSetup, resolveAppVersion } from "./adapters/s
 import { desktopSlotMarks } from "./adapters/slot-marks";
 import { desktopSshAgent } from "./adapters/ssh-agent";
 import { desktopStorage } from "./adapters/storage";
-import { onVaultStateChange } from "./adapters/vault-session";
+import { onVaultStateChange, startKeepingOneOpen } from "./adapters/vault-session";
 import { startAutoLock } from "./auto-lock";
 import { startBackupSchedule } from "./backup";
 import { forgetEmptyVaults } from "./empty-vaults";
@@ -48,6 +48,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_E2E_BRIDGE === "1") void import(
 // so none outlives the session it was opened in. See ./adapters/files.ts.
 startOpenedCopySweeps();
 openLinksInBrowser();
+startKeepingOneOpen();
 // Before anything can write: the command-line app may share these vault files. See ./shared-writes.
 shareVaultWrites();
 

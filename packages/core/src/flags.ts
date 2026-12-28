@@ -27,6 +27,10 @@ export interface Flags {
 	/** Offer two-factor for backups, and act on it: off, a backup is the vault's own bytes and no
 	 * two-factor setting is read. Opening a two-factor backup or vault never waits for this. */
 	twoFactor: boolean;
+	/** A vault stays open when another is opened or shown, and autofill offers what every open one
+	 * holds. Off, one is open at a time: switching locks the one left, and opening one closes the
+	 * rest. See docs/multiple-vaults.md, "Keeping several vaults open". */
+	severalVaults: boolean;
 }
 
 export const flags: Flags = flagsJson;

@@ -1,3 +1,4 @@
+import { clearOverrides, setOverride } from "@core/dev-flags";
 import { PREF_AUTOFILL_QUICKTYPE } from "@core/hooks/usePrefs";
 import type { IndexEntry } from "@core/index";
 import { VAULT_REGISTRY_KEY } from "@core/vault/vault-registry";
@@ -14,6 +15,7 @@ const { bridge, meta, platform, readVaultBlob } = vi.hoisted(() => ({
 		lock: vi.fn(async () => {}),
 		opened: vi.fn(async (_payload: unknown) => {}),
 		setVaultIdentity: vi.fn(async (_payload: unknown) => {}),
+		setSeveralVaults: vi.fn(async (_payload: unknown) => {}),
 	},
 	meta: new Map<string, unknown>(),
 	platform: { value: "ios" },
@@ -38,7 +40,9 @@ vi.mock("./storage", () => ({
 	mobileStorage: { getMeta: async (k: string) => meta.get(k), readVaultBlob },
 }));
 
-const { mobileAutofill, startAutofillLockSync } = await import("./autofill");
+const { mobileAutofill, startAutofillLockSync, startSeveralVaultsSync } = await import(
+	"./autofill"
+);
 const personal = () => mobileAutofill.withVault?.("v1") ?? mobileAutofill;
 const { closed, opened } = await import("./vault-session");
 
@@ -328,5 +332,15 @@ describe("provider lock", () => {
 		} finally {
 			platform.value = "ios";
 		}
+	});
+});
+
+describe("several open vaults", () => {
+	it("tells the autofill screens at start, and again when the flags panel changes it", () => {
+		const stop = startSeveralVaultsSync();
+		setOverride("severalVaults", true);
+		stop();
+		clearOverrides();
+		expect(bridge.setSeveralVaults.mock.calls).toEqual([[{ on: false }], [{ on: true }]]);
 	});
 });

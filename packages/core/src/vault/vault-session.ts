@@ -3,6 +3,7 @@
 // nothing here reaches into either. See docs/multiple-vaults.md, "Keeping several vaults open".
 
 import type { ExternalLockCause } from "../adapters/crypto";
+import { flagValue } from "../dev-flags";
 
 /** "auto" is a vault's own auto-lock timeout; "user" is every other lock (the Lock button, a
  * delete). */
@@ -81,4 +82,25 @@ export function createVaultSession(): VaultSession {
 		},
 	};
 	return session;
+}
+
+/** While `severalVaults` is off: opening a vault closes the others. Switching locks first, but a
+ * vault made, joined or unlocked in AutoFill opens beside the one already open. */
+export function keepOneOpen(
+	session: VaultSession,
+	keys: { openVaults(): Promise<string[]>; closeVault(vaultId: string): Promise<unknown> },
+): () => void {
+	let last: string | undefined;
+	return session.onVaultOpened((vaultId) => {
+		if (vaultId === undefined) return;
+		last = vaultId;
+		if (flagValue("severalVaults")) return;
+		void (async () => {
+			for (const id of await keys.openVaults()) {
+				if (id === last) continue;
+				await keys.closeVault(id);
+				session.closed({ vaultId: id, othersOpen: true });
+			}
+		})().catch((e) => console.error("[vault] could not close the vault left behind:", e));
+	});
 }

@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { ChevronRight, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePlatform } from "../../context/PlatformContext";
+import { useFlag } from "../../hooks/useFlag";
 import { useVaultRegistry } from "../../hooks/useVaultRegistry";
 import { SYNC_LAST_SYNCED_KEY } from "../../sync";
 import { mailboxStatusKey } from "../../sync/mailbox";
@@ -57,9 +58,12 @@ function useSyncSummaries(ids: readonly string[]): ReadonlyMap<string, VaultSync
 	return summaries;
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
 /** The vaults open behind the one on screen, where the platform keeps several open. */
 function useOpenVaults(ids: readonly string[]): ReadonlySet<string> {
 	const { crypto } = usePlatform();
+	const several = useFlag("severalVaults");
 	const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
 	const key = ids.join(",");
 	// biome-ignore lint/correctness/useExhaustiveDependencies: key stands for ids, a fresh array each render
@@ -80,7 +84,7 @@ function useOpenVaults(ids: readonly string[]): ReadonlySet<string> {
 			for (const stop of stops) stop?.();
 		};
 	}, [crypto, key]);
-	return open;
+	return several ? open : NONE;
 }
 
 /** Each vault's sync as one line ("Synced · 3 devices · 2 min ago", "This device only"), behind

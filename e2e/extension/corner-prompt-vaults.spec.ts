@@ -8,6 +8,7 @@ import {
 	clickCornerElement,
 	cornerHas,
 	cornerText,
+	enableSeveralVaults,
 	entryRow,
 	openPopup,
 	pickVault,
@@ -22,6 +23,7 @@ import {
 // With more than one vault, the save card says which one a new login or passkey goes in and can
 // change it, and the update card says which vault a login is in. See docs/multiple-vaults.md,
 // "Corner prompts".
+test.beforeEach(({ context }) => enableSeveralVaults(context));
 
 const CARD = "#bramble-corner-prompt";
 

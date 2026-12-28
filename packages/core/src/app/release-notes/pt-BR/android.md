@@ -2,10 +2,8 @@
 version: 0.44.0
 ---
 
-Mantenha vários cofres abertos e faça o preenchimento automático a partir de todos eles.
+Abra um app direto do seu login.
 
-- Trocar de cofre não bloqueia mais o cofre que você deixa. Cada um permanece desbloqueado até que seu próprio temporizador de bloqueio automático expire, e Bloquear ainda bloqueia todos eles.
-- O preenchimento automático lista os logins de todos os cofres que você desbloqueou nele, agrupados sob o nome e a cor do cofre. Toque em um cofre bloqueado para adicionar seus logins.
 - Os apps vinculados têm uma seção própria no login, com o ícone e o nome de cada app. Toque em um deles para abrir.
 - Logins e chaves de acesso agora funcionam no Firefox Nightly, no Titanium e em muitos outros navegadores.
 - Dê a um item um ícone que outro item do seu cofre já tem.

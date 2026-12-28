@@ -398,7 +398,7 @@ The extension asks the running app rather than holding a session of its own
   on lock and auto-lock. `fetch` hands over one login's username, password and TOTP key, and
   counts as use of the vault it is in. `list` gives the sheet the logins of every vault open in the app,
   or of the one the request names, with no secrets. A vault that isn't open or an unknown id gets
-  `ok: false`. With several open the sheet lists them grouped, the vault used last first
+  `ok: false`. With several open (the `severalVaults` flag, off) the sheet lists them grouped, the vault used last first
   (`LoginList.swift`), and its vault menu holds the ones that aren't.
 - The VEK never leaves the app. A keychain session like iOS's would have kept a copy on disk,
   against the desktop's promise that the key lives only in memory, and would keep filling after

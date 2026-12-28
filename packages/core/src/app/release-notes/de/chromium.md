@@ -2,11 +2,8 @@
 version: 1.53.0
 ---
 
-Mehrere Tresore geöffnet lassen und aus allen automatisch ausfüllen.
+Das Verschieben von Einträgen zwischen Tresoren ist zuverlässiger.
 
-- Beim Tresorwechsel wird der bisherige Tresor nicht mehr gesperrt. Jeder bleibt entsperrt, bis sein eigener Timer für die automatische Sperre abläuft, und „Sperren“ sperrt weiterhin alle.
-- Das automatische Ausfüllen listet Logins aus jedem entsperrten Tresor auf, gruppiert nach dem Namen und der Farbe des Tresors.
-- Bei mehr als einem Tresor zeigt die Karte, die einen Login oder Passkey speichert, an, in welchen Tresor er kommt, und Sie können einen anderen wählen.
 - Das Verschieben oder Kopieren von Einträgen in einen anderen Tresor läuft jetzt in einem eigenen Fenster ab und geht nicht verloren, wenn das Popup geschlossen wird.
 - Der Zeitpunkt der letzten Synchronisierung berücksichtigt jetzt auch das Postfach, nicht nur direkte Synchronisierungen zwischen Geräten.
 - Wenn Sie das Postfach ausschalten und wieder einschalten, gehen keine in der Zwischenzeit vorgenommenen Änderungen mehr verloren.

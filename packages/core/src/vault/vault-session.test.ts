@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { createVaultSession } from "./vault-session";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearOverrides, setOverride } from "../dev-flags";
+import { createVaultSession, keepOneOpen } from "./vault-session";
 
 const A = "vault-a";
 const B = "vault-b";
@@ -88,5 +89,58 @@ describe("an app's vault session", () => {
 		session.opened(A);
 		session.closed({ vaultId: A, othersOpen: true });
 		expect(heard).toEqual([]);
+	});
+});
+
+describe("opening a vault with several open ones turned off", () => {
+	afterEach(clearOverrides);
+
+	function holding(...ids: string[]) {
+		const { session, since } = setup();
+		const open = new Set(ids);
+		keepOneOpen(session, {
+			openVaults: async () => [...open],
+			closeVault: async (id) => void open.delete(id),
+		});
+		const openVault = (id?: string) => {
+			if (id) open.add(id);
+			session.opened(id);
+		};
+		return { open, openVault, since };
+	}
+
+	it("closes the one open already, and says so", async () => {
+		const { open, openVault, since } = holding(A);
+		const heard: string[] = [];
+		heard.push(...since(() => openVault(B)));
+		await vi.waitFor(() => expect([...open]).toEqual([B]));
+		expect(heard).toEqual(["opened"]);
+	});
+
+	it("tells the window of the vault it closed, and no other", async () => {
+		const { session } = setup();
+		const locked: string[] = [];
+		session.onExternalLock(() => locked.push(A), A);
+		session.onExternalLock(() => locked.push(B), B);
+		session.onVaultClosed((id) => locked.push(`closed ${id}`));
+		keepOneOpen(session, { openVaults: async () => [A, B], closeVault: async () => {} });
+		session.opened(B);
+		await vi.waitFor(() => expect(locked).toEqual([`closed ${A}`, A]));
+	});
+
+	it("keeps the last of two opened in quick succession", async () => {
+		const { open, openVault } = holding();
+		openVault(A);
+		openVault(B);
+		await vi.waitFor(() => expect([...open]).toEqual([B]));
+	});
+
+	it("closes none for a key that has no vault yet, or once it is turned on", async () => {
+		const { open, openVault } = holding(A);
+		openVault();
+		setOverride("severalVaults", true);
+		openVault(B);
+		await new Promise((r) => setTimeout(r));
+		expect([...open]).toEqual([A, B]);
 	});
 });

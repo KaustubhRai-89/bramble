@@ -27,7 +27,7 @@ import { openPopoutAt, openUnlockView } from "./popout";
 import { getPasskeyConfirmOncePerUnlock, getPasskeyProviderEnabled } from "./prefs";
 import { extensionOnly, on } from "./router";
 import { vaultChoice, vaultForNew } from "./save-vault";
-import { anyVaultOpen, vaultIsOpen } from "./session";
+import { vaultIsOpen } from "./session";
 import {
 	type EntryRef,
 	listedVaultLabels,
@@ -55,7 +55,7 @@ type PromptReply = CardReply & { dismissed?: boolean };
 const pendingPrompts = new Map<string, (reply: PromptReply) => void>();
 
 const isUnlocked = (vaultId?: string) =>
-	vaultId === undefined ? anyVaultOpen() : vaultIsOpen(vaultId);
+	vaultId === undefined ? openVaultIds().length > 0 : vaultIsOpen(vaultId);
 
 async function waitForUnlock(timeoutMs: number, vaultId?: string): Promise<boolean> {
 	const deadline = Date.now() + timeoutMs;
@@ -151,7 +151,7 @@ async function cardPayload(
 		kind: "save-passkey",
 		promptId: globalThis.crypto.randomUUID(),
 		hostname: req.rpId,
-		locked: !anyVaultOpen(),
+		locked: !isUnlocked(),
 		intent: req.kind,
 		rpId: req.rpId,
 		rpName: req.kind === "create" ? req.rpName : undefined,
@@ -258,7 +258,7 @@ function cornerCeremonyForTab(tabId: number, requestGone: () => boolean): Ceremo
 			const remaining = () => Math.max(0, deadline - Date.now());
 			// Snapshot the lock state up front so the ceremony's locked-branch UX (confirm card
 			// then unlock) is decided once, not re-read mid-flow.
-			const startedLocked = !anyVaultOpen();
+			const startedLocked = !isUnlocked();
 			let dismissed = false;
 			let verifiedIn: string | undefined;
 			const host: CeremonyHost = {

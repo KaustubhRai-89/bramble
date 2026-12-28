@@ -1,6 +1,13 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { createVault, lockToPicker, openPopup, STRONG_PW, selectVault } from "./helpers";
+import {
+	createVault,
+	enableSeveralVaults,
+	lockToPicker,
+	openPopup,
+	STRONG_PW,
+	selectVault,
+} from "./helpers";
 
 async function deleteOpenVault(popup: Page) {
 	await popup.getByRole("button", { name: "Settings" }).click();
@@ -87,7 +94,11 @@ test("deleting one of two vaults from the picker unlocks the one left", async ({
 	await expect(popup.getByRole("button", { name: "Lock vault", exact: true })).toBeVisible();
 });
 
-test("deleting a vault leaves another one open, and shows it", async ({ context, extensionId }) => {
+test("with several vaults open, deleting one shows another (#356)", async ({
+	context,
+	extensionId,
+}) => {
+	await enableSeveralVaults(context);
 	for (let i = 0; i < 2; i++) await createVault(await context.newPage(), extensionId);
 	const popup = await context.newPage();
 	await openPopup(popup, extensionId);

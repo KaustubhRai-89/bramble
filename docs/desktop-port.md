@@ -851,7 +851,7 @@ authenticator key sends the code as of the fill (`code` on the wire), never the 
 browser receives is good for one sign-in. The extension still reads an older app's `totp`, which
 was the key, and turns it into a code before filling.
 
-**With several vaults open** the panel searches them all, and a fill names the vault it is from. It goes
+**With several vaults open** (the `severalVaults` flag, off) the panel searches them all, and a fill names the vault it is from. It goes
 only to a browser linked to that vault, on screen or behind; with any other the password is copied, as
 when there is no browser. See [multiple-vaults.md](multiple-vaults.md#autofill-from-every-open-vault).
 

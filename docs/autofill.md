@@ -13,8 +13,8 @@ When the vault unlocks, the popup pushes a searchable **index** of logins,
 cards and identities to the background service worker (`setIndex`), so autofill works while the
 popup is closed. The index is cleared on lock. It is decrypted plaintext and is
 held in background memory only, never persisted (see [storage.md](storage.md)). The extension keeps one
-per open vault. With several open, what it offers is grouped by vault, and the save card picks one:
-[multiple-vaults.md](multiple-vaults.md#autofill-from-every-open-vault).
+per open vault. With several open (the `severalVaults` flag, off), what it offers is grouped by vault, and
+the save card picks one: [multiple-vaults.md](multiple-vaults.md#autofill-from-every-open-vault).
 
 - **Logins** are matched to a page by hostname. Each login carries the list of
   hostnames it is registered against, derived from its URLs at index-build time

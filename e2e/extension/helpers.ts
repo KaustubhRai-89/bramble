@@ -490,8 +490,12 @@ export const enableSecurityKeySync = (page: Page) => turnOnFlag(page, "securityK
 /** The same for two-factor (the twoFactor flag ships off). */
 export const enableTwoFactor = (page: Page) => turnOnFlag(page, "twoFactor");
 
-async function turnOnFlag(page: Page, flag: string) {
-	await page.evaluate(async (name) => {
+/** The same for several vaults open at once (the severalVaults flag ships off), for the whole browser. */
+export const enableSeveralVaults = async (context: BrowserContext) =>
+	turnOnFlag(await backgroundWorker(context), "severalVaults");
+
+async function turnOnFlag(where: Pick<Page, "evaluate">, flag: string) {
+	await where.evaluate(async (name) => {
 		const key = "dev.flagOverrides";
 		const held = ((await chrome.storage.local.get(key))[key] ?? {}) as Record<string, boolean>;
 		await chrome.storage.local.set({ [key]: { ...held, [name]: true } });

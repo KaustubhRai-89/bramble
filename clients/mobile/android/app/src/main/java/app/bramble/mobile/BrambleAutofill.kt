@@ -30,6 +30,9 @@ object BrambleAutofill {
     const val OPENED_VAULT = "vaultId"
     const val OPENED_AT = "at"
 
+    // In APP_OPENED_PREFS too: the app's `severalVaults` flag, false until the app has said.
+    const val SEVERAL_VAULTS = "severalVaults"
+
     // Capacitor storage: the encrypted VLT1 blob (Filesystem Directory.Data = getFilesDir)
     // and the metadata prefs (Preferences default group), both written by the webview. Every
     // vault is namespaced `vault-<id>.vlt1`; VAULT_FILE is the pre-namespacing fixed path the
@@ -62,4 +65,9 @@ object BrambleAutofill {
     @Suppress("DEPRECATION")
     fun appPrefs(context: Context, name: String): SharedPreferences =
         context.getSharedPreferences(name, Context.MODE_MULTI_PROCESS)
+
+    /** Whether several vaults may be open here at once. Off, opening one closes the last, and a list's
+     * vault menu changes which. */
+    fun severalVaults(context: Context): Boolean =
+        appPrefs(context, APP_OPENED_PREFS).getBoolean(SEVERAL_VAULTS, false)
 }

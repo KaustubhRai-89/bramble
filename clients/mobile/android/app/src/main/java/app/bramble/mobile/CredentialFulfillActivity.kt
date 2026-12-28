@@ -110,7 +110,8 @@ class CredentialFulfillActivity : BrambleUnlockActivity() {
     }
 
     // A list needs none: the sign hop, which says the user was verified, asks for the picked passkey's vault.
-    override fun requiresFreshUnlock(): Boolean = needsVerification && mode != MODE_GET
+    // A list of one vault asks for it first: the unlock is handed to that hop (bridgedVek).
+    override fun requiresFreshUnlock(): Boolean = needsVerification && !(several && mode == MODE_GET)
 
     override fun opensEveryVault(): Boolean = mode == MODE_GET && pinnedVault() == null
 
@@ -125,7 +126,7 @@ class CredentialFulfillActivity : BrambleUnlockActivity() {
     private val verified get() = isVerified(vaultId)
 
     override fun onOpened(ids: List<String?>) {
-        open = ids + open
+        open = if (several) ids + open else ids
         when (mode) {
             MODE_ASSERT -> {
                 KeepUnlockedStore.clearCeremonies(this)

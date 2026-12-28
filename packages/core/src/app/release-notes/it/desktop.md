@@ -2,10 +2,8 @@
 version: 0.31.0
 ---
 
-Tenere aperte più casseforti e compilare automaticamente da tutte.
+L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 
-- Il cambio di cassaforte non blocca più quella che si lascia. Ciascuna resta sbloccata finché non scade il proprio timer di blocco automatico, e "Blocca" le blocca ancora tutte.
-- Accesso rapido e compilazione automatica su Mac elencano gli accessi di ogni cassaforte sbloccata, raggruppati per nome e colore della cassaforte.
 - L'ora dell'ultima sincronizzazione tiene ora conto anche della casella, non solo delle sincronizzazioni dirette tra dispositivi.
 - Disattivare e riattivare la casella non fa più perdere le modifiche effettuate nel frattempo.
 - Trascini i siti web di un accesso nell'ordine che desidera.

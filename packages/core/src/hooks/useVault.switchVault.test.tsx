@@ -9,11 +9,15 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ExternalLockCause } from "../adapters/crypto";
 import { type Platform, PlatformProvider } from "../context/PlatformContext";
+import { clearOverrides, setOverride } from "../dev-flags";
 import { VAULT_REGISTRY_KEY } from "../vault/vault-registry";
 import { useVault, useVaultActions, VaultProvider } from "./useVault";
 import { useVaultRegistry, VaultRegistryProvider } from "./useVaultRegistry";
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	clearOverrides();
+});
 
 vi.mock("../vault-format", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../vault-format")>()),
@@ -184,7 +188,22 @@ it("never shows the vault it left as if it had been auto-locked", async () => {
 	expect(leftLooksAutoLocked).toBe(false);
 });
 
+it("locks it where each key is held apart too, with several open vaults turned off", async () => {
+	const open = new Set(["vault-1"]);
+	const p = makePlatform({ open });
+	const seen = mount(p.platform);
+	await waitFor(() => expect(seen.state?.isLocked).toBe(false));
+
+	await seen.actions?.switchVault("vault-2");
+	await waitFor(() => expect(seen.registry?.activeId).toBe("vault-2"));
+	expect(p.lock).toHaveBeenCalledTimes(1);
+	expect(open.size).toBe(0);
+	expect(seen.state?.isLocked).toBe(true);
+	expect(seen.state?.opening).toBe(false);
+});
+
 it("leaves the vault it switches from open, and asks for nothing on the way back", async () => {
+	setOverride("severalVaults", true);
 	const open = new Set(["vault-1"]);
 	const p = makePlatform({ open });
 	const seen = mount(p.platform);

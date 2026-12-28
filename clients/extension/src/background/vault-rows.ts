@@ -1,6 +1,7 @@
 /// <reference types="chrome" />
 
 import type { VaultLabel } from "@core/adapters/autofill";
+import { flagValue } from "@core/dev-flags";
 import { parseVaultColor } from "@core/vault/vault-colors";
 import {
 	displayLabel,
@@ -30,8 +31,10 @@ export function splitRowId(
 	return { vaultId, entryId: vaultId === null ? rowId : rowId.slice(vaultId.length + 1) };
 }
 
-/** Every vault on this device's lists, as the app shows them. */
+/** Every vault on this device's lists, as the app shows them. None while `severalVaults` is off, so no
+ * card names a vault or offers another. */
 export async function listedVaultLabels(): Promise<Map<string, VaultLabel>> {
+	if (!flagValue("severalVaults")) return new Map();
 	const reg = parseRegistry(await extensionStorage.getMeta(VAULT_REGISTRY_KEY).catch(() => null));
 	return new Map(
 		listedVaults(reg).map((v, i) => {

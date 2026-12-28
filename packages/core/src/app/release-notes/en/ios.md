@@ -2,10 +2,8 @@
 version: 1.39.0
 ---
 
-Keep several vaults open, and autofill from all of them.
+The last sync time is right when you use the mailbox.
 
-- Switching vaults no longer locks the one you leave. Each stays unlocked until its own auto-lock timer runs out, and Lock still locks them all.
-- AutoFill lists logins from every vault you've unlocked in it, grouped under the vault's name and color. Tap a locked vault to add its logins.
 - The last sync time now counts the mailbox, not only direct syncs between devices.
 - Turning the mailbox off and back on no longer misses changes made in between.
 - Drag a login's websites into the order you want.

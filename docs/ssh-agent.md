@@ -179,10 +179,10 @@ Host 123.123.123.123 *.example.com
      Lock button ([auth-and-unlock.md](auth-and-unlock.md)). A request that joins one already
      waiting brings the window forward again, wherever the user put it.
    - **Its vault is locked and another is open:** a card in the open vault: "Open Work? ssh wants
-     to use Deploy from Work." **Open Work** switches to Work's unlock screen, as the menu in the
-     header does, and the vault left stays open
-     ([multiple-vaults.md](multiple-vaults.md#keeping-several-vaults-open)); **Cancel** fails the
-     request and leaves the window as it was. The card is there so a program can't take somebody
+     to use Deploy from Work. Personal will lock." **Open Work** switches to Work's unlock screen,
+     as the menu in the header does; **Cancel** fails the request and leaves the window as it was.
+     With the `severalVaults` flag on, the vault left stays open and the card doesn't say it will
+     lock ([multiple-vaults.md](multiple-vaults.md#keeping-several-vaults-open)). The card is there so a program can't take somebody
      off the screen they're working on.
 
 The line names the purpose, read from the data to sign: "sign in to a server", "sign a git commit"

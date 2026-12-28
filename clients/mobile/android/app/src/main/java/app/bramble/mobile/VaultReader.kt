@@ -81,10 +81,12 @@ object VaultReader {
         return AutofillVault.choose(listed, activeVaultId(context), app, screen)
     }
 
-    /** The vaults open here, by their live sessions: the one unlocked last first, then the one used last. */
+    /** The vaults open here, by their live sessions: the one unlocked last first, then the one used last.
+     * The one unlocked last alone when several can't be open. */
     fun liveVaults(context: Context): List<LiveVault> {
         val first = autofillVaultId(context)
-        val ids = (listOf(first) + menu(context).map { it.first }).distinct()
+        val others = if (BrambleAutofill.severalVaults(context)) menu(context).map { it.first } else emptyList()
+        val ids = (listOf(first) + others).distinct()
         return AutofillVault.inOrder(ids.mapNotNull { KeepUnlockedStore.load(context, it) }, first)
     }
 

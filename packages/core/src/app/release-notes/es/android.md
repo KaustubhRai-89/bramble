@@ -2,10 +2,8 @@
 version: 0.44.0
 ---
 
-Mantenga varias cajas fuertes abiertas y autorrellene desde todas ellas.
+Abra una aplicación directamente desde su inicio de sesión.
 
-- Cambiar de caja fuerte ya no bloquea la que deja atrás. Cada una permanece desbloqueada hasta que se agota su propio temporizador de bloqueo automático, y «Bloquear» sigue bloqueándolas todas.
-- El autorrellenado lista los inicios de sesión de todas las cajas fuertes que ha desbloqueado en él, agrupados bajo el nombre y el color de la caja fuerte. Toque una caja fuerte bloqueada para añadir sus inicios de sesión.
 - Las aplicaciones vinculadas tienen su propia sección en un inicio de sesión, con el icono y el nombre de cada aplicación. Toque una para abrirla.
 - Los inicios de sesión y las claves de acceso ahora funcionan en Firefox Nightly, Titanium y muchos otros navegadores.
 - Asigne a un elemento un icono que otro elemento de su caja fuerte ya tiene.

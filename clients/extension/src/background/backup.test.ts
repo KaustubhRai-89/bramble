@@ -1,7 +1,7 @@
 import type { BuildBackupInput } from "@core/backup/archive";
 import { backupTargetsKeyFor } from "@core/backup/config";
 import type { ScheduledBackupDeps, VaultBackup } from "@core/backup/run";
-import { DEV_FLAGS_KEY } from "@core/dev-flags";
+import { setOverride } from "@core/dev-flags";
 import { backupsNeedTwoFactor, vaultWithSettings } from "@core/test/vault-fixtures";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -128,8 +128,7 @@ describe("two-factor backups in the extension", () => {
 			return planBackup({ ...h.planned.at(-1)!, listCache: undefined });
 		};
 		expect((await plan()).blocked).toBeUndefined();
-		// The flags panel is a page's; what it set has to reach this worker.
-		h.meta.set(DEV_FLAGS_KEY, { twoFactor: true });
+		setOverride("twoFactor", true);
 		expect((await plan()).blocked).toEqual({ reason: "two-factor", need: "factor" });
 	});
 });

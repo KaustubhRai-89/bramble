@@ -2,10 +2,8 @@
 version: 0.31.0
 ---
 
-Gardez plusieurs coffres-forts ouverts et remplissez automatiquement à partir de tous.
+L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boîte aux lettres.
 
-- Le changement de coffre-fort ne verrouille plus celui que vous quittez. Chacun reste déverrouillé jusqu'à l'expiration de son propre minuteur de verrouillage automatique, et « Verrouiller » les verrouille toujours tous.
-- « Accès rapide » et « Remplissage automatique » sur Mac répertorient les identifiants de chaque coffre-fort déverrouillé, regroupés sous le nom et la couleur du coffre-fort.
 - L'heure de la dernière synchronisation prend désormais en compte la boîte aux lettres, et non seulement les synchronisations directes entre appareils.
 - Désactiver puis réactiver la boîte aux lettres ne perd plus les modifications effectuées entre-temps.
 - Faites glisser les sites web d'une connexion dans l'ordre de votre choix.

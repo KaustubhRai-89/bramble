@@ -19,6 +19,7 @@ export const OVERRIDABLE = [
 	"identityEntries",
 	"securityKeySync",
 	"twoFactor",
+	"severalVaults",
 ] as const;
 
 export type OverridableFlag = (typeof OVERRIDABLE)[number];

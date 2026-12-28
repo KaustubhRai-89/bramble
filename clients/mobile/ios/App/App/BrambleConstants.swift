@@ -45,6 +45,8 @@ enum BrambleVault {
 	// The vault a sheet unlocked last and when, in milliseconds ({"vaultId", "at"}): a request that
 	// names no vault starts on it, unless the app has written a copy since.
 	static let openedVaultKey = "autofill.openedVault"
+	// The app's `severalVaults` flag: whether a sheet may have several vaults open at once.
+	static let severalVaultsKey = "autofill.severalVaults"
 	// Where builds before AppGroupHandoff's file queues kept the minted-passkey and fill-and-save
 	// handoffs; AppGroupHandoff drains them once.
 	static let pendingPasskeysKey = "autofill.pendingPasskeys"

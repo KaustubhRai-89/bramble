@@ -28,7 +28,6 @@ import {
 } from "@core/backup/run";
 import { isAutomatic } from "@core/backup/schedule";
 import { backupProtection } from "@core/backup/two-factor";
-import { DEV_FLAGS_KEY, hydrateOverrides } from "@core/dev-flags";
 import { parseRegistry, VAULT_REGISTRY_KEY } from "@core/vault/vault-registry";
 import { idbBlobStore } from "../files/idb";
 import { api } from "../platform-api";
@@ -158,12 +157,7 @@ export const backupAfterSave = createSaveTrigger(
  * locked vault still has bytes to upload; whether its target credentials can be unwrapped is
  * decided per target. A registered vault with no readable blob is skipped. */
 async function listVaults(): Promise<VaultBackup[]> {
-	const [vaults, overrides] = await Promise.all([
-		registeredVaults(),
-		extensionStorage.getMeta(DEV_FLAGS_KEY),
-	]);
-	// The flags panel sets its overrides from a page; nothing else brings them here.
-	hydrateOverrides(overrides);
+	const vaults = await registeredVaults();
 	await ensureMigrated(vaults);
 	const out: VaultBackup[] = [];
 	for (const v of vaults) {

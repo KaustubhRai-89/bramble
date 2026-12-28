@@ -1,9 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef } from "react";
 import type { SshAgentRequest } from "../../adapters/ssh-agent";
+import { useFlag } from "../../hooks/useFlag";
 import { useSshAgentRequests } from "../../hooks/useSshAgentRequests";
 import { useVault, useVaultActions } from "../../hooks/useVault";
 import { useVaultRegistry } from "../../hooks/useVaultRegistry";
+import { displayLabel } from "../../vault/vault-registry";
 import { leaveVault } from "../entry-save";
 import { Button } from "./ui/button";
 import { Modal } from "./ui/modal";
@@ -56,6 +58,7 @@ export function SshAgentRequests() {
 	const { isLocked } = useVault();
 	const { showVault, switchVault } = useVaultActions();
 	const { activeId, vaults } = useVaultRegistry();
+	const staysOpen = useFlag("severalVaults");
 	const { t } = useLingui();
 
 	// Once per request: picking another vault on the unlock screen is the user's choice.
@@ -70,6 +73,8 @@ export function SshAgentRequests() {
 
 	if (!current || isLocked) return null;
 
+	const openIndex = vaults.findIndex((v) => v.id === activeId);
+	const openVault = openIndex >= 0 ? displayLabel(vaults[openIndex]!, openIndex) : "";
 	const vaultName = current.vaultName ?? "";
 	const keyName = current.keyName ?? "";
 	const caller = current.caller;
@@ -92,9 +97,16 @@ export function SshAgentRequests() {
 		case "switch":
 			return card(
 				t`Open ${vaultName}?`,
-				<Trans>
-					{caller} wants to use <Name>{keyName}</Name> from <Name>{vaultName}</Name>.
-				</Trans>,
+				staysOpen ? (
+					<Trans>
+						{caller} wants to use <Name>{keyName}</Name> from <Name>{vaultName}</Name>.
+					</Trans>
+				) : (
+					<Trans>
+						{caller} wants to use <Name>{keyName}</Name> from <Name>{vaultName}</Name>.{" "}
+						<Name>{openVault}</Name> will lock.
+					</Trans>
+				),
 				t`Open ${vaultName}`,
 				() =>
 					void leaveVault(async () => {

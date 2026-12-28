@@ -79,7 +79,7 @@ username and password are anywhere in the vault, and queued new otherwise.
 | This username, other password | queue new (not sent yet) | ask "Update password?" | queue update |
 | No username, other logins here | queue new | ask which login to update | ask which login to update |
 
-With several vaults open, an update goes to the vault its login is in, and a username found in more than
+With several vaults open (the `severalVaults` flag, off), an update goes to the vault its login is in, and a username found in more than
 one is asked about even for `userInitiated`. A new login goes to the vault that took an earlier telling
 of it, else to an open one with a login for the site, the one used last first, else to the vault unlocked
 last. When that one is closed, it is handled as below.

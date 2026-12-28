@@ -15,7 +15,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import "@core/styles/index.css";
 import "./styles/mobile.css";
-import { mobileAutofill, startAutofillLockSync } from "./adapters/autofill";
+import { mobileAutofill, startAutofillLockSync, startSeveralVaultsSync } from "./adapters/autofill";
 import { mobileBiometric } from "./adapters/biometric";
 import { mobileClipboard } from "./adapters/clipboard";
 import { mobileCrypto } from "./adapters/crypto";
@@ -29,6 +29,7 @@ import { installSecurityKeys } from "./adapters/security-key";
 import { mobileShell, mobileTarget, registerOpenSetup, resolveAppVersion } from "./adapters/shell";
 import { mobileSlotMarks } from "./adapters/slot-marks";
 import { mobileStorage } from "./adapters/storage";
+import { startKeepingOneOpen } from "./adapters/vault-session";
 import { startAutoLock } from "./auto-lock";
 import { createPendingSaves } from "./autofill-pending";
 import { mobileBackupActivity, startBackupRuns } from "./backup";
@@ -53,6 +54,8 @@ installNativeWebRtc();
 startOpenedCopySweeps();
 // Every app lock ends autofill's keep-unlocked session too.
 startAutofillLockSync();
+startKeepingOneOpen();
+startSeveralVaultsSync();
 // Plaintext a crash left spooled mid-attach. See ./adapters/file-sealer.ts.
 void sweepSealSpools();
 // Exports an app killed with the save dialog open left staged, an emergency code among them,

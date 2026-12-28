@@ -2,10 +2,8 @@
 version: 0.44.0
 ---
 
-Gardez plusieurs coffres-forts ouverts et remplissez automatiquement à partir de tous.
+Ouvrir une application directement depuis sa connexion.
 
-- Le changement de coffre-fort ne verrouille plus celui que vous quittez. Chacun reste déverrouillé jusqu'à l'expiration de son propre minuteur de verrouillage automatique, et « Verrouiller » les verrouille toujours tous.
-- Le remplissage automatique répertorie les identifiants de chaque coffre-fort que vous y avez déverrouillé, regroupés sous le nom et la couleur du coffre-fort. Touchez un coffre-fort verrouillé pour ajouter ses identifiants.
 - Les applications liées ont leur propre section dans une connexion, avec l'icône et le nom de chaque application. Touchez-en une pour l'ouvrir.
 - Les connexions et les clés de passe fonctionnent désormais dans Firefox Nightly, Titanium et de nombreux autres navigateurs.
 - Donner à un élément l'icône qu'un autre élément de votre coffre-fort utilise déjà.

@@ -197,7 +197,8 @@ the real vault directly (same app -> no iOS-style bundle).
 
 **The list hop and the sign hop.** A sign-in is two activities. The list hop reads every vault with a
 keep-unlocked session and asks for nothing, as listing isn't signing; with no session it asks for one
-vault. Each closed vault is an `AuthenticationAction` under its name, and the system adds what it unlocks to
+vault. That is one vault with the `severalVaults` flag off, and what follows is with it on. Each closed
+vault is an `AuthenticationAction` under its name, and the system adds what it unlocks to
 what is already listed. The sign hop opens only the picked passkey's vault, and asks for it when the site
 wants the user verified. A vault the list hop did ask for isn't asked for twice: its key waits in a
 two-minute slot of its own (`KeepUnlockedStore.saveCeremony`), which only an unlock by the user can fill, so

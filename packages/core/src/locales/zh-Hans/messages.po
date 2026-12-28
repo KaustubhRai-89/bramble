@@ -190,8 +190,8 @@ msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>."
 msgstr "{caller} 想要使用 <1>{vaultName}</1> 中的 <0>{keyName}</0>。"
 
 #: packages/core/src/app/components/SshAgentRequests.tsx
-#~ msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>. <2>{openVault}</2> will lock."
-#~ msgstr "{caller} 想要使用 <1>{vaultName}</1> 中的 <0>{keyName}</0>。<2>{openVault}</2> 将会锁定。"
+msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>. <2>{openVault}</2> will lock."
+msgstr "{caller} 想要使用 <1>{vaultName}</1> 中的 <0>{keyName}</0>。<2>{openVault}</2> 将会锁定。"
 
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 msgid "{conflicted, plural, one {# entry has a sync conflict. Only the version shown came across.} other {# entries have a sync conflict. Only the version shown came across.}}"

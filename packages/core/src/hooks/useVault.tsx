@@ -412,7 +412,7 @@ import {
 	sealAttachment,
 } from "../vault/file-mutations";
 import { makeReadDecodedBlob, openEntries as openVaultEntries } from "../vault/open-vault";
-import { isVaultOpen, keptOpen } from "../vault/open-vaults";
+import { isVaultOpen, keptOpen, staysOpen } from "../vault/open-vaults";
 import { contentChanged } from "../vault/parts";
 import { publishToPlatform } from "../vault/publish-index";
 import { ReauthFailedError, type VaultReauth } from "../vault/reauth";
@@ -1780,7 +1780,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
 	const switchVault = useCallback(
 		async (id: string) => {
-			const keepsOpen = keptOpen(platformCrypto, id) !== null;
+			const keepsOpen = staysOpen(platformCrypto, id) !== null;
 			if (!keepsOpen) await lock();
 			const open = await isVaultOpen(platformCrypto, id);
 			// One render with all of it: the vault left never shows unmarked, and the one picked may
@@ -3971,7 +3971,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					: await verifyWithWebauthnKey();
 			if (!ok || !activeId) return false;
 			// The others stay open where they can.
-			await (crypto.closeVault ? lockWith(crypto.closeVault) : lock());
+			const own = staysOpen(platformCrypto, activeId);
+			await (own ? lockWith(own.closeVault) : lock());
 			await autofill.clearProviderData?.().catch(() => {});
 			await eraseVaultData(activeId);
 			// Clear the recorded active vault: it is sticky (the effect above only ever writes it),
@@ -3990,7 +3991,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			activeId,
 			lock,
 			lockWith,
-			crypto,
+			platformCrypto,
 			openLastOneLeft,
 			dropActiveRecord,
 			shell,

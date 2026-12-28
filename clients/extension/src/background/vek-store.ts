@@ -8,6 +8,7 @@
 // and offscreen-client.ts can both use it without a cycle. See docs/multiple-vaults.md.
 
 import { CRYPTO_PERSISTENCE_FAILED } from "@core/adapters/crypto";
+import { flagValue } from "@core/dev-flags";
 import { api } from "../platform-api";
 import { ACTIVE_VAULT_SESSION_KEY } from "../session-keys";
 
@@ -304,12 +305,12 @@ export function unlockedMru(): string[] {
 	return [...new Set([...mru, ...veks.keys()])].filter((id) => veks.has(id));
 }
 
-/** The open vaults, the active one first, then most recently used first. */
+/** The open vaults a page may draw on, the active one first, then most recently used first. The active
+ * one alone while `severalVaults` is off. */
 export function openVaultIds(): string[] {
 	const open = unlockedMru();
-	return activeId !== null && open.includes(activeId)
-		? [activeId, ...open.filter((id) => id !== activeId)]
-		: open;
+	const active = open.filter((id) => id === activeId);
+	return flagValue("severalVaults") ? [...active, ...open.filter((id) => id !== activeId)] : active;
 }
 
 /** Move an open vault to the front of the list. In memory: a worker that restarts goes by the

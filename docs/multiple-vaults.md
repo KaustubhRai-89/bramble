@@ -43,8 +43,8 @@ this document only describes the deltas.
   backups. Each phase ships on its own.
 - **Keeping several vaults open ([#356](https://github.com/bramble-sh/bramble/issues/356)).** A vault
   stays unlocked after a switch until its own auto-lock timer runs out, and autofill suggests from every
-  open vault, grouped by vault. Built on the extension and desktop (2026-12-27); phones keep vaults open,
-  and their autofill is next. See
+  open vault, grouped by vault. Built on every app (2026-12-27), behind the `severalVaults` flag, **off**:
+  a switch locks the vault you leave, as before. See
   [Keeping several vaults open](#keeping-several-vaults-open).
 
 ## What single-vault looks like today
@@ -265,15 +265,14 @@ Picking another vault is `switchVault(id)`. It replaces Lock, "Choose a differen
 picker. Like the Lock button it waits for a running save
 ([Lock-state propagation](auth-and-unlock.md#lock-state-propagation)).
 
-The vault left stays open until its own timer closes it, and one that's open already shows at once
-([Keeping several vaults open](#keeping-several-vaults-open)). One that isn't lands on its unlock screen.
-`lockedByUser` ends up false there, so the target's "Unlock on open" Face ID or fingerprint prompt fires:
-the user asked to open it. The select and the reset happen in one synchronous block, so React renders them
-together.
+The switch locks the vault you leave first, always, and lands on the other's unlock screen: opening the
+target before closing the current one is what the corruption fixed in issue #27 was made of. `lockedByUser`
+ends up false, so the target's "Unlock on open" Face ID or fingerprint prompt fires: the user asked to open
+it. The select and the reset happen in one synchronous block, so React renders them together.
 
-A platform whose crypto adapter has no `closeVault` holds one key at a time, and there a switch locks
-first, always: opening the target before closing the current one is what the corruption fixed in issue #27
-was made of. None of the apps is one of these any more.
+With the `severalVaults` flag on, the vault left stays open until its own timer closes it, and one that's
+open already shows at once ([Keeping several vaults open](#keeping-several-vaults-open)). That needs a
+crypto adapter with `closeVault`, which every app has now.
 
 ## Vault colours
 
@@ -645,8 +644,9 @@ multi-vault-at-once. Designed for open vaults in
 [Keeping several vaults open](#keeping-several-vaults-open).
 
 **The iOS sheets name their vault, and switch it (2026-12-13).** With several vaults it wasn't clear
-which one a save went to, and the sheet could only open the last vault opened in the app. (Since
-2026-12-27 it opens several at once: [Autofill from every open vault](#autofill-from-every-open-vault).) iOS now
+which one a save went to, and the sheet could only open the last vault opened in the app. (With
+the `severalVaults` flag it opens several at once:
+[Autofill from every open vault](#autofill-from-every-open-vault).) iOS now
 has the macOS design ([macos-credential-provider.md](macos-credential-provider.md), "Several
 vaults"), sharing its code (`VaultCopies.swift`):
 
@@ -1601,9 +1601,30 @@ one a person could meet.
 
 ## Keeping several vaults open
 
-Status: designed 2026-12-13, changed 2026-12-27, being built with
-[several passwords for one vault](multiple-passwords.md). The extension has all of it, and vaults stay open
-on every app ([Order](#order)). Asked for in [#356](https://github.com/bramble-sh/bramble/issues/356).
+Status: designed 2026-12-13, changed 2026-12-27, built on every app ([Order](#order)), behind the
+`severalVaults` flag, **off** (`packages/core/src/flags.json`), overridable in the dev flags panel.
+Development builds have it on. Asked for in [#356](https://github.com/bramble-sh/bramble/issues/356).
+[Several passwords for one vault](multiple-passwords.md) builds on it.
+
+This section describes the flag on. Off, the apps work as they did before it:
+
+- **A switch locks** the vault you leave (`staysOpen` in `vault/open-vaults.ts`), and no list says
+  "Unlocked". On desktop and phones `keepOneOpen` (`vault/vault-session.ts`) closes any other vault when one
+  opens, whichever way it was opened.
+- **Extension:** autofill, the cards on the page and passkeys see only the active vault
+  (`vekStore.openVaultIds`), and a card has no vault menu. A vault made while another is open leaves that
+  one's key in the background until the next lock, as it always has.
+- **Desktop:** the panel, a linked browser, the SSH agent and the macOS sheet go by the vaults open, so with
+  one open they need no check of their own. The agent's card says the open vault will lock.
+- **iOS and Android autofill** open one vault at a time, and the vault's name is the menu that changes it.
+  Neither can read the flag, so the app tells them (`setSeveralVaults` on the autofill bridge), and they take
+  it as off until told.
+
+The rest is there either way: a key per vault in the Rust core and named in every call, a timer and an
+autofill index per vault, and a save that finishes late staying with its own vault.
+
+**Turning it on** is reverting the commit that added the flag. That brings back the help articles and
+release notes with it; `pnpm docs:gates` says which commits the articles' gates must name by then.
 
 Switching vaults locked the one you left, so going back and forth meant typing passwords again, and
 autofill only offers the vault on screen. Now a vault stays open when you switch away from it, until its
@@ -1857,6 +1878,7 @@ Each step ships on its own.
 6. Android's service and screens. **Built 2026-12-27.**
 
 Rust unit tests cover the keys (a call for a vault that isn't open fails, closing one leaves the others, a
-lock leaves none) and the desktop's clocks, index, SSH keys and opened files per vault. Chromium e2e covers a switch that doesn't ask again, Lock closing every
-vault, a timer closing one, two windows on two vaults, the grouped rows, and the corner card's menu and
-starting vault. The Mac, iPhone and Pixel are checked by hand.
+lock leaves none) and the desktop's clocks, index, SSH keys and opened files per vault. Chromium e2e turns the
+flag on (`enableSeveralVaults`) and covers a switch that doesn't ask again, Lock closing every vault, a
+timer closing one, two windows on two vaults, the grouped rows, and the corner card's menu and starting
+vault. The vault specs without it hold what ships: a switch asks for the other vault's password. The Mac, iPhone and Pixel are checked by hand.
