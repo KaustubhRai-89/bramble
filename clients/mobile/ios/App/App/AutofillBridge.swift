@@ -320,11 +320,7 @@ public class AutofillBridgePlugin: CAPPlugin, CAPBridgedPlugin {
 		let defaults = UserDefaults(suiteName: BrambleVault.appGroup)
 		defaults?.set(minutes, forKey: BrambleVault.keepUnlockedKey)
 		defaults?.set(vaults, forKey: BrambleVault.keepUnlockedVaultsKey)
-		if minutes == 0, vaults.values.allSatisfy({ $0 == 0 }) {
-			Self.deleteSessions()
-		} else {
-			for (vaultId, own) in vaults where own == 0 { Self.deleteSessions(vaultId) }
-		}
+		Self.endSessions(minutes: minutes, vaults: vaults)
 		call.resolve()
 	}
 
@@ -341,16 +337,38 @@ public class AutofillBridgePlugin: CAPPlugin, CAPBridgedPlugin {
 		call.resolve()
 	}
 
+	private static let sessionQuery: [String: Any] = [
+		kSecClass as String: kSecClassGenericPassword,
+		kSecAttrService as String: BrambleVault.sessionService,
+		kSecAttrAccessGroup as String: BrambleVault.accessGroup,
+	]
+
 	// One vault's keep-unlocked session, or with none named every one's, by omitting the account from
 	// the query: that also catches the un-suffixed item an older build wrote. Sessions are keyed
 	// `vek:<vaultId>` so one vault's window cannot open another.
 	private static func deleteSessions(_ vaultId: String? = nil) {
-		var query: [String: Any] = [
-			kSecClass as String: kSecClassGenericPassword,
-			kSecAttrService as String: BrambleVault.sessionService,
-			kSecAttrAccessGroup as String: BrambleVault.accessGroup,
-		]
-		if let vaultId { query[kSecAttrAccount as String] = "\(BrambleVault.vekAccount):\(vaultId)" }
+		deleteSession(account: vaultId.map { "\(BrambleVault.vekAccount):\($0)" })
+	}
+
+	private static func deleteSession(account: String?) {
+		var query = sessionQuery
+		if let account { query[kSecAttrAccount as String] = account }
 		SecItemDelete(query as CFDictionary)
+	}
+
+	// The sessions a changed timeout leaves without a window. The extension ignores one, but would take it
+	// again after the next change. Every one when they can't be listed.
+	private static func endSessions(minutes: Int, vaults: [String: Int]) {
+		var query = sessionQuery
+		query[kSecReturnAttributes as String] = true
+		query[kSecMatchLimit as String] = kSecMatchLimitAll
+		var found: CFTypeRef?
+		let status = SecItemCopyMatching(query as CFDictionary, &found)
+		if status == errSecItemNotFound { return }
+		guard status == errSecSuccess, let items = found as? [[String: Any]] else { return deleteSessions() }
+		let accounts = items.map { $0[kSecAttrAccount as String] as? String ?? "" }
+		for account in BrambleVault.endedSessions(accounts, minutes: minutes, vaults: vaults) {
+			deleteSession(account: account)
+		}
 	}
 }

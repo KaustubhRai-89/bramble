@@ -115,11 +115,20 @@ describe("several vaults open", () => {
 		expect(ids(after.logins)).toEqual(["v2/both", "v2/f1", "v1/p1", "v1/both"]);
 	});
 
-	it("names the vault also when only one of them has a match", async () => {
+	it("names a vault to a page only when it has something for it", async () => {
 		const bg = await bothOpen({ personal: [] });
 		const result = await query(bg);
 		expect(ids(result.logins)).toEqual(["v2/both", "v2/f1"]);
-		expect(result.vaults[result.logins[0].vault].name).toBe("Family");
+		expect(result.vaults).toEqual([{ name: "Family", color: "sky" }]);
+		expect(result.logins.map((r: { vault: number }) => r.vault)).toEqual([0, 0]);
+
+		const cardsOnly = await bothOpen({ personal: [], family: [card("fc", "F")] });
+		const elsewhere = await query(cardsOnly, pageSender("elsewhere.example", TAB));
+		expect(elsewhere.vaults).toEqual([{ name: "Family", color: "sky" }]);
+		expect(ids(elsewhere.cards)).toEqual(["v2/fc"]);
+
+		const none = await bothOpen({ personal: [login("p1", "a", "b")], family: [] });
+		expect((await query(none, pageSender("elsewhere.example", TAB))).vaults).toEqual([]);
 	});
 
 	it("says nothing of vaults with one open, on screen or not", async () => {

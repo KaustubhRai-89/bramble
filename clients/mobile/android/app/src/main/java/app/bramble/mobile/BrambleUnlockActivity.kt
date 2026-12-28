@@ -23,7 +23,6 @@ import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.widget.TextViewCompat
-import uniffi.vault_crypto.exportVek
 import uniffi.vault_crypto.unwrapVekPassword
 
 // Shared auth-first unlock screen for Bramble's out-of-process providers (the classic
@@ -103,7 +102,8 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
         // session skips the unlock screen entirely.
         val bridged = bridgedVek()
         when {
-            bridged != null -> proceed(listOf(LiveVault(vaultId, bridged, 0)), unlocked = true)
+            // Its session started when it was unlocked.
+            bridged != null -> proceed(listOf(LiveVault(vaultId, bridged, 0)), unlocked = true, start = false)
             opensEveryVault() && !requiresFreshUnlock() -> openOrAsk(VaultReader.liveVaults(this))
             else -> openInHand()
         }
@@ -166,7 +166,7 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
     /** An open vault was filled from or saved to: its window starts again, and the next request starts
      * there. Listing a vault's logins doesn't count, or opening the list would keep them all open. */
     protected fun used(id: String?) {
-        runCatching { VaultReader.used(this, exportVek(id), id) } // the fill survives a failed save
+        runCatching { VaultReader.used(this, id) } // the fill survives a failed save
     }
 
     /** Runs `work` off the main thread, then `done` on it, or `late` when the screen has moved on. */
@@ -346,15 +346,18 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
         }
     }
 
-    // VEKs in hand: open their vaults in the core + slide the keep-unlocked window (off the main
+    // VEKs in hand: open their vaults in the core + start or slide the keep-unlocked window (off the main
     // thread), then hand off to the subclass. The subclass does its own reads on its own thread.
-    private fun proceed(vaults: List<LiveVault>, unlocked: Boolean) {
+    private fun proceed(vaults: List<LiveVault>, unlocked: Boolean, start: Boolean = unlocked) {
         showSpinner()
         background(
             work = {
                 val opened = vaults.filter { runCatching { CoreSession.hold(it.vekB64, it.id) }.isSuccess }
-                // Listing one vault alone does restart its window: there is no other to keep open by it.
-                if (unlocked || vaults.size == 1) opened.forEach { VaultReader.used(this, it.vekB64, it.id) }
+                when {
+                    start -> opened.forEach { VaultReader.unlocked(this, it.vekB64, it.id) }
+                    // Listing one vault alone does restart its window: there is no other to keep open by it.
+                    vaults.size == 1 -> opened.forEach { VaultReader.used(this, it.id) }
+                }
                 opened.map { it.id }
             },
             late = { ids -> ids.forEach { CoreSession.release(it) } },

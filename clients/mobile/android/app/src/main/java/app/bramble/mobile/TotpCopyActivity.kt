@@ -46,7 +46,7 @@ class TotpCopyActivity : Activity() {
             ids(AutofillUnlockActivity.EXTRA_OTP_IDS),
             now,
         ) ?: return
-        VaultReader.used(this, vek, vaultId)
+        VaultReader.used(this, vaultId)
         Totp.generate(login.totp, now)?.let { TotpCopy.copy(this, it) }
         setResult(RESULT_OK, Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, dataset))
     }

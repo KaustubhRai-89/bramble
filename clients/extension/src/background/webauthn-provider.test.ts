@@ -255,9 +255,29 @@ describe("confirm it's you", () => {
 		const answer = h.handlers.get("PASSKEY_VERIFY_RESULT");
 		expect(h.extensionOnly.has(answer)).toBe(true);
 
-		await answer?.({ payload: { id: "someone-else", verified: true } });
-		await answer?.({ payload: { id: url.searchParams.get("id"), verified: true } });
+		await answer?.({ payload: { id: "someone-else", verified: true, vaultId: "v1" } });
+		await answer?.({ payload: { id: url.searchParams.get("id"), verified: true, vaultId: "v1" } });
 		expect(await pending).toEqual({ approved: true });
+	});
+
+	it("takes a yes only for the vault it asked about", async () => {
+		const m = await load();
+		h.open = ["v1", "v2"];
+		h.runGet = async (host) => ({ approved: await host.verifyUser({ vaultId: "v2" }) });
+		for (const [vaultId, approved] of [
+			["v1", false],
+			[undefined, false],
+			["v2", true],
+		] as const) {
+			const pending = m.depsForTab(1, () => true).ceremony(req);
+			await flush();
+			const id = new URL(h.openedPaths.at(-1) ?? "", "chrome-extension://x").searchParams.get("id");
+			const reply = await h.handlers.get("PASSKEY_VERIFY_RESULT")?.({
+				payload: { id, verified: true, vaultId },
+			});
+			expect(reply).toEqual({ ok: true, data: { signInAgain: approved } });
+			expect(await pending).toMatchObject({ approved });
+		}
 	});
 
 	it("hands the ceremony the once-per-unlock pref, read when it starts", async () => {
@@ -274,7 +294,9 @@ describe("confirm it's you", () => {
 		const pending = m.depsForTab(1).ceremony(req);
 		await flush();
 		const id = new URL(h.openedPaths[0] ?? "", "chrome-extension://x").searchParams.get("id");
-		await h.handlers.get("PASSKEY_VERIFY_RESULT")?.({ payload: { id, verified: false } });
+		await h.handlers.get("PASSKEY_VERIFY_RESULT")?.({
+			payload: { id, verified: false, vaultId: "v1" },
+		});
 		expect(await pending).toEqual({ approved: false });
 	});
 
@@ -291,7 +313,7 @@ describe("confirm it's you", () => {
 			await flush();
 			const id = new URL(h.openedPaths.at(-1) ?? "", "chrome-extension://x").searchParams.get("id");
 			const reply = await h.handlers.get("PASSKEY_VERIFY_RESULT")?.({
-				payload: { id, verified },
+				payload: { id, verified, vaultId: h.verifiedIn.at(-1) },
 			});
 			await pending;
 			return reply;
@@ -460,6 +482,32 @@ describe("with several vaults open", () => {
 		});
 		expect(card).toMatchObject({ existingLoginName: "Example", existingLoginVault: LABELS.v1 });
 		expect(card).not.toHaveProperty("vaults");
+	});
+
+	it("takes the vault picked on the card only when the card could list it", async () => {
+		const m = await loadSeveral();
+		h.registry = {
+			vaults: [
+				{ id: "v1", label: "Personal", createdAt: 1 },
+				{ id: "v2", label: "Family", createdAt: 2 },
+				{ id: "v3", label: "Old", createdAt: 3, hidden: { at: 1, blobHash: "h", into: "v1" } },
+			],
+		};
+		const replyTo = async (vaultId: unknown) => {
+			h.cards = [];
+			h.runCreate = async (host) => host.showCard({ candidates: [] });
+			const reply = m.depsForTab(1).ceremony(req);
+			await vi.waitFor(() => expect(h.cards).toHaveLength(1));
+			await h.handlers.get("PASSKEY_PROMPT_RESPONSE")?.({
+				payload: { promptId: h.cards[0]!.promptId, approved: true, vaultId },
+			});
+			return reply;
+		};
+		expect(await replyTo("v2")).toMatchObject({ approved: true, vaultId: "v2" });
+		expect(await replyTo(undefined)).toMatchObject({ approved: true });
+		for (const vaultId of ["v3", "nope", "", 7, null]) {
+			expect(await replyTo(vaultId)).toEqual({ approved: false });
+		}
 	});
 
 	it("saves into the vault of the login picked, or the one picked for a new login", async () => {

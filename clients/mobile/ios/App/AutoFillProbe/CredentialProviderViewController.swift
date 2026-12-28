@@ -1814,7 +1814,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 				message: String(localized: "This device's saved key is out of date. Enter your master password."))
 			return
 		}
-		used(vault.vaultId)
+		used(vault.vaultId, unlocked: true)
 		chosen = true
 		let next = afterUnlock
 		leaveUnlock()
@@ -2495,8 +2495,9 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 	}
 
 	/// A vault was unlocked here, filled from or saved to: its own window starts again, and no other
-	/// vault's, and the next request starts there.
-	private func used(_ vaultId: String?) {
+	/// vault's, and the next request starts there. Only an unlock starts a session: one that ended while
+	/// this sheet had the vault open (locked in the app, or timed out) stays so.
+	private func used(_ vaultId: String?, unlocked: Bool = false) {
 		guard let base = sessionBaseQuery(vaultId), let vek = try? exportVek(vault: vaultId) else { return }
 		UserDefaults(suiteName: BrambleVault.appGroup)?.set(
 			["vaultId": vaultId ?? "", "at": (Date().timeIntervalSince1970 * 1000).rounded()],
@@ -2506,6 +2507,13 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 				"vek": vek, "at": Date().timeIntervalSince1970,
 			])
 		else { return }
+		guard unlocked else {
+			// Changes the item that is there, and adds none.
+			if loadSession(vaultId) != nil {
+				SecItemUpdate(base as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+			}
+			return
+		}
 		SecItemDelete(base as CFDictionary)
 		var add = base
 		add[kSecValueData as String] = data

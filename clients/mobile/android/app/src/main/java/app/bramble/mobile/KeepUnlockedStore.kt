@@ -32,10 +32,32 @@ object KeepUnlockedStore {
     internal fun autoLockMinutes(own: String?, device: String?): Int =
         own?.trim()?.toIntOrNull() ?: device?.trim()?.toIntOrNull() ?: BrambleAutofill.DEFAULT_AUTOLOCK_MINUTES
 
-    /** `vaultId` was unlocked here, or used: its own window starts again, and no other vault's. When
-     * several can't be open, every other vault's session ends. Under "Immediately" it keeps none. */
-    fun save(context: Context, vekB64: String, vaultId: String?) {
+    /** `vaultId` was unlocked on these screens: its session starts. Under "Immediately" it keeps none. */
+    fun start(context: Context, vekB64: String, vaultId: String?) {
         if (autoLockMinutes(context, vaultId) >= 0) write(context, SESSION, vaultId, vekB64)
+        endOthers(context, vaultId)
+    }
+
+    /** `vaultId` was used: its own window starts again, and no other vault's. This starts no session,
+     * so one that ended while a screen had the vault open (locked in the app, or timed out) stays so. */
+    fun slide(context: Context, vaultId: String?) {
+        val minutes = autoLockMinutes(context, vaultId)
+        val slot = SESSION + vaultId.orEmpty()
+        val slid = prefs(context).getString(slot, null)
+            ?.takeIf { minutes >= 0 }
+            ?.let { slid(it, System.currentTimeMillis(), ttlMs(minutes)) }
+        if (slid != null) prefs(context).edit().putString(slot, slid).apply()
+        endOthers(context, vaultId)
+    }
+
+    /** A slot as of `now`; null when its window has already elapsed. */
+    internal fun slid(slot: String, now: Long, ttlMs: Long?): String? {
+        val at = slot.substringBefore('|').toLongOrNull() ?: return null
+        return if (elapsed(at, now, ttlMs)) null else "$now|${slot.substringAfter('|')}"
+    }
+
+    /** When several can't be open, the one unlocked or used ends every other vault's session. */
+    private fun endOthers(context: Context, vaultId: String?) {
         if (BrambleAutofill.severalVaults(context)) return
         val edit = prefs(context).edit()
         prefs(context).all.keys.filter { it.startsWith(SESSION) && it != SESSION + vaultId.orEmpty() }.forEach { edit.remove(it) }
@@ -49,9 +71,14 @@ object KeepUnlockedStore {
             erase(context, SESSION + vaultId.orEmpty())
             return null
         }
-        return read(context, SESSION, vaultId, if (minutes > 0) minutes * 60_000L else null)
+        return read(context, SESSION, vaultId, ttlMs(minutes))
             ?.let { (vek, at) -> LiveVault(vaultId, vek, at) }
     }
+
+    /** Null for "Never". */
+    private fun ttlMs(minutes: Int): Long? = if (minutes > 0) minutes * 60_000L else null
+
+    private fun elapsed(at: Long, now: Long, ttlMs: Long?) = ttlMs != null && now - at > ttlMs
 
     /** Ends `vaultId`'s session, or with none every one, in every process: a cached VEK is unreadable
      * without its key. Leaves the prefs file alone (the app process's copy may be stale). Voids a
@@ -67,9 +94,9 @@ object KeepUnlockedStore {
     // SIGNS with the picked one. A vault unlocked to be listed isn't asked for twice: the first hands
     // its VEK to the second through this short-lived, Keystore-wrapped slot - INDEPENDENT of the
     // keep-unlocked window, so it bridges even with "Immediately" auto-lock - cleared once the sign hop
-    // consumes it. Same hardware key + unlocked-device gating as the sessions above; just a tight
-    // fixed TTL. Only an unlock the user performed goes in here, never a session, so it counts as
-    // the ceremony's user verification.
+    // consumes it, or another request starts. Same hardware key + unlocked-device gating as the sessions
+    // above; just a tight fixed TTL. Only an unlock the user performed goes in here, never a session, so
+    // it counts as the ceremony's user verification.
     private const val CEREMONY_TTL_MS = 120_000L
 
     fun saveCeremony(context: Context, vekB64: String, vaultId: String?) = write(context, CEREMONY, vaultId, vekB64)
@@ -112,7 +139,7 @@ object KeepUnlockedStore {
         val parts = prefs(context).getString(slot, null)?.split("|") ?: return null
         return try {
             val at = parts[0].toLong()
-            if (ttlMs != null && System.currentTimeMillis() - at > ttlMs) {
+            if (elapsed(at, System.currentTimeMillis(), ttlMs)) {
                 erase(context, slot)
                 return null
             }

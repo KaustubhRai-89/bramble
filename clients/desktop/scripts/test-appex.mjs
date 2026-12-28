@@ -68,6 +68,7 @@ try {
 			[join(app, "AutofillCopies.swift"), join(shared, "VaultCopies.swift"), join(app, "BrambleConstants.swift")],
 			"AutofillCopiesTests.swift",
 		],
+		[join(app, "BrambleConstants.swift"), "SessionWindowTests.swift"],
 	];
 	for (const [files, tests] of suites) {
 		const bin = join(out, tests.replace(".swift", ""));

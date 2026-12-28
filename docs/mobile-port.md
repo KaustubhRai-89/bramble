@@ -183,7 +183,9 @@ ground truth of what exists.
     sessions, which works across the `:autofill` process
     boundary where a prefs write from the app process would not. An auto-lock (`lockForLifecycle`, cause
     `"auto"`) leaves it: the provider's window runs on the same timeout and each fill slides it, which the
-    app's timer can't see, so ending it there logged autofill out mid-use whenever the app was opened.
+    app's timer can't see, so ending it there logged autofill out mid-use whenever the app was opened. A fill
+    only slides a session that is still there; an unlock on an autofill screen is what starts one. Choosing
+    "Immediately" ends the sessions it applies to.
   - **Domain filtering + QuickType opt-in (build 204423099).** The list now **filters to the page's logins**:
     the requested service id (Safari passes the full page URL) and the stored hostnames are normalized to a
     bare host before matching, with a "Show all items" fallback. Previously it only *sorted* by match, and

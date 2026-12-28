@@ -371,4 +371,27 @@ describe("how long the extension stays unlocked", () => {
 			vaults: { v2: 5, v3: 0 },
 		});
 	});
+
+	it("ends the sessions of the vaults that now lock at once on Android, which reads the rest itself", async () => {
+		meta.set(VAULT_REGISTRY_KEY, {
+			vaults: ["v1", "v2", "v3"].map((id) => ({ id, label: id, createdAt: 1 })),
+		});
+		meta.set("pref.autoLockMinutes:v2", 5);
+		meta.set("pref.autoLockMinutes:v3", -1);
+		platform.value = "android";
+		vi.resetModules();
+		try {
+			const { mobileAutofill: android } = await import("./autofill");
+			meta.set("pref.autoLockMinutes", -1);
+			await android.autoLockChanged?.();
+			expect(bridge.lock.mock.calls).toEqual([[{ vaultId: "v1" }], [{ vaultId: "v3" }]]);
+			bridge.lock.mockClear();
+			meta.set("pref.autoLockMinutes", 0);
+			await android.autoLockChanged?.();
+			expect(bridge.lock.mock.calls).toEqual([[{ vaultId: "v3" }]]);
+			expect(bridge.setKeepUnlocked).not.toHaveBeenCalled();
+		} finally {
+			platform.value = "ios";
+		}
+	});
 });

@@ -446,7 +446,16 @@ fn peers_of(root: &Path, vault_id: &str) -> Res<Vec<PairedPeer>> {
 /// its link to that vault is pending. Checked before anything of that vault's goes to it, sync and
 /// files included, so a browser linked to another one gets none of it.
 pub fn admitted(root: &Path, public_key: &str) -> bool {
-    pending_for_open_vault(root, public_key) || listed(root, public_key)
+    open_vault_id(root)
+        .ok()
+        .flatten()
+        .is_some_and(|vault| admitted_in(root, &vault, public_key))
+}
+
+/// The same for `vault_id`, for a caller that has read which vault is on screen and answers from it:
+/// asking again could be about another one.
+pub fn admitted_in(root: &Path, vault_id: &str, public_key: &str) -> bool {
+    pending_in(vault_id, public_key) || listed_in(root, vault_id, public_key)
 }
 
 /// What a browser may have now.
@@ -513,13 +522,12 @@ fn pending_key(public_key: &str) -> bool {
     })
 }
 
-fn pending_for_open_vault(root: &Path, public_key: &str) -> bool {
-    let vault = PENDING.lock().ok().and_then(|p| {
-        p.as_ref()
-            .filter(|p| p.public_key == public_key && p.expires_at > now_ms())
-            .map(|p| p.vault_id.clone())
-    });
-    vault.is_some_and(|v| open_vault_id(root).ok().flatten() == Some(v))
+fn pending_in(vault_id: &str, public_key: &str) -> bool {
+    PENDING.lock().is_ok_and(|p| {
+        p.as_ref().is_some_and(|p| {
+            p.public_key == public_key && p.vault_id == vault_id && p.expires_at > now_ms()
+        })
+    })
 }
 
 /// List the pending link, now that the browser holds the vault. False when this browser's link

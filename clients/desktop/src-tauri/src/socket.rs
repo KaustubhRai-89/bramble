@@ -880,9 +880,6 @@ fn read_loop(
             // As a locked app answers, which is what this one is to it.
             Ok(Request::SyncRestart) if !on_screen => Answer::ok(),
             Ok(_) if !on_screen => Answer::error("locked"),
-            Ok(Request::Query { .. }) if !pairing::listed(root, peer_id) => {
-                Answer::error(PAIRING_PENDING)
-            }
             // Says nothing about any vault either; the webview's sync ignores it while locked.
             Ok(Request::SyncRestart) => {
                 emit(
@@ -913,10 +910,13 @@ fn read_loop(
 
 fn answer_for(request: Request, peer_id: &str, root: &Path) -> Answer {
     // Locked means locked, for metadata as much as for secrets: which sites you hold accounts
-    // for is worth protecting on its own, and so is which sync group this app is in. The vault a
-    // browser was admitted for is the active one, so another being open answers nothing.
+    // for is worth protecting on its own, and so is which sync group this app is in. It answers from
+    // the vault on screen, which may have changed since read_loop checked: so this browser's place
+    // in that one is asked here, and to any other browser it is locked.
     let active = pairing::open_vault_id(root).ok().flatten();
-    let Some(vault) = active.filter(|vault| open_vaults::is_open(vault)) else {
+    let Some(vault) = active
+        .filter(|vault| open_vaults::is_open(vault) && pairing::admitted_in(root, vault, peer_id))
+    else {
         return Answer::error("locked");
     };
     match request {
@@ -943,6 +943,9 @@ fn answer_for(request: Request, peer_id: &str, root: &Path) -> Answer {
             // all three mean the same thing to a caller, which is "ask the user again".
             None => Answer::error("no invite"),
         },
+        Request::Query { .. } if !pairing::listed_in(root, &vault, peer_id) => {
+            Answer::error(PAIRING_PENDING)
+        }
         Request::Query { hostname } => Answer {
             matches: Some(index_store::query(&vault, &hostname)),
             ..Answer::ok()
@@ -2246,6 +2249,7 @@ mod tests {
     fn a_query_over_the_link_is_not_activity() {
         let _g = pairing::test_lock();
         let dir = tempfile::tempdir().unwrap();
+        let (_, browser) = linked_client(&dir);
         unlocked();
         autolock::opened(Some(ACTIVE));
         index_store::set(
@@ -2265,15 +2269,71 @@ mod tests {
 
         std::thread::sleep(std::time::Duration::from_millis(2));
         let before = crate::autolock::now_ms();
-        answer_for(
+        let answer = answer_for(
             Request::Query {
                 hostname: "github.com".into(),
             },
-            "peer",
+            &browser,
             dir.path(),
         );
+        assert!(answer.matches.is_some());
         // A page can ask on its own, so a query is not the user doing anything.
         assert!(autolock::last_used(ACTIVE).unwrap() < before);
+        open_vaults::close_all();
+    }
+
+    #[test]
+    fn an_answer_comes_from_a_vault_the_browser_is_linked_to_whatever_was_checked_before() {
+        // The app can put another open vault on screen between read_loop's check and the answer.
+        let _g = pairing::test_lock();
+        let dir = tempfile::tempdir().unwrap();
+        open_vaults::close_all();
+        vaults(&dir, "vault-a");
+        let (_, browser) = linked_client(&dir);
+        for vault in ["vault-a", "vault-b"] {
+            open_vaults::testing::open(vault);
+            index_store::set(
+                vault,
+                vec![index_store::IndexEntry {
+                    id: "a".into(),
+                    kind: "login".into(),
+                    hostnames: vec!["github.com".into()],
+                    username: vault.into(),
+                    ..Default::default()
+                }],
+            );
+        }
+        let requests = || {
+            [
+                serde_json::json!({ "op": "query", "hostname": "github.com" }),
+                serde_json::json!({ "op": "syncIdentity" }),
+                serde_json::json!({ "op": "vaultSummary" }),
+                serde_json::json!({ "op": "syncInvite" }),
+            ]
+            .map(|r| serde_json::from_value::<Request>(r).unwrap())
+        };
+
+        let [query, ..] = requests();
+        let own = serde_json::to_string(&answer_for(query, &browser, dir.path())).unwrap();
+        assert!(own.contains("\"vault-a\""), "{own}");
+
+        vaults(&dir, "vault-b");
+        for request in requests() {
+            let answer = answer_for(request, &browser, dir.path());
+            assert_eq!(answer.error.as_deref(), Some("locked"));
+            assert!(answer.matches.is_none());
+        }
+        // Being linked to one, with its pairing not complete, is for that one's sync alone.
+        let (_, joining) = pending_client(&dir);
+        let [query, ..] = requests();
+        let answer = answer_for(query, &joining, dir.path());
+        assert_eq!(answer.error.as_deref(), Some(PAIRING_PENDING));
+        vaults(&dir, "vault-a");
+        let [query, ..] = requests();
+        let answer = answer_for(query, &joining, dir.path());
+        assert_eq!(answer.error.as_deref(), Some("locked"));
+
+        pairing::drop_pending();
         open_vaults::close_all();
     }
 

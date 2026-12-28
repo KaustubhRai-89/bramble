@@ -583,7 +583,8 @@ function queryResult(
 }
 
 /** The match lists of several open vaults as one: a group per vault, in the order given, each row
- * naming its vault. With one vault it is that vault's own list. */
+ * naming its vault. With one vault it is that vault's own list. A vault with nothing for the page
+ * isn't named to it. */
 function mergedResult(
 	hostname: string,
 	port: string | undefined,
@@ -595,12 +596,16 @@ function mergedResult(
 	if (vaultIds.length < 2) {
 		return queryResult(hostname, port, kinds, vaultIds[0] ?? null, pageUrl);
 	}
-	const parts = vaultIds.map((id) => queryResult(hostname, port, kinds, id, pageUrl));
-	const rows = (of: (part: QueryResult) => MatchSummary[] | undefined): MatchSummary[] =>
-		parts.flatMap((part, vault) =>
-			(of(part) ?? []).map((row) => ({
+	const parts = vaultIds
+		.map((vaultId) => ({ vaultId, of: queryResult(hostname, port, kinds, vaultId, pageUrl) }))
+		.filter(({ of }) =>
+			[of.logins, of.cards, of.otps, of.identities].some((rows) => rows && rows.length > 0),
+		);
+	const rows = (list: (part: QueryResult) => MatchSummary[] | undefined): MatchSummary[] =>
+		parts.flatMap(({ vaultId, of }, vault) =>
+			(list(of) ?? []).map((row) => ({
 				...row,
-				id: vaultRowId({ vaultId: vaultIds[vault]!, entryId: row.id }),
+				id: vaultRowId({ vaultId, entryId: row.id }),
 				vault,
 			})),
 		);
@@ -609,7 +614,7 @@ function mergedResult(
 		cards: rows((part) => part.cards),
 		otps: rows((part) => part.otps),
 		...(kinds.hasIdentity ? { identities: rows((part) => part.identities) } : {}),
-		vaults: vaultIds.map((id) => labels.get(id) ?? { name: "" }),
+		vaults: parts.map(({ vaultId }) => labels.get(vaultId) ?? { name: "" }),
 		locked: false,
 	};
 }

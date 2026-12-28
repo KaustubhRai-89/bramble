@@ -219,8 +219,12 @@ export interface ShellAdapter {
 	popOut(handoff?: PopOutHandoff): Promise<void>;
 	/** Read (and clear) the handoff stashed by a preceding popOut(). Null when there's nothing to restore. Called once during boot. */
 	consumeHandoff(): Promise<PopOutHandoff | null>;
-	/** Extension only: answer the passkey provider's confirm-it's-you window (`id` from its URL). `signInAgain`: the site's request ended, so the user must retry there. */
-	reportPasskeyVerification?(id: string, verified: boolean): Promise<{ signInAgain: boolean }>;
+	/** Extension only: answer the passkey provider's confirm-it's-you window (`id` from its URL), for the vault the user was checked against. `signInAgain`: the site's request ended, so the user must retry there. */
+	reportPasskeyVerification?(
+		id: string,
+		verified: boolean,
+		vaultId: string | null,
+	): Promise<{ signInAgain: boolean }>;
 	/**
 	 * Persist the current route so a normal (non-detached) popup resumes where it was after
 	 * being closed and reopened while the session is still unlocked. Fire-and-forget; only

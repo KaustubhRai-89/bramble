@@ -24,6 +24,16 @@ enum BrambleVault {
 	// Keychain item: the keep-unlocked session VEK (device-unlock gated, time-limited).
 	static let sessionService = "app.bramble.mobile.autofill-session"
 
+	/// Of the sessions' Keychain accounts, those with no window: neither the vault's own (`vaults`) nor,
+	/// for a vault without one, the device's (`minutes`). An account that names no vault has none.
+	static func endedSessions(_ accounts: [String], minutes: Int, vaults: [String: Int]) -> [String] {
+		accounts.filter { account in
+			let prefix = "\(vekAccount):"
+			guard account.hasPrefix(prefix) else { return true }
+			return (vaults[String(account.dropFirst(prefix.count))] ?? minutes) == 0
+		}
+	}
+
 	// App Group keys: the keep-unlocked window, and whether the biometric VEK item was armed with a
 	// passcode-accepting gate (.userPresence) rather than biometry-only (.biometryCurrentSet), per
 	// vault (`<key>:<vaultId>`). The ACL is what actually enforces the latter; the extension reads

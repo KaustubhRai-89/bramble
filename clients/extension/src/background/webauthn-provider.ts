@@ -167,7 +167,7 @@ type VerifyOutcome = { verified: boolean; keepWindow: boolean };
 // settles them.
 const pendingVerifications = new Map<
 	string,
-	{ settle: (outcome: VerifyOutcome) => void; requestGone: () => boolean }
+	{ vaultId: string; settle: (outcome: VerifyOutcome) => void; requestGone: () => boolean }
 >();
 
 // A key tap detaches Chrome's proxy, ending the site's request (docs/passkey-provider.md). The tap
@@ -200,7 +200,7 @@ async function verifyUser(
 	if (takeRetryGrant(req, vaultId)) return true;
 	const id = globalThis.crypto.randomUUID();
 	const answer = new Promise<VerifyOutcome>((resolve) => {
-		pendingVerifications.set(id, { settle: resolve, requestGone });
+		pendingVerifications.set(id, { vaultId, settle: resolve, requestGone });
 		setTimeout(() => {
 			if (pendingVerifications.delete(id)) resolve({ verified: false, keepWindow: false });
 		}, timeoutMs);
@@ -214,17 +214,23 @@ async function verifyUser(
 	return verified;
 }
 
-// Only an extension page may answer: content scripts run inside pages we don't control.
+// Only an extension page may answer: content scripts run inside pages we don't control. A yes counts
+// for the vault asked about, so one from a window that has moved to another is a no.
 on(
 	"PASSKEY_VERIFY_RESULT",
 	extensionOnly(async (message) => {
-		const { id, verified } = (message.payload ?? {}) as { id?: string; verified?: boolean };
+		const { id, vaultId, ...answer } = (message.payload ?? {}) as {
+			id?: string;
+			verified?: boolean;
+			vaultId?: string;
+		};
 		const pending = id ? pendingVerifications.get(id) : undefined;
 		let signInAgain = false;
 		if (id && pending) {
 			pendingVerifications.delete(id);
-			signInAgain = verified === true && pending.requestGone();
-			pending.settle({ verified: verified === true, keepWindow: signInAgain });
+			const verified = answer.verified === true && vaultId === pending.vaultId;
+			signInAgain = verified && pending.requestGone();
+			pending.settle({ verified, keepWindow: signInAgain });
 		}
 		return { ok: true, data: { signInAgain } };
 	}),
@@ -361,7 +367,10 @@ on("PASSKEY_PROMPT_RESPONSE", async (message) => {
 	const resolve = pendingPrompts.get(promptId);
 	if (resolve) {
 		pendingPrompts.delete(promptId);
-		resolve({ approved: !!approved, choice, vaultId, dismissed: !approved });
+		// The answer comes from a page: the vault has to be one the card could have shown.
+		const listed = vaultId === undefined || (await listedVaultLabels()).has(vaultId);
+		if (listed) resolve({ approved: !!approved, choice, vaultId, dismissed: !approved });
+		else resolve({ approved: false });
 	}
 	return { ok: true, data: null };
 });

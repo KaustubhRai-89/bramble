@@ -94,10 +94,16 @@ object VaultReader {
     fun openVault(context: Context, vaultId: String?, logins: List<AutofillLogin>, matches: List<AutofillLogin>) =
         OpenVault(vaultId, vaultName(context, vaultId).orEmpty(), vaultColor(context, vaultId), logins, matches)
 
-    /** `vaultId` was unlocked on these screens, filled from or saved to: its session's window starts
-     * again, and the next screen starts there. */
-    fun used(context: Context, vekB64: String, vaultId: String?) {
-        KeepUnlockedStore.save(context, vekB64, vaultId)
+    /** `vaultId` was unlocked on these screens: its session starts, and the next screen starts there. */
+    fun unlocked(context: Context, vekB64: String, vaultId: String?) {
+        KeepUnlockedStore.start(context, vekB64, vaultId)
+        vaultId?.let { recordOpened(context, it) }
+    }
+
+    /** `vaultId` was filled from or saved to: its session's window starts again, if it has one, and the
+     * next screen starts there. */
+    fun used(context: Context, vaultId: String?) {
+        KeepUnlockedStore.slide(context, vaultId)
         vaultId?.let { recordOpened(context, it) }
     }
 

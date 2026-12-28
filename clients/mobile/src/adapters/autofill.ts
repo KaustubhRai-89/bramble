@@ -176,17 +176,16 @@ const mobileAutofillShared: SharedAdapter = {
 		// setIndex overwrites it when entries change.
 	},
 	async autoLockChanged() {
-		// Android's autofill reads the settings itself.
-		if (!isIos) return;
+		const minutes = keepUnlockedWindow(await readAutoLockMinutes(mobileStorage));
 		const vaults: Record<string, number> = {};
 		for (const { id } of parseRegistry(await mobileStorage.getMeta(VAULT_REGISTRY_KEY)).vaults) {
 			const own = await mobileStorage.getMeta<number>(ownAutoLockKey(id));
 			if (own !== undefined) vaults[id] = keepUnlockedWindow(own);
+			// Android's autofill reads the settings itself, at its next request: a session "Immediately" ends
+			// must not be there for a setting picked before that.
+			if (!isIos && (vaults[id] ?? minutes) === 0) await Bridge.lock({ vaultId: id });
 		}
-		await Bridge.setKeepUnlocked({
-			minutes: keepUnlockedWindow(await readAutoLockMinutes(mobileStorage)),
-			vaults,
-		});
+		if (isIos) await Bridge.setKeepUnlocked({ minutes, vaults });
 	},
 	async setGenerator(settings) {
 		if (!isIos) return;

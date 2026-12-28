@@ -191,7 +191,7 @@ class BrambleAutofillService : AutofillService() {
                 }
                 // Slide the window forward. Android doesn't say which login gets filled, so with several
                 // vaults open, one of its logins being offered is what counts as using a vault.
-                if (live.size == 1 || matches.isNotEmpty()) KeepUnlockedStore.save(this, vault.vekB64, vault.id)
+                if (live.size == 1 || matches.isNotEmpty()) KeepUnlockedStore.slide(this, vault.id)
                 VaultReader.openVault(this, vault.id, logins, matches)
             } catch (e: Exception) {
                 Log.e(BrambleAutofill.LOG_TAG, "reading an open vault failed; leaving it out", e)

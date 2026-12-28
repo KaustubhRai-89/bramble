@@ -161,10 +161,11 @@ async function popoutOpen(
 				entryId?: unknown;
 		  }
 		| undefined;
-	// The page dropdown's "new login" row names a reason, never a path: a page must not steer the
-	// window to a route of its choosing. The form reads the site from the tab behind it (#213).
+	// Only the app's own pages hand over a route: a page must not steer the window to one of its
+	// choosing. It names a reason, as the dropdown's "new login" row does; that form reads the site
+	// from the tab behind it (#213).
 	const newLogin = payload?.reason === "new-login";
-	let handoff: { draft?: unknown; path?: string; vaultId?: string } | undefined = payload?.handoff;
+	let handoff = isExtensionSender(sender) ? payload?.handoff : undefined;
 	if (newLogin) handoff = { path: "/vault/new/login" };
 	else if (payload?.reason === "entry" && typeof payload.entryId === "string") {
 		handoff = await entryHandoff(payload.entryId);

@@ -4,6 +4,7 @@ import { Check, KeyRound } from "lucide-react";
 import { useState } from "react";
 import { usePlatform } from "../../context/PlatformContext";
 import { useVault } from "../../hooks/useVault";
+import { useVaultRegistry } from "../../hooks/useVaultRegistry";
 import { StateScreen } from "../components/StateScreen";
 import { Button } from "../components/ui/button";
 import { PasswordField } from "../components/ui/password-field";
@@ -17,6 +18,7 @@ import { useWebauthnUnlock } from "../hooks/useWebauthnUnlock";
 export function PasskeyVerify({ id, rp, from = "" }: { id: string; rp: string; from?: string }) {
 	const { hasPasswordSlot, hasWebauthnSlot, verifyMasterPassword, verifyWithWebauthnKey } =
 		useVault();
+	const { activeId } = useVaultRegistry();
 	const canTap = useWebauthnUnlock() && hasWebauthnSlot;
 	const { shell } = usePlatform();
 	const { t } = useLingui();
@@ -26,7 +28,7 @@ export function PasskeyVerify({ id, rp, from = "" }: { id: string; rp: string; f
 	const [signInAgain, setSignInAgain] = useState(false);
 
 	const answer = async (verified: boolean) => {
-		const reply = await shell.reportPasskeyVerification?.(id, verified);
+		const reply = await shell.reportPasskeyVerification?.(id, verified, activeId ?? null);
 		if (reply?.signInAgain) setSignInAgain(true);
 		else window.close();
 	};

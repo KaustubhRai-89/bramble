@@ -202,10 +202,10 @@ export const extensionShell: ShellAdapter = {
 		api.runtime.onMessage.addListener(handler);
 		return () => api.runtime.onMessage.removeListener(handler);
 	},
-	async reportPasskeyVerification(id: string, verified: boolean) {
+	async reportPasskeyVerification(id: string, verified: boolean, vaultId: string | null) {
 		const res = (await api.runtime.sendMessage({
 			type: "PASSKEY_VERIFY_RESULT",
-			payload: { id, verified },
+			payload: { id, verified, vaultId },
 		})) as { data?: { signInAgain?: boolean } } | undefined;
 		return { signInAgain: res?.data?.signInAgain === true };
 	},

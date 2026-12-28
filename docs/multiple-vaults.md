@@ -1781,8 +1781,9 @@ they were last used. Inside a group the order is today's. With one vault open no
 - **Extension.** Built 2026-12-27 (`background/vault-rows.ts`). With two or more vaults open, a row's
   id is `<vault id>/<entry id>`, because a vault restored from a backup of another has the same entry
   ids. With one open it stays the entry's own id, and a row drawn before a second vault opened still
-  fills. The query's answer lists the vaults it drew on and each row says which it is in
-  (`QueryResult.vaults`, `MatchSummary.vault`). A vault folded into another is left out. A fill restarts
+  fills. The query's answer lists the vaults its rows are in and each row says which
+  (`QueryResult.vaults`, `MatchSummary.vault`), so a page isn't told the name of a vault with nothing for
+  it. A vault folded into another is left out. A fill restarts
   only its own vault's timer. When a vault closes, its rows go, and so does what it was remembered for
   (**Used here**, the shortcut's last login). Pages are told (`VAULT_LOCK_STATE`) and drop the answer they
   hold, in a field or not. The page
@@ -1796,7 +1797,9 @@ they were last used. Inside a group the order is today's. With one vault open no
   - **Browser link.** A browser is linked to a vault. While that vault is open behind another, the
     browser can only report the page in front and take a panel fill of one of that vault's logins
     (`Reach::Behind` in `pairing.rs`). Anything else gets the answer a locked app gives, so it syncs and
-    asks for logins only while its vault is on screen, and an older extension needs no change. Its
+    asks for logins only while its vault is on screen, and an older extension needs no change. An answer
+    checks the browser against the vault it comes from (`admitted_in`), as the one on screen can change
+    after the frame was let in. Its
     connection stays up as vaults open, close and change places (`recheck_browsers`).
   - **macOS sheet.** `list` answers with every open vault, the one used last first
     (`autofill_session.rs`), and the sheet draws a group for each (`LoginList.swift`). A vault that isn't
@@ -1812,15 +1815,18 @@ they were last used. Inside a group the order is today's. With one vault open no
     before the whole vault when nothing matches, and under what a search finds. Its unlock screen's Cancel
     goes back to the list, and what was typed in the search is kept either way.
   - **A request that names its vault opens only that one**: a suggestion, or a passkey the system picked.
-  - **A session's window starts again when its own vault is used** (unlocked, filled from, saved to). Listing
-    a vault's logins doesn't count, or opening the sheet would keep them all open.
+  - **A session's window starts again when its own vault is used** (filled from, saved to). Listing a
+    vault's logins doesn't count, or opening the sheet would keep them all open. Only an unlock on the
+    sheet starts a session, so a sheet left open can't bring back one that a lock or its window ended.
+  - **A new timeout ends the sessions it leaves without a window** (`endSessions`), or the next change could
+    make them count again.
   - **A passkey signs in only after its own vault is unlocked on that sheet**, however many others are open.
   - **New login** starts on the open vault that already holds a login for the site, else the one used last,
     and its menu lists every vault. What's typed is kept when another is chosen, unlock included.
   - **A save** looks in every open vault ([ios-generate-save-insert.md](ios-generate-save-insert.md)).
   - Each request starts with no keys (`openCopy` calls `lock()`), as iOS can answer several from one process.
 - **Android.** Built 2026-12-27, to the iOS sheet's rules above. `KeepUnlockedStore` holds a session per
-  vault under one Keystore key, so a lock in the app still ends them all.
+  vault, each under its own Keystore key, so a lock in the app ends one or all of them.
   - The service reads each open vault's file and merges the matches, keyboard suggestions included. A file
     it can't read is left out, and with none open there is the one "Unlock to autofill" row.
   - The dropdown's rows are tinted and say "Family · sam@example.com". The keyboard draws its own chips, so
@@ -1831,7 +1837,8 @@ they were last used. Inside a group the order is today's. With one vault open no
   - `CoreSession` counts who holds each vault's key. A request, a screen and a 2FA copy can overlap in the
     `:autofill` process, and a vault's key goes when the last of them lets go.
   - **Passkeys** ([passkey-provider.md](passkey-provider.md)): the system's sheet lists those of every open
-    vault with the vault's name, and a row for each closed one.
+    vault with the vault's name, and a row for each closed one. An unlock given for the list is handed to
+    the step that signs, and counts for that request only: the next one clears it (`clearCeremonies`).
 
 ### Corner prompts
 

@@ -23,7 +23,7 @@ describe("POPOUT_OPEN", () => {
 		const bg = await loadBackground();
 		const { resp } = await bg.send(
 			{ type: "POPOUT_OPEN", payload: { handoff: { draft: "x" } } },
-			pageSender("example.com", 4),
+			extensionSender,
 		);
 		expect(resp).toEqual({ ok: true });
 		expect(bg.state.session[HANDOFF_KEY]).toEqual({ draft: "x" });
@@ -77,11 +77,23 @@ describe("POPOUT_OPEN", () => {
 				type: "POPOUT_OPEN",
 				payload: { handoff: { path: "/vault/new", draft: { pw: "s3cret" } } },
 			},
-			pageSender("example.com", 4),
+			extensionSender,
 		);
 		expect(resp).toEqual({ ok: true });
 		expect(bg.state.windowsCreated).toHaveLength(2);
 		expect(bg.state.session[HANDOFF_KEY]).toEqual({ path: "/vault/new", draft: { pw: "s3cret" } });
+	});
+
+	it("takes no route, draft or vault from a page", async () => {
+		const bg = await loadBackground();
+		const handoff = { path: "/settings/danger", draft: { pw: "x" }, vaultId: "v2" };
+		const { resp } = await bg.send(
+			{ type: "POPOUT_OPEN", payload: { handoff } },
+			pageSender("example.com", 4),
+		);
+		expect(resp).toEqual({ ok: true });
+		expect(bg.state.windowsCreated).toHaveLength(1);
+		expect(bg.state.session[HANDOFF_KEY]).toBeUndefined();
 	});
 
 	// #213: the page dropdown's "new login" row names a reason, and the background picks the route.
@@ -238,7 +250,7 @@ describe("POPOUT_OPEN", () => {
 			const bg = await loadBackground();
 			await bg.send(
 				{ type: "POPOUT_OPEN", payload: { handoff: { path: "/vault/e1" } } },
-				pageSender("example.com", 4),
+				extensionSender,
 			);
 			const send = bg.chrome.runtime.sendMessage;
 			const asked = vi.fn();
@@ -249,7 +261,7 @@ describe("POPOUT_OPEN", () => {
 			});
 			await bg.send(
 				{ type: "POPOUT_OPEN", payload: { handoff: { path: "/settings?tab=backups" } } },
-				pageSender("example.com", 4),
+				extensionSender,
 			);
 			return { bg, asked };
 		}

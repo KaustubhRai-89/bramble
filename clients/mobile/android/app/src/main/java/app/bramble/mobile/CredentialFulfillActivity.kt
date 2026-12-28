@@ -104,6 +104,9 @@ class CredentialFulfillActivity : BrambleUnlockActivity() {
                 beginGet?.beginGetCredentialOptions.orEmpty().filterIsInstance<BeginGetPublicKeyCredentialOption>().map { it.requestJson to false }
             }
         }
+        // A request starts here, unless a vault is named: that is a later step of one. An unlock given for
+        // the last request, and never used, doesn't verify the user for this one.
+        if (mode != MODE_ASSERT && pinnedVault() == null) KeepUnlockedStore.clearCeremonies(this)
         needsVerification = requests.any { (json, create) ->
             runCatching { WebauthnJson.needsVerification(JSONObject(json), create) }.getOrDefault(false)
         }
