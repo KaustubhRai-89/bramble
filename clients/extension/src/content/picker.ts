@@ -24,6 +24,7 @@ import { centeredLeft, flipsAbove, HIT_TEST_MS, maxMenuHeight, pickerWidth } fro
 import { styleShadow } from "./shadow-style";
 import { applyTextScale, currentTextScale, textScaleIn, watchTextScale } from "./text-scale";
 import { applyColors } from "./theme-colors";
+import { placeHost } from "./top-layer";
 import type { MatchSummary, VaultLabel } from "./types";
 import { type VisibilityVouch, vouchVisibility } from "./visibility-vouch";
 
@@ -493,7 +494,7 @@ function mountDropdown(
 	shadowOtpOnly = opts?.otpOnly === true;
 
 	dropdownEl = root;
-	document.body.appendChild(dropdownEl);
+	placeHost(dropdownEl, field, "absolute");
 	dropdownVouch = vouchVisibility(root);
 	positionDropdown(field);
 	startPositionTracking();
@@ -698,10 +699,10 @@ let iframeRenderedIds = new Set<string>();
  * page the first open used to sit in the `probe` state for seconds; the menu only appeared on the
  * second click, after the UI had connected. The host stays hidden until a render shows it.
  */
-function preloadUi(): void {
+function preloadUi(field: HTMLInputElement): void {
 	if (uiMode === "shadow" || !AUTOFILL_UI_URL) return;
 	if (iframeHostEl && iframeHostEl.style.display !== "none") return;
-	ensureIframeHost();
+	ensureIframeHost(field);
 	if (!iframeHostEl) return;
 	iframeHostEl.style.display = "none";
 	armReadinessTimeout();
@@ -748,11 +749,21 @@ function destroyIframeHost(): void {
 	setAnchorField(null);
 }
 
-/** Create the iframe host (closed-shadow wrapper around the extension-origin iframe), or un-hide it if it exists. */
-function ensureIframeHost(): void {
+/** Create the iframe host (closed-shadow wrapper around the extension-origin iframe) where `field`
+ *  can show it, or move and un-hide it if it exists. */
+function ensureIframeHost(field: HTMLInputElement): void {
 	if (!AUTOFILL_UI_URL) return;
 	watchTextScale();
 	if (iframeHostEl) {
+		// The move reloaded the frame: it connects again and takes a fresh render.
+		if (placeHost(iframeHostEl, field, "absolute")) {
+			iframeReady = false;
+			closeUiPort();
+			iframeMatchesKey = "";
+			iframeHasHighlight = false;
+			iframeHighlightId = null;
+			markPickerMoved();
+		}
 		if (iframeShadow) textScaleIn(iframeShadow);
 		if (iframeHostEl.style.display === "none") markPickerMoved();
 		iframeHostEl.style.display = "block";
@@ -775,7 +786,7 @@ function ensureIframeHost(): void {
 	frame.style.cssText =
 		"display: block; width: 100%; height: 0; border: 0; margin: 0; background: transparent; color-scheme: light dark; border-radius: 20px; box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(0, 0, 0, 0.06);";
 	shadow.appendChild(frame);
-	document.body.appendChild(host);
+	placeHost(host, field, "absolute");
 	iframeShadow = shadow;
 	textScaleIn(shadow);
 	iframeHostEl = host;
@@ -868,7 +879,7 @@ function armReadinessTimeout(): void {
 
 function iframeShow(field: HTMLInputElement, render: IframeRender): void {
 	const wasVisible = !!iframeHostEl && iframeHostEl.style.display !== "none";
-	ensureIframeHost();
+	ensureIframeHost(field);
 	if (!wasVisible) pickerHeight = 0;
 	if (!iframeHostEl) return;
 	setAnchorField(field, render.kind === "matches" && render.identity === true);

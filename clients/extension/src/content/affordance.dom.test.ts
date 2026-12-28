@@ -18,6 +18,7 @@ vi.mock("./content-api", () => ({
 vi.mock("./detection", () => ({
 	anchorIsLive: () => true,
 	deepActiveElement: () => document.activeElement,
+	parentAcrossShadow: (el: Element) => el.parentElement,
 }));
 vi.mock("./i18n", () => ({
 	t: (key: string) => key,

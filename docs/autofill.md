@@ -358,6 +358,17 @@ belong to; the live region has a host of its own, so an announcement never depen
 being on screen. Every host is one below the menu and the save prompt in stacking order, so an open
 menu covers the marks under it whichever host the page added last.
 
+Hosts go at the end of `<body>`, except beside a field in the browser's top layer: a `<dialog>` opened
+with `showModal()`, a popover, an element gone fullscreen. That layer paints over every z-index, and a
+modal dialog makes everything outside it inert, so a host on `<body>` would sit behind the form and
+take no clicks. `content/top-layer.ts` puts the host inside that element instead. The menus and the
+save card, which reach past the element's box, are also shown as manual popovers there, since a dialog
+that scrolls or has a transform would clip them; the marks stay in the dialog and scroll with it. The
+top layer stacks in the order things entered it, so a menu enters it afresh each time it is shown.
+Moving a host reloads the frame in it, so the menu's frame connects again and is sent its rows again.
+The save card checks every frame and moves when a modal dialog opens, closes or leaves the page; a
+move restarts its early-click guard.
+
 One tracker follows all of them, reading every field's box before writing any host. A scroll, a
 resize, a wheel turn, a touch move or a drag has it follow every frame for a second; the last three
 are there because a scroll inside a shadow root never reaches `window`. A click, a keystroke, a

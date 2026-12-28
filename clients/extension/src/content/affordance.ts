@@ -17,6 +17,7 @@ import {
 	reservedAtEnd,
 } from "./mark";
 import { styleShadow } from "./shadow-style";
+import { placeHost } from "./top-layer";
 
 /** One field's host and the parts of its closed shadow root, built the first time it is drawn. */
 interface MarkUi {
@@ -476,7 +477,7 @@ function build(mark: Mark): MarkUi {
 			<div class="hint" aria-hidden="true">${BERRY_SVG}<span class="hint-text"></span></div>
 		</div>`;
 	styleShadow(root, STYLE);
-	(document.body ?? document.documentElement).appendChild(el);
+	placeHost(el, mark.field, null);
 	const part = <T extends Element>(selector: string): T => root.querySelector<T>(selector)!;
 	const ui: MarkUi = {
 		host: el,
@@ -520,7 +521,11 @@ const MAX_REBUILDS = 2;
 /** The mark's host, built on first draw and again if the page took it out, up to a point. Null
  *  once the page has made clear it does not want it. */
 function ensureUi(mark: Mark): MarkUi | null {
-	if (mark.ui?.host.isConnected) return mark.ui;
+	if (mark.ui?.host.isConnected) {
+		// The page can open a dialog around a field that already has its mark.
+		if (placeHost(mark.ui.host, mark.field, null)) mark.geometry = "";
+		return mark.ui;
+	}
 	if (mark.ui) {
 		if (pickMark === mark) clearPick();
 		if (hintMark === mark) clearHint();
@@ -909,7 +914,10 @@ function setInk(field: HTMLInputElement, host: HTMLElement): void {
 }
 
 function liveRegion(): { el: HTMLElement; fresh: boolean } | null {
-	if (liveHost?.isConnected && liveEl) return { el: liveEl, fresh: false };
+	if (liveHost?.isConnected && liveEl) {
+		// Behind an open modal dialog it is inert, and not read.
+		return { el: liveEl, fresh: placeHost(liveHost, deepActiveElement(), null) };
+	}
 	liveHost?.remove();
 	const host = document.createElement("div");
 	host.id = `bml-${Math.random().toString(36).slice(2, 10)}`;
@@ -919,7 +927,7 @@ function liveRegion(): { el: HTMLElement; fresh: boolean } | null {
 	const root = host.attachShadow({ mode: "closed" });
 	root.innerHTML = `<span class="live" role="status" aria-live="polite" aria-atomic="true"></span>`;
 	styleShadow(root, LIVE_STYLE);
-	(document.body ?? document.documentElement).appendChild(host);
+	placeHost(host, deepActiveElement(), null);
 	liveHost = host;
 	liveEl = root.querySelector<HTMLElement>(".live");
 	return liveEl ? { el: liveEl, fresh: true } : null;

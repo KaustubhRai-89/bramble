@@ -13,6 +13,7 @@ import { markMetrics } from "./mark";
 import { type MenuCollapse, startMenuCollapse } from "./menu-collapse";
 import { centeredLeft, flipsAbove, maxMenuHeight, relayWidth } from "./placement";
 import { currentTextScale, watchTextScale } from "./text-scale";
+import { placeHost } from "./top-layer";
 
 const AUTOFILL_UI_URL = (() => {
 	try {
@@ -150,7 +151,7 @@ export function showRelayHost(anchor: RelayedAnchor): void {
 	frame.style.cssText =
 		"display: block; width: 100%; height: 0; border: 0; margin: 0; background: transparent; color-scheme: light dark; border-radius: 20px; box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(0, 0, 0, 0.06);";
 	shadow.appendChild(frame);
-	document.body.appendChild(host);
+	placeHost(host, anchor.frame, "absolute");
 	hosted = { relayId: anchor.relayId, host, frame, rect: anchor.rect };
 	position(hosted);
 	startWatchdog();

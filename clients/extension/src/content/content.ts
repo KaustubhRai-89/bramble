@@ -1561,7 +1561,7 @@ function engageMark(field: HTMLInputElement): void {
 	// The mark is the entry point; warm the iframe now so its first click does not wait on a cold
 	// UI load (the `probe` state). A field whose picker will be relayed has no local iframe to
 	// warm, and creating one here would race the relay.
-	if (placement(field) === "local") picker.preload();
+	if (placement(field) === "local") picker.preload(field);
 }
 
 /**

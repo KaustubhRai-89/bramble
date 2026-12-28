@@ -13,6 +13,7 @@ import { styleShadow } from "./shadow-style";
 import { html, nest } from "./template";
 import { applyTextScale, watchTextScale } from "./text-scale";
 import { applyColors } from "./theme-colors";
+import { placeOverPage } from "./top-layer";
 import type { CornerPromptPayload, PromptVault } from "./types";
 import { type VisibilityVouch, vouchVisibility } from "./visibility-vouch";
 
@@ -58,11 +59,15 @@ function watchCorner(): void {
 	cornerLayout = "";
 	const tick = (): void => {
 		cornerWatch = null;
+		const parent = cornerPromptEl?.parentElement;
 		// Gone, for good or until it is put back and watched again.
-		if (!cornerPromptEl?.isConnected) {
+		if (!cornerPromptEl || !parent || (!parent.isConnected && parent.localName === "body")) {
 			cornerSteadySince = null;
 			return;
 		}
+		// A modal dialog opened, closed or left the page. The card goes with the user, and has to be
+		// seen steady again there.
+		if (placeOverPage(cornerPromptEl, "fixed")) cornerSteadySince = null;
 		const layout = cornerLayoutNow();
 		if (layout !== cornerLayout || !hostIsTrustworthy(cornerPromptEl)) cornerSteadySince = null;
 		else cornerSteadySince ??= performance.now();
@@ -107,7 +112,7 @@ const remounter = new MutationObserver(() => {
 		remounter.disconnect();
 		return;
 	}
-	document.body.appendChild(cornerPromptEl);
+	placeOverPage(cornerPromptEl, "fixed");
 	watchCorner();
 });
 
@@ -609,7 +614,7 @@ export function handleCornerPromptShow(payload: CornerPromptPayload): void {
 
 	cornerPromptEl = root;
 	cornerShadow = shadow;
-	document.body.appendChild(root);
+	placeOverPage(root, "fixed");
 	cornerVouch = vouchVisibility(root);
 	watchCorner();
 	// Passkey cards are left alone: their consent rules assume the card was never moved.
