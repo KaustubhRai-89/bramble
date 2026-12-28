@@ -1,10 +1,6 @@
 What's new in this release:
 
-- Cloud backups can run after each save, at most every 15 minutes.
-- Import from NordPass, and import files of up to 200 MB.
-- Fastmail can name each masked email after its login.
-- Tap the vault's sync line to open the sync log.
-- Security updates to the libraries the app is built on.
-- Various fixes and UI improvements.
+- The last sync time now counts the mailbox, not only direct syncs between devices.
+- Turning the mailbox off and back on no longer misses changes made in between.
 
 No account needed, and anything that leaves your device is end-to-end encrypted.

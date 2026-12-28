@@ -1,10 +1,6 @@
 Novedades de esta versión:
 
-- Las copias de seguridad en la nube pueden ejecutarse tras cada guardado, como máximo cada 15 minutos.
-- Importar desde NordPass, e importar archivos de hasta 200 MB.
-- Fastmail puede nombrar cada correo electrónico enmascarado con el nombre de su inicio de sesión.
-- Toque la línea de sincronización de la caja fuerte para abrir el registro de sincronización.
-- Actualizaciones de seguridad en las bibliotecas en las que se basa la app.
-- Diversas correcciones y mejoras de la interfaz de usuario.
+- La hora de la última sincronización ahora tiene en cuenta el buzón, no solo las sincronizaciones directas entre dispositivos.
+- Desactivar el buzón y volver a activarlo ya no omite los cambios realizados en ese intervalo.
 
 No es necesario crear una cuenta y todo lo que sale de su dispositivo está cifrado de extremo a extremo.
