@@ -1,7 +1,8 @@
 # arboard 3.6.1 from crates.io, plus https://github.com/1Password/arboard/pull/261 in
 # src/platform/linux/x11.rs: it offers text as `text/plain;charset=utf-8` and
 # `text/plain;charset=UTF-8` but refused both, so nothing pasted into Chromium 159 on GNOME.
-# Drop this copy for a release that has it (3.7.0 does not). Nothing else changed.
+# Drop this copy for a release that has it (3.7.0 does not). The only other change is in the
+# Linux files: image's deprecated `io::Reader` is `ImageReader`, since CI denies this copy's warnings.
 # tests/linux_clipboard.rs in the app checks it.
 
 [package]
