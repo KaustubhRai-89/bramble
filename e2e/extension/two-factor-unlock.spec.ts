@@ -70,13 +70,16 @@ test("a two-factor backup restores and unlocks with its key file, or its emergen
 	await expectUnlocked(popup);
 	await lock(popup);
 
-	// The attached popup would close under the file picker, so it opens a window for it.
+	// The attached popup would close under the file picker, so it opens a window for it. On Linux,
+	// where CI runs, it closes under a key's prompt too (#281), so the whole unlock goes to one.
+	const linux = process.platform === "linux";
 	const attached = await context.newPage();
 	await openPopup(attached, extensionId);
-	await useKeyFile(attached);
+	if (!linux) await useKeyFile(attached);
+	const toWindow = linux ? "Unlock in a window" : "Choose key file";
 	const [opened] = await Promise.all([
 		context.waitForEvent("page"),
-		attached.getByRole("button", { name: "Choose key file", exact: true }).click(),
+		attached.getByRole("button", { name: toWindow, exact: true }).click(),
 	]);
 	await expect(opened.getByLabel("Master password", { exact: true })).toBeVisible();
 });
