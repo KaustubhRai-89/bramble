@@ -18,17 +18,20 @@ class StructureParserTest {
         val children: List<Node> = emptyList(),
         val webDomain: String? = null,
         val idPackage: String? = null,
+        val focused: Boolean = false,
     )
 
     private class Reader : NodeReader<Node> {
         var visited = 0
 
-        override fun webDomain(node: Node): String? {
+        override fun origin(node: Node): WebOrigin? {
             visited++
-            return node.webDomain
+            return node.webDomain?.let { WebOrigin("https", it) }
         }
 
         override fun idPackage(node: Node): String? = node.idPackage
+
+        override fun isFocused(node: Node): Boolean = node.focused
 
         override fun field(node: Node): FieldSignals? = node.field
 
@@ -161,6 +164,105 @@ class StructureParserTest {
         val result = scan(page)
         assertEquals(listOf("accounts.example.com", "auth.example.net"), result.webDomains)
         assertEquals("org.example.browser", result.idPackage)
+    }
+
+    // A page and a frame in it, as Chromium 145 and later send them: one form, each field naming where it is.
+    private fun pageAndFrame(focus: String?, frame: String = "ads.example.net"): Node {
+        fun field(name: String, at: String, signals: FieldSignals) =
+            Node(name, signals, webDomain = at, focused = name == focus)
+        return Node(
+            "form",
+            webDomain = "bank.example",
+            children = listOf(
+                field("user", "bank.example", FieldSignals(autofillHints = listOf("username"))),
+                field("frameUser", frame, FieldSignals(autofillHints = listOf("username"))),
+                field("framePw", frame, password),
+                field("frameCode", frame, FieldSignals(autofillHints = listOf("one-time-code"))),
+                field("pw", "bank.example", password),
+                Node("search", webDomain = "bank.example", focused = focus == "search"),
+            ),
+        )
+    }
+
+    private fun found(result: NodeScan<Node>) = (result.usernames + result.passwords + result.otps).map { it.name }
+
+    @Test
+    fun `only the tapped field's own page or frame is filled, and only its site is matched`() {
+        val page = scan(pageAndFrame(focus = "pw"))
+        assertEquals(listOf("user", "pw"), found(page))
+        assertEquals("bank.example", page.origin?.site)
+
+        val frame = scan(pageAndFrame(focus = "framePw"))
+        assertEquals(listOf("frameUser", "framePw", "frameCode"), found(frame))
+        assertEquals("ads.example.net", frame.origin?.site)
+    }
+
+    @Test
+    fun `a tap on the page outside its login fields still leaves the frame out`() {
+        // The search box isn't a field Bramble reads, but it says where the tap was.
+        assertEquals(listOf("user", "pw"), found(scan(pageAndFrame(focus = "search"))))
+    }
+
+    @Test
+    fun `with no tap to go by, a page and a frame with fields get nothing`() {
+        val result = scan(pageAndFrame(focus = null))
+        assertTrue(found(result).isEmpty())
+        assertNull(result.origin)
+        // All in one place, they are one form.
+        val whole = scan(pageAndFrame(focus = null, frame = "bank.example"))
+        assertEquals(listOf("user", "frameUser", "framePw", "pw", "frameCode"), found(whole))
+    }
+
+    @Test
+    fun `a sandboxed frame has no site, and isn't taken for the page around it`() {
+        val result = scan(pageAndFrame(focus = "framePw", frame = "null"))
+        assertEquals(listOf("frameUser", "framePw", "frameCode"), found(result))
+        assertNull(result.origin?.site)
+        // Still told apart from a screen with no other page on it.
+        assertEquals(listOf("bank.example", "null"), result.webDomains)
+    }
+
+    @Test
+    fun `the text box before a password is not the username when it is in another frame`() {
+        val page = Node(
+            "form",
+            webDomain = "bank.example",
+            children = listOf(
+                Node("frameText", text, webDomain = "ads.example.net"),
+                Node("pw", password, webDomain = "bank.example", focused = true),
+            ),
+        )
+        assertTrue(scan(page).usernames.isEmpty())
+    }
+
+    @Test
+    fun `an app's own fields and a web page in it are separate`() {
+        val app = Node(
+            "app",
+            children = listOf(
+                Node("appPw", password, focused = true),
+                Node("web", webDomain = "example.net", children = listOf(Node("webPw", password))),
+            ),
+        )
+        assertEquals(listOf("appPw"), found(scan(app)))
+        assertNull(scan(app).origin)
+    }
+
+    @Test
+    fun `a field's address is its own, its parent's, or none at all`() {
+        fun of(scheme: String?, host: String?, chromium: Boolean = true, sdk: Int = 36) = WebOrigin.of(scheme, host, chromium, sdk)
+        assertEquals(WebOrigin("https", "example.com"), of("https", "example.com"))
+        assertEquals(WebOrigin("https", "example.com"), of("https", "example.com", chromium = false))
+        // Android 8 has no scheme.
+        assertEquals(WebOrigin(null, "example.com"), of(null, "example.com", sdk = 26))
+        // A sandboxed frame: Chromium's, Chromium's on Android 10, and one named by scheme alone.
+        assertNull(of(null, "null")!!.site)
+        assertNull(of(null, null, sdk = 29)!!.site)
+        assertNull(of("moz-nullprincipal", "", chromium = false)!!.site)
+        // The parent's: a node that isn't a Chromium field, or an engine Android 8 and 9 are stuck on.
+        assertNull(of(null, null, chromium = false))
+        assertNull(of("", "", chromium = false))
+        assertNull(of(null, null, sdk = 28))
     }
 
     @Test

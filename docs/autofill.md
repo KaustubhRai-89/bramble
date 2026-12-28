@@ -169,6 +169,13 @@ and both mobile providers. Android's `AutofillService` gets `webDomain` with no
 port, and the iOS provider normalizes the service identifier to a bare host;
 both also ignore legacy `subdomainMatch`.
 
+On Android a login is matched against the address of the page or frame that holds the
+tapped field, and fills only fields at that same address (`StructureScan.scan`). A
+field whose address the browser doesn't give matches nothing, and the full searchable
+list stays available. Chromium browsers name each field's address from version 145. In
+an app's in-app browser, the logins of the app's verified domains are offered only on
+its own pages (`DigitalAssetLinks.domainsAt`).
+
 ### App URIs are not web hosts
 
 An entry's URL list can contain identifiers for a mobile app rather than a

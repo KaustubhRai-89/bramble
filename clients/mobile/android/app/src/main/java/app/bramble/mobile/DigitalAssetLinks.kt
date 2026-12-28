@@ -80,9 +80,22 @@ object DigitalAssetLinks {
     internal fun websiteOf(domains: List<String>, expiresAt: Long, now: Long, pageHosts: List<String>): String? {
         if (expiresAt <= now) return null
         val domain = domains.firstOrNull() ?: return null
-        val own = pageHosts.all { it == "localhost" || it == domain || it.endsWith(".$domain") }
-        return if (own) "https://$domain" else null
+        return if (pageHosts.all { isOwnPage(it, domain) }) "https://$domain" else null
     }
+
+    /**
+     * Of an app's verified `domains`, those whose logins may be offered to a field at `origin`: all of
+     * them on the app's own screens, none on another site's page in the app's in-app browser.
+     */
+    internal fun domainsAt(domains: List<String>, origin: WebOrigin?): List<String> {
+        // Only the app itself can show a page from its files.
+        if (origin == null || origin.scheme == "file") return domains
+        val host = origin.site?.lowercase() ?: return emptyList()
+        return if (domains.any { isOwnPage(host, it) }) domains else emptyList()
+    }
+
+    private fun isOwnPage(host: String, domain: String): Boolean =
+        host == "localhost" || host == domain || host.endsWith(".$domain")
 
     /**
      * Whether `rpId`'s assetlinks.json grants this app (package + one of `fingerprints`) its

@@ -15,10 +15,11 @@ class TrustedBrowsersTest {
 
     // usernameIds/passwordIds/otpIds infer to List<AutofillId>; emptyList() never instantiates
     // the framework type, so this constructs cleanly on the host JVM.
-    private fun parsed(pkg: String?, webDomains: List<String>) =
+    private fun parsed(pkg: String?, webDomains: List<String>, origin: WebOrigin? = webDomains.firstOrNull()?.let { WebOrigin("https", it) }) =
         ParsedStructure(
             packageName = pkg,
             webDomains = webDomains,
+            origin = origin,
             usernameIds = emptyList(),
             passwordIds = emptyList(),
             otpIds = emptyList(),

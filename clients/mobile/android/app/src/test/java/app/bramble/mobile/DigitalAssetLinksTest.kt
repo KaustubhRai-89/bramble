@@ -112,6 +112,25 @@ class DigitalAssetLinksTest {
         assertEquals(null, website(listOf("collie.im"), "collie.im", "shop.example"))
     }
 
+    // ---- which screens of an app are offered its verified site's logins ----
+
+    @Test
+    fun offersTheSitesLoginsOnlyOnTheAppsOwnScreens() {
+        fun at(origin: WebOrigin?) = DigitalAssetLinks.domainsAt(listOf("collie.im"), origin)
+        val own = listOf("collie.im")
+        assertEquals(own, at(null))
+        assertEquals(own, at(WebOrigin("https", "localhost")))
+        assertEquals(own, at(WebOrigin("file", null)))
+        assertEquals(own, at(WebOrigin("https", "collie.im")))
+        assertEquals(own, at(WebOrigin("https", "Login.Collie.im")))
+        // Another site in the app's in-app browser, and a frame that names none.
+        assertTrue(at(WebOrigin("https", "shop.example")).isEmpty())
+        assertTrue(at(WebOrigin("https", "evilcollie.im")).isEmpty())
+        assertTrue(at(WebOrigin("https", "collie.im.shop.example")).isEmpty())
+        assertTrue(at(WebOrigin(null, "null")).isEmpty())
+        assertTrue(at(WebOrigin(null, null)).isEmpty())
+    }
+
     @Test
     fun aCachedAnswerIsOnlyForTheSameSigner() {
         val row = DigitalAssetLinks.formatCache(setOf("AA", "BB"), listOf("collie.im"), 5)

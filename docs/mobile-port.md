@@ -518,8 +518,9 @@ it covers native-app fields and mobile-browser web fields together.
   either way, so one extension serves both surfaces.
 - **Android.** In `AutofillService.onFillRequest` you walk the `AssistStructure`: a `ViewNode`
   exposes `getIdPackage()` (native-app match) and `getWebDomain()` / `getWebScheme()` (browser
-  web-field match), so the same service fills native apps and in-browser fields. For passkeys in a
-  browser, the request arrives via Credential Manager and the true site origin is resolved with
+  web-field match), so the same service fills native apps and in-browser fields. The host
+  matched is that of the page or frame the tapped field is in (see `docs/autofill.md`). For
+  passkeys in a browser, the request arrives via Credential Manager and the true site origin is resolved with
   `CallingAppInfo.getOrigin()` against a privileged-browser allowlist. Caveat: per-browser fill
   fidelity varies, and some browsers fill only through the keyboard (IME), which is why managers like
   KeePassDX also ship a fallback keyboard. Budget for that if broad browser coverage matters.

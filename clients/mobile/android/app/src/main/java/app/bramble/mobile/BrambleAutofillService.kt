@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.service.autofill.AutofillService
 import android.service.autofill.Dataset
 import android.service.autofill.FillCallback
+import android.service.autofill.FillContext
 import android.service.autofill.FillRequest
 import android.service.autofill.FillResponse
 import android.service.autofill.InlinePresentation
@@ -17,6 +18,7 @@ import android.service.autofill.SaveCallback
 import android.service.autofill.SaveInfo
 import android.service.autofill.SaveRequest
 import android.util.Log
+import android.view.autofill.AutofillId
 import android.widget.inline.InlinePresentationSpec
 import androidx.annotation.RequiresApi
 import java.util.concurrent.Executors
@@ -60,11 +62,12 @@ class BrambleAutofillService : AutofillService() {
         val inlineRequested =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && request.inlineSuggestionsRequest != null
 
-        val structure = request.fillContexts.lastOrNull()?.structure
+        val context = request.fillContexts.lastOrNull()
+        val structure = context?.structure
         // Never autofill into Bramble's own UI (its webview fields are served from
         // localhost): no "Unlock to autofill" on the master-password or entry forms.
         if (structure == null || isOwnApp(structure) || !VaultReader.hasVault(this)) return null
-        val parsed = StructureParser.parse(structure, isCancelled) ?: return null
+        val parsed = StructureParser.parse(structure, focusedId(context), isCancelled) ?: return null
         // Most requests (a chat, a feed) have nothing to fill: answer before any lookup.
         if (!parsed.hasFields || parsed.packageName == packageName) {
             Log.d(
@@ -81,7 +84,7 @@ class BrambleAutofillService : AutofillService() {
         val trustedBrowser = TrustedBrowsers.isTrustedBrowser(this, parsed.packageName)
         val hosts =
             if (trustedBrowser) parsed.requestedHosts(isTrustedBrowser = true)
-            else DigitalAssetLinks.verifiedDomainsFor(this, parsed.packageName)
+            else DigitalAssetLinks.domainsAt(DigitalAssetLinks.verifiedDomainsFor(this, parsed.packageName), parsed.origin)
         val browserApp = trustedBrowser || TrustedBrowsers.isBrowserApp(this, parsed.packageName)
         val matchPackage = if (browserApp) null else parsed.packageName
         val callerCerts =
@@ -313,6 +316,10 @@ class BrambleAutofillService : AutofillService() {
         return prefs.getString(BrambleAutofill.PREF_AUTOFILL_QUICKTYPE, null)?.trim() == "true"
     }
 
+    // The field that was tapped; before Android 10, the parser goes by what has the focus.
+    private fun focusedId(context: FillContext): AutofillId? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) context.focusedId else null
+
     // True when the request comes from Bramble itself (its own webview UI). A provider must
     // not offer to fill or save inside its own app.
     private fun isOwnApp(structure: android.app.assist.AssistStructure): Boolean =
@@ -331,8 +338,8 @@ class BrambleAutofillService : AutofillService() {
     ): Association? {
         if (browserApp) {
             if (!trustedBrowser) return null
-            val host = parsed.webDomains.firstOrNull()?.let { VaultReader.normalizeHost(it) }
-            return if (host.isNullOrEmpty()) null else Association("https://$host", host)
+            val host = parsed.fieldHost ?: return null
+            return Association("https://$host", host)
         }
         val pkg = parsed.packageName ?: return null
         if (pkg.isEmpty() || pkg == packageName) return null
@@ -354,9 +361,10 @@ class BrambleAutofillService : AutofillService() {
 
     private fun save(request: SaveRequest) {
         try {
-            val structure = request.fillContexts.lastOrNull()?.structure
+            val context = request.fillContexts.lastOrNull()
+            val structure = context?.structure
             if (structure != null && !isOwnApp(structure)) {
-                val parsed = StructureParser.parse(structure) ?: return
+                val parsed = StructureParser.parse(structure, focusedId(context)) ?: return
                 val password = parsed.password ?: ""
                 if (password.isNotEmpty() && parsed.packageName != packageName) {
                     // The site or app a "fill and save" pick would record, so a spoofed webDomain
