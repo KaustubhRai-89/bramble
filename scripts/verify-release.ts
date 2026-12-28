@@ -43,6 +43,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = process.env.GITHUB_REPOSITORY ?? "bramble-sh/bramble";
 const DOCKERFILE = "docker/reproducible-build.Dockerfile";
 const ANDROID_SCRIPT = "docker/reproducible-android.sh";
+const MAVEN_MIRROR = "docker/maven-mirror.init.gradle";
 const DESKTOP_SCRIPT = "docker/reproducible-desktop.sh";
 const DESKTOP_DOCKERFILE = "clients/desktop/docker/linux-build.Dockerfile";
 const UNPACK_DOCKERFILE = "docker/unpack-installer.Dockerfile";
@@ -374,6 +375,8 @@ function rebuildAndroid(src: string, out: string): Files {
 			`${out}:/out`,
 			"-v",
 			`${join(ROOT, ANDROID_SCRIPT)}:/verify/build.sh:ro`,
+			"-v",
+			`${join(ROOT, MAVEN_MIRROR)}:/verify/maven-mirror.init.gradle:ro`,
 			"-e",
 			`HOST_OWNER=${process.getuid?.() ?? 0}:${process.getgid?.() ?? 0}`,
 			base,

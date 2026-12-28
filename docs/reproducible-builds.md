@@ -56,6 +56,11 @@ and `res/9N.9.png`), and a case-insensitive file system would merge them and com
 than there are. `--apk <file>` compares an APK you built some other way, natively on x86_64 Linux
 for instance, without Docker.
 
+The libraries come from Google's mirror of Maven Central, and from Maven Central itself only for what
+the mirror lacks or refuses (`docker/maven-mirror.init.gradle`): on 2026-12-28 Maven Central answered
+the shared runner with 429, and the check failed before comparing anything. The release build still
+downloads from Maven Central, so the two builds don't share a source for them.
+
 Under emulation on Apple silicon, Gradle's aapt2 daemons sometimes hung at startup when many ran at
 once, so the script runs Gradle with two workers and the Kotlin compiler in-process. Neither changes
 the output; on an x86_64 machine it only makes the build slower.
