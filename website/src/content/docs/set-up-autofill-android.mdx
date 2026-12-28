@@ -97,7 +97,7 @@ With **Immediate**, Bramble asks you to unlock every time. With **Until app clos
 ### Which logins match
 
 - In a browser, Bramble on Android offers logins saved for the same site, its parent domain or its subdomains. A login for `example.com` shows on `shop.example.com`, but a login for `accounts.example.com` doesn't. This is narrower than the browser extension.
-- In an app, Bramble offers a login only once you've linked it to the app (see below), or when the app's website confirms the app belongs to it.
+- In an app, Bramble offers a login only once you've linked it to the app (see below), or when the app's website confirms the app belongs to it.<Since commit="632f2939" on="android"> When you save a new login from an app whose website confirms it, Bramble adds that website to the login too. The login then also works on the website and in the company's other apps that the website confirms.</Since>
 - Bramble offers only logins that have a password. Archived logins are never offered.
 - Autofill starts on the vault you last opened, in Bramble or in autofill. With more than one vault, its name shows at the top of Bramble's autofill screens: choose it to switch to another.
 
