@@ -1642,14 +1642,14 @@ mod tests {
             outboxes().lock().unwrap().contains_key(&self.public_key)
         }
 
-        fn await_cut_off(&self) {
+        fn await_connected(&self, want: bool) {
             for _ in 0..200 {
-                if !self.connected() {
+                if self.connected() == want {
                     return;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(10));
             }
-            panic!("the connection was never closed");
+            panic!("connected={} never happened", want);
         }
     }
 
@@ -1914,7 +1914,7 @@ mod tests {
         vaults(&dir, "vault-b");
         recheck_browsers();
 
-        link.await_cut_off();
+        link.await_connected(false);
         handshake::handshake_close(link.session_id);
     }
 
@@ -1986,13 +1986,14 @@ mod tests {
         open_vaults::testing::open("vault-a");
         open_vaults::testing::open("vault-b");
 
+        // Connected first: until then it isn't a sync peer either way.
         let link = Linked::connect(&dir, keys);
+        link.await_connected(true);
         link.await_registered(false);
-        assert!(link.connected());
 
         // By its own timer, or with every vault: either way its browser has nothing left here.
         open_vaults::close(Some("vault-a"), true);
-        link.await_cut_off();
+        link.await_connected(false);
         open_vaults::close_all();
         handshake::handshake_close(link.session_id);
     }

@@ -788,10 +788,12 @@ pub fn close(hs: &Handshake) {
 static TEST_LOCK: Mutex<()> = Mutex::new(());
 
 /// Shared with the socket tests, which drive this module over a real connection and would
-/// otherwise race it for the global session registry and the pending code.
+/// otherwise race it for the global session registry and the pending code. No vault is open: a test
+/// that failed may have left one.
 #[cfg(test)]
 pub(crate) fn test_lock() -> std::sync::MutexGuard<'static, ()> {
     let guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    vault_crypto::lock();
     *TEST_STORE.lock().unwrap() = None;
     drop_pending();
     guard
