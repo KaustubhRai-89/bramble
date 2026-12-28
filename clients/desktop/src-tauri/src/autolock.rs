@@ -243,6 +243,17 @@ fn input_at(now_ms: u64, os_idle: Option<Duration>) -> u64 {
     })
 }
 
+/// A clock at `last` after input at `at`. Input from before it leaves it alone: a vault can open
+/// with none, by a fingerprint, and is shown right after. One the system's clock was set back
+/// behind starts over.
+fn moved_on(last_ms: u64, at_ms: u64, now_ms: u64) -> u64 {
+    if last_ms > now_ms {
+        at_ms
+    } else {
+        last_ms.max(at_ms)
+    }
+}
+
 /// Rewrite a stored "Immediate" so the setting shows a timeout desktop actually offers.
 fn migrate(root: &Path) {
     if let Ok(Some(stored)) = ops::get_meta(root, PREF) {
@@ -281,10 +292,11 @@ fn clocks() -> MutexGuard<'static, Clocks> {
 /// The user used `vault`: in the window, or by a fill or copy from it. It counts as no later than
 /// the OS's last real input, so reports while nobody touches the computer don't hold a vault open.
 pub fn touch(vault: &str) {
-    let at = input_at(now_ms(), os_session::idle());
+    let now = now_ms();
+    let at = input_at(now, os_session::idle());
     // Only a clock that runs: the next check has to see a vault that just opened as new.
     if let Some(last) = clocks().used.get_mut(&Some(vault.to_owned())) {
-        *last = at;
+        *last = moved_on(*last, at, now);
     }
 }
 
@@ -669,6 +681,14 @@ mod tests {
         assert_eq!(input_at(600_000, Some(Duration::ZERO)), 600_000);
         assert_eq!(input_at(600_000, Some(Duration::from_secs(300))), 300_000);
         assert_eq!(input_at(1_000, Some(Duration::from_secs(300))), 0);
+    }
+
+    #[test]
+    fn input_from_before_a_vault_opened_does_not_move_its_clock_back() {
+        assert_eq!(moved_on(NOW, NOW - 20 * MINUTE, NOW + 1), NOW);
+        assert_eq!(moved_on(NOW, NOW + MINUTE, NOW + MINUTE), NOW + MINUTE);
+        // The system's clock was set back an hour: this one can't stay ahead of it.
+        assert_eq!(moved_on(NOW + 60 * MINUTE, NOW, NOW), NOW);
     }
 
     #[test]

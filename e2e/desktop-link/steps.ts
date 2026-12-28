@@ -164,6 +164,49 @@ export async function desktopOpenVault(title: string): Promise<void> {
 	`);
 }
 
+/** Another vault, from the header's menu: the one on screen stays open. The new one opens empty. */
+export async function desktopAddVaultBeside(name: string): Promise<void> {
+	await desk(`
+		await front();
+		await click(/, switch vault$/);
+		await click(/^Add a vault$/, "[role=menuitem]");
+		await fillLabel(/^Vault name/, ${JSON.stringify(name)});
+		await fillPasswords(${JSON.stringify(DESKTOP_PW)});
+		await click(/^Create vault$/);
+		await click(/I've saved it/);
+		await waitFor(() => find(/^Add New$/));
+	`);
+}
+
+/** Pick a vault in the header's menu, and what the window shows once it is the one named there. */
+export async function desktopSwitchTo(title: string): Promise<string> {
+	return desk<string>(`
+		await front();
+		await click(/, switch vault$/);
+		await click(new RegExp(${JSON.stringify(title)}), "[role=menuitem]");
+		await waitFor(() => {
+			const label = document.querySelector("[data-testid=active-vault-label]");
+			return (label && names(label).includes(${JSON.stringify(title)})) || find(/^Unlock Vault$/);
+		});
+		await waitFor(() => find(/^Add New$/) || find(/^Unlock Vault$/));
+		return text();
+	`);
+}
+
+/** The labels of the vaults whose keys the app holds. */
+export async function desktopOpenVaults(): Promise<string[]> {
+	return desk<string[]>(`
+		const { desktopStorage } = await import("/src/adapters/storage.ts");
+		const { vaults } = await desktopStorage.getMeta("vault.registry");
+		const open = await window.__TAURI_INTERNALS__.invoke("crypto_open_vaults");
+		return vaults
+			.map((v, i) => [v.id, v.label || "Vault " + (i + 1)])
+			.filter(([id]) => open.includes(id))
+			.map(([, label]) => label)
+			.sort();
+	`);
+}
+
 /** Browsers connected to the desktop now, over any vault. Nothing is pushed to any other. */
 export async function desktopConnectedBrowsers(): Promise<number> {
 	return desk<number>(

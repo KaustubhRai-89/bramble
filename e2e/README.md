@@ -334,7 +334,9 @@ entries and file, all still there when the popup reopens; a window lending the w
 the link is back the moment it opens; and a worker from before the permission grant bringing the
 link back by itself once the page that lent its pipe has closed. Some need no browser: Export
 selection in the desktop app writing a .bramble that another of its vaults opens, passkeys included,
-and the vault window refusing to load another page or take a link dropped outside a text field.
+the vault window refusing to load another page or take a link dropped outside a text field, and
+several vaults open at once: changing between them, the panel searching them all, each closing by
+its own clock (that one waits out a minute), and Lock closing every one.
 Each test is a flow that once failed when run this way.
 
 `cli-shared-folder.spec.ts` needs no browser either: the command-line app in the desktop app's
