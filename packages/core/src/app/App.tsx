@@ -179,6 +179,9 @@ function InnerApp({
 			prefill,
 			go: (login: PendingLogin) => {
 				prefill(login);
+				// Straight from the unlock screen: put the list behind the form, not that screen, whose
+				// redirect to where the lock left would open an empty form on the way back.
+				if (router.history.location.pathname === "/") router.history.replace("/vault");
 				void router.navigate({ to: "/vault/new/$type", params: { type: "login" } });
 			},
 			taken: onPendingLoginTaken,
