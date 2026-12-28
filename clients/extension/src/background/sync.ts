@@ -573,7 +573,7 @@ export function makeVaultSyncPort(ctx: SyncVaultCtx): VaultSyncPort {
 				return bringsSaves(current.payload, next);
 			});
 			if (saves) await noteSave(extensionStorage, ctx.vaultId);
-			await broadcastVaultChanged();
+			await broadcastVaultChanged(ctx.vaultId);
 		},
 		openable,
 		combineSiblings: (payload, ids) =>

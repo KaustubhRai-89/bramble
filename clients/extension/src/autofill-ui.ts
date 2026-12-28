@@ -16,6 +16,13 @@ interface MatchSummary {
 	secondary: string;
 	// The built-in icon's custom properties (core's SiteIconVars), checked by siteIconStyle.
 	icon?: Record<string, unknown>;
+	// With more than one vault open, the row's vault: a place in the render's `vaults`.
+	vault?: number;
+}
+
+interface VaultLabel {
+	name: string;
+	color?: string;
 }
 
 /** Twin of content/html/dropdown-alias.ts's type. Declared here rather than imported, like
@@ -26,6 +33,8 @@ type Inbound =
 	| {
 			type: "RENDER_MATCHES";
 			matches: MatchSummary[];
+			// The vaults the rows are grouped under, when more than one is open.
+			vaults?: VaultLabel[];
 			otpOnly?: boolean;
 			suggest?: { password: string };
 			alias?: AliasRowState;
@@ -253,15 +262,28 @@ const STYLE = `
 				--tp-field-border: oklch(58% 0.0192 255);
 				--tp-ink: oklch(var(--tp-tint-l) var(--tp-tint-c) var(--tp-tint-h));
 			}
-			.tp-list.tp-tint-berry { --tp-tint-h: 325; --tp-tint-c: 0.07; --tp-tint-l: 78%; }
-			.tp-list.tp-tint-leaf { --tp-tint-h: 135; --tp-tint-c: 0.09; --tp-tint-l: 82%; }
-			.tp-list.tp-tint-sky { --tp-tint-h: 235; --tp-tint-c: 0.065; --tp-tint-l: 85%; }
-			.tp-list.tp-tint-honey { --tp-tint-h: 85; --tp-tint-c: 0.12; --tp-tint-l: 85%; }
-			.tp-list.tp-tint-rust { --tp-tint-h: 50; --tp-tint-c: 0.12; --tp-tint-l: 83%; }
-			.tp-list.tp-tint-teal { --tp-tint-h: 180; --tp-tint-c: 0.07; --tp-tint-l: 87%; }
-			.tp-list.tp-tint-rose { --tp-tint-h: 350; --tp-tint-c: 0.11; --tp-tint-l: 82%; }
-			.tp-list.tp-tint-slate { --tp-tint-h: 240; --tp-tint-c: 0.035; --tp-tint-l: 82%; }
-			.tp-list.tp-tint-mono { --tp-ink: var(--tp-foreground); }
+			/* A vault named over a page's rows or on a card, in its own tint whatever the shown vault's. */
+			.tp-tinted {
+				--tp-tint-h: 12;
+				--tp-tint-c: 0.075;
+				--tp-tint-l: 82%;
+				--tp-ink: oklch(43% calc(var(--tp-tint-c) * 1.45) var(--tp-tint-h));
+				--tp-wash: oklch(var(--tp-tint-l) var(--tp-tint-c) var(--tp-tint-h) / 0.34);
+			}
+			.tp-dark .tp-tinted {
+				--tp-ink: oklch(var(--tp-tint-l) var(--tp-tint-c) var(--tp-tint-h));
+				--tp-wash: oklch(var(--tp-tint-l) var(--tp-tint-c) var(--tp-tint-h) / 0.14);
+			}
+			:is(.tp-list, .tp-tinted).tp-tint-berry { --tp-tint-h: 325; --tp-tint-c: 0.07; --tp-tint-l: 78%; }
+			:is(.tp-list, .tp-tinted).tp-tint-leaf { --tp-tint-h: 135; --tp-tint-c: 0.09; --tp-tint-l: 82%; }
+			:is(.tp-list, .tp-tinted).tp-tint-sky { --tp-tint-h: 235; --tp-tint-c: 0.065; --tp-tint-l: 85%; }
+			:is(.tp-list, .tp-tinted).tp-tint-honey { --tp-tint-h: 85; --tp-tint-c: 0.12; --tp-tint-l: 85%; }
+			:is(.tp-list, .tp-tinted).tp-tint-rust { --tp-tint-h: 50; --tp-tint-c: 0.12; --tp-tint-l: 83%; }
+			:is(.tp-list, .tp-tinted).tp-tint-teal { --tp-tint-h: 180; --tp-tint-c: 0.07; --tp-tint-l: 87%; }
+			:is(.tp-list, .tp-tinted).tp-tint-rose { --tp-tint-h: 350; --tp-tint-c: 0.11; --tp-tint-l: 82%; }
+			:is(.tp-list, .tp-tinted).tp-tint-slate { --tp-tint-h: 240; --tp-tint-c: 0.035; --tp-tint-l: 82%; }
+			:is(.tp-list, .tp-tinted).tp-tint-mono { --tp-ink: var(--tp-foreground); }
+			.tp-tinted.tp-tint-mono { --tp-wash: var(--tp-fill); }
 			.tp-list {
 				container-type: inline-size;
 				background: var(--tp-surface);
@@ -659,6 +681,36 @@ ${iconTones()}
 			.tp-item-compact + .tp-item-compact {
 				margin-top: 2px;
 			}
+			/* One vault's rows once several are open: its name over them, and a wash of its colour. */
+			.tp-vault {
+				padding: 4px;
+				border-radius: 14px;
+				background: var(--tp-wash);
+			}
+			.tp-vault + * {
+				margin-top: 6px;
+			}
+			.tp-vault + .tp-new-login {
+				margin-top: 13px;
+			}
+			.tp-vault-name {
+				padding: 5px 8px 4px;
+				font-size: calc(12px * var(--tp-text-scale, 1));
+				font-weight: 600;
+				line-height: 1.3;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				unicode-bidi: plaintext;
+				color: var(--tp-ink);
+			}
+			.tp-vault .tp-item {
+				border-radius: 11px;
+			}
+			/* The quiet text is made for the menu's own background: a step darker, it reads on the wash. */
+			.tp-vault :is(.tp-user, .tp-badge, .tp-open) {
+				color: color-mix(in oklab, var(--tp-foreground) 40%, var(--tp-muted));
+			}
 			@media (forced-colors: active) {
 				.tp-list {
 					background: Canvas;
@@ -666,6 +718,7 @@ ${iconTones()}
 					box-shadow: none;
 				}
 				.tp-item { color: CanvasText; }
+				.tp-vault { background: Canvas; border: 1px solid CanvasText; }
 				.tp-item.tp-active { outline: 2px solid Highlight; outline-offset: -2px; }
 				.tp-avatar { border: 1px solid CanvasText; }
 				.tp-badge {
@@ -737,6 +790,32 @@ function matchRow(m: MatchSummary, carried: boolean, compact: boolean): string {
 			<div class="tp-trail">${nest(badge, open)}</div>
 		</div>
 	`;
+}
+
+/** One vault's rows under its name, in its colour. Twin of content/html/dropdown-vault.ts. */
+function vaultGroup({ name, color }: VaultLabel, rows: string[]): string {
+	const tint = color && /^[a-z]+$/.test(color) ? ` tp-tint-${color}` : "";
+	return html`
+		<div class="tp-vault tp-tinted${tint}" role="group" aria-label="${name}">
+			<div class="tp-vault-name" aria-hidden="true">${name}</div>
+			${nest(...rows)}
+		</div>
+	`;
+}
+
+/** Each match drawn by `row`, grouped by vault when there is more than one open. */
+function rowsByVault(
+	matches: MatchSummary[],
+	vaults: VaultLabel[] | undefined,
+	row: (match: MatchSummary) => string,
+): string[] {
+	if (!vaults) return matches.map(row);
+	const groups = new Map<number | undefined, string[]>();
+	for (const m of matches) groups.set(m.vault, [...(groups.get(m.vault) ?? []), row(m)]);
+	return [...groups].map(([at, rows]) => {
+		const vault = at === undefined ? undefined : vaults[at];
+		return vault ? vaultGroup(vault, rows) : rows.join("");
+	});
 }
 
 // Extension i18n: browser locale with en default_locale fallback. Kept inline (not a
@@ -1135,11 +1214,13 @@ function setHighlight(index: number): void {
 	// The parent keeps focus in the page field (typing filters), so the active row is announced
 	// through its live region. The id lets Ctrl/Cmd+Enter reach the row's secondary action.
 	const active = rows[highlight] ?? null;
+	const vault = active?.closest(".tp-vault")?.getAttribute("aria-label");
+	const label = [vault, active?.textContent?.trim()].filter(Boolean).join(", ");
 	post({
 		type: "UI_HIGHLIGHT",
 		active: highlight >= 0,
 		entryId: active?.dataset.entryId,
-		label: active?.textContent?.trim() || undefined,
+		label: label || undefined,
 	});
 }
 
@@ -1247,6 +1328,12 @@ const isFlag = (v: unknown): boolean => typeof v === "boolean";
 const isSize = (v: unknown): boolean => typeof v === "number" && Number.isFinite(v);
 const isScheme = (v: unknown): v is MenuScheme => v === "light" || v === "dark";
 
+const isVaultList = (v: unknown): v is VaultLabel[] =>
+	Array.isArray(v) &&
+	v.every((label: Record<string, unknown> | null) => {
+		return !!label && isText(label.name) && absentOr(label.color, isText);
+	});
+
 /** A render has exactly the shape the content script sends, field by field. Whoever holds the port
  *  is treated as untrusted plumbing (a page can win it), so anything else is not drawn at all. */
 function wellFormed(msg: Inbound): boolean {
@@ -1271,9 +1358,11 @@ function wellFormed(msg: Inbound): boolean {
 				isText(r.id) &&
 				absentOr(r.name, isText) &&
 				absentOr(r.secondary, isText) &&
-				absentOr(r.icon, (icon) => siteIconStyle(icon) !== null)
+				absentOr(r.icon, (icon) => siteIconStyle(icon) !== null) &&
+				absentOr(r.vault, isSize)
 			);
 		}) &&
+		absentOr(m.vaults, isVaultList) &&
 		absentOr(m.otpOnly, isFlag) &&
 		absentOr(m.compact, isFlag) &&
 		absentOr(m.more, isFlag) &&
@@ -1311,10 +1400,12 @@ function handleInbound(msg: Inbound | undefined): void {
 				rows.push({ kind: "suggest" });
 				body.push(suggestRow(msg.suggest.password));
 			}
-			for (const m of msg.matches) {
-				rows.push({ kind: "match", id: m.id });
-				body.push(matchRow(m, m.id === msg.carriedId, msg.compact === true));
-			}
+			for (const m of msg.matches) rows.push({ kind: "match", id: m.id });
+			body.push(
+				...rowsByVault(msg.matches, msg.vaults ?? undefined, (m) =>
+					matchRow(m, m.id === msg.carriedId, msg.compact === true),
+				),
+			);
 			if (alias && msg.matches.length > 0) pushAlias(alias);
 			if (msg.more) body.push(moreRow());
 			if (msg.newLogin) body.push(newLoginRow());

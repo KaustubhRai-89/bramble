@@ -39,6 +39,10 @@
 		"message": "비밀번호",
 		"description": "Field label in the save-login card."
 	},
+	"fieldVault": {
+		"message": "보관함",
+		"description": "Label beside the name of the vault a new login goes in."
+	},
 	"fieldAccount": {
 		"message": "계정",
 		"description": "Field label showing the account name in the update / passkey card."

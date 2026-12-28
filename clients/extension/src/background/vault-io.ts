@@ -110,9 +110,9 @@ export async function reencryptOuterWithEntryChange(
 	};
 }
 
-/** Notify any open popup that the vault changed so it can re-decrypt. */
-export async function broadcastVaultChanged(): Promise<void> {
+/** Tell the open windows on this vault that it changed, so they re-decrypt. */
+export async function broadcastVaultChanged(vaultId: string): Promise<void> {
 	try {
-		await api.runtime.sendMessage({ type: "VAULT_CHANGED_EXTERNAL" });
+		await api.runtime.sendMessage({ type: "VAULT_CHANGED_EXTERNAL", vaultId });
 	} catch {}
 }

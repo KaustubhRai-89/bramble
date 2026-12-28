@@ -11,7 +11,7 @@ import {
 	OPENED_VAULT_KEY,
 } from "../session-keys";
 import { SyncVaultMsgSchema } from "../sync/messages";
-import { clearIndex, dropIndex } from "./autofill-index";
+import { clearIndex, forgetVault } from "./autofill-index";
 import { runDueBackups } from "./backup";
 import { CAPTURE_KEY_PREFIX } from "./corner-prompt";
 import { retargetLink } from "./desktop-link";
@@ -85,9 +85,9 @@ export function autofillSessionIsStable(generation: number): boolean {
 	return !transitions.has(EVERY_VAULT) && generation === autofillSessionGeneration;
 }
 
-/** The secret-returning path additionally requires an unlocked active vault. */
+/** The secret-returning path additionally requires an open vault: any, since a page may draw on each. */
 export function autofillSessionIsCurrent(generation: number): boolean {
-	return autofillSessionIsStable(generation) && !vaultLocked();
+	return autofillSessionIsStable(generation) && anyVaultOpen();
 }
 
 /**
@@ -134,14 +134,14 @@ function advanceAutofillSession(of: Transitioning): void {
  */
 function applyActiveVaultTransition(value: unknown): boolean {
 	if (!vekStore.applyActiveVaultId(value)) return false;
-	// Autofill answers from the active vault, so a request begun under another one is out of date.
+	// A page's rows start with the active vault's, so a request begun under another is out of date.
 	autofillSessionGeneration++;
 	const vaultId = vekStore.getActiveVaultId();
 	if (vaultId !== null) vekStore.noteUsed(vaultId);
 	retargetSync(vekStore.getActiveVaultId());
 	void retargetMailboxToOpenVault();
 	retargetLink(vekStore.getActiveVaultId());
-	// Open already, so no unlock will say so: a page showing the last vault's logins asks again.
+	// Open already, so no unlock will say so: a page asks again, for its rows to come first.
 	if (!vaultLocked()) void broadcastLockState(false, autofillSessionGeneration);
 	return true;
 }
@@ -199,14 +199,6 @@ export function getActiveVaultId(): string | null {
 	return vekStore.getActiveVaultId();
 }
 
-/** The active vault id, or throw when locked. Background writers (corner-prompt, passkey-store)
- * use it for both blob I/O and crypto, so the two can never disagree on which vault they touch. */
-export function requireActiveVaultId(): string {
-	const id = vekStore.getActiveVaultId();
-	if (id === null) throw new Error("vault locked");
-	return id;
-}
-
 /** Refresh the active-vault mirror from session before a lock check that races an unlock. */
 export async function refreshActiveVaultId(): Promise<string | null> {
 	const stored = await vekStore.readStoredActiveVaultId();
@@ -254,9 +246,10 @@ export async function rescheduleAutoLocks(): Promise<void> {
 	for (const vaultId of unlockedVaultIds().reverse()) await scheduleAutoLock(vaultId);
 }
 
-/** Push the vault's lock state to every tab's content script. Content scripts aren't trusted
- * contexts, so they can't watch storage.session for the VEK; without this push a page's autofill
- * dropdown keeps showing a stale "Vault locked" after an unlock (and stale matches after a lock).
+/** Tell every tab's content script that autofill changed: `locked` when no vault is open, else to
+ * ask again. Content scripts aren't trusted contexts, so they can't watch storage.session for the
+ * VEK; without this push a page's autofill dropdown keeps showing a stale "Vault locked" after an
+ * unlock (and stale matches after a lock).
  * Best-effort per tab; tabs with no content script (chrome://, the store) just reject. */
 async function broadcastLockState(
 	locked: boolean,
@@ -337,9 +330,8 @@ export async function closeVault(vaultId: string): Promise<void> {
 async function lockVault(vaultId: string): Promise<void> {
 	beginAutofillLockTransition(vaultId);
 	try {
-		dropIndex(vaultId);
+		forgetVault(vaultId);
 		if (vekStore.getActiveVaultId() === vaultId) {
-			void broadcastLockState(true, autofillSessionGeneration);
 			void stopSync();
 			mailboxDriver.retarget(null);
 		}
@@ -350,6 +342,8 @@ async function lockVault(vaultId: string): Promise<void> {
 		}
 		void clearHandoffs(HANDOFF_STALE_MS).catch(() => {});
 		void api.alarms.clear(autoLockAlarm(vaultId));
+		// The others still fill: pages drop this vault's rows and ask again.
+		void broadcastLockState(false, autofillSessionGeneration);
 	} finally {
 		endAutofillLockTransition(vaultId);
 	}

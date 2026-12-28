@@ -39,6 +39,10 @@
 		"message": "পাসওয়ার্ড",
 		"description": "Field label in the save-login card."
 	},
+	"fieldVault": {
+		"message": "ভল্ট",
+		"description": "Label beside the name of the vault a new login goes in."
+	},
 	"fieldAccount": {
 		"message": "অ্যাকাউন্ট",
 		"description": "Field label showing the account name in the update / passkey card."

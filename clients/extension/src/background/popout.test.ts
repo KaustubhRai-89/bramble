@@ -315,10 +315,18 @@ describe("the unlock pop-out closes itself once the vault opens", () => {
 
 	it("stays open while a corner capture is parked, so the view can still flush it", async () => {
 		const bg = await loadBackground({
-			sessionSeed: { [CORNER_HANDOFF_KEY]: { intent: "save" } },
+			sessionSeed: { [CORNER_HANDOFF_KEY]: { vaultId: "v1" } },
 		});
 		await unlockViaPopout(bg);
 		expect(bg.state.windowsRemoved).toEqual([]);
+	});
+
+	it("closes when the capture parked is for another vault, still locked", async () => {
+		const bg = await loadBackground({
+			sessionSeed: { [CORNER_HANDOFF_KEY]: { vaultId: "v2" } },
+		});
+		await unlockViaPopout(bg);
+		expect(bg.state.windowsRemoved).toHaveLength(1);
 	});
 
 	it("does not close anything on a lock", async () => {

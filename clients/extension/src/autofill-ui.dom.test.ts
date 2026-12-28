@@ -235,6 +235,66 @@ describe("autofill-ui: an identity menu on a sign-up's email box", () => {
 	});
 });
 
+describe("autofill-ui: rows from several open vaults", () => {
+	const VAULTS = [{ name: "Home", color: "leaf" }, { name: "Work <b>" }];
+	const ROWS = [
+		{ ...MATCH, id: "a/1", vault: 0 },
+		{ ...MATCH, id: "a/2", vault: 0 },
+		{ ...MATCH, id: "b/1", name: "Example Work", vault: 1 },
+	];
+	const groups = () =>
+		[...document.querySelectorAll(".tp-vault")].map((group) => ({
+			name: group.querySelector(".tp-vault-name")?.textContent,
+			label: group.getAttribute("aria-label"),
+			tint: [...group.classList].find((c) => c.startsWith("tp-tint-")),
+			rows: [...group.querySelectorAll("[data-entry-id]")].map((r) =>
+				r.getAttribute("data-entry-id"),
+			),
+		}));
+
+	beforeEach(async () => {
+		if (!adopted) throw new Error("the hand-over case did not leave a port");
+		document.body.innerHTML = "";
+		adopted.port.postMessage({ type: "RENDER_MATCHES", matches: ROWS, vaults: VAULTS });
+		await vi.waitFor(() => expect(document.querySelector(".tp-vault")).not.toBeNull());
+	});
+
+	it("groups them under each vault's name, in its colour", () => {
+		expect(groups()).toEqual([
+			{ name: "Home", label: "Home", tint: "tp-tint-leaf", rows: ["a/1", "a/2"] },
+			{ name: "Work <b>", label: "Work <b>", tint: undefined, rows: ["b/1"] },
+		]);
+	});
+
+	it("steps from one vault's rows into the next, names the vault, and picks that row", async () => {
+		const { port, received } = adopted!;
+		const since = received.length;
+		for (let i = 0; i < ROWS.length; i++) port.postMessage({ type: "UI_KEY", key: "ArrowDown" });
+		port.postMessage({ type: "UI_KEY", key: "Enter" });
+
+		await vi.waitFor(() =>
+			expect(received.slice(since)).toContainEqual({
+				type: "UI_PICK",
+				entryId: "b/1",
+				otpOnly: false,
+			}),
+		);
+		expect(received.slice(since)).toContainEqual(
+			expect.objectContaining({
+				type: "UI_HIGHLIGHT",
+				entryId: "b/1",
+				label: expect.stringMatching(/^Work <b>, .*Example Work/s),
+			}),
+		);
+	});
+
+	it("draws no groups with one vault open", async () => {
+		adopted!.port.postMessage({ type: "RENDER_MATCHES", matches: [MATCH] });
+		await vi.waitFor(() => expect(document.querySelector(".tp-vault")).toBeNull());
+		expect(document.querySelectorAll("[data-entry-id]")).toHaveLength(1);
+	});
+});
+
 describe("autofill-ui: the new-login link", () => {
 	function clickNewLogin(): void {
 		const link = document.querySelector("[data-tp-new-login]");
@@ -314,9 +374,22 @@ describe("autofill-ui: a render with the wrong shape draws nothing", () => {
 			[{ id: MATCH.id, name: [MARKUP], secondary: "" }],
 			[{ id: MATCH.id, name: "x", secondary: { html: MARKUP } }],
 			[{ id: [MARKUP], name: "x", secondary: "" }],
+			[{ ...MATCH, vault: MARKUP }],
 			"not a list",
 		]) {
 			adopted!.port.postMessage({ type: "RENDER_MATCHES", matches });
+		}
+		for (const vaults of [
+			[{ name: [MARKUP] }],
+			[{ name: "Home", color: { html: MARKUP } }],
+			[null],
+			"not a list",
+		]) {
+			adopted!.port.postMessage({
+				type: "RENDER_MATCHES",
+				matches: [{ ...MATCH, vault: 0 }],
+				vaults,
+			});
 		}
 		adopted!.port.postMessage({ type: "RENDER_MATCHES", matches: [MATCH], fills: [MARKUP] });
 		adopted!.port.postMessage({

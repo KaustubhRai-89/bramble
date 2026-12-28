@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
 	addLogin,
@@ -10,26 +10,13 @@ import {
 	lock,
 	lockToPicker,
 	openPopup,
+	pickVault,
+	twoVaults,
 	unlock,
+	vaultName,
 } from "./helpers";
 
-/** Two vaults, with the popup open on the second (creating it leaves it unlocked). */
-async function twoVaults(context: BrowserContext, extensionId: string): Promise<Page> {
-	for (let i = 0; i < 2; i++) await createVault(await context.newPage(), extensionId);
-	const popup = await context.newPage();
-	await openPopup(popup, extensionId);
-	await expectUnlocked(popup);
-	await expect(popup.getByTestId("active-vault-label")).toHaveText("Vault 2");
-	return popup;
-}
-
 const unlockScreen = (page: Page) => page.getByLabel("Master password", { exact: true });
-const vaultName = (page: Page) => page.getByTestId("active-vault-label");
-
-async function pick(page: Page, vault: RegExp) {
-	await vaultName(page).click();
-	await page.getByRole("menuitem", { name: vault }).click();
-}
 
 test("switches vaults from the header, asking only for one that isn't open", async ({
 	context,
@@ -85,7 +72,7 @@ test("two windows show two vaults, and each saves into its own", async ({
 	const other = await context.newPage();
 	await openPopup(other, extensionId, { detached: true });
 	await expect(vaultName(other)).toHaveText("Vault 2");
-	await pick(other, /Vault 1/);
+	await pickVault(other, /Vault 1/);
 	await expect(vaultName(other)).toHaveText("Vault 1");
 	await expect(vaultName(one)).toHaveText("Vault 2");
 
@@ -98,7 +85,7 @@ test("two windows show two vaults, and each saves into its own", async ({
 	await expect(vaultName(fresh)).toHaveText("Vault 1");
 	await expect(entryRow(fresh, "First Vault Login")).toBeVisible();
 	await expect(entryRow(fresh, "Second Vault Login")).toHaveCount(0);
-	await pick(fresh, /Vault 2/);
+	await pickVault(fresh, /Vault 2/);
 	await expect(vaultName(fresh)).toHaveText("Vault 2");
 	await expect(entryRow(fresh, "Second Vault Login")).toBeVisible();
 	await expect(entryRow(fresh, "First Vault Login")).toHaveCount(0);
@@ -148,14 +135,14 @@ test("each vault gets its own colour once there are two, and keeps the one picke
 
 	// The switcher is the vault name on the list; Settings has its own title.
 	await ring.click();
-	await pick(popup, /Vault 1/);
+	await pickVault(popup, /Vault 1/);
 	await expect(vaultName(popup)).toHaveText("Vault 1");
 	await expect(ring).toHaveAttribute("data-vault-color", /.+/);
 	expect(await ring.getAttribute("data-vault-color")).not.toBe("rose");
 
 	const reopened = await context.newPage();
 	await openPopup(reopened, extensionId);
-	await pick(reopened, /Vault 2/);
+	await pickVault(reopened, /Vault 2/);
 	await expect(reopened.getByRole("button", { name: "Go to vault" })).toHaveAttribute(
 		"data-vault-color",
 		"rose",

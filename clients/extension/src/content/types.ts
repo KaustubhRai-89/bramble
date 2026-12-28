@@ -7,6 +7,12 @@ import type { IdentityFillValues } from "@core/identity/fill-values";
 import type { AutofillDensity } from "@core/util/autofill-density";
 import type { AutofillTrigger } from "@core/util/autofill-trigger";
 
+/** A vault's name and colour over its rows. */
+export interface VaultLabel {
+	name: string;
+	color?: string;
+}
+
 export interface MatchSummary {
 	id: string;
 	name: string;
@@ -16,6 +22,8 @@ export interface MatchSummary {
 	autoSubmit?: boolean;
 	// The built-in icon, for the iframe menu only (docs/entry-icons.md).
 	icon?: SiteIconVars;
+	// With more than one vault open, the row's vault: a place in the result's `vaults`.
+	vault?: number;
 }
 
 export interface CustomFieldData {
@@ -44,6 +52,9 @@ export interface QueryResult {
 	identities?: MatchSummary[];
 	// The identity last filled on this site, when it is one of `identities`.
 	carriedIdentityId?: string;
+	// The open vaults, in the order their rows come, when there is more than one. Absent from an
+	// older background.
+	vaults?: VaultLabel[];
 	locked: boolean;
 	// The user turned page autofill off: show nothing and stop querying.
 	disabled?: boolean;
@@ -128,4 +139,4 @@ export type AutofillSubmitRevalidationResponse =
 	| { ok: false; error: string };
 
 // Type-only, so it is erased from the build and the content script stays a flat bundle.
-export type { CornerPromptPayload } from "@core/adapters/autofill";
+export type { CornerPromptPayload, PromptLogin, PromptVault } from "@core/adapters/autofill";

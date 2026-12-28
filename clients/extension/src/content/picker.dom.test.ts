@@ -455,6 +455,17 @@ describe("picker: only the iframe's port can pick", () => {
 		);
 	});
 
+	it("passes the vaults the rows are grouped under to the iframe", async () => {
+		const { posts, field } = await setup();
+		const vaults = [{ name: "Home", color: "leaf" }, { name: "Work" }];
+		const matches = [{ ...MATCH, vault: 1 }];
+		picker.showMatches(matches, field, { vaults });
+		await settle();
+		expect(posts).toContainEqual(
+			expect.objectContaining({ type: "RENDER_MATCHES", matches, vaults }),
+		);
+	});
+
 	// #213: the new-login row rides the same port, and a render with it counts one more row.
 	it("passes the new-login row to the iframe and reports its choice", async () => {
 		const { uiPort, posts, field } = await setup();
@@ -676,7 +687,8 @@ describe("picker: the shadow fallback", () => {
 	/** Fall back to the shadow renderer on `field`, returning its row and the mousedown handler. */
 	function fallBack(
 		field: HTMLInputElement,
-		opts?: { scheme?: "light" | "dark"; locked?: boolean },
+		opts?: { scheme?: "light" | "dark"; locked?: boolean; vaults?: { name: string }[] },
+		match: Parameters<typeof picker.showMatches>[0][number] = MATCH,
 	): {
 		host: HTMLElement;
 		row: Element;
@@ -706,7 +718,7 @@ describe("picker: the shadow fallback", () => {
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 		try {
 			if (opts?.locked) picker.showLocked(field, undefined, opts.scheme);
-			else picker.showMatches([MATCH], field, opts);
+			else picker.showMatches([match], field, opts);
 			vi.advanceTimersByTime(700);
 		} finally {
 			vi.useRealTimers();
@@ -740,6 +752,16 @@ describe("picker: the shadow fallback", () => {
 		picker.onPick((id, otpOnly) => picks.push([id, otpOnly]));
 		return { field, picks };
 	}
+
+	it("groups its rows under their vault", () => {
+		const { field } = setup();
+		const { row } = fallBack(
+			field,
+			{ vaults: [{ name: "Home" }, { name: "Work" }] },
+			{ ...MATCH, vault: 1 },
+		);
+		expect(row.closest('[role="group"]')?.getAttribute("aria-label")).toBe("Work");
+	});
 
 	it("draws in the Theme setting's scheme, which with nothing stored follows the OS", () => {
 		vi.stubGlobal("matchMedia", (query: string) => ({

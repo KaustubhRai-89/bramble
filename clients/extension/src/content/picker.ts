@@ -14,6 +14,7 @@ import { dropdownMore } from "./html/dropdown-more";
 import { dropdownNewLogin } from "./html/dropdown-new-login";
 import { dropdownStyles } from "./html/dropdown-styles";
 import { dropdownSuggest } from "./html/dropdown-suggest";
+import { rowsByVault } from "./html/dropdown-vault";
 import { t, uiDir } from "./i18n";
 import { EARLY_CLICK_MS, hostIsTrustworthy } from "./legibility";
 import { onTeardown } from "./lifecycle";
@@ -23,7 +24,7 @@ import { centeredLeft, flipsAbove, HIT_TEST_MS, maxMenuHeight, pickerWidth } fro
 import { styleShadow } from "./shadow-style";
 import { applyTextScale, currentTextScale, textScaleIn, watchTextScale } from "./text-scale";
 import { applyColors } from "./theme-colors";
-import type { MatchSummary } from "./types";
+import type { MatchSummary, VaultLabel } from "./types";
 import { type VisibilityVouch, vouchVisibility } from "./visibility-vouch";
 
 // The autofill picker: an extension-origin iframe (primary) with a closed-shadow COEP fallback,
@@ -55,6 +56,8 @@ type SuggestOpt = { password: string };
 
 /** Row options threaded to whichever renderer is active. */
 type RowOpts = {
+	// The vaults the rows are grouped under, when more than one is open.
+	vaults?: VaultLabel[];
 	otpOnly?: boolean;
 	suggest?: SuggestOpt;
 	alias?: AliasRowState;
@@ -101,7 +104,9 @@ function renderKey(matches: MatchSummary[], opts?: RowOpts): string {
 	const n = opts?.newLogin ? "n:1\0" : "";
 	const f = opts?.fills ? `f:${opts.fills}\0` : "";
 	const i = opts?.identity ? "i:1\0" : "";
+	const v = opts?.vaults ? `v:${JSON.stringify(opts.vaults)}\0` : "";
 	return (
+		v +
 		a +
 		c +
 		m +
@@ -518,15 +523,15 @@ function buildDropdown(matches: MatchSummary[], field: HTMLInputElement, opts?: 
 	// The alias row leads a list of its own; under entries (a sign-up's identities) it follows.
 	if (opts?.alias && matches.length === 0) parts.push(dropdownAlias(opts.alias));
 	if (opts?.suggest) parts.push(dropdownSuggest(opts.suggest.password));
-	for (const m of matches) {
-		parts.push(
+	parts.push(
+		...rowsByVault(matches, opts?.vaults, (m) =>
 			dropdownItem({
 				...m,
 				carried: m.id === opts?.carriedId,
 				compact: opts?.compact === true,
 			}),
-		);
-	}
+		),
+	);
 	if (opts?.alias && matches.length > 0) parts.push(dropdownAlias(opts.alias));
 	if (opts?.more) parts.push(dropdownMore());
 	if (opts?.newLogin) parts.push(dropdownNewLogin());
@@ -636,6 +641,7 @@ type IframeRender =
 	| {
 			kind: "matches";
 			matches: MatchSummary[];
+			vaults?: VaultLabel[];
 			otpOnly: boolean;
 			suggest?: SuggestOpt;
 			alias?: AliasRowState;
@@ -804,6 +810,7 @@ function flushPendingRender(): void {
 		postToUi({
 			type: "RENDER_MATCHES",
 			matches: render.matches,
+			vaults: render.vaults,
 			otpOnly: render.otpOnly,
 			suggest: render.suggest,
 			alias: render.alias,
@@ -841,6 +848,7 @@ function armReadinessTimeout(): void {
 		if (field && render) {
 			if (render.kind === "matches")
 				buildDropdown(render.matches, field, {
+					vaults: render.vaults,
 					otpOnly: render.otpOnly,
 					// Carried over, or falling back to the shadow renderer silently drops whichever
 					// extra row was on offer: the suggestion as well as the alias.
@@ -877,6 +885,7 @@ function iframeShow(field: HTMLInputElement, render: IframeRender): void {
 	const key =
 		render.kind === "matches"
 			? renderKey(render.matches, {
+					vaults: render.vaults,
 					suggest: render.suggest,
 					alias: render.alias,
 					carriedId: render.carriedId,
@@ -998,6 +1007,7 @@ function showMatchesUi(matches: MatchSummary[], field: HTMLInputElement, opts?: 
 	iframeShow(field, {
 		kind: "matches",
 		matches,
+		vaults: opts?.vaults,
 		otpOnly: opts?.otpOnly === true,
 		suggest: opts?.suggest,
 		alias: opts?.alias,

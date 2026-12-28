@@ -487,7 +487,8 @@ describe("several vaults open", () => {
 		expect(await isLocked(bg, "v2")).toBe(false);
 		expect(bg.state.session["vault.activeId"]).toBe("v1");
 		expect(bg.state.session["sync.openedVault"]).toBeUndefined();
-		expect(bg.state.tabMessages.some((m) => m.message.payload?.locked === true)).toBe(true);
+		// Pages still fill from the other.
+		expect(bg.state.tabMessages.some((m) => m.message.payload?.locked === true)).toBe(false);
 	});
 
 	it("switching to a vault that's open has pages ask again, as an unlock does", async () => {

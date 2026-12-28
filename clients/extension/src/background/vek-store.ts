@@ -304,6 +304,14 @@ export function unlockedMru(): string[] {
 	return [...new Set([...mru, ...veks.keys()])].filter((id) => veks.has(id));
 }
 
+/** The open vaults, the active one first, then most recently used first. */
+export function openVaultIds(): string[] {
+	const open = unlockedMru();
+	return activeId !== null && open.includes(activeId)
+		? [activeId, ...open.filter((id) => id !== activeId)]
+		: open;
+}
+
 /** Move an open vault to the front of the list. In memory: a worker that restarts goes by the
  * unlocks again, which only the order of the others hangs on. */
 export function noteUsed(vaultId: string): void {

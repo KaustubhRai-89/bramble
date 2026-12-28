@@ -1323,7 +1323,8 @@ the single-VEK assumption.
   will use the active vault's key): `background/corner-prompt.ts` and
   `background/passkey-store.ts`. On this branch today, a corner-prompt save or a passkey
   registration while active != primary seals an entry under the active key and **writes it
-  into the primary vault's blob**: silent corruption of a vault that isn't even open. Both
+  into the primary vault's blob**: silent corruption of a vault that isn't even open. (Since
+  2026-12-27 both take the vault the card picked: [Corner prompts](#corner-prompts).) Both
   must resolve `getActiveVaultId()` once per operation and pass it to the blob I/O and (as
   the message `vaultId`) to every crypto op they send. Passkey autofill, like login
   autofill, is a content-script caller that only has an origin, so serving the active
@@ -1602,8 +1603,8 @@ one a person could meet.
 ## Keeping several vaults open
 
 Status: designed 2026-12-13, changed 2026-12-27, being built with
-[several passwords for one vault](multiple-passwords.md). Switching on the extension is built
-([Order](#order)). Asked for in [#356](https://github.com/bramble-sh/bramble/issues/356).
+[several passwords for one vault](multiple-passwords.md). The extension has all of it, the other apps
+none yet ([Order](#order)). Asked for in [#356](https://github.com/bramble-sh/bramble/issues/356).
 
 Switching vaults locked the one you left, so going back and forth meant typing passwords again, and
 autofill only offers the vault on screen. Now a vault stays open when you switch away from it, until its
@@ -1650,7 +1651,7 @@ mailbox, the browser link and the autofill owner follow the active vault wheneve
   vault's key and index. For the active vault it also stops sync, and its windows show its unlock screen.
   The last one open takes the full teardown instead.
 - **The autofill index is kept per vault**, and a window can only publish to its own vault's
-  (`autofillSessionOwner`). Until step 2 only the active vault's is asked.
+  (`autofillSessionOwner`).
 - **Two windows can show two vaults.** Each window's crypto and storage are bound to its own vault, and
   the background services follow the active one.
 
@@ -1727,12 +1728,15 @@ they were last used. Inside a group the order is today's. With one vault open no
 - Where the system draws the suggestion (the keyboard's on iPhone and Android) it may not take a tint. The
   vault's name goes in its second line instead.
 
-- **Extension.** The index has one owner today, the active vault's session (`AutofillIndexCache`
-  in `background/autofill-index.ts`). It becomes one index per open vault, each owned by that
-  vault's key, so a switch leaves the others and a lock clears them all. Queries merge them. Fills,
-  2FA codes and passkey sign-ins (`loadDecryptedEntries` in `background/passkey-store.ts`) carry
-  the vault id. On the page the vault's name goes in `data-tp-text`, like all page-side vault text,
-  and the picker's iframe matches.
+- **Extension.** Built 2026-12-27 (`background/vault-rows.ts`). With two or more vaults open, a row's
+  id is `<vault id>/<entry id>`, because a vault restored from a backup of another has the same entry
+  ids. With one open it stays the entry's own id, and a row drawn before a second vault opened still
+  fills. The query's answer lists the vaults it drew on and each row says which it is in
+  (`QueryResult.vaults`, `MatchSummary.vault`). A vault folded into another is left out. A fill restarts
+  only its own vault's timer. When a vault closes, its rows go, and so does what it was remembered for
+  (**Used here**, the shortcut's last login). A long list shares its room between the vaults. The page
+  draws the groups in the picker's iframe and in the shadow menu alike, with the vault's name in
+  `data-tp-text`.
 - **Desktop.** `index_store` keeps one index per open vault, and a switch keeps the index of the
   vault it leaves. The browser link, the quick-access panel (`spotlight_search`,
   `spotlight_copy_password`) and the macOS AutoFill socket answer from all of them, by vault and
@@ -1750,9 +1754,8 @@ they were last used. Inside a group the order is today's. With one vault open no
 
 ### Corner prompts
 
-The save and update cards on the page write to the active vault today (`requireActiveVaultId()` in
-`background/corner-prompt.ts` and `background/passkey-store.ts`). With several vaults open that's a
-guess, so the card names the vault and lets you pick it:
+Built 2026-12-27 on the extension. With more than one vault, the card on the page names the vault it
+writes to and lets you pick it:
 
 - **Save card.** The vault's name as a pill with a menu, as on the iOS and Android sheets, once
   there are two vaults. It lists every vault. Picking a locked one runs "Unlock first" for that
@@ -1761,14 +1764,16 @@ guess, so the card names the vault and lets you pick it:
   as iOS's "Update password?" does. "Save as new" saves there too. Moving it elsewhere is what Move
   is for.
 - **Passkey card.** Adding to an existing login names that login's vault. A new login gets the
-  menu.
+  menu. With one vault open, a site's only login takes a new passkey whatever it's called. With several
+  open it does only if its username is the passkey's, and the card asks otherwise: it could be someone
+  else's login in a vault they share. A passkey that is in two vaults is offered once.
 
 The menu starts on a best guess, the first of these that applies:
 
 1. the vault that already holds logins for this site (when several do, the next two choose among
    them)
 2. the vault last filled from in this tab
-3. the vault open in the popup
+3. the vault on screen, or the last one that was
 
 Once vaults can have several passwords ([multiple-passwords.md](multiple-passwords.md)), only the
 first rule may start the menu on a shared vault. A wrong guess there gives the password to
@@ -1777,16 +1782,18 @@ everyone who shares it.
 Underneath:
 
 - The chosen vault id goes in `CORNER_PROMPT_RESPONSE` and in the parked `CornerHandoff`.
-  `commitCornerSave`, `commitCornerUpdate` and `savePlacement` take it in place of
-  `requireActiveVaultId()`, for both the file and the key. The background checks that it's a
-  vault in the registry and still open at commit, and for an update that the login is in that
-  vault's index (the hostname check stays). If the vault locked in between, the handoff stays
-  parked for it.
+  `commitCornerSave`, `commitCornerUpdate` and `savePlacement` take it for both the file and the key.
+  The background checks that it's a vault in the registry and still open at commit, and for an update
+  that the login is in that vault's index and saved for the page's host. If the vault locked in
+  between, the handoff is parked for it and its unlock screen opens.
 - `cornerFlushHandoff` commits a handoff only into the vault it names, once that vault is open.
-  Today it commits into whichever vault is active once any vault unlocks.
 - The duplicate check (`captureOutcome`) looks in every open vault, so a login saved to one doesn't
   come back as a new Save card while another is on screen. The generated-password card needs this
-  most, since it's offered when you take the suggestion and again on submit.
+  most, since it's offered when you take the suggestion and again on submit. Once a vault is picked,
+  only that vault is checked: the same login may be wanted in two.
+- Picking a vault is held to the card's click rules ([autofill.md](autofill.md), "Threat model"), or a
+  page could have a login saved where others see it.
+- A window on another vault doesn't reload for a write: `VAULT_CHANGED_EXTERNAL` names the vault.
 - The menu is page-side UI. Vault names go in `data-tp-text`, in a custom menu like the update
   card's list of logins. A native `<select>` puts the names in text nodes, which
   `drawn-text.dom.test.ts` rejects.
@@ -1805,7 +1812,7 @@ Underneath:
 Each step ships on its own.
 
 1. Switching on the extension, with a timer per vault. **Built 2026-12-27.**
-2. Autofill across open vaults on the extension, corner prompts included.
+2. Autofill across open vaults on the extension, corner prompts included. **Built 2026-12-27.**
 3. Parked keys in the Rust core, and switching on desktop and phones.
 4. Desktop: `index_store` per vault, the browser link, the panel and the macOS sheet.
 5. The iOS sheet.

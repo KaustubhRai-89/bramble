@@ -65,6 +65,7 @@ function stubChrome(
 ) {
 	const local = { ...localSeed };
 	const session = { ...sessionSeed };
+	const sendMessage = vi.fn(async (_message: unknown) => {});
 	vi.stubGlobal("chrome", {
 		storage: { local: memoryStorageArea(local), session: memoryStorageArea(session) },
 		alarms: { create: vi.fn(), clear: vi.fn(async () => {}) },
@@ -73,9 +74,10 @@ function stubChrome(
 			onConnect: { addListener: vi.fn() },
 			id: "bramble-test",
 			getURL: (p: string) => `https://bramble-test.example/${p}`,
+			sendMessage,
 		},
 	});
-	return { local, session };
+	return { local, session, sendMessage };
 }
 
 async function loadSync() {
@@ -423,7 +425,7 @@ describe("sync is pinned to one vault", () => {
 			entriesIv: new Uint8Array(12),
 			entriesCiphertext: new Uint8Array([1]),
 		});
-		stubChrome(
+		const { sendMessage } = stubChrome(
 			{ ...seedTwoVaults(), "vault-blob-b64:a": btoa(String.fromCharCode(...blob)) },
 			{ [ACTIVE_VAULT_SESSION_KEY]: "a" },
 		);
@@ -474,6 +476,8 @@ describe("sync is pinned to one vault", () => {
 				.entries.map((e) => e.id)
 				.sort(),
 		).toEqual(["bg", "n"]);
+		// Only windows on this vault have anything to read again.
+		expect(sendMessage).toHaveBeenCalledWith({ type: "VAULT_CHANGED_EXTERNAL", vaultId: "a" });
 	});
 
 	it("does not merge a peer's entry that doesn't decrypt in this vault", async () => {

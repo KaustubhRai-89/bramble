@@ -15,7 +15,8 @@ import { extensionStorage } from "../storage";
 import { extensionTarget } from "../target";
 import { getAutoLockMinutes } from "./prefs";
 import { type MessageEnvelope, on } from "./router";
-import { resolveActiveVaultId } from "./vek-store";
+import { splitRowId } from "./vault-rows";
+import { openVaultIds, resolveActiveVaultId } from "./vek-store";
 import { armViewGrace } from "./view-lock";
 
 // In-memory only: a draft can hold a plaintext password, never persist to local.
@@ -115,19 +116,34 @@ async function openToolbarPopup(): Promise<boolean> {
 	return false;
 }
 
-/** Open a view to unlock in, on the last opened vault: the toolbar popup (Chrome 127+), else a
- *  detached window. Returns the detached window's id, or undefined for the toolbar popup, which
- *  dismisses itself. */
-export async function openUnlockView(): Promise<number | undefined> {
-	await targetLastOpenedVault();
+/** Open a view to unlock in, on `vaultId` or the last opened vault: the toolbar popup (Chrome 127+),
+ *  else a detached window. Returns the detached window's id, or undefined for the toolbar popup,
+ *  which dismisses itself. */
+export async function openUnlockView(vaultId?: string): Promise<number | undefined> {
+	if (vaultId === undefined) await targetLastOpenedVault();
+	else await api.storage.session.set({ [ACTIVE_VAULT_SESSION_KEY]: vaultId }).catch(() => {});
 	if (await openToolbarPopup()) return undefined;
 	return (await createPopoutWindow())?.id;
 }
 
-/** Open a detached window on app route `path` (via the boot handoff); returns its window id. */
-export async function openPopoutAt(path: string): Promise<number | undefined> {
-	await api.storage.session.set({ [POPOUT_HANDOFF_KEY]: { path } });
+/** Open a detached window on app route `path`, in `vaultId` or the vault on screen (via the boot
+ * handoff); returns its window id. */
+export async function openPopoutAt(path: string, vaultId?: string): Promise<number | undefined> {
+	await api.storage.session.set({
+		[POPOUT_HANDOFF_KEY]: { path, ...(vaultId ? { vaultId } : {}) },
+	});
 	return (await createPopoutWindow())?.id;
+}
+
+/** A page row's "Open in Bramble": its entry, in the vault it is in. The page names the row, and never
+ * a route of its choosing. */
+async function entryHandoff(rowId: string): Promise<{ path: string; vaultId?: string }> {
+	const { vaultId, entryId } = splitRowId(rowId);
+	const inVault = vaultId ?? openVaultIds()[0] ?? (await resolveActiveVaultId());
+	return {
+		path: `/vault/${encodeURIComponent(entryId)}`,
+		...(inVault ? { vaultId: inVault } : {}),
+	};
 }
 
 async function popoutOpen(
@@ -139,20 +155,19 @@ async function popoutOpen(
 	armViewGrace();
 
 	const payload = message.payload as
-		| { handoff?: { draft?: unknown; path?: string; vaultId?: string }; reason?: string }
+		| {
+				handoff?: { draft?: unknown; path?: string; vaultId?: string };
+				reason?: string;
+				entryId?: unknown;
+		  }
 		| undefined;
 	// The page dropdown's "new login" row names a reason, never a path: a page must not steer the
 	// window to a route of its choosing. The form reads the site from the tab behind it (#213).
 	const newLogin = payload?.reason === "new-login";
-	const handoff: { draft?: unknown; path?: string; vaultId?: string } | undefined = newLogin
-		? { path: "/vault/new/login" }
-		: payload?.handoff;
-	// The picker's "open in Bramble" row is a content-script handoff: it names only the route.
-	// The open pop-out's reuse guard compares the vault it was opened for, so fill the active one
-	// in here; a pop-up handoff already carries it. Other page handoffs keep their old shape.
-	if (payload?.reason === "entry" && handoff && handoff.vaultId === undefined) {
-		const activeVaultId = await resolveActiveVaultId().catch(() => null);
-		if (activeVaultId) handoff.vaultId = activeVaultId;
+	let handoff: { draft?: unknown; path?: string; vaultId?: string } | undefined = payload?.handoff;
+	if (newLogin) handoff = { path: "/vault/new/login" };
+	else if (payload?.reason === "entry" && typeof payload.entryId === "string") {
+		handoff = await entryHandoff(payload.entryId);
 	}
 	const unlock = payload?.reason === "unlock";
 	if (unlock && unlocksInToolbarPopup()) {
@@ -206,7 +221,7 @@ async function popoutOpen(
  * fill a form, so the window has done its job and would otherwise sit over the page. No-op for a
  * pop-out the user opened themselves. Two cases keep it open: "Immediate" auto-lock, where closing
  * the last view would re-lock the vault we just unlocked (see view-lock.ts), and a parked corner
- * capture, which the unlocking view still has to flush (and confirm) before it goes away.
+ * capture for a vault that is open now, which the view still has to flush (and confirm) first.
  */
 // `sessionCurrent` is required, not defaulted: a default of "always current" would silently
 // disarm the staleness check for any future caller that forgot to pass one.
@@ -222,7 +237,8 @@ export async function closeUnlockPopout(sessionCurrent: () => boolean): Promise<
 		if (!sessionCurrent()) return;
 		const parked = await api.storage.session.get(CORNER_HANDOFF_KEY);
 		if (!sessionCurrent()) return;
-		if (parked[CORNER_HANDOFF_KEY]) return;
+		const forVault = (parked[CORNER_HANDOFF_KEY] as { vaultId?: string } | undefined)?.vaultId;
+		if (forVault && openVaultIds().includes(forVault)) return;
 		await api.windows.remove(id).catch(() => undefined);
 		// It was the tracked pop-out too; drop that so the next request opens a fresh window.
 		const win = await api.storage.session.get(POPOUT_WINDOW_KEY);

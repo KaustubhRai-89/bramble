@@ -186,8 +186,8 @@ describe("AUTOFILL_SET_INDEX / CLEAR_INDEX", () => {
 			).resp,
 		).toEqual({ ok: true, data: null });
 		const logins = async () =>
-			(await bg.send({ type: "AUTOFILL_QUERY", hasLogin: true }, pageSender("example.com", 4))).resp
-				.data.logins;
+			(await bg.send({ type: "AUTOFILL_FIND", payload: { hostname: "example.com" } })).resp.data
+				.logins;
 		expect(await logins()).toEqual([]);
 
 		await bg.chrome.storage.session.set({ "vault.activeId": "v1" });

@@ -296,6 +296,25 @@ export function entryRow(page: Page, name: string): Locator {
 export const attachmentRow = (page: Page, name: string) =>
 	page.locator("[data-attachment-row]").filter({ has: page.getByText(name, { exact: true }) });
 
+/** The name of the vault on screen, which opens the vault switcher. */
+export const vaultName = (page: Page) => page.getByTestId("active-vault-label");
+
+/** Two vaults, with the popup open on the second (creating it leaves it unlocked). */
+export async function twoVaults(context: BrowserContext, extensionId: string): Promise<Page> {
+	for (let i = 0; i < 2; i++) await createVault(await context.newPage(), extensionId);
+	const popup = await context.newPage();
+	await openPopup(popup, extensionId);
+	await expectUnlocked(popup);
+	await expect(vaultName(popup)).toHaveText("Vault 2");
+	return popup;
+}
+
+/** Switch to another vault from the header. */
+export async function pickVault(page: Page, vault: RegExp) {
+	await vaultName(page).click();
+	await page.getByRole("menuitem", { name: vault }).click();
+}
+
 /** Lock the unlocked popup via its header lock button; resolves on the unlock screen. */
 export async function lock(page: Page) {
 	await toAppHeader(page);
@@ -380,6 +399,26 @@ export async function seedExampleLogin(
 	await popup.getByRole("button", { name: /Save Login/i }).click();
 	await savedToList(popup);
 	await expect(popup.getByText(name)).toBeVisible();
+}
+
+/** Add a login for `url` with its own username and password, through the unlocked popup. */
+export async function seedLogin(
+	popup: Page,
+	name: string,
+	username: string,
+	password: string,
+	url = "https://example.com",
+) {
+	await popup.getByRole("button", { name: /Add New/i }).click();
+	await popup.getByRole("button", { name: /Add a new login/i }).click();
+	await popup.getByLabel("Name", { exact: true }).fill(name);
+	await popup.getByRole("button", { name: /Add URL/i }).click();
+	await popup.getByLabel("Website URL", { exact: true }).fill(url);
+	await popup.getByLabel("Username or email", { exact: true }).fill(username);
+	await popup.getByLabel("Password", { exact: true }).fill(password);
+	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
+	await expect(entryRow(popup, name)).toBeVisible();
 }
 
 /**

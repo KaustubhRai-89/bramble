@@ -12,7 +12,9 @@ Field detection (which page inputs are what) is its own doc:
 When the vault unlocks, the popup pushes a searchable **index** of logins,
 cards and identities to the background service worker (`setIndex`), so autofill works while the
 popup is closed. The index is cleared on lock. It is decrypted plaintext and is
-held in background memory only, never persisted (see [storage.md](storage.md)).
+held in background memory only, never persisted (see [storage.md](storage.md)). The extension keeps one
+per open vault. With several open, what it offers is grouped by vault, and the save card picks one:
+[multiple-vaults.md](multiple-vaults.md#autofill-from-every-open-vault).
 
 - **Logins** are matched to a page by hostname. Each login carries the list of
   hostnames it is registered against, derived from its URLs at index-build time
@@ -561,7 +563,7 @@ typing in a field never replays the animation.
 
 A successful login fill remembers the entry for its **registrable domain** in
 `autofill.loginCarry` in `chrome.storage.session`. The next query for that site returns it as
-`carriedLoginId`, and the content script moves it to the head of the filtered list and marks the row
+`carriedLoginId`, and the content script moves it to the head of its vault's rows and marks the row
 "Used here" (a text badge in normal rows; a dot with the same title in the compact one, where the
 words would crowd out the name). The card carry is the same idea per tab (see "The card the tab already used"); the
 login carry is per site because a login is used again across visits and tabs. Identities have
@@ -579,7 +581,7 @@ Security and lifetime:
 - The background returns the id only when it is already one of the logins in that hostname's query
   response (`result.logins.some(...)`), so a carry can change the order and the badge of a row,
   never what is offered. A page cannot read the query response or the menu.
-- It is scoped to the active vault (`vaultId`) and cleared with the index on lock. The map is capped
+- It belongs to the vault it was filled from (`vaultId`) and goes when that vault locks. The map is capped
   at 100 sites (oldest write evicted) and expires after 30 days; the browser session usually ends
   first.
 - A menu pick refreshes the query after the fill so the next open leads with the picked login. The
@@ -632,12 +634,12 @@ The slot is one grid cell, so the row's right edge never moves and the text colu
 A touch device has no hover to swap on, so both sit side by side there, always reachable. It is a
 navigation, not a fill: the click posts `UI_OPEN_ENTRY` over the picker's private channel, the
 content script checks the id against the rows it rendered and the picker's visibility, and then
-asks the background to open the full Bramble window on `/vault/<entryId>`.
+asks the background to open the full Bramble window on that entry, in the vault it is in.
 
 - The window is the existing pop-out (`popup.html?detached=1`) with a `POPOUT_OPEN` handoff path. If
   a pop-out is already open, the background focuses it and sends a `NAVIGATE` message instead of
   creating a second window; the app's router runs the route's own guards.
-- Only an opaque entry id and a route travel. Nothing is filled and nothing is returned to the page.
+- Only the row's opaque id travels. Nothing is filled and nothing is returned to the page.
   The row action lives in the isolated renderer, takes the same trusted-click/visibility gate as a
   pick, and a page cannot synthesize it.
 - The action is on match rows only. The locked row and the suggestion/alias rows have no entry to
@@ -984,7 +986,7 @@ top-right card offering to save or update.
   multiple candidates mean the user explicitly chose "Save", so it stays a new
   entry (supports multiple accounts on one site).
 
-When the vault is locked the background cannot dedupe (no index). The card's
+When no vault is open the background cannot dedupe (no index). The card's
 primary button becomes "Unlock & save" and the response action becomes
 `save-unlock-first`, which routes through the popup unlock flow. The capture is
 stashed in `chrome.storage.session` under the capturing tab and its registrable
@@ -1341,7 +1343,7 @@ card's CVV.
 So a successful card fill leaves a **carry** in the background: `{owner, tabId,
 entryId, expiresAt}`, in memory, good for five minutes. The next query from that
 tab gets it back as `carriedCardId`, and the content script moves that card to the
-head of the list and marks it ("Used here"). The pick that lands in the next frame
+head of its vault's rows and marks it ("Used here"). The pick that lands in the next frame
 is then the same card by default rather than whatever sorts first.
 
 Focusing a card field therefore **always re-asks**, where every other kind paints
@@ -1359,8 +1361,8 @@ holds. The badge is ordering and a label only, never the keyboard highlight:
 taking that would make Enter fill a card on a form where Enter submits (see the
 Enter gate above).
 
-The carry is bound to the session that created it (`autofillSessionOwner`), so a
-lock, a vault switch or a lock/unlock ABA drops it; `tabs.onUpdated` with a url
+The carry is bound to its vault's session (`autofillSessionOwner`), so that vault's
+lock or a lock/unlock ABA drops it; `tabs.onUpdated` with a url
 and `tabs.onRemoved` drop it when the page leaves under it; and it is scoped to
 one tab, so a checkout in another tab never sees it.
 

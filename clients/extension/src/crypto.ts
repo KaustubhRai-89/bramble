@@ -157,8 +157,8 @@ function makeCrypto(vaultId?: string): CryptoAdapter {
 		onExternalChange(callback: () => void) {
 			const handler = (message: { type?: string; vaultId?: string } | undefined) => {
 				if (message?.type !== "VAULT_CHANGED_EXTERNAL") return;
-				// Background writers name no vault. A window on another vault has nothing to read, and
-				// its reload would publish its logins under the open vault's autofill session.
+				// A window on another vault has nothing to read, and its reload would publish its logins
+				// under the open vault's autofill session.
 				if (message.vaultId && vaultId && message.vaultId !== vaultId) return;
 				callback();
 			};

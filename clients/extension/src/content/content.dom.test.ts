@@ -2285,6 +2285,22 @@ describe("content: the site's last-used login leads the list", () => {
 		expect(showMatches.mock.calls.at(-1)?.[0]).toEqual([WORK, PERSONAL]);
 		expect(showMatches.mock.calls.at(-1)?.[2]).not.toHaveProperty("carriedId");
 	});
+
+	it("leads its own vault's rows, and no other's, with several open", () => {
+		const vaults = [{ name: "Home" }, { name: "Work", color: "sky" }];
+		const home = { ...WORK, id: "a/home", vault: 0 };
+		const first = { ...WORK, id: "b/first", vault: 1 };
+		const last = { ...PERSONAL, id: "b/last", vault: 1 };
+		document.getElementById("user")?.focus();
+		pendingQueryResponses.pop()?.({
+			ok: true,
+			data: result({ logins: [home, first, last], vaults, carriedLoginId: "b/last" }),
+		});
+		expect(showMatches.mock.calls.at(-1)?.[0]).toEqual([home, last, first]);
+		expect(showMatches.mock.calls.at(-1)?.[2]).toEqual(
+			expect.objectContaining({ carriedId: "b/last", vaults }),
+		);
+	});
 });
 
 describe("content: the fill shortcut picks the login for the typed username", () => {
@@ -2403,6 +2419,28 @@ describe("content: the rendered match list is capped", () => {
 
 		const call = showMatches.mock.calls.at(-1);
 		expect(call?.[0]).toHaveLength(50);
+		expect(call?.[2]).toEqual(expect.objectContaining({ more: true }));
+	});
+
+	it("shares them between the open vaults", () => {
+		document.getElementById("user")?.focus();
+		const rows = (vault: number, count: number) =>
+			Array.from({ length: count }, (_, i) => ({
+				id: `${vault}/login-${i}`,
+				name: `Account ${i}`,
+				secondary: `user${i}@example.com`,
+				vault,
+			}));
+		pendingQueryResponses.pop()?.({
+			ok: true,
+			data: result({
+				logins: [...rows(0, 60), ...rows(1, 2)],
+				vaults: [{ name: "Home" }, { name: "Work" }],
+			}),
+		});
+
+		const call = showMatches.mock.calls.at(-1);
+		expect(call?.[0]).toEqual([...rows(0, 25), ...rows(1, 2)]);
 		expect(call?.[2]).toEqual(expect.objectContaining({ more: true }));
 	});
 });

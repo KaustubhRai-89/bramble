@@ -333,6 +333,23 @@ function removePicker(): void {
  *  saved logins should not put 1,000 rows in the iframe for a menu that shows six. */
 const MAX_MENU_ROWS = 50;
 
+/** The rows to draw. Grouped by vault, each gets a share of the most, so one can't push another out. */
+function menuRows(matches: MatchSummary[]): MatchSummary[] {
+	if (matches.length <= MAX_MENU_ROWS) return matches;
+	const vaults = new Set(matches.map((m) => m.vault));
+	const share = Math.floor(MAX_MENU_ROWS / vaults.size);
+	return [...vaults].flatMap((vault) => matches.filter((m) => m.vault === vault).slice(0, share));
+}
+
+/** `matches` with the row `id` first among its vault's. */
+function leading(matches: MatchSummary[], id: string): MatchSummary[] {
+	const row = matches.find((m) => m.id === id);
+	if (!row) return matches;
+	const rest = matches.filter((m) => m !== row);
+	const first = rest.findIndex((m) => m.vault === row.vault);
+	return first < 0 ? matches : [...rest.slice(0, first), row, ...rest.slice(first)];
+}
+
 function showMatchesFor(
 	matches: MatchSummary[],
 	field: HTMLInputElement,
@@ -349,8 +366,10 @@ function showMatchesFor(
 	},
 ): void {
 	if (matches.length === 0 && !opts?.suggest && !opts?.alias) return;
-	const shown = matches.length > MAX_MENU_ROWS ? matches.slice(0, MAX_MENU_ROWS) : matches;
+	const shown = menuRows(matches);
 	const more = shown.length < matches.length;
+	const vaults = cachedResult?.vaults;
+	const groups = vaults ? new Set(shown.map((m) => m.vault)).size : 0;
 	// The compact density puts the name and username on one line; comfortable gives the title its
 	// own row (and a second line when it needs one). The trigger mode only decides when the list
 	// opens, not how its rows are drawn.
@@ -361,6 +380,7 @@ function showMatchesFor(
 	const estimatedHeight = Math.min(
 		MAX_MENU_HEIGHT,
 		shown.length * rowHeight +
+			groups * 38 +
 			(opts?.suggest ? 60 : 0) +
 			(opts?.alias ? 60 : 0) +
 			(more ? 24 : 0) +
@@ -378,7 +398,7 @@ function showMatchesFor(
 	if (where === "local") {
 		dropRelayed();
 		affordance.setExpanded(field);
-		picker.showMatches(shown, field, { ...opts, compact, scheme, more, estimatedHeight });
+		picker.showMatches(shown, field, { ...opts, vaults, compact, scheme, more, estimatedHeight });
 		return;
 	}
 	picker.remove();
@@ -387,6 +407,7 @@ function showMatchesFor(
 	showRelayed(rectOf(field), {
 		kind: "matches",
 		matches: shown,
+		vaults,
 		otpOnly: opts?.otpOnly === true,
 		suggest: opts?.suggest,
 		alias: opts?.alias,
@@ -401,7 +422,7 @@ function showMatchesFor(
 }
 
 /**
- * Card rows with the tab's last-filled card first and named as such.
+ * Card rows with the tab's last-filled card first in its vault's and named as such.
  *
  * On a hosted-fields checkout each box is its own frame filling only its own inputs, so the
  * expiry and CVV frames ask again from scratch. Leading with the card already used on this page
@@ -413,13 +434,8 @@ function cardRows(result: QueryResult): {
 	opts?: { carriedId: string };
 } {
 	const carriedId = result.carriedCardId;
-	if (!carriedId) return { matches: result.cards };
-	const carried = result.cards.find((c) => c.id === carriedId);
-	if (!carried) return { matches: result.cards };
-	return {
-		matches: [carried, ...result.cards.filter((c) => c !== carried)],
-		opts: { carriedId },
-	};
+	if (!carriedId || !result.cards.some((c) => c.id === carriedId)) return { matches: result.cards };
+	return { matches: leading(result.cards, carriedId), opts: { carriedId } };
 }
 
 /** Arrow/Enter/Escape for a relayed picker; the field is here, the rows are upstairs. */
@@ -1032,7 +1048,7 @@ function visibleLoginsForField(field: HTMLInputElement, logins: MatchSummary[]):
 }
 
 /**
- * The list as the user should see it: the site's last-used login leads, marked "Used here".
+ * The list as the user should see it: the site's last-used login leads its vault's, marked "Used here".
  *
  * The carry is an id the query response already contains; this only reorders and labels a row.
  * It is applied after the typed filter, so a carry the query no longer matches disappears with
@@ -1044,13 +1060,8 @@ function loginRows(
 ): { matches: MatchSummary[]; carriedId?: string } {
 	const visible = visibleLoginsForField(field, logins);
 	const carriedId = cachedResult?.carriedLoginId;
-	if (!carriedId) return { matches: visible };
-	const carried = visible.find((m) => m.id === carriedId);
-	if (!carried) return { matches: visible };
-	return {
-		matches: [carried, ...visible.filter((m) => m.id !== carriedId)],
-		carriedId,
-	};
+	if (!carriedId || !visible.some((m) => m.id === carriedId)) return { matches: visible };
+	return { matches: leading(visible, carriedId), carriedId };
 }
 
 /** Shows the login picker for `field`: existing matches, or ONLY the strong-password row on a signup/rotation form. */
@@ -1183,9 +1194,8 @@ function selectMatch(
 /**
  * Open the full Bramble window on `entryId`, for fields the picker does not fill.
  *
- * The row action is a navigation, not a credential release: it sends only the opaque entry id and
- * a route, and the pop-out's own guards decide whether the entry can be shown. Nothing is returned
- * to the page.
+ * The row action is a navigation, not a credential release: it sends only the row's opaque id, and
+ * the pop-out's own guards decide whether the entry can be shown. Nothing is returned to the page.
  */
 function openEntryDetails(entryId: string): void {
 	if (!entryId) return;
@@ -1193,13 +1203,7 @@ function openEntryDetails(entryId: string): void {
 	silenceAutoOpen = true;
 	picker.remove();
 	dropRelayed();
-	safeSendMessage({
-		type: "POPOUT_OPEN",
-		payload: {
-			reason: "entry",
-			handoff: { path: `/vault/${encodeURIComponent(entryId)}` },
-		},
-	});
+	safeSendMessage({ type: "POPOUT_OPEN", payload: { reason: "entry", entryId } });
 }
 
 /** The "new login" row: Bramble's create form in a pop-out, for this site (#213). */
