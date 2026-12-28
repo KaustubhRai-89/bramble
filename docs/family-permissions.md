@@ -200,7 +200,11 @@ with nothing, so Earlier versions keeps what every edit replaced (below), and no
 
 ## Recently deleted and Earlier versions
 
-On every vault, family or not.
+On every vault, family or not. They ship apart: nothing covers a deleted entry today, while the
+[password changelog](password-changelog.md) already covers the commonest bad edit, a login's password
+written over. It keeps a login's last five passwords inside the entry, so they sync with it. Earlier
+versions adds what it leaves out: every other field and every other type of entry, and an entry whose
+changelog was blanked along with it, which is why Can't delete needs it.
 
 - When a delete removes an entry from this device, whether made here or merged in, the device
   keeps the last sealed version it held: **Recently deleted**.
@@ -232,11 +236,14 @@ size ([mailbox-service.md](mailbox-service.md), "Sizes").
 
 ## Rollout
 
-1. **Recently deleted and Earlier versions,** on their own. Nothing changes on the wire.
-2. **Read side,** with multiple-passwords.md's read side: every build signs its deletes, keeps
+1. **Read side,** with multiple-passwords.md's read side: every build signs its deletes, keeps
    signed deletes apart, learns the role records and pins the founding key. Nothing is refused yet.
-3. **Write side:** roles appear, and devices start refusing in vaults with a second password.
-   Admin security keys appear where `securityKeySync` is on.
+2. **Write side:** Admin and Member appear, and devices start refusing in vaults with a second
+   password. Admin security keys appear where `securityKeySync` is on.
+3. **Recently deleted,** on its own. Nothing changes on the wire except `purge`, which the read side
+   already knows.
+4. **Can't delete, with Earlier versions.** Not one without the other: its holder can still edit, and
+   Earlier versions is what undoes an edit that blanks an entry.
 
 ## Not doing
 
