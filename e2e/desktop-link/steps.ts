@@ -235,49 +235,48 @@ export async function desktopSyncRows(): Promise<{ browsers: number; devices: nu
 
 /** Remove every other device the open vault syncs with (Settings > Sync > Devices, each from its
  * menu), then any browser still listed under Browsers, confirming each in its own row: an armed
- * row shows its confirm where the trigger was. */
+ * row shows its confirm where the trigger was. Each row is a call of its own: earlier tests leave
+ * browsers on the vault, and together they can outlast one call's 30 s. */
 export async function desktopRemoveBrowsers(): Promise<void> {
+	// Arm the first row `button` finds with `arm`, then press its confirm. False once none is left.
+	const removeOne = (button: string, arm: string, confirm: RegExp) =>
+		desk<boolean>(`
+			const button = [...document.querySelectorAll("button")].filter(visible).find(${button});
+			if (!button) return false;
+			const row = button.closest("li");
+			button.click();
+			await sleep(150);
+			${arm}
+			const confirm = await waitFor(() =>
+				[...row.querySelectorAll("button")].filter(visible).find((b) => ${confirm}.test(b.textContent.trim())),
+			);
+			confirm.click();
+			await sleep(300);
+			return true;
+		`);
+	const removeAll = async (...row: Parameters<typeof removeOne>) => {
+		for (let i = 0; i < 50 && (await removeOne(...row)); i++) {}
+	};
 	await desk(`
 		await front();
-		// Arm a row with \`arm\`, then press its confirm.
-		const confirmEach = async (nextRow, arm, confirmText) => {
-			for (let i = 0; i < 50; i++) {
-				const row = nextRow();
-				if (!row) return;
-				await arm(row);
-				const confirm = await waitFor(() =>
-					[...row.querySelectorAll("button")].filter(visible).find((b) => confirmText.test(b.textContent.trim())),
-				);
-				confirm.click();
-				await sleep(300);
-			}
-		};
-		const buttons = () => [...document.querySelectorAll("button")].filter(visible);
 		await click(/^Settings$/); await click(/^Sync$/); await click(/^Devices/);
 		await waitFor(() => find(/^Advanced$/));
-		await confirmEach(
-			() => buttons()
-				.find((b) => (b.getAttribute("aria-label") || "").startsWith("Options for ") && !(b.closest("li")?.textContent || "").includes("This device"))
-				?.closest("li"),
-			async (row) => {
-				[...row.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") || "").startsWith("Options for ")).click();
-				await sleep(150);
-				(await waitFor(() => [...row.querySelectorAll("[role=menuitem]")].find((b) => /^Remove$/.test(b.textContent.trim())))).click();
-				await sleep(150);
-			},
-			/^Remove$/,
-		);
+	`);
+	await removeAll(
+		`(b) => (b.getAttribute("aria-label") || "").startsWith("Options for ") && !(b.closest("li")?.textContent || "").includes("This device")`,
+		`(await waitFor(() => [...row.querySelectorAll("[role=menuitem]")].find((b) => /^Remove$/.test(b.textContent.trim())))).click();
+			await sleep(150);`,
+		/^Remove$/,
+	);
+	await desk(`
 		await click(/^Go back$/); await click(/^Browsers/);
 		await waitFor(() => find(/^Connect a browser$/));
-		await confirmEach(
-			() => buttons().find((b) => b.getAttribute("aria-label") === "Disconnect this browser")?.closest("li"),
-			async (row) => {
-				[...row.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Disconnect this browser").click();
-				await sleep(150);
-			},
-			/^Disconnect$/,
-		);
 	`);
+	await removeAll(
+		`(b) => b.getAttribute("aria-label") === "Disconnect this browser"`,
+		"",
+		/^Disconnect$/,
+	);
 }
 
 /** In the browser's popup, lock and open the vault at `index` in its picker, as a person would. */
