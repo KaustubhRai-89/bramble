@@ -7,3 +7,4 @@ Mover entradas entre cofres é mais confiável.
 - Mover ou copiar entradas para outro cofre agora é feito em uma janela própria, por isso não se perde quando o pop-up fecha.
 - O horário da última sincronização agora considera a caixa de correio, e não apenas as sincronizações diretas entre dispositivos.
 - Desativar e reativar a caixa de correio não perde mais as alterações feitas nesse meio tempo.
+- Pressionar Ctrl+Shift+L (Cmd+Shift+L em um Mac) novamente preenche o próximo login salvo para o site.
