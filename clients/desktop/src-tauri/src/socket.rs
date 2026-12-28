@@ -1397,13 +1397,19 @@ mod tests {
         /// interprocess would hand the pipe to a background flush that one unread frame stalls,
         /// keeping every pipe queued behind it open.
         fn send(&mut self, value: serde_json::Value) {
+            self.try_send(value).unwrap();
+        }
+
+        /// `send`, for a connection the app may already have closed.
+        fn try_send(&mut self, value: serde_json::Value) -> std::io::Result<()> {
             let body = serde_json::to_vec(&value).unwrap();
-            self.stream
+            let sent = self
+                .stream
                 .write_all(&(body.len() as u32).to_le_bytes())
-                .unwrap();
-            self.stream.write_all(&body).unwrap();
+                .and_then(|_| self.stream.write_all(&body));
             #[cfg(windows)]
             self.stream.assume_flushed();
+            sent
         }
 
         fn recv(&mut self) -> serde_json::Value {
@@ -2717,6 +2723,15 @@ mod tests {
             self.client.send(serde_json::json!({ "sealed": sealed }));
         }
 
+        /// The browser's "They match" after the dialog closed: the app may have hung up already.
+        fn confirm_late(&mut self) {
+            let body = serde_json::json!({ "op": "linkConfirm" }).to_string();
+            let sealed = handshake::handshake_encrypt(self.session_id, body).unwrap();
+            let _ = self
+                .client
+                .try_send(serde_json::json!({ "sealed": sealed }));
+        }
+
         fn recv(&mut self) -> serde_json::Value {
             let reply = self.client.recv();
             let plain = handshake::handshake_decrypt(
@@ -2987,7 +3002,7 @@ mod tests {
         link_pair_answer(true);
         window_cancel(None);
 
-        a.send(serde_json::json!({ "op": "linkConfirm" }));
+        a.confirm_late();
         assert_eq!(a.recv()["ok"], false);
         assert!(!pairing::paired_peers(dir.path())
             .unwrap()
@@ -3013,20 +3028,7 @@ mod tests {
         await_pending(true);
 
         // A's browser says "They match" late. It must not clear B's prompt or be allowlisted.
-        // The app may already have closed A's connection, so the send itself may fail.
-        let sealed = handshake::handshake_encrypt(
-            a.session_id,
-            serde_json::json!({ "op": "linkConfirm" }).to_string(),
-        )
-        .unwrap();
-        let body = serde_json::to_vec(&serde_json::json!({ "sealed": sealed })).unwrap();
-        let _ = a
-            .client
-            .stream
-            .write_all(&(body.len() as u32).to_le_bytes())
-            .and_then(|_| a.client.stream.write_all(&body));
-        #[cfg(windows)]
-        a.client.stream.assume_flushed();
+        a.confirm_late();
         std::thread::sleep(std::time::Duration::from_millis(200));
         let pending = link_pair_pending().expect("B still pending");
         assert_eq!(pending.sas_hash_b64, b.material);
