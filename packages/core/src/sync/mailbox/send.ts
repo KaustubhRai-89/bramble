@@ -111,12 +111,13 @@ export async function postChanges(
 		await uploadNew(ctx, state, parts, to);
 		for (const entries of toPost) {
 			const seq = state.nextSeq;
-			await postOne(
+			const { recipients } = await postOne(
 				ctx,
 				state,
 				{ v: 1, kind: "delta", epoch: state.epoch, seq, entries, roster: local.roster },
 				to,
 			);
+			if (recipients === 0) state.alone = true;
 			state.nextSeq = seq + 1;
 		}
 	} catch (err) {

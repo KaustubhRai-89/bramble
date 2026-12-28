@@ -167,7 +167,8 @@ today, so single-vault users see no change.
 - **1 vault** -> that vault's unlock screen directly, no picker.
 - **N vaults** -> a picker: one row per vault (label, and how it syncs: "This device only", or
   "Synced · 3 devices · 5 minutes ago" from its roster and `sync.lastSyncedAt`, both outside the
-  vault so a locked one has them; it showed the created date until 2026-11-30), styled on the
+  vault so a locked one has them (direct sync stamps it, and so does a mailbox round that leaves
+  the device up to date with another one); it showed the created date until 2026-11-30), styled on the
   existing passkey picker (`choiceRow` in
   `clients/extension/src/content/html/save-passkey-body.ts`, styles
   `.tp-choice` / `.tp-avatar` in `content/html/corner-styles.ts`), plus a "Create

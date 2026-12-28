@@ -9,4 +9,5 @@ Open an app straight from its login.
 - Give an item an icon that another item in your vault already has.
 - New Fastmail backups no longer fail with a 409 error. If yours does, change its Server URL to https://myfiles.fastmail.com.
 - At larger text sizes, the status bar no longer covers an open menu.
+- The last sync time now counts the mailbox, not only direct syncs between devices.
 - Various fixes and UI improvements.

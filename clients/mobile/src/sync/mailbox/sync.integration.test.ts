@@ -101,6 +101,55 @@ describe("mailbox sync end to end", () => {
 		expect(await names(a)).toEqual(["Bank", "Passport"]);
 	});
 
+	it("is caught up once another device's changes have come through, not before", async () => {
+		const [a, b] = (await testGroup(box, ["a", "b"])) as [TestDevice, TestDevice];
+		const [A, B] = [engine(a), engine(b)];
+		await addLogin(a, "One");
+		// Nobody else collects here yet, and then b has asked for what it missed and not got it.
+		expect(await A.sync()).toBe("synced");
+		expect(A.caughtUp()).toBe(false);
+		expect(await B.sync()).toBe("synced");
+		expect(B.caughtUp()).toBe(false);
+		await rounds(1, A, B);
+		expect([A.caughtUp(), B.caughtUp()]).toEqual([true, true]);
+		// With nothing new to send or collect, it still is.
+		await A.sync();
+		expect(A.caughtUp()).toBe(true);
+	});
+
+	it("isn't caught up while the only other device is off the mailbox", async () => {
+		const [a, b] = (await testGroup(box, ["a", "b"])) as [TestDevice, TestDevice];
+		const [A, B] = [engine(a), engine(b)];
+		await rounds(2, A, B);
+		await B.switchOff();
+		await addLogin(a, "One");
+		expect(await A.sync()).toBe("synced");
+		expect(A.caughtUp()).toBe(false);
+		vi.useFakeTimers({ toFake: ["Date"] });
+		try {
+			// Past the hour between two catch-ups.
+			vi.setSystemTime(Date.now() + 2 * hour);
+			await B.sync();
+			// Back, but what it missed is still to come.
+			expect(B.caughtUp()).toBe(false);
+			await rounds(1, A, B);
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(await names(b)).toEqual(["One"]);
+		expect([A.caughtUp(), B.caughtUp()]).toEqual([true, true]);
+	});
+
+	it("learns from the day's look at the members that no other device is on the mailbox", async () => {
+		const [a, b] = (await testGroup(box, ["a", "b"])) as [TestDevice, TestDevice];
+		const [A, B] = [engine(a), engine(b)];
+		await rounds(2, A, B);
+		await B.switchOff();
+		a.state.reconciled = null;
+		expect(await A.sync()).toBe("synced");
+		expect(A.caughtUp()).toBe(false);
+	});
+
 	it("a late activation catches up from the others' snapshots", async () => {
 		const [a, b, c] = (await testGroup(box, ["a", "b", "c"])) as [
 			TestDevice,
@@ -189,6 +238,7 @@ describe("mailbox sync end to end", () => {
 		await addLogin(a, "Passport");
 		await rounds(2, A, B);
 		expect(await names(b)).toEqual([]);
+		expect(B.caughtUp()).toBe(false);
 		vi.useFakeTimers({ toFake: ["Date"] });
 		try {
 			vi.setSystemTime(Date.now() + 2 * hour);
@@ -222,8 +272,11 @@ describe("mailbox sync end to end", () => {
 				await b.ctx.api.ack({ messages: [m.id] });
 			}
 		}
-		await rounds(2, B, A);
 		await B.sync();
+		expect(B.caughtUp()).toBe(false);
+		await rounds(1, A, B, A);
+		await B.sync();
+		expect(B.caughtUp()).toBe(true);
 		expect(await names(b)).toEqual(["One", "Three", "Two"]);
 		expect(b.state.senders[a.sigKey]?.above).toEqual([]);
 	});
@@ -259,6 +312,7 @@ describe("mailbox sync end to end", () => {
 		await box.setCanPost(false);
 		try {
 			expect(await B.sync()).toBe("collect_only");
+			expect(B.caughtUp()).toBe(false);
 			expect(await names(b)).toEqual(["Bank", "Passport"]);
 		} finally {
 			await box.setCanPost(true);

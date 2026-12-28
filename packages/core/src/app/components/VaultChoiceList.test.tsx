@@ -30,12 +30,16 @@ const device = (publicKey: string) => ({
 });
 
 it("says which vaults sync, with how many devices and when, and which stay on this device", async () => {
+	const at = Date.now() - 5 * 60_000;
 	const meta = new Map<string, unknown>([
 		[
 			"sync.group:v1",
 			{ groupKey: "g", roster: { devices: ["me", "phone", "laptop"].map(device), revoked: [] } },
 		],
-		["sync.lastSyncedAt:v1", Date.now() - 5 * 60_000],
+		["sync.lastSyncedAt:v1", at],
+		// Direct sync didn't start, but the mailbox carries it (#446).
+		["sync.stopped:v1", "relay"],
+		["mailbox.status:v1", { status: "synced", at }],
 	]);
 	const platform = {
 		storage: { getMeta: async (k: string) => meta.get(k) },

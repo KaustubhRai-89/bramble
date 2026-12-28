@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePlatform } from "../../context/PlatformContext";
 import { useVaultRegistry } from "../../hooks/useVaultRegistry";
 import { SYNC_LAST_SYNCED_KEY } from "../../sync";
+import { mailboxStatusKey } from "../../sync/mailbox";
 import { syncKeyFor } from "../../sync/sync-keys";
 import { formatAgo } from "../../util/format-date";
 import { type VaultSyncSummary, vaultSyncSummary } from "../../vault/sync-summary";
@@ -41,6 +42,7 @@ function useSyncSummaries(ids: readonly string[]): ReadonlyMap<string, VaultSync
 						await read(syncKeyFor("sync.group", id)),
 						await read(syncKeyFor(SYNC_LAST_SYNCED_KEY, id)),
 						await read(syncKeyFor("sync.stopped", id)),
+						await read(mailboxStatusKey(id)),
 					),
 				],
 			),

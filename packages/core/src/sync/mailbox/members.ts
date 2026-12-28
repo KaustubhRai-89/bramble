@@ -33,6 +33,7 @@ export async function ensureActive(
 			await ctx.api.create({ members: desired(ctx, roster, waiting) });
 			// Nobody else is active yet, so there is nobody to ask for a catch-up.
 			state.active = true;
+			state.alone = true;
 			state.account = ctx.api.account ? await accountKeyOf(ctx.api.account) : null;
 			return "active";
 		} catch (createErr) {
@@ -46,6 +47,7 @@ export async function ensureActive(
 		}
 	}
 	state.active = true;
+	state.alone = true;
 	state.catchUp = true;
 	return "active";
 }
@@ -108,7 +110,10 @@ export async function reconcileMembers(
 	const want = desired(ctx, roster, waiting);
 	if (!due(ctx, state, want)) return;
 	const fingerprint = want.join(",");
-	const listed = (await ctx.api.members()).members.map((m) => m.sigKey);
+	const { members } = await ctx.api.members();
+	const active = activeSigKeys(roster).filter((k) => k !== ctx.sigKey);
+	if (!members.some((m) => m.status === "active" && active.includes(m.sigKey))) state.alone = true;
+	const listed = members.map((m) => m.sigKey);
 	const add = want.filter((k) => !listed.includes(k));
 	const remove = listed.filter((k) => !want.includes(k));
 	for (let i = 0; i < Math.max(add.length, remove.length); i += MAX_MEMBERS) {

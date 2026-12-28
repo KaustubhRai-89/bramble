@@ -61,6 +61,9 @@ function resendAll(state: MailboxState, members: string[]): void {
 
 export interface MailboxSync {
 	sync(): Promise<MailboxStatus>;
+	/** Whether the last round left this device up to date with another one. "synced" alone doesn't
+	 * say so: nobody else may collect here, or what this device asked for hasn't come yet. */
+	caughtUp(): boolean;
 	switchOff(): Promise<void>;
 }
 
@@ -78,6 +81,7 @@ export function mailboxSync(
 		random: deps.random ?? ((n) => crypto.getRandomValues(new Uint8Array(n))),
 	};
 	let running: Promise<MailboxStatus> | null = null;
+	let caughtUp = false;
 
 	async function round(state: MailboxState): Promise<MailboxStatus> {
 		let local = await ctx.vault.readLocal();
@@ -118,7 +122,8 @@ export function mailboxSync(
 		local = await ctx.vault.readLocal();
 		forgetStrangers(state, activeSigKeys(local.roster));
 		retryRefused(state, activeSigKeys(local.roster));
-		for (const sender of [...state.gaps]) {
+		const missing = [...state.gaps];
+		for (const sender of missing) {
 			await posting(async () => {
 				await requestSnapshot(ctx, state, sender, local.roster);
 				state.gaps = state.gaps.filter((g) => g !== sender);
@@ -140,10 +145,16 @@ export function mailboxSync(
 		const outcome = refused ?? posted;
 		if (account === "unknown") return "account_unknown";
 		if (account === "full") return "quota_exceeded";
-		return outcome === "collect_only" || outcome === "quota_exceeded" ? outcome : "synced";
+		if (outcome === "collect_only" || outcome === "quota_exceeded") return outcome;
+		caughtUp =
+			clean &&
+			!state.alone &&
+			rosterRecipients(ctx, local.roster).some((k) => state.senders[k] && !missing.includes(k));
+		return "synced";
 	}
 
 	async function run(): Promise<MailboxStatus> {
+		caughtUp = false;
 		const state = await store.load();
 		try {
 			return await round(state);
@@ -166,6 +177,7 @@ export function mailboxSync(
 			});
 			return running;
 		},
+		caughtUp: () => caughtUp,
 		async switchOff() {
 			const state = await store.load();
 			await switchOff(ctx, state);

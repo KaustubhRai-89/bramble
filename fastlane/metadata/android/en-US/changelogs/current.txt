@@ -5,6 +5,7 @@ What's new in this release:
 - Reuse an icon from another item in your vault.
 - New Fastmail backups no longer fail with a 409 error.
 - At larger text sizes, the status bar no longer covers an open menu.
+- The last sync time counts the mailbox, not only direct syncs.
 - Various fixes and UI improvements.
 
 No account needed, and anything that leaves your device is end-to-end encrypted.

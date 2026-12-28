@@ -49,6 +49,19 @@ async function popup(peer: ExtPeer): Promise<Page> {
 	return page;
 }
 
+/** The locked browser last synced `hours` ago, as far as it knows. */
+async function lastSyncedHoursAgo(page: Page, hours: number): Promise<void> {
+	await page.evaluate(
+		async (at) => {
+			const held = Object.keys(await chrome.storage.local.get());
+			const stamps = held.filter((key) => key.startsWith("sync.lastSyncedAt:"));
+			if (stamps.length === 0) throw new Error("this browser has never synced");
+			await chrome.storage.local.set(Object.fromEntries(stamps.map((key) => [key, at])));
+		},
+		Date.now() - hours * 3_600_000,
+	);
+}
+
 test("two extensions that are never unlocked together sync through the mailbox", async ({
 	ext,
 	ext2,
@@ -107,6 +120,7 @@ test("two extensions that are never unlocked together sync through the mailbox",
 
 	// Now the first goes away and the second comes back: only the mailbox has the login.
 	await lock(ext.page);
+	await lastSyncedHoursAgo(ext2.page, 9);
 	await unlock(ext2.page, PW);
 	await ext2.page.goto(popupUrl(ext2.extensionId));
 	await gotoSync(ext2.page);
@@ -115,6 +129,10 @@ test("two extensions that are never unlocked together sync through the mailbox",
 		await toList(b);
 		await expect(b.getByText(NAME, { exact: true })).toBeVisible({ timeout: 2_000 });
 	});
+	// The other browser is still locked, so only the mailbox can have moved this on (#446).
+	await expect(
+		b.getByRole("button", { name: /^Synced (now|(1 minute|\d+ minutes) ago)$/ }),
+	).toBeVisible();
 	// The bytes, not just the record: "Open attachment" is enabled only once the blob is held.
 	await syncUntil(ext2.page, async () => {
 		await b.reload();

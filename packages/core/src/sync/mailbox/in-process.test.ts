@@ -56,6 +56,7 @@ vi.mock("./sync", () => ({
 				if (h.gate) await h.gate;
 				return "synced";
 			},
+			caughtUp: () => true,
 			switchOff: async () => {
 				h.switchedOff++;
 			},
@@ -193,6 +194,8 @@ describe("the in-process mailbox", () => {
 		t.cues.state?.(false);
 		await vi.waitFor(() => expect(t.status(A)).toBe("synced"));
 		expect(h.rounds).toEqual([A]);
+		const { at } = t.meta.get(mailboxStatusKey(A)) as { at: number };
+		expect(t.meta.get(`sync.lastSyncedAt:${A}`)).toBe(at);
 
 		t.cues.state?.(true);
 		expect(t.driver.current(A)).toBe(false);

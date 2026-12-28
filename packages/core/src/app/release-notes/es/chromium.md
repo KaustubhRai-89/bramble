@@ -5,3 +5,4 @@ version: 1.53.0
 Mover entradas entre cajas fuertes es más fiable.
 
 - Mover o copiar entradas a otra caja fuerte ahora se realiza en su propia ventana, por lo que no se pierde al cerrar la ventana emergente.
+- La hora de la última sincronización ahora tiene en cuenta el buzón, no solo las sincronizaciones directas entre dispositivos.

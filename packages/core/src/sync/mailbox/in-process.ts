@@ -9,6 +9,7 @@ import type { CryptoAdapter } from "../../adapters/crypto";
 import type { HttpTransport } from "../../adapters/http";
 import type { StorageAdapter } from "../../adapters/storage";
 import type { BlobStore } from "../../vault/blob-store";
+import { SYNC_LAST_SYNCED_KEY } from "..";
 import type { VaultSyncPort } from "../apply-remote";
 import type { EntriesPayload } from "../entries-payload";
 import type { RosterPayload } from "../roster";
@@ -154,6 +155,8 @@ export function createInProcessMailbox(platform: InProcessMailboxPlatform): InPr
 		offHere: async (vaultId) =>
 			(await platform.storage.getMeta<boolean>(syncKeyFor(MAILBOX_OFF_PREF_KEY, vaultId))) === true,
 		writeStatus: (vaultId, record) => platform.storage.setMeta(mailboxStatusKey(vaultId), record),
+		writeLastSynced: (vaultId, at) =>
+			platform.storage.setMeta(syncKeyFor(SYNC_LAST_SYNCED_KEY, vaultId), at),
 		alarms: {
 			create: () => {
 				armed = true;

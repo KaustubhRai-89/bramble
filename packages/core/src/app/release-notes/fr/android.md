@@ -9,4 +9,5 @@ Ouvrir une application directement depuis sa connexion.
 - Donner à un élément l'icône qu'un autre élément de votre coffre-fort utilise déjà.
 - Les nouvelles sauvegardes Fastmail n'échouent plus avec une erreur 409. Si c'est le cas pour la vôtre, modifiez son URL du serveur en https://myfiles.fastmail.com.
 - Avec des tailles de texte plus grandes, la barre d'état ne couvre plus un menu ouvert.
+- L'heure de la dernière synchronisation prend désormais en compte la boîte aux lettres, et non seulement les synchronisations directes entre appareils.
 - Diverses corrections et améliorations de l'interface.

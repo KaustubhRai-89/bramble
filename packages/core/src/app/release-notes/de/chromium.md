@@ -5,3 +5,4 @@ version: 1.53.0
 Das Verschieben von Einträgen zwischen Tresoren ist zuverlässiger.
 
 - Das Verschieben oder Kopieren von Einträgen in einen anderen Tresor läuft jetzt in einem eigenen Fenster ab und geht nicht verloren, wenn das Popup geschlossen wird.
+- Der Zeitpunkt der letzten Synchronisierung berücksichtigt jetzt auch das Postfach, nicht nur direkte Synchronisierungen zwischen Geräten.

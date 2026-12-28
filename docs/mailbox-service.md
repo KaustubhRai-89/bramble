@@ -995,6 +995,10 @@ Worker and hands off to Stripe or BTCPay). No app sells anything in-app.
   receives the account number and the rest through the mailbox itself.
 - **Switching it off on one device** is a device-scoped override for that vault. The device
   deactivates, stays eligible, and nothing piles up for it.
+- **Last synced.** A round stamps the vault's `sync.lastSyncedAt`, as a direct merge does, when it
+  leaves the device up to date with another one: nothing held or missing, and something has come
+  from another device since this one joined or the server last said no other uses the mailbox. A
+  round alone in the mailbox reads "synced" on the Mailbox card and stamps nothing (#446).
 - **Settings UI.** The choice above, the account number, retention (at most the server's
   ceiling), each device's last mailbox check-in in the devices list, and a status line with
   paid-through and quota used. New strings go through Lingui and `pnpm i18n:extract`.

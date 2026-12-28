@@ -6,3 +6,4 @@ version: 1.50.0
 
 - Con «Desbloquear al abrir» activado, «Tocar para desbloquear» ya no falla la primera vez.
 - Mover o copiar entradas a otra caja fuerte ahora se realiza en su propia ventana, por lo que no se pierde al cerrar la ventana emergente.
+- La hora de la última sincronización ahora tiene en cuenta el buzón, no solo las sincronizaciones directas entre dispositivos.

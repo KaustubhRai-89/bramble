@@ -5,3 +5,4 @@ version: 1.53.0
 Lo spostamento di voci tra casseforti è più affidabile.
 
 - Lo spostamento o la copia di voci in un'altra cassaforte ora avviene in una finestra propria, quindi non si perde quando il popup si chiude.
+- L'ora dell'ultima sincronizzazione tiene ora conto anche della casella, non solo delle sincronizzazioni dirette tra dispositivi.
