@@ -14,7 +14,7 @@ import {
 import type { VaultColor } from "@core/vault/vault-colors";
 import { parseRegistry, providerVault, VAULT_REGISTRY_KEY } from "@core/vault/vault-registry";
 import { decodeVaultBlob } from "@core/vault-format";
-import { mobileCrypto } from "./crypto";
+import { cryptoFor } from "./crypto";
 import { mobileStorage } from "./storage";
 import { onVaultStateChange } from "./vault-session";
 
@@ -126,14 +126,15 @@ async function syncBundle(entries: IndexEntry[], vaultId: string): Promise<void>
 	// QuickType identities (cleartext usernames + domains) only when the user opted in.
 	const quickType = (await mobileStorage.getMeta<boolean>(PREF_AUTOFILL_QUICKTYPE)) === true;
 	const m = buildProviderMirror(entries, { quickType });
+	const crypto = cryptoFor(vaultId);
 	// Encrypt the whole list under the VEK. The extension can read no entry data
 	// (names, usernames, passwords) until the user authenticates and it can decrypt
 	// this. Nothing about the vault is in the App Group in cleartext.
-	const enc = await mobileCrypto.encryptWithVek(JSON.stringify(m.credentials));
+	const enc = await crypto.encryptWithVek(JSON.stringify(m.credentials));
 	// Passkeys ride a second VEK-encrypted blob (private keys never at rest in clear).
-	const encPk = await mobileCrypto.encryptWithVek(JSON.stringify(m.passkeys));
+	const encPk = await crypto.encryptWithVek(JSON.stringify(m.passkeys));
 	// Cards and identities a third, for Insert.
-	const encItems = await mobileCrypto.encryptWithVek(JSON.stringify(m.items));
+	const encItems = await crypto.encryptWithVek(JSON.stringify(m.items));
 	const picker = await readPickerView(vaultId);
 	await Bridge.sync({
 		iv: enc.iv,
@@ -199,7 +200,8 @@ const mobileAutofillShared: SharedAdapter = {
 
 export const mobileAutofill: AutofillAdapter = mobileAutofillFor();
 
-/** Lock the provider whenever the app locks, except on an auto-lock timeout. Returns an unsubscribe.
+/** Lock the provider when the app's last vault locks, except on an auto-lock timeout. Returns an
+ * unsubscribe.
  * The provider times out on its own after the same setting, counting fills as activity, which the
  * app's timer can't see: ending it here logged autofill out mid-use whenever the app was opened. */
 export function startAutofillLockSync(): () => void {

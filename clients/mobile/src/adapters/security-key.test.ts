@@ -13,6 +13,8 @@ const h = vi.hoisted(() => ({
 	rejects: {} as Record<string, unknown>,
 	status: null as ((s: SecurityKeyStatus) => void) | null,
 	onState: null as ((locked: boolean) => void) | null,
+	onClosed: null as ((vaultId: string) => void) | null,
+	onScreen: null as string | null,
 	locked: false,
 	order: [] as string[],
 }));
@@ -42,6 +44,11 @@ vi.mock("./vault-session", () => ({
 		h.onState = cb;
 		return () => {};
 	},
+	onVaultClosed: (cb: (vaultId: string) => void) => {
+		h.onClosed = cb;
+		return () => {};
+	},
+	vaultOnScreen: () => h.onScreen,
 }));
 vi.mock("./crypto", () => ({ mobileCrypto: { isLocked: async () => h.locked } }));
 vi.mock("../auto-lock", () => ({
@@ -66,6 +73,8 @@ beforeEach(() => {
 	h.rejects = {};
 	h.status = null;
 	h.onState = null;
+	h.onClosed = null;
+	h.onScreen = null;
 	h.locked = false;
 	h.order = [];
 });
@@ -152,6 +161,27 @@ describe("mobileWebauthnBackend", () => {
 		});
 		await expect(made).rejects.toThrow();
 		expect(h.calls).toEqual([]);
+	});
+
+	describe("a lock while a key is asked for", () => {
+		beforeEach(async () => {
+			h.replies.support = { value: "system" };
+			await installSecurityKeys();
+			h.onScreen = "v1";
+		});
+		const cancels = () => h.calls.filter((c) => JSON.stringify(c).includes("cancel")).length;
+
+		it("ends the request when the vault on screen closes, not when one behind it does", () => {
+			h.onClosed?.("v2");
+			expect(cancels()).toBe(0);
+			h.onClosed?.("v1");
+			expect(cancels()).toBe(1);
+		});
+
+		it("ends it when every vault locks", () => {
+			h.onState?.(true);
+			expect(cancels()).toBe(1);
+		});
 	});
 
 	// #387: iOS's sheet (and Android's USB permission prompt) takes the app out of the

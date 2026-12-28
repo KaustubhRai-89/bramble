@@ -46,11 +46,10 @@ public class AutofillBridgePlugin: CAPPlugin, CAPBridgedPlugin {
 			call.reject("No vault to write AutoFill's copy for")
 			return
 		}
-		// The key the extension seals a login to while the vault is locked (AutofillSeal), from the VEK
-		// in the native core: kept only when that VEK opens this copy, so it is this vault's.
+		// The key the extension seals a login to while the vault is locked (AutofillSeal), from the
+		// vault's VEK in the native core.
 		var sealKey: String?
-		if #available(iOS 26.0, *), (try? decryptWithVek(ivB64: iv, ciphertextB64: ct)) != nil,
-			let vek = (try? exportVek()).flatMap({ Data(base64Encoded: $0) }),
+		if #available(iOS 26.0, *), let vek = (try? exportVek(vault: vaultId)).flatMap({ Data(base64Encoded: $0) }),
 			let key = try? AutofillSeal.publicKey(vek: vek)
 		{
 			sealKey = key.base64EncodedString()
@@ -168,11 +167,12 @@ public class AutofillBridgePlugin: CAPPlugin, CAPBridgedPlugin {
 
 	// Logins the extension made or was asked to save. Read without clearing, and removed only once
 	// the app has saved each one: the password is already on the site. Records sealed while the vault
-	// was locked become VEK records first, so the app reads one kind.
+	// was locked become VEK records of `vaultId` first, so the app reads one kind.
 	@objc func peekPendingLogins(_ call: CAPPluginCall) {
-		if #available(iOS 26.0, *), let vek = (try? exportVek()).flatMap({ Data(base64Encoded: $0) }) {
+		let vaultId = call.getString("vaultId")
+		if #available(iOS 26.0, *), let vek = (try? exportVek(vault: vaultId)).flatMap({ Data(base64Encoded: $0) }) {
 			AutofillSeal.unsealQueue(vek: vek) { text in
-				(try? encryptWithVek(plaintext: text)).map { ["iv": $0.iv, "ciphertext": $0.ciphertext] }
+				(try? encryptWithVek(plaintext: text, vault: vaultId)).map { ["iv": $0.iv, "ciphertext": $0.ciphertext] }
 			}
 		}
 		call.resolve(["pending": AppGroupHandoff.peek(.logins)])

@@ -4,11 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Drive the auto-lock lifecycle wiring by hand: capture the Capacitor App listeners
 // and the adapter calls so we can replay the exact background→foreground sequence a
 // native file picker causes, and assert whether the vault locks.
-const { handlers, isLocked, getMeta, lockForLifecycle } = vi.hoisted(() => ({
+const { handlers, isLocked, getMeta, lockForLifecycle, vaults } = vi.hoisted(() => ({
 	handlers: {} as Record<string, (arg?: unknown) => void>,
 	isLocked: vi.fn(),
 	getMeta: vi.fn(),
 	lockForLifecycle: vi.fn(),
+	vaults: {
+		open: ["v1"],
+		onScreen: null as string | null,
+		opened: (_id?: string) => {},
+	},
 }));
 
 vi.mock("@capacitor/app", () => ({
@@ -25,13 +30,24 @@ vi.mock("@capacitor/app", () => ({
 }));
 vi.mock("./adapters/crypto", () => ({ mobileCrypto: { isLocked } }));
 vi.mock("./adapters/storage", () => ({ mobileStorage: { getMeta } }));
-vi.mock("./adapters/vault-session", () => ({ lockForLifecycle }));
+vi.mock("./adapters/vault-session", () => ({
+	lockForLifecycle,
+	openVaults: async () => [...vaults.open],
+	onVaultOpened: (cb: (id?: string) => void) => {
+		vaults.opened = cb;
+		return () => {};
+	},
+	vaultOnScreen: () => vaults.onScreen,
+	setVaultOnScreen: (id: string | null) => {
+		vaults.onScreen = id;
+	},
+}));
 vi.mock("@core/hooks/usePrefs", () => ({
 	DEFAULT_AUTOLOCK_MINUTES: 15,
 	PREF_AUTOLOCK_MINUTES: "pref.autoLockMinutes",
 }));
 
-import { armFilePickGrace, keepUnlockedOnce, startAutoLock } from "./auto-lock";
+import { armFilePickGrace, keepUnlockedOnce, showVaultOnScreen, startAutoLock } from "./auto-lock";
 
 // Let the fire-and-forget maybeLock() chain (two awaited promises) settle.
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -42,6 +58,8 @@ beforeEach(() => {
 	isLocked.mockResolvedValue(false);
 	getMeta.mockResolvedValue(-1); // "Immediately"
 	lockForLifecycle.mockResolvedValue(undefined);
+	vaults.open = ["v1"];
+	vaults.onScreen = "v1";
 });
 
 afterEach(() => {
@@ -172,6 +190,81 @@ describe("auto-lock after idling in the app", () => {
 		await vi.advanceTimersByTimeAsync(45_000);
 		expect(lockForLifecycle).not.toHaveBeenCalled();
 		await vi.advanceTimersByTimeAsync(15_000);
-		expect(lockForLifecycle).toHaveBeenCalledExactlyOnceWith("idle");
+		expect(lockForLifecycle).toHaveBeenCalledExactlyOnceWith("idle", "v1");
+	});
+
+	// Each vault stays open until its own timer runs out, and using one is not using the others.
+	describe("with several vaults open", () => {
+		const TIMEOUT = 60_000;
+		const locks = () => lockForLifecycle.mock.calls;
+		const touch = () => document.dispatchEvent(new Event("pointerdown"));
+
+		beforeEach(() => {
+			vi.useFakeTimers();
+			getMeta.mockResolvedValue(1);
+			vaults.open = ["v1", "v2"];
+			lockForLifecycle.mockImplementation(async (_why: string, id?: string) => {
+				vaults.open = vaults.open.filter((open) => id !== undefined && open !== id);
+			});
+			cleanups.push(startAutoLock());
+			vaults.opened("v1");
+			vaults.opened("v2");
+			showVaultOnScreen("v2");
+		});
+
+		it("closes the one left behind while the one in use stays open", async () => {
+			for (let i = 0; i < 6; i++) {
+				touch();
+				await vi.advanceTimersByTimeAsync(TIMEOUT / 4);
+			}
+			expect(locks()).toEqual([["idle", "v1"]]);
+			expect(vaults.open).toEqual(["v2"]);
+		});
+
+		it("counts showing a vault again as using it", async () => {
+			await vi.advanceTimersByTimeAsync(TIMEOUT / 2);
+			showVaultOnScreen("v1");
+			await vi.advanceTimersByTimeAsync(TIMEOUT / 2);
+			expect(locks()).toEqual([["idle", "v2"]]);
+		});
+
+		it("starts over for a vault opened again, whenever it was last used", async () => {
+			vaults.open = ["v2"];
+			await vi.advanceTimersByTimeAsync(TIMEOUT - 1);
+			vaults.open = ["v1", "v2"];
+			vaults.opened("v1");
+			showVaultOnScreen("v1");
+			await vi.advanceTimersByTimeAsync(TIMEOUT / 2);
+			expect(locks()).toEqual([["idle", "v2"]]);
+		});
+
+		it("doesn't count a locked screen's touches for the vaults behind it", async () => {
+			showVaultOnScreen(null);
+			for (let i = 0; i < 4; i++) {
+				touch();
+				await vi.advanceTimersByTimeAsync(TIMEOUT / 4);
+			}
+			expect(locks()).toEqual([
+				["idle", "v1"],
+				["idle", "v2"],
+			]);
+		});
+
+		it("closes every one on coming back after longer than the timeout", async () => {
+			vi.setSystemTime(Date.now() + TIMEOUT);
+			handlers.resume?.();
+			await vi.advanceTimersByTimeAsync(0);
+			expect(locks()).toEqual([
+				["away", "v1"],
+				["away", "v2"],
+			]);
+		});
+
+		it("locks them all at once under 'Immediately'", async () => {
+			getMeta.mockResolvedValue(-1);
+			handlers.appStateChange?.({ isActive: false });
+			await vi.advanceTimersByTimeAsync(0);
+			expect(locks()).toEqual([["away"]]);
+		});
 	});
 });

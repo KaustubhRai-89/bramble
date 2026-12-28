@@ -41,7 +41,8 @@ vi.mock("../adapters/storage", () => ({ mobileStorage: { getMeta: async () => un
 vi.mock("../adapters/crypto", () => ({ mobileCrypto: {} }));
 vi.mock("../adapters/files", () => ({ mobileFiles: {} }));
 vi.mock("../adapters/vault-session", () => ({
-	notifyExternalChange: () => {},
+	changed: () => {},
+	onVaultClosed: () => () => {},
 	onVaultStateChange: (cb: (locked: boolean) => void) => {
 		h.onLockChange = cb;
 		return () => {};

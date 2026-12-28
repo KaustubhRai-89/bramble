@@ -30,9 +30,9 @@ vi.mock("@capacitor/core", () => ({
 vi.mock("@capacitor/device", () => ({ Device: { getInfo: async () => ({ osVersion: "18.0" }) } }));
 vi.mock("../sync/sync-manager", () => ({ ACTIVE_VAULT_KEY: "active-vault" }));
 vi.mock("./crypto", () => ({
-	mobileCrypto: {
-		encryptWithVek: async (plaintext: string) => ({ iv: "IV", ciphertext: plaintext }),
-	},
+	cryptoFor: (vaultId: string) => ({
+		encryptWithVek: async (plaintext: string) => ({ iv: `IV-${vaultId}`, ciphertext: plaintext }),
+	}),
 }));
 vi.mock("./storage", () => ({
 	mobileStorage: { getMeta: async (k: string) => meta.get(k), readVaultBlob },
@@ -40,7 +40,7 @@ vi.mock("./storage", () => ({
 
 const { mobileAutofill, startAutofillLockSync } = await import("./autofill");
 const personal = () => mobileAutofill.withVault?.("v1") ?? mobileAutofill;
-const { markLocked, markUnlocked } = await import("./vault-session");
+const { closed, opened } = await import("./vault-session");
 
 function login(over: Partial<IndexEntry> = {}): IndexEntry {
 	return {
@@ -288,24 +288,26 @@ describe("setIndex passkey bundle", () => {
 // The provider keeps its own copy of the VEK for the keep-unlocked window. Locking the app has to
 // end it, or autofill keeps filling without auth after the user locked.
 describe("provider lock", () => {
-	it("locks the provider whenever the app locks", () => {
+	it("locks the provider when the app locks, not when one vault of several closes", () => {
 		const stop = startAutofillLockSync();
-		markUnlocked();
+		opened("v1");
+		opened("v2");
+		closed({ vaultId: "v2", othersOpen: true });
 		expect(bridge.lock).not.toHaveBeenCalled();
-		markLocked();
+		closed();
 		expect(bridge.lock).toHaveBeenCalledTimes(1);
 		stop();
-		markLocked();
+		closed();
 		expect(bridge.lock).toHaveBeenCalledTimes(1);
 	});
 
 	it("leaves the provider unlocked when the app auto-locks", () => {
 		// The provider keeps its own timer, which fills keep alive; the app's can't see them.
 		const stop = startAutofillLockSync();
-		markUnlocked();
-		markLocked("auto");
+		opened("v1");
+		closed({ cause: "auto" });
 		expect(bridge.lock).not.toHaveBeenCalled();
-		markLocked("user");
+		closed({ cause: "user" });
 		expect(bridge.lock).toHaveBeenCalledTimes(1);
 		stop();
 	});

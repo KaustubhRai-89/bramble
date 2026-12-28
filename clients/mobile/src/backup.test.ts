@@ -19,6 +19,11 @@ const h = vi.hoisted(() => ({
 	targetsFor: {} as Record<string, unknown[]>,
 	vaults: [{ id: "v1", isDefault: true }],
 	decryptOk: true,
+	/** Awaited inside a run. */
+	whileRunning: async () => {},
+	runsStarted: 0,
+	/** Vaults that aren't open. */
+	closed: [] as string[],
 	createdWith: [] as { cfg: unknown; transport: unknown }[],
 	signingCalls: [] as { cfg: unknown; send: unknown }[],
 	/** Bodies runBackup was handed, to check what actually went up. */
@@ -64,14 +69,14 @@ vi.mock("./adapters/storage", () => ({
 }));
 
 vi.mock("./adapters/crypto", () => ({
-	mobileCrypto: {
+	cryptoFor: (vaultId: string) => ({
 		decryptWithVek: async (_iv: string, ct: string) => {
-			if (!h.decryptOk) throw new Error("aead::Error");
+			if (!h.decryptOk || h.closed.includes(vaultId)) throw new Error("aead::Error");
 			if (h.base64Key) return atob(ct);
 			if (h.payloadCt !== null && ct === h.payloadCt) return h.payloadJson;
 			return JSON.stringify({ username: "u", password: "p" });
 		},
-	},
+	}),
 }));
 
 vi.mock("./adapters/http", () => ({ mobileHttp: { send: async () => ({}) } }));
@@ -106,6 +111,8 @@ vi.mock("@core/backup/run", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@core/backup/run")>()),
 	runScheduledBackups: async (deps: ScheduledBackupDeps) => {
 		h.deps = deps;
+		h.runsStarted += 1;
+		await h.whileRunning();
 		// Drive the parts this file owns, in the order the real runner does.
 		for (const v of await deps.listVaults()) await deps.loadTargets(v.id);
 		return { attempted: 0, succeeded: [], failed: [], skipped: 0 };
@@ -120,6 +127,8 @@ beforeEach(() => {
 	h.deps = null;
 	h.runs = 0;
 	h.decryptOk = true;
+	h.closed = [];
+	h.whileRunning = async () => {};
 	h.createdWith = [];
 	h.signingCalls = [];
 	h.uploaded = [];
@@ -211,6 +220,31 @@ describe("mobile backup runs", () => {
 		// ...and an upload whose credential was already unwrapped is allowed to finish.
 		await deps.upload("v1", TARGET, { username: "u", password: "p" }, VAULT);
 		expect(h.runs).toBe(1);
+	});
+
+	it("opens each target with its own vault's key, and skips a closed vault's", async () => {
+		startBackupRuns();
+		unlock();
+		await runDueBackups();
+		h.closed = ["v2"];
+		expect(await h.deps?.openCreds("v1", { iv: "i", ciphertext: "c" })).not.toBeNull();
+		expect(await h.deps?.openCreds("v2", { iv: "i", ciphertext: "c" })).toBeNull();
+	});
+
+	it("runs again for a vault opened during a run, once", async () => {
+		startBackupRuns();
+		let finish = () => {};
+		h.whileRunning = () => new Promise<void>((done) => (finish = done));
+		h.runsStarted = 0;
+		unlock();
+		await vi.waitFor(() => expect(h.runsStarted).toBe(1));
+		unlock();
+		unlock();
+		h.whileRunning = async () => {};
+		finish();
+		await vi.waitFor(() => expect(h.runsStarted).toBe(2));
+		await new Promise((r) => setTimeout(r, 0));
+		expect(h.runsStarted).toBe(2);
 	});
 
 	// A target wrapped under another vault's key. Nothing is wrong with the run, so it is a skip
