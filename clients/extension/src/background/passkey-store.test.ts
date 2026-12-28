@@ -111,7 +111,9 @@ describe("savePlacement records history", () => {
 		await savePlacement({ kind: "attach", entryId: "login1", passkey });
 		const env = last().entries.find((e: { id: string }) => e.id === "login1");
 		const plaintext = lastSealed();
-		expect(effectivePartStamps(plaintext, env).items.passkeys).toEqual({ "cred-1": env.hlc });
+		expect(effectivePartStamps(plaintext, env).items.passkeys).toEqual(
+			new Map([["cred-1", [env.hlc]]]),
+		);
 		expect(effectivePartStamps(plaintext, env).parts.name).toEqual(seed);
 		expect(plaintext.partStampsAt).toEqual(env.hlc);
 	});

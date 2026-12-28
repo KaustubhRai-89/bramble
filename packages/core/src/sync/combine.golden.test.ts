@@ -2191,6 +2191,108 @@ const CASES: Record<string, { inputs: unknown[]; output: unknown }> = {
 			],
 		},
 	},
+	itemAddedApart: {
+		inputs: [
+			{
+				envelope: {
+					id: "e",
+					wrappedDek: "w",
+					dekIv: "d",
+					ciphertext: "c",
+					iv: "i",
+					hlc: { wall: 20, counter: 0, node: "p" },
+					vv: { a: { wall: 10, counter: 0, node: "a" }, p: { wall: 20, counter: 0, node: "p" } },
+				},
+				data: {
+					type: "login",
+					name: "GitHub",
+					urls: [],
+					username: "u",
+					password: "p",
+					tags: ["t"],
+					partStamps: {
+						credential: { wall: 10, counter: 0, node: "a" },
+						name: { wall: 10, counter: 0, node: "a" },
+					},
+					partStampsAt: { wall: 20, counter: 0, node: "p" },
+				},
+			},
+			{
+				envelope: {
+					id: "e",
+					wrappedDek: "w",
+					dekIv: "d",
+					ciphertext: "c",
+					iv: "i",
+					hlc: { wall: 30, counter: 0, node: "l" },
+					vv: { a: { wall: 10, counter: 0, node: "a" }, l: { wall: 30, counter: 0, node: "l" } },
+				},
+				data: {
+					type: "login",
+					name: "GitHub",
+					urls: [],
+					username: "u",
+					password: "p",
+					tags: ["t"],
+					partStamps: {
+						credential: { wall: 10, counter: 0, node: "a" },
+						name: { wall: 10, counter: 0, node: "a" },
+					},
+					partStampsAt: { wall: 30, counter: 0, node: "l" },
+				},
+			},
+		],
+		output: {
+			data: {
+				type: "login",
+				name: "GitHub",
+				urls: [],
+				username: "u",
+				password: "p",
+				tags: ["t"],
+				partStamps: {
+					credential: { wall: 10, counter: 0, node: "a" },
+					name: { wall: 10, counter: 0, node: "a" },
+					'added:["tags","t","p"]': { wall: 20, counter: 0, node: "p" },
+				},
+				partStampsAt: { wall: 30, counter: 6, node: "~merge:h-ZfiBBQ4_HvX_oCunqF3A" },
+				itemStamps: { tags: { t: { wall: 30, counter: 0, node: "l" } } },
+			},
+			hlc: { wall: 30, counter: 6, node: "~merge:h-ZfiBBQ4_HvX_oCunqF3A" },
+			causal: {
+				vv: {
+					a: { wall: 10, counter: 0, node: "a" },
+					l: { wall: 30, counter: 0, node: "l" },
+					p: { wall: 20, counter: 0, node: "p" },
+					"~merge:h-ZfiBBQ4_HvX_oCunqF3A": {
+						wall: 30,
+						counter: 6,
+						node: "~merge:h-ZfiBBQ4_HvX_oCunqF3A",
+					},
+				},
+			},
+			replaces: [
+				{
+					id: "e",
+					wrappedDek: "w",
+					dekIv: "d",
+					ciphertext: "c",
+					iv: "i",
+					hlc: { wall: 30, counter: 0, node: "l" },
+					vv: { a: { wall: 10, counter: 0, node: "a" }, l: { wall: 30, counter: 0, node: "l" } },
+				},
+				{
+					id: "e",
+					wrappedDek: "w",
+					dekIv: "d",
+					ciphertext: "c",
+					iv: "i",
+					hlc: { wall: 20, counter: 0, node: "p" },
+					vv: { a: { wall: 10, counter: 0, node: "a" }, p: { wall: 20, counter: 0, node: "p" } },
+				},
+			],
+		},
+	},
 };
 
 describe("combine golden vectors", () => {

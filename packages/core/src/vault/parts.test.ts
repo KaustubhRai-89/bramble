@@ -8,6 +8,7 @@ import {
 	partsEqual,
 	partsOf,
 	stampedPlaintext,
+	storeAdds,
 	URL_ORDER,
 	withPartStamps,
 } from "./parts";
@@ -157,7 +158,7 @@ describe("parts", () => {
 			expect(eff.stale).toBe(true);
 			expect(eff.parts.name).toEqual(at(9));
 			expect(eff.parts.credential).toEqual(at(9));
-			expect(eff.items.tags.work).toEqual(at(9));
+			expect(eff.items.tags.get("work")).toEqual([at(9)]);
 		}
 	});
 
@@ -216,7 +217,12 @@ describe("withPartStamps", () => {
 			{ data: base, version: { hlc: s1 } },
 			at(5),
 		);
-		expect(eff(next).items.tags).toEqual({ work: s1, travel: at(5) });
+		expect(eff(next).items.tags).toEqual(
+			new Map([
+				["work", [s1]],
+				["travel", [at(5)]],
+			]),
+		);
 		expect(eff(next).parts).toEqual(base.partStamps);
 	});
 
@@ -237,6 +243,23 @@ describe("withPartStamps", () => {
 		expect(write(moved, [c, a], 8).partStamps?.[URL_ORDER]).toEqual(at(7));
 	});
 
+	it("keeps every add of an item until it goes", () => {
+		const { also, itemStamps } = storeAdds({ tags: new Map([["work", [at(3), at(2, "m")]]]) });
+		const data = {
+			...base,
+			tags: ["work"],
+			partStamps: { ...base.partStamps, ...also },
+			itemStamps,
+			partStampsAt: at(4),
+		} as Entry;
+		const prev = { data, version: { hlc: at(4) } };
+		const edited = withPartStamps({ ...data, notes: "b" } as Entry, prev, at(5));
+		expect(eff(edited).items.tags).toEqual(new Map([["work", [at(3), at(2, "m")]]]));
+		expect(eff(edited).parts).not.toHaveProperty(Object.keys(also)[0] as string);
+		const removed = withPartStamps({ ...data, tags: [] } as Entry, prev, at(6));
+		expect(removed.partStamps).not.toHaveProperty(Object.keys(also)[0] as string);
+	});
+
 	it("discards stamps the caller supplied", () => {
 		const next = withPartStamps(
 			{ ...base, partStamps: { name: at(99) }, partStampsAt: at(99) } as Entry,
@@ -251,9 +274,9 @@ describe("withPartStamps", () => {
 		const next = withPartStamps(login({ tags: ["work"] }), undefined, at(7));
 		expect(eff(next).parts).toEqual({ name: at(7), credential: at(7) });
 		expect(eff(next).items).toEqual({
-			urls: { "https://github.com": at(7) },
-			tags: { work: at(7) },
-			passkeys: {},
+			urls: new Map([["https://github.com", [at(7)]]]),
+			tags: new Map([["work", [at(7)]]]),
+			passkeys: new Map(),
 		});
 		expect(next.partStampsAt).toEqual(at(7));
 	});
@@ -272,7 +295,12 @@ describe("withPartStamps", () => {
 		const sibling = { ...base, notes: "other", tags: ["work"] } as Entry;
 		const next = withPartStamps(base, { data: base, version: { hlc: s1 } }, at(7), [sibling]);
 		expect(eff(next).parts).toEqual({ name: s1, notes: at(7), credential: s1 });
-		expect(eff(next).items.tags).toEqual({ work: s1, home: at(7) });
+		expect(eff(next).items.tags).toEqual(
+			new Map([
+				["work", [s1]],
+				["home", [at(7)]],
+			]),
+		);
 	});
 
 	it("a part only a superseded version has is recorded as cleared", () => {
@@ -299,7 +327,7 @@ describe("withPartStamps", () => {
 			at(5),
 		);
 		expect(eff(next).parts.urlMatches).toEqual(at(5));
-		expect(eff(next).items.urls).toEqual({ "https://github.com": s1 });
+		expect(eff(next).items.urls).toEqual(new Map([["https://github.com", [s1]]]));
 	});
 });
 

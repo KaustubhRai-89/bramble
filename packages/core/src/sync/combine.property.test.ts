@@ -445,6 +445,21 @@ function settled({ sim }: Run) {
 		.map((e) => ({ e, data: open(e), writes: sim.writes.filter((w) => w.id === e.id) }));
 }
 
+/** A list item is there exactly while some write added it and nothing that saw that write removed it. */
+function expectItemsStand(r: Run): void {
+	for (const { e, data, writes } of settled(r)) {
+		const have = new Set(itemKeys(data));
+		for (const k of new Set(writes.flatMap((w) => [...w.adds]))) {
+			const stands = writes.some(
+				(w) =>
+					w.adds.has(k) &&
+					!writes.some((o) => o.ancestors.has(w.label) && !itemKeys(o.data).includes(k)),
+			);
+			expect(have.has(k), `seed ${r.seed}: ${e.id} ${k}`).toBe(stands);
+		}
+	}
+}
+
 describe.each([
 	["newer builds", false],
 	["newer builds and a Phase A build", true],
@@ -490,22 +505,7 @@ describe.each([
 	});
 
 	it("a list item stays exactly while some write added it and nothing that saw it removed it", async () => {
-		for (const r of await runsFor(mixed)) {
-			for (const { e, data, writes } of settled(r)) {
-				const have = new Set(itemKeys(data));
-				for (const k of new Set(writes.flatMap((w) => [...w.adds]))) {
-					const standing = writes
-						.filter((w) => w.adds.has(k))
-						.filter(
-							(w) =>
-								!writes.some(
-									(later) => later.ancestors.has(w.label) && !itemKeys(later.data).includes(k),
-								),
-						);
-					expect(have.has(k), `seed ${r.seed}: ${e.id} ${k}`).toBe(standing.length > 0);
-				}
-			}
-		}
+		for (const r of await runsFor(mixed)) expectItemsStand(r);
 	});
 });
 
@@ -529,6 +529,12 @@ describe("website order", () => {
 			);
 			for (const other of orders) expect(other, `seed ${seed} devices agree`).toBe(orders[0]);
 		}
+	});
+
+	// Its histories include one item added on two devices apart, then removed by a device that saw
+	// only one of the adds (seed 83).
+	it("keeps the items it orders", () => {
+		for (const r of all.newer) expectItemsStand(r);
 	});
 
 	it("ends as a reorder nothing else superseded left it", () => {

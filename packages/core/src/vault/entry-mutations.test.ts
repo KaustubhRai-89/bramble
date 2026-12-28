@@ -1536,7 +1536,7 @@ describe("createEntryMutations: resolving a conflict", () => {
 		const stamp = next.stamps.get(id)!;
 		const kept = eff(next.entries[0]!);
 		expect(new Set(Object.values(kept.parts))).toEqual(new Set([stamp]));
-		expect(Object.values(kept.items.tags)).toEqual([stamp]);
+		expect([...kept.items.tags.values()]).toEqual([[stamp]]);
 	});
 
 	it("use writes the sibling's content and keeps the displayed password in the changelog", async () => {
@@ -1637,7 +1637,7 @@ describe("createEntryMutations: part stamps", () => {
 		const e = a.entries[0]!;
 		const s = stampOf(a, e.id);
 		expect(eff(e).parts).toEqual({ name: s, credential: s });
-		expect(eff(e).items.tags).toEqual({ work: s });
+		expect(eff(e).items.tags).toEqual(new Map([["work", [s]]]));
 		expect(e.partStampsAt).toEqual(s);
 		t = 2000;
 		const foreign = {
@@ -1678,7 +1678,7 @@ describe("createEntryMutations: part stamps", () => {
 		expect(eff(archived.entries[0]!).parts.name).toEqual(first);
 		t = 3000;
 		const tagged = await h.mutations.setTags(archived, [id], { add: ["work"] });
-		expect(eff(tagged.entries[0]!).items.tags).toEqual({ work: stampOf(tagged, id) });
+		expect(eff(tagged.entries[0]!).items.tags).toEqual(new Map([["work", [stampOf(tagged, id)]]]));
 		expect(tagged.entries[0]!.partStampsAt).toEqual(stampOf(tagged, id));
 	});
 
