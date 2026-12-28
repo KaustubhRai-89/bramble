@@ -1,6 +1,9 @@
 import type { PendingAssociation } from "../adapters/shell";
 import type { Entry, EntryData, LoginEntry } from "../hooks/useVault";
 import { appIdFromUri, extractHostname } from "./autofill-index";
+import { explicitUriMatch } from "./uri-match";
+
+const NON_HOST_OFFERABLE_MATCHES = new Set(["exact", "startsWith", "regex", "never"]);
 
 export interface AssociationUpdate {
 	entryId: string;
@@ -27,7 +30,7 @@ export function planAssociationUpdates(
 	if (pending.length === 0) return [];
 	const scope = activeVaultId ?? "";
 	const byId = new Map(entries.map((e) => [e.id, e]));
-	const acc = new Map<string, { added: string[]; seen: Set<string> }>();
+	const acc = new Map<string, { added: string[]; seen: Set<string>; exactSeen: Set<string> }>();
 	const labels = new Map<string, string>();
 	for (const assoc of pending) {
 		if (assoc.vaultId !== scope || !assoc.url) continue;
@@ -35,11 +38,22 @@ export function planAssociationUpdates(
 		if (entry?.type !== "login" || entry.archivedAt !== undefined) continue;
 		let plan = acc.get(assoc.entryId);
 		if (!plan) {
-			plan = { added: [], seen: new Set(entry.urls.map(targetKey)) };
+			const hostOfferableUrls = entry.urls.filter((url) => {
+				const rule = explicitUriMatch(url, entry.urlMatches);
+				return rule === undefined || !NON_HOST_OFFERABLE_MATCHES.has(rule);
+			});
+			plan = {
+				added: [],
+				seen: new Set(hostOfferableUrls.map(targetKey)),
+				exactSeen: new Set(entry.urls.map((url) => url.trim().toLowerCase())),
+			};
 			acc.set(assoc.entryId, plan);
 		}
+		const normalizedUrl = assoc.url.trim().toLowerCase();
+		if (plan.exactSeen.has(normalizedUrl)) continue;
 		const key = targetKey(assoc.url);
 		if (plan.seen.has(key)) continue;
+		plan.exactSeen.add(normalizedUrl);
 		plan.seen.add(key);
 		plan.added.push(assoc.url);
 		labels.set(key, assoc.label ?? assoc.url);
