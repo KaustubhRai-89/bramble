@@ -10,3 +10,4 @@ version: 1.50.0
 - Wenn Sie das Postfach ausschalten und wieder einschalten, gehen keine in der Zwischenzeit vorgenommenen Änderungen mehr verloren.
 - Erneutes Drücken von Ctrl+Shift+L (Cmd+Shift+L auf einem Mac) füllt das nächste für die Website gespeicherte Login aus.
 - Ziehen Sie die Websites eines Logins in die gewünschte Reihenfolge.
+- Legen Sie für jede Website eines Logins fest, wo Bramble es anbietet: überall auf der Website, nur auf einem Host, nur auf einer genauen Adresse oder nie. Klicken Sie auf das Zahnrad neben der Website.

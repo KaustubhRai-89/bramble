@@ -9,3 +9,4 @@ Mover entradas entre cajas fuertes es más fiable.
 - Desactivar el buzón y volver a activarlo ya no omite los cambios realizados en ese intervalo.
 - Volver a pulsar Ctrl+Shift+L (Cmd+Shift+L en un Mac) rellena el siguiente inicio de sesión guardado para el sitio.
 - Arrastre los sitios web de un inicio de sesión al orden que desee.
+- Elija dónde ofrece Bramble un inicio de sesión, para cada uno de sus sitios web: en cualquier parte del sitio, en un solo host, en una dirección exacta o nunca. Haga clic en el engranaje junto al sitio web.

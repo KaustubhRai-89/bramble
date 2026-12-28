@@ -13,4 +13,5 @@ Open an app straight from its login.
 - The last sync time now counts the mailbox, not only direct syncs between devices.
 - Turning the mailbox off and back on no longer misses changes made in between.
 - Drag a login's websites into the order you want.
+- Choose where Bramble offers a login, for each of its websites: anywhere on the site, on one host only, or never. Tap the gear next to the website.
 - Various fixes and UI improvements.

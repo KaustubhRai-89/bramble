@@ -7,4 +7,5 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Der Zeitpunkt der letzten Synchronisierung berücksichtigt jetzt auch das Postfach, nicht nur direkte Synchronisierungen zwischen Geräten.
 - Wenn Sie das Postfach ausschalten und wieder einschalten, gehen keine in der Zwischenzeit vorgenommenen Änderungen mehr verloren.
 - Ziehen Sie die Websites eines Logins in die gewünschte Reihenfolge.
+- Legen Sie für jede Website eines Logins fest, wo Bramble es anbietet: überall auf der Website, nur auf einem Host oder nie. Tippen Sie auf das Zahnrad neben der Website.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

@@ -7,4 +7,5 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - L'ora dell'ultima sincronizzazione tiene ora conto anche della casella, non solo delle sincronizzazioni dirette tra dispositivi.
 - Disattivare e riattivare la casella non fa più perdere le modifiche effettuate nel frattempo.
 - Trascini i siti web di un accesso nell'ordine che desidera.
+- Scelga dove Bramble propone un accesso, per ciascuno dei suoi siti web: ovunque sul sito, su un solo host o mai. Tocchi l'ingranaggio accanto al sito web.
 - Diverse correzioni e miglioramenti dell'interfaccia.

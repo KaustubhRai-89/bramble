@@ -7,4 +7,5 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - La hora de la última sincronización ahora tiene en cuenta el buzón, no solo las sincronizaciones directas entre dispositivos.
 - Desactivar el buzón y volver a activarlo ya no omite los cambios realizados en ese intervalo.
 - Arrastre los sitios web de un inicio de sesión al orden que desee.
+- Elija dónde ofrece Bramble un inicio de sesión, para cada uno de sus sitios web: en cualquier parte del sitio, en un solo host o nunca. Toque el engranaje junto al sitio web.
 - Varias correcciones y mejoras de la interfaz.

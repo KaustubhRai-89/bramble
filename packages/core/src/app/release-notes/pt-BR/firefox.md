@@ -10,3 +10,4 @@ Tocar para desbloquear funciona no primeiro clique.
 - Desativar e reativar a caixa de correio não perde mais as alterações feitas nesse meio tempo.
 - Pressionar Ctrl+Shift+L (Cmd+Shift+L em um Mac) novamente preenche o próximo login salvo para o site.
 - Arraste os sites de um login para ordená-los como quiser.
+- Escolha onde o Bramble oferece um login, para cada um dos seus sites: em qualquer lugar do site, em apenas um host, em um endereço exato ou nunca. Clique na engrenagem ao lado do website.

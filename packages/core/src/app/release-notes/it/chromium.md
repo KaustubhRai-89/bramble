@@ -9,3 +9,4 @@ Lo spostamento di voci tra casseforti è più affidabile.
 - Disattivare e riattivare la casella non fa più perdere le modifiche effettuate nel frattempo.
 - Premendo di nuovo Ctrl+Shift+L (Cmd+Shift+L su un Mac) si compila l'accesso successivo salvato per il sito.
 - Trascini i siti web di un accesso nell'ordine che desidera.
+- Scelga dove Bramble propone un accesso, per ciascuno dei suoi siti web: ovunque sul sito, su un solo host, su un solo indirizzo esatto o mai. Faccia clic sull'ingranaggio accanto al sito web.
