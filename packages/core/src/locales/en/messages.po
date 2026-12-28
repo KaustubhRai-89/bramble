@@ -1112,6 +1112,10 @@ msgstr "Allow passcode fallback"
 msgid "Allow this use of {keyName}?"
 msgstr "Allow this use of {keyName}?"
 
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Almost linked"
+msgstr "Almost linked"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Already have an account number?"
 msgstr "Already have an account number?"
@@ -2198,8 +2202,12 @@ msgid "Confirm your new password"
 msgstr "Confirm your new password"
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
-msgid "Confirmed. Sign in again on {rp}."
-msgstr "Confirmed. Sign in again on {rp}."
+msgid "Confirmed"
+msgstr "Confirmed"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+#~ msgid "Confirmed. Sign in again on {rp}."
+#~ msgstr "Confirmed. Sign in again on {rp}."
 
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "Confirming with your key continues in a window."
@@ -3775,8 +3783,8 @@ msgstr "In the Autofill tab, open your browser's developer tools, click Generate
 #~ msgstr "In the Bramble extension, press Link on the first screen, or open Settings → Desktop app. Both screens will then show the same symbols."
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
-msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
-msgstr "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
+#~ msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
+#~ msgstr "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #~ msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app. Both screens will then show the same symbols."
@@ -3896,6 +3904,11 @@ msgstr "It stays under Devices until it's removed there."
 #: packages/core/src/app/screens/Settings/components/SshAgentSection.tsx
 msgid "it's in an old encrypted format"
 msgstr "it's in an old encrypted format"
+
+#. It: the Link button, named in the title above
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "It's on the Bramble extension's first screen, or in Settings → Sync → Desktop app."
+msgstr "It's on the Bramble extension's first screen, or in Settings → Sync → Desktop app."
 
 #: packages/core/src/app/components/ui/notes-field.tsx
 msgid "Italic"
@@ -4225,6 +4238,8 @@ msgstr "Link it instead of making a new vault."
 msgid "Link the desktop app to attach files"
 msgstr "Link the desktop app to attach files"
 
+#: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
+#: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Link your desktop app"
 msgstr "Link your desktop app"
@@ -4618,6 +4633,10 @@ msgstr "No archived items found matching your search."
 #: packages/core/src/app/entry-modes/login.tsx
 #~ msgid "No authenticator QR code found on the page. Make sure it's visible, then retry, or paste the setup key."
 #~ msgstr "No authenticator QR code found on the page. Make sure it's visible, then retry, or paste the setup key."
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "No browsers linked"
+msgstr "No browsers linked"
 
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "No built-in icon matches."
@@ -5293,8 +5312,12 @@ msgstr "Pairing devices needs a master password"
 #~ msgstr "Pairing devices needs a master password, so a synced vault keeps it. Disconnect this device from sync to turn it off."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Pairing didn't complete."
-msgstr "Pairing didn't complete."
+msgid "Pairing didn't complete"
+msgstr "Pairing didn't complete"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "Pairing didn't complete."
+#~ msgstr "Pairing didn't complete."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #~ msgid "Pairing gives the new device your vault, so it has to be authorized with your master password. Turn one on in Security, then come back to add the device."
@@ -5557,6 +5580,10 @@ msgstr "Press Enter or comma to add a tag. Press the left arrow to move into the
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press keys…"
 msgstr "Press keys…"
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Press Link in your browser"
+msgstr "Press Link in your browser"
 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press the new shortcut"
@@ -6512,8 +6539,13 @@ msgstr "Set up sync again"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "Set up your {0} vault first, then come back to import."
-msgstr "Set up your {0} vault first, then come back to import."
+#~ msgid "Set up your {0} vault first, then come back to import."
+#~ msgstr "Set up your {0} vault first, then come back to import."
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "Set up your {0} vault, then come back to import."
+msgstr "Set up your {0} vault, then come back to import."
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Set up your vault"
@@ -6664,6 +6696,10 @@ msgstr "Shown in its folder"
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Sign in"
 msgstr "Sign in"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+msgid "Sign in again on {rp}."
+msgstr "Sign in again on {rp}."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 #~ msgid "Sign in and Bramble stores encrypted backups in its own {name} app folder. Only ciphertext is uploaded, so {name} can't read anything in your vault."
@@ -6980,6 +7016,10 @@ msgstr "Sync this vault with your phone, computer or another browser."
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "Sync with the desktop app"
 msgstr "Sync with the desktop app"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Sync your devices"
+msgstr "Sync your devices"
 
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -7660,8 +7700,12 @@ msgstr "This can't be undone:"
 #~ msgstr "This can't be undone. Any passkeys they hold are deleted with them, and the deletion syncs to your other devices."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "This code has expired."
-msgstr "This code has expired."
+msgid "This code has expired"
+msgstr "This code has expired"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "This code has expired."
+#~ msgstr "This code has expired."
 
 #: packages/core/src/app/OptionsApp.tsx
 msgid "This code opens all {vaultCount} vaults you just made."
@@ -8966,8 +9010,12 @@ msgid "You have two vaults"
 msgstr "You have two vaults"
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "You need a vault before you can import into it"
-msgstr "You need a vault before you can import into it"
+#~ msgid "You need a vault before you can import into it"
+#~ msgstr "You need a vault before you can import into it"
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "You need a vault first"
+msgstr "You need a vault first"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

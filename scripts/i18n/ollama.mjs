@@ -161,6 +161,11 @@ function icuMismatch(src, out, language) {
 	return [...icuCategories(src)].some((c) => !got.has(c) && (!has || has.has(c) || /^=/.test(c)));
 }
 
+/** A label or title with no full stop gets none in translation, which the model adds to anything
+ * that reads as a sentence. An ellipsis stays. */
+export const matchFullStop = (source, translated) =>
+	/[.!?:…。।۔]["'”’»)]*\s*$/.test(source) ? translated : translated.replace(/(?<![.．])[.。।۔]\s*$/, "");
+
 async function batchOnce(language, strings) {
 	const system =
 		`You are a professional software-UI translator localizing a privacy-focused ` +
@@ -168,10 +173,11 @@ async function batchOnce(language, strings) {
 		`of the translated strings in the same order as the input, nothing else.`;
 	const text = await chat(system, JSON.stringify(strings));
 	const json = text.slice(text.indexOf("["), text.lastIndexOf("]") + 1);
-	const out = JSON.parse(json);
-	if (out.length !== strings.length) {
-		throw new Error(`count mismatch: sent ${strings.length}, got ${out.length}`);
+	const parsed = JSON.parse(json);
+	if (parsed.length !== strings.length) {
+		throw new Error(`count mismatch: sent ${strings.length}, got ${parsed.length}`);
 	}
+	const out = parsed.map((text, i) => matchFullStop(strings[i], text));
 	// A dropped/mangled placeholder (e.g. %@ -> @) breaks formatting at runtime; reject so
 	// the caller retries, then falls back to per-string.
 	strings.forEach((src, i) => {

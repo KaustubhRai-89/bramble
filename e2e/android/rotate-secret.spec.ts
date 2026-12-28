@@ -27,7 +27,7 @@ async function openSync(page: Page): Promise<void> {
 	await page.getByRole("button", { name: "Settings" }).click();
 	await page.getByRole("button", { name: "Sync", exact: true }).click();
 	await page.getByRole("button", { name: /^Devices/ }).click();
-	await expect(page.getByRole("heading", { name: "Devices" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Devices", exact: true })).toBeVisible();
 }
 
 const toList = (page: Page) => page.getByRole("button", { name: "Go to vault" }).click();

@@ -1029,6 +1029,10 @@ msgstr "암호 폴백 허용"
 msgid "Allow this use of {keyName}?"
 msgstr "{keyName} 사용을 허용하시겠습니까?"
 
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Almost linked"
+msgstr "연결 직전"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Already have an account number?"
 msgstr "이미 계정 번호가 있습니까?"
@@ -2078,8 +2082,12 @@ msgid "Confirm your new password"
 msgstr "새 비밀번호 확인"
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
-msgid "Confirmed. Sign in again on {rp}."
-msgstr "확인되었습니다. {rp}에서 다시 로그인하십시오."
+msgid "Confirmed"
+msgstr "확인됨"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+#~ msgid "Confirmed. Sign in again on {rp}."
+#~ msgstr "확인되었습니다. {rp}에서 다시 로그인하십시오."
 
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "Confirming with your key continues in a window."
@@ -3583,8 +3591,8 @@ msgstr "자동 완성 탭에서 브라우저 개발자 도구를 열고 Generate
 #~ msgstr "Bramble 확장 프로그램의 첫 화면에서 연결을 누르거나 설정 → 데스크톱 앱을 여세요. 그러면 두 화면에 같은 기호가 표시됩니다."
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
-msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
-msgstr "Bramble 확장 프로그램의 첫 화면에서 연결을 누르거나 설정 → 동기화 → 데스크톱 앱을 여세요."
+#~ msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
+#~ msgstr "Bramble 확장 프로그램의 첫 화면에서 연결을 누르거나 설정 → 동기화 → 데스크톱 앱을 여세요."
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #~ msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app. Both screens will then show the same symbols."
@@ -3695,6 +3703,11 @@ msgstr "기기에서 제거하기 전까지 기기 목록에 남아 있습니다
 #: packages/core/src/app/screens/Settings/components/SshAgentSection.tsx
 msgid "it's in an old encrypted format"
 msgstr "오래된 암호화 형식입니다."
+
+#. It: the Link button, named in the title above
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "It's on the Bramble extension's first screen, or in Settings → Sync → Desktop app."
+msgstr "Bramble 확장 프로그램의 첫 번째 화면 또는 “설정” → “동기화” → “데스크톱 앱”에 있습니다."
 
 #: packages/core/src/app/components/ui/notes-field.tsx
 msgid "Italic"
@@ -4000,6 +4013,8 @@ msgstr "새 보관함을 만드는 대신 연결하세요."
 msgid "Link the desktop app to attach files"
 msgstr "파일 첨부를 위해 데스크톱 앱 연결"
 
+#: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
+#: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Link your desktop app"
 msgstr "데스크톱 앱 연결"
@@ -4365,6 +4380,10 @@ msgstr "다음 시도 {0}"
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 msgid "No archived items found matching your search."
 msgstr "검색어와 일치하는 보관된 항목이 없습니다."
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "No browsers linked"
+msgstr "연결된 브라우저 없음"
 
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "No built-in icon matches."
@@ -5004,8 +5023,12 @@ msgid "Pairing devices needs a master password"
 msgstr "기기를 페어링하려면 마스터 비밀번호가 필요합니다."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Pairing didn't complete."
-msgstr "페어링이 완료되지 않았습니다."
+msgid "Pairing didn't complete"
+msgstr "페어링이 완료되지 않았습니다"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "Pairing didn't complete."
+#~ msgstr "페어링이 완료되지 않았습니다."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #~ msgid "Pairing gives the new device your vault, so it has to be authorized with your master password. Turn one on in Security, then come back to add the device."
@@ -5260,6 +5283,10 @@ msgstr "태그를 추가하려면 Enter 키 또는 쉼표를 누르세요. 이�
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press keys…"
 msgstr "키 입력…"
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Press Link in your browser"
+msgstr "브라우저에서 “연결”을 누르세요"
 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press the new shortcut"
@@ -6183,8 +6210,13 @@ msgstr "동기화 다시 설정"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "Set up your {0} vault first, then come back to import."
-msgstr "먼저 {0} 보관함을 설정한 다음 돌아와서 가져오세요."
+#~ msgid "Set up your {0} vault first, then come back to import."
+#~ msgstr "먼저 {0} 보관함을 설정한 다음 돌아와서 가져오세요."
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "Set up your {0} vault, then come back to import."
+msgstr "{0} 보관함을 설정한 다음 가져오려면 다시 돌아오세요."
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Set up your vault"
@@ -6335,6 +6367,10 @@ msgstr "해당 폴더에 표시됨"
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Sign in"
 msgstr "로그인"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+msgid "Sign in again on {rp}."
+msgstr "{rp}에서 다시 로그인하세요."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 #~ msgid "Sign in and Bramble stores encrypted backups in its own {name} app folder. Only ciphertext is uploaded, so {name} can't read anything in your vault."
@@ -6647,6 +6683,10 @@ msgstr "이 보관함을 휴대폰, 컴퓨터 또는 다른 브라우저와 동�
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "Sync with the desktop app"
 msgstr "데스크톱 앱과 동기화"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Sync your devices"
+msgstr "기기 동기화"
 
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -7275,8 +7315,12 @@ msgid "This can't be undone:"
 msgstr "이 작업은 되돌릴 수 없습니다:"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "This code has expired."
-msgstr "이 코드는 만료되었습니다."
+msgid "This code has expired"
+msgstr "이 코드는 만료되었습니다"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "This code has expired."
+#~ msgstr "이 코드는 만료되었습니다."
 
 #: packages/core/src/app/OptionsApp.tsx
 msgid "This code opens all {vaultCount} vaults you just made."
@@ -8520,8 +8564,12 @@ msgid "You have two vaults"
 msgstr "보관함이 두 개 있습니다."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "You need a vault before you can import into it"
-msgstr "가져오려면 먼저 보관함이 필요합니다."
+#~ msgid "You need a vault before you can import into it"
+#~ msgstr "가져오려면 먼저 보관함이 필요합니다."
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "You need a vault first"
+msgstr "먼저 보관함이 필요합니다"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

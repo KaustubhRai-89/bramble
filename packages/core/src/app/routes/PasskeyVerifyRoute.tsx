@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useSearch } from "@tanstack/react-router";
-import { KeyRound } from "lucide-react";
+import { Check, KeyRound } from "lucide-react";
 import { useState } from "react";
 import { usePlatform } from "../../context/PlatformContext";
 import { useVault } from "../../hooks/useVault";
+import { StateScreen } from "../components/StateScreen";
 import { Button } from "../components/ui/button";
 import { PasswordField } from "../components/ui/password-field";
 import { useWebauthnUnlock } from "../hooks/useWebauthnUnlock";
@@ -57,14 +58,16 @@ export function PasskeyVerify({ id, rp, from = "" }: { id: string; rp: string; f
 
 	if (signInAgain) {
 		return (
-			<div className="flex-1 p-6 space-y-4">
-				<p className="text-sm">
-					<Trans>Confirmed. Sign in again on {rp}.</Trans>
-				</p>
-				<Button variant="primary" onClick={() => window.close()}>
-					<Trans>Close</Trans>
-				</Button>
-			</div>
+			<StateScreen
+				icon={Check}
+				title={<Trans>Confirmed</Trans>}
+				text={<Trans>Sign in again on {rp}.</Trans>}
+				actions={
+					<Button variant="primary" onClick={() => window.close()}>
+						<Trans>Close</Trans>
+					</Button>
+				}
+			/>
 		);
 	}
 

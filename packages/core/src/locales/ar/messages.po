@@ -874,6 +874,10 @@ msgstr "السماح برمز الدخول كبديل"
 msgid "Allow this use of {keyName}?"
 msgstr "السماح بهذا الاستخدام لـ{keyName}؟"
 
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Almost linked"
+msgstr "ربط شبه مكتمل"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Already have an account number?"
 msgstr "هل لديك بالفعل رقم حساب؟"
@@ -1745,8 +1749,12 @@ msgid "Confirm your new password"
 msgstr "تأكيد كلمة المرور الجديدة"
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
-msgid "Confirmed. Sign in again on {rp}."
-msgstr "تم التأكيد. سجِّل الدخول مرة أخرى على {rp}."
+msgid "Confirmed"
+msgstr "مؤكَّد"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+#~ msgid "Confirmed. Sign in again on {rp}."
+#~ msgstr "تم التأكيد. سجِّل الدخول مرة أخرى على {rp}."
 
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "Confirming with your key continues in a window."
@@ -3071,8 +3079,8 @@ msgid "In the Autofill tab, open your browser's developer tools, click Generate 
 msgstr "في علامة التبويب Autofill، افتح أدوات المطوّر في المتصفح، وانقر على Generate Private Duck Address، ثم انسخ الرمز بعد التفويض: Bearer في علامة التبويب Network."
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
-msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
-msgstr "في إضافة Bramble، اضغط على «ربط» في الشاشة الأولى، أو افتح الإعدادات ← المزامنة ← تطبيق سطح المكتب."
+#~ msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
+#~ msgstr "في إضافة Bramble، اضغط على «ربط» في الشاشة الأولى، أو افتح الإعدادات ← المزامنة ← تطبيق سطح المكتب."
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
@@ -3166,6 +3174,11 @@ msgstr "يظل ضمن «الأجهزة» حتى يُزال من هناك."
 #: packages/core/src/app/screens/Settings/components/SshAgentSection.tsx
 msgid "it's in an old encrypted format"
 msgstr "بصيغة مشفّرة قديمة"
+
+#. It: the Link button, named in the title above
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "It's on the Bramble extension's first screen, or in Settings → Sync → Desktop app."
+msgstr "تجده في الشاشة الأولى لإضافة Bramble، أو في الإعدادات → المزامنة → تطبيق سطح المكتب."
 
 #: packages/core/src/app/components/ui/notes-field.tsx
 msgid "Italic"
@@ -3449,6 +3462,8 @@ msgstr "اربطه بدلاً من إنشاء خزنة جديدة."
 msgid "Link the desktop app to attach files"
 msgstr "ربط تطبيق سطح المكتب لإرفاق الملفات"
 
+#: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
+#: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Link your desktop app"
 msgstr "ربط تطبيق سطح المكتب"
@@ -3778,6 +3793,10 @@ msgstr "المحاولة التالية {0}"
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 msgid "No archived items found matching your search."
 msgstr "لا توجد عناصر مؤرشفة مطابقة لبحثك."
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "No browsers linked"
+msgstr "لا توجد متصفحات مربوطة"
 
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "No built-in icon matches."
@@ -4283,8 +4302,12 @@ msgid "Pairing devices needs a master password"
 msgstr "يتطلب اقتران الأجهزة كلمة مرور رئيسية"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Pairing didn't complete."
-msgstr "لم يكتمل الاقتران."
+msgid "Pairing didn't complete"
+msgstr "لم يكتمل الاقتران"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "Pairing didn't complete."
+#~ msgstr "لم يكتمل الاقتران."
 
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Panda"
@@ -4499,6 +4522,10 @@ msgstr "اضغط Enter أو الفاصلة لإضافة وسم. اضغط الس�
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press keys…"
 msgstr "اضغط المفاتيح…"
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Press Link in your browser"
+msgstr "اضغط على “ربط” في متصفحك"
 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press the new shortcut"
@@ -5277,8 +5304,13 @@ msgstr "إعادة إعداد المزامنة"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "Set up your {0} vault first, then come back to import."
-msgstr "أنشئ خزنة {0} أولًا، ثم عُد لإجراء الاستيراد."
+#~ msgid "Set up your {0} vault first, then come back to import."
+#~ msgstr "أنشئ خزنة {0} أولًا، ثم عُد لإجراء الاستيراد."
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "Set up your {0} vault, then come back to import."
+msgstr "أنشئ خزنة {0}، ثم عُد إلى الاستيراد."
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Set up your vault"
@@ -5409,6 +5441,10 @@ msgstr "معروض في مجلده"
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Sign in"
 msgstr "تسجيل الدخول"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+msgid "Sign in again on {rp}."
+msgstr "سجّل الدخول مرة أخرى على {rp}."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Sign in and Bramble stores encrypted backups in its own {name} folder."
@@ -5677,6 +5713,10 @@ msgstr "زامن هذه الخزنة مع هاتفك أو حاسوبك أو مت
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "Sync with the desktop app"
 msgstr "مزامنة مع تطبيق سطح المكتب"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Sync your devices"
+msgstr "مزامنة أجهزتك"
 
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -6173,8 +6213,12 @@ msgid "This can't be undone:"
 msgstr "لا يمكن التراجع عن هذا:"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "This code has expired."
-msgstr "انتهت صلاحية هذا الرمز."
+msgid "This code has expired"
+msgstr "انتهت صلاحية هذا الرمز"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "This code has expired."
+#~ msgstr "انتهت صلاحية هذا الرمز."
 
 #: packages/core/src/app/OptionsApp.tsx
 msgid "This code opens all {vaultCount} vaults you just made."
@@ -7268,8 +7312,12 @@ msgid "You have two vaults"
 msgstr "لديك خزنتان"
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "You need a vault before you can import into it"
-msgstr "تحتاج إلى خزنة قبل الاستيراد إليها"
+#~ msgid "You need a vault before you can import into it"
+#~ msgstr "تحتاج إلى خزنة قبل الاستيراد إليها"
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "You need a vault first"
+msgstr "تحتاج إلى خزنة أولًا"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

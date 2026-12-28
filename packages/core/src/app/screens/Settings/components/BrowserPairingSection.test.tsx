@@ -135,6 +135,21 @@ afterEach(() => {
 });
 
 describe("the list of linked browsers", () => {
+	it("says there are none, once that is known, with the way to link one", async () => {
+		mount();
+		expect(screen.queryByRole("button")).toBeNull();
+		expect(await screen.findByRole("heading", { name: "No browsers linked" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Connect a browser" })).toBeTruthy();
+	});
+
+	it("lists them instead when there are some", async () => {
+		h.listed = [{ publicKey: "pk", label: "Chrome on Mac", pairedAt: 1 }];
+		mount();
+		expect(await screen.findByText("Chrome on Mac")).toBeTruthy();
+		expect(screen.queryByText("No browsers linked")).toBeNull();
+		expect(screen.getByRole("button", { name: "Connect a browser" })).toBeTruthy();
+	});
+
 	it("drops a browser as soon as the sync group removes it", async () => {
 		h.listed = [{ publicKey: "pk", label: "Chrome on Mac", pairedAt: 1 }];
 		mount();
@@ -214,7 +229,7 @@ describe("connecting a browser by emoji", () => {
 	it("opens the link window and offers no code for an older extension", async () => {
 		await connect();
 		expect(screen.queryByRole("button", { name: /older extension/i })).toBeNull();
-		expect(screen.getByText(/in the bramble extension, press link/i)).toBeTruthy();
+		expect(screen.getByText("Press Link in your browser")).toBeTruthy();
 	});
 
 	it("says to press Link only once this vault's invite is ready", async () => {
@@ -231,7 +246,7 @@ describe("connecting a browser by emoji", () => {
 		expect(screen.queryByText(/press link/i)).toBeNull();
 
 		ready();
-		expect(await screen.findByText(/in the bramble extension, press link/i)).toBeTruthy();
+		expect(await screen.findByText("Press Link in your browser")).toBeTruthy();
 	});
 
 	it("opens no link window when the invite cannot be prepared, and Continue tries again", async () => {
@@ -247,7 +262,7 @@ describe("connecting a browser by emoji", () => {
 		expect(screen.queryByText(/press link/i)).toBeNull();
 
 		fireEvent.click(screen.getByRole("button", { name: /^continue$/i }));
-		expect(await screen.findByText(/in the bramble extension, press link/i)).toBeTruthy();
+		expect(await screen.findByText("Press Link in your browser")).toBeTruthy();
 	});
 
 	it("keeps the password for the retry", async () => {

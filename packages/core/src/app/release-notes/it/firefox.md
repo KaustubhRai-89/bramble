@@ -11,3 +11,4 @@ version: 1.50.0
 - Premendo di nuovo Ctrl+Shift+L (Cmd+Shift+L su un Mac) si compila l'accesso successivo salvato per il sito.
 - Trascini i siti web di un accesso nell'ordine che desidera.
 - Scelga dove Bramble propone un accesso, per ciascuno dei suoi siti web: ovunque sul sito, su un solo host, su un solo indirizzo esatto o mai. Faccia clic sull'ingranaggio accanto al sito web.
+- Diverse correzioni e miglioramenti dell'interfaccia.

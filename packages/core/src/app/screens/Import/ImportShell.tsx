@@ -1,5 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { ArrowLeft, ArrowLeftRight, Loader2, ShieldCheck, Upload } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Import, Loader2, ShieldCheck, Upload } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { MAX_ATTACHMENT_BYTES } from "../../../backup/archive";
@@ -45,6 +45,7 @@ import type { VaultColor } from "../../../vault/vault-colors";
 import { FilePickerRow } from "../../components/FilePickerRow";
 import { DoneMark } from "../../components/GlyphHeader";
 import { LIST_ROW, RowTile } from "../../components/list-row";
+import { StateScreen } from "../../components/StateScreen";
 import { Button } from "../../components/ui/button";
 import { cn } from "../../components/ui/utils";
 import { VaultChoiceList } from "../../components/VaultChoiceList";
@@ -426,20 +427,19 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 	if (!hasVault && !into) {
 		return (
 			<Shell onClose={onClose}>
-				<Header subtitle={t`You need a vault before you can import into it`} />
-				<div className="text-center space-y-4">
-					<p className="text-sm text-muted-foreground">
-						<Trans>Set up your {shell.appName} vault first, then come back to import.</Trans>
-					</p>
-					<Button
-						variant="primary"
-						size="none"
-						onClick={() => window.location.assign(window.location.pathname)}
-						className="px-5 py-2.5 text-sm"
-					>
-						<Trans>Set up a vault</Trans>
-					</Button>
-				</div>
+				<StateScreen
+					icon={Import}
+					title={<Trans>You need a vault first</Trans>}
+					text={<Trans>Set up your {shell.appName} vault, then come back to import.</Trans>}
+					actions={
+						<Button
+							variant="primary"
+							onClick={() => window.location.assign(window.location.pathname)}
+						>
+							<Trans>Set up a vault</Trans>
+						</Button>
+					}
+				/>
 			</Shell>
 		);
 	}

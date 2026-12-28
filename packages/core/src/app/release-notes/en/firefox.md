@@ -11,3 +11,4 @@ Tap to unlock works on the first click.
 - Pressing Ctrl+Shift+L (Cmd+Shift+L on a Mac) again fills the next login saved for the site.
 - Drag a login's websites into the order you want.
 - Choose where Bramble offers a login, for each of its websites: anywhere on the site, on one host only, on one exact address, or never. Click the gear next to the website.
+- Various fixes and UI improvements.

@@ -1108,6 +1108,10 @@ msgstr "বিকল্প হিসেবে পাসকোড ব্যবহ
 msgid "Allow this use of {keyName}?"
 msgstr "{keyName}-এর এই ব্যবহারের অনুমতি দেবেন?"
 
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Almost linked"
+msgstr "প্রায় লিংক করা হয়েছে"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Already have an account number?"
 msgstr "ইতিমধ্যে কি আপনার একটি অ্যাকাউন্ট নম্বর আছে?"
@@ -2186,8 +2190,12 @@ msgid "Confirm your new password"
 msgstr "আপনার নতুন পাসওয়ার্ড নিশ্চিত করুন"
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
-msgid "Confirmed. Sign in again on {rp}."
-msgstr "নিশ্চিত হয়েছে। {rp}-এ আবার সাইন ইন করুন।"
+msgid "Confirmed"
+msgstr "নিশ্চিত করা হয়েছে"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+#~ msgid "Confirmed. Sign in again on {rp}."
+#~ msgstr "নিশ্চিত হয়েছে। {rp}-এ আবার সাইন ইন করুন।"
 
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "Confirming with your key continues in a window."
@@ -3763,8 +3771,8 @@ msgstr "Autofill ট্যাবে আপনার ব্রাউজারে�
 #~ msgstr "Bramble এক্সটেনশনের প্রথম স্ক্রিনে লিংক চাপুন, অথবা সেটিংস → ডেস্কটপ অ্যাপ খুলুন। এরপর দুই স্ক্রিনেই একই চিহ্ন দেখা যাবে।"
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
-msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
-msgstr "Bramble এক্সটেনশনে, প্রথম স্ক্রিনে লিংক করুন চাপুন, অথবা সেটিংস → সিঙ্ক → ডেস্কটপ অ্যাপ খুলুন।"
+#~ msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
+#~ msgstr "Bramble এক্সটেনশনে, প্রথম স্ক্রিনে লিংক করুন চাপুন, অথবা সেটিংস → সিঙ্ক → ডেস্কটপ অ্যাপ খুলুন।"
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #~ msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app. Both screens will then show the same symbols."
@@ -3884,6 +3892,11 @@ msgstr "এটি ডিভাইসের অধীনে থাকে যত�
 #: packages/core/src/app/screens/Settings/components/SshAgentSection.tsx
 msgid "it's in an old encrypted format"
 msgstr "এটি পুরোনো এনক্রিপ্টেড ফর্ম্যাটে আছে"
+
+#. It: the Link button, named in the title above
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "It's on the Bramble extension's first screen, or in Settings → Sync → Desktop app."
+msgstr "এটি Bramble এক্সটেনশনের প্রথম স্ক্রিনে, অথবা সেটিংস → সিঙ্ক → ডেস্কটপ অ্যাপ-এ আছে।"
 
 #: packages/core/src/app/components/ui/notes-field.tsx
 msgid "Italic"
@@ -4209,6 +4222,8 @@ msgstr "নতুন ভল্ট না বানিয়ে এটির স�
 msgid "Link the desktop app to attach files"
 msgstr "ফাইল সংযুক্ত করতে ডেস্কটপ অ্যাপ লিংক করুন"
 
+#: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
+#: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Link your desktop app"
 msgstr "আপনার ডেস্কটপ অ্যাপ লিংক করুন"
@@ -4602,6 +4617,10 @@ msgstr "সার্চের সাথে মেলে এমন কোনো �
 #: packages/core/src/app/entry-modes/login.tsx
 #~ msgid "No authenticator QR code found on the page. Make sure it's visible, then retry, or paste the setup key."
 #~ msgstr "No authenticator QR code found on the page. Make sure it's visible, then retry, or paste the setup key."
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "No browsers linked"
+msgstr "কোনো ব্রাউজার লিংক করা হয়নি"
 
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "No built-in icon matches."
@@ -5277,8 +5296,12 @@ msgstr "ডিভাইস যুক্ত করতে মাস্টার �
 #~ msgstr "Pairing devices needs a master password, so a synced vault keeps it. Disconnect this device from sync to turn it off."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Pairing didn't complete."
-msgstr "ডিভাইস যুক্ত করা শেষ হয়নি।"
+msgid "Pairing didn't complete"
+msgstr "পেয়ারিং সম্পন্ন হয়নি"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "Pairing didn't complete."
+#~ msgstr "ডিভাইস যুক্ত করা শেষ হয়নি।"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #~ msgid "Pairing gives the new device your vault, so it has to be authorized with your master password. Turn one on in Security, then come back to add the device."
@@ -5541,6 +5564,10 @@ msgstr "ট্যাগ যোগ করতে Enter বা কমা চাপ�
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press keys…"
 msgstr "কী চাপুন…"
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Press Link in your browser"
+msgstr "আপনার ব্রাউজারে “লিংক করুন” চাপুন"
 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press the new shortcut"
@@ -6488,8 +6515,13 @@ msgstr "আবার সিঙ্ক সেট আপ করুন"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "Set up your {0} vault first, then come back to import."
-msgstr "আগে আপনার {0} ভল্ট সেট আপ করুন, তারপর ফিরে এসে ইমপোর্ট করুন।"
+#~ msgid "Set up your {0} vault first, then come back to import."
+#~ msgstr "আগে আপনার {0} ভল্ট সেট আপ করুন, তারপর ফিরে এসে ইমপোর্ট করুন।"
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "Set up your {0} vault, then come back to import."
+msgstr "আপনার {0} ভল্ট সেট আপ করুন, তারপর ইমপোর্ট করতে ফিরে আসুন।"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Set up your vault"
@@ -6640,6 +6672,10 @@ msgstr "এর ফোল্ডারে দেখানো হয়েছে"
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Sign in"
 msgstr "সাইন ইন করুন"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+msgid "Sign in again on {rp}."
+msgstr "{rp}-তে আবার সাইন ইন করুন।"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 #~ msgid "Sign in and Bramble stores encrypted backups in its own {name} app folder. Only ciphertext is uploaded, so {name} can't read anything in your vault."
@@ -6956,6 +6992,10 @@ msgstr "আপনার ফোন, কম্পিউটার বা অন্�
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "Sync with the desktop app"
 msgstr "ডেস্কটপ অ্যাপের সাথে সিঙ্ক করুন"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Sync your devices"
+msgstr "আপনার ডিভাইস সিঙ্ক করুন"
 
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -7632,8 +7672,12 @@ msgstr "এটি পূর্বাবস্থায় ফেরানো য
 #~ msgstr "This can't be undone. Any passkeys they hold are deleted with them, and the deletion syncs to your other devices."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "This code has expired."
-msgstr "এই কোডের মেয়াদ শেষ হয়ে গেছে।"
+msgid "This code has expired"
+msgstr "এই কোডের মেয়াদ শেষ হয়েছে"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "This code has expired."
+#~ msgstr "এই কোডের মেয়াদ শেষ হয়ে গেছে।"
 
 #: packages/core/src/app/OptionsApp.tsx
 msgid "This code opens all {vaultCount} vaults you just made."
@@ -8930,8 +8974,12 @@ msgid "You have two vaults"
 msgstr "আপনার দুটি ভল্ট আছে"
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "You need a vault before you can import into it"
-msgstr "ইমপোর্ট করার আগে আপনার একটি ভল্ট থাকা দরকার"
+#~ msgid "You need a vault before you can import into it"
+#~ msgstr "ইমপোর্ট করার আগে আপনার একটি ভল্ট থাকা দরকার"
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "You need a vault first"
+msgstr "আপনার প্রথমে একটি ভল্ট প্রয়োজন"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

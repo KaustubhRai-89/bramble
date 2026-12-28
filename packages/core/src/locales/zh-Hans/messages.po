@@ -874,6 +874,10 @@ msgstr "允许使用设备密码作为备选"
 msgid "Allow this use of {keyName}?"
 msgstr "允许此次使用 {keyName}？"
 
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Almost linked"
+msgstr "即将完成关联"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Already have an account number?"
 msgstr "已有账号？"
@@ -1745,8 +1749,12 @@ msgid "Confirm your new password"
 msgstr "确认新密码"
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
-msgid "Confirmed. Sign in again on {rp}."
-msgstr "已确认。请在 {rp} 上重新登录。"
+msgid "Confirmed"
+msgstr "已确认"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+#~ msgid "Confirmed. Sign in again on {rp}."
+#~ msgstr "已确认。请在 {rp} 上重新登录。"
 
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "Confirming with your key continues in a window."
@@ -3071,8 +3079,8 @@ msgid "In the Autofill tab, open your browser's developer tools, click Generate 
 msgstr "在 Autofill 标签页中，打开浏览器的开发者工具，点击 Generate Private Duck Address，然后在“网络”标签页中复制 authorization: Bearer 后面的令牌。"
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
-msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
-msgstr "在 Bramble 扩展中，在首个界面点按“关联”，或打开“设置 → 同步 → 桌面应用”。"
+#~ msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
+#~ msgstr "在 Bramble 扩展中，在首个界面点按“关联”，或打开“设置 → 同步 → 桌面应用”。"
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
@@ -3166,6 +3174,11 @@ msgstr "它会一直显示在“设备”下，直到在那里将其移除。"
 #: packages/core/src/app/screens/Settings/components/SshAgentSection.tsx
 msgid "it's in an old encrypted format"
 msgstr "它采用旧的加密格式"
+
+#. It: the Link button, named in the title above
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "It's on the Bramble extension's first screen, or in Settings → Sync → Desktop app."
+msgstr "它位于 Bramble 扩展的第一个屏幕上，或在“设置”→“同步”→“桌面应用”中。"
 
 #: packages/core/src/app/components/ui/notes-field.tsx
 msgid "Italic"
@@ -3449,6 +3462,8 @@ msgstr "请关联它，而不是新建保险库。"
 msgid "Link the desktop app to attach files"
 msgstr "关联桌面应用以添加附件"
 
+#: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
+#: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Link your desktop app"
 msgstr "关联您的桌面应用"
@@ -3778,6 +3793,10 @@ msgstr "下次尝试：{0}"
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 msgid "No archived items found matching your search."
 msgstr "没有与您的搜索匹配的已归档条目。"
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "No browsers linked"
+msgstr "未关联任何浏览器"
 
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "No built-in icon matches."
@@ -4283,8 +4302,12 @@ msgid "Pairing devices needs a master password"
 msgstr "配对设备需要主密码"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Pairing didn't complete."
-msgstr "配对未完成。"
+msgid "Pairing didn't complete"
+msgstr "配对未完成"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "Pairing didn't complete."
+#~ msgstr "配对未完成。"
 
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Panda"
@@ -4499,6 +4522,10 @@ msgstr "按 Enter 键或逗号添加标签。按左方向键移到已添加的�
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press keys…"
 msgstr "请按键…"
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Press Link in your browser"
+msgstr "请在您的浏览器中点击“关联”"
 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press the new shortcut"
@@ -5277,8 +5304,13 @@ msgstr "重新设置同步"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "Set up your {0} vault first, then come back to import."
-msgstr "请先设置您的 {0} 保险库，然后回来导入。"
+#~ msgid "Set up your {0} vault first, then come back to import."
+#~ msgstr "请先设置您的 {0} 保险库，然后回来导入。"
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "Set up your {0} vault, then come back to import."
+msgstr "设置好您的 {0} 保险库，然后返回导入。"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Set up your vault"
@@ -5409,6 +5441,10 @@ msgstr "已在其文件夹中显示"
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Sign in"
 msgstr "登录"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+msgid "Sign in again on {rp}."
+msgstr "在 {rp} 上重新登录。"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Sign in and Bramble stores encrypted backups in its own {name} folder."
@@ -5677,6 +5713,10 @@ msgstr "将此保险库与您的手机、电脑或其他浏览器同步。"
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "Sync with the desktop app"
 msgstr "与桌面应用同步"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Sync your devices"
+msgstr "同步您的设备"
 
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -6173,8 +6213,12 @@ msgid "This can't be undone:"
 msgstr "此操作无法撤销："
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "This code has expired."
-msgstr "此代码已过期。"
+msgid "This code has expired"
+msgstr "此代码已过期"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "This code has expired."
+#~ msgstr "此代码已过期。"
 
 #: packages/core/src/app/OptionsApp.tsx
 msgid "This code opens all {vaultCount} vaults you just made."
@@ -7268,8 +7312,12 @@ msgid "You have two vaults"
 msgstr "您有两个保险库"
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "You need a vault before you can import into it"
-msgstr "需要先有保险库才能导入"
+#~ msgid "You need a vault before you can import into it"
+#~ msgstr "需要先有保险库才能导入"
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "You need a vault first"
+msgstr "您需要先创建一个保险库"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

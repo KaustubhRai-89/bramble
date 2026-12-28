@@ -874,6 +874,10 @@ msgstr "Разрешить вход по код-паролю как запасн
 msgid "Allow this use of {keyName}?"
 msgstr "Разрешить это использование {keyName}?"
 
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Almost linked"
+msgstr "Почти привязано"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Already have an account number?"
 msgstr "Уже есть номер аккаунта?"
@@ -1745,8 +1749,12 @@ msgid "Confirm your new password"
 msgstr "Подтвердите новый пароль"
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
-msgid "Confirmed. Sign in again on {rp}."
-msgstr "Подтверждено. Войдите снова на {rp}."
+msgid "Confirmed"
+msgstr "Подтверждено"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+#~ msgid "Confirmed. Sign in again on {rp}."
+#~ msgstr "Подтверждено. Войдите снова на {rp}."
 
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "Confirming with your key continues in a window."
@@ -3071,8 +3079,8 @@ msgid "In the Autofill tab, open your browser's developer tools, click Generate 
 msgstr "На вкладке Autofill откройте инструменты разработчика браузера, нажмите Generate Private Duck Address и скопируйте токен после авторизации: Bearer на вкладке Network."
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
-msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
-msgstr "В расширении Bramble нажмите Связать на первом экране или откройте Настройки → Синхронизация → Настольное приложение."
+#~ msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
+#~ msgstr "В расширении Bramble нажмите Связать на первом экране или откройте Настройки → Синхронизация → Настольное приложение."
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
@@ -3166,6 +3174,11 @@ msgstr "Он остаётся в разделе «Устройства», пок
 #: packages/core/src/app/screens/Settings/components/SshAgentSection.tsx
 msgid "it's in an old encrypted format"
 msgstr "он в старом зашифрованном формате"
+
+#. It: the Link button, named in the title above
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "It's on the Bramble extension's first screen, or in Settings → Sync → Desktop app."
+msgstr "Кнопка находится на первом экране расширения Bramble или в разделе Настройки → Синхронизация → Настольное приложение."
 
 #: packages/core/src/app/components/ui/notes-field.tsx
 msgid "Italic"
@@ -3449,6 +3462,8 @@ msgstr "Привязать его, а не создавать новое хра�
 msgid "Link the desktop app to attach files"
 msgstr "Привяжите настольное приложение, чтобы прикреплять файлы"
 
+#: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
+#: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Link your desktop app"
 msgstr "Привяжите настольное приложение"
@@ -3778,6 +3793,10 @@ msgstr "Следующая попытка {0}"
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 msgid "No archived items found matching your search."
 msgstr "В архиве нет записей, соответствующих вашему запросу."
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "No browsers linked"
+msgstr "Нет привязанных браузеров"
 
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "No built-in icon matches."
@@ -4283,8 +4302,12 @@ msgid "Pairing devices needs a master password"
 msgstr "Для сопряжения устройств нужен мастер-пароль"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Pairing didn't complete."
-msgstr "Сопряжение не завершилось."
+msgid "Pairing didn't complete"
+msgstr "Сопряжение не завершено"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "Pairing didn't complete."
+#~ msgstr "Сопряжение не завершилось."
 
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Panda"
@@ -4499,6 +4522,10 @@ msgstr "Нажмите Enter или запятую, чтобы добавить 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press keys…"
 msgstr "Нажмите клавиши…"
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Press Link in your browser"
+msgstr "Нажмите «Привязать» в браузере"
 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press the new shortcut"
@@ -5277,8 +5304,13 @@ msgstr "Настроить синхронизацию заново"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "Set up your {0} vault first, then come back to import."
-msgstr "Сначала настройте хранилище {0}, а затем вернитесь, чтобы выполнить импорт."
+#~ msgid "Set up your {0} vault first, then come back to import."
+#~ msgstr "Сначала настройте хранилище {0}, а затем вернитесь, чтобы выполнить импорт."
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "Set up your {0} vault, then come back to import."
+msgstr "Настройте своё хранилище {0}, затем вернитесь, чтобы выполнить импорт."
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Set up your vault"
@@ -5409,6 +5441,10 @@ msgstr "Показывается в своей папке"
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Sign in"
 msgstr "Войти"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+msgid "Sign in again on {rp}."
+msgstr "Войдите снова на {rp}."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Sign in and Bramble stores encrypted backups in its own {name} folder."
@@ -5677,6 +5713,10 @@ msgstr "Синхронизируйте это хранилище с телефо
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "Sync with the desktop app"
 msgstr "Синхронизировать с настольным приложением"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Sync your devices"
+msgstr "Синхронизируйте устройства"
 
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -6173,8 +6213,12 @@ msgid "This can't be undone:"
 msgstr "Это действие нельзя отменить:"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "This code has expired."
-msgstr "Срок действия этого кода истёк."
+msgid "This code has expired"
+msgstr "Срок действия этого кода истёк"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "This code has expired."
+#~ msgstr "Срок действия этого кода истёк."
 
 #: packages/core/src/app/OptionsApp.tsx
 msgid "This code opens all {vaultCount} vaults you just made."
@@ -7268,8 +7312,12 @@ msgid "You have two vaults"
 msgstr "У вас два хранилища"
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "You need a vault before you can import into it"
-msgstr "Сначала создайте хранилище, чтобы импортировать в него данные"
+#~ msgid "You need a vault before you can import into it"
+#~ msgstr "Сначала создайте хранилище, чтобы импортировать в него данные"
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "You need a vault first"
+msgstr "Сначала нужно хранилище"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

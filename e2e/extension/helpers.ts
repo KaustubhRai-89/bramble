@@ -810,7 +810,7 @@ export async function gotoSync(page: Page) {
 	await openSettings(page);
 	await page.getByRole("button", { name: "Sync", exact: true }).click();
 	await page.getByRole("button", { name: /^Devices/ }).click();
-	await expect(page.getByRole("heading", { name: "Devices" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Devices", exact: true })).toBeVisible();
 }
 
 /** From an unlocked popup, open Settings -> Sync and one of its pages by its row's name. */
@@ -818,7 +818,7 @@ export async function gotoSyncPage(page: Page, name: "Devices" | "Mailbox" | "De
 	await openSettings(page);
 	await page.getByRole("button", { name: "Sync", exact: true }).click();
 	await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
-	await expect(page.getByRole("heading", { name })).toBeVisible();
+	await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 }
 
 /** From an unlocked popup, open Settings and select the Backups panel. */

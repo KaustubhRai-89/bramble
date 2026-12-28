@@ -185,46 +185,52 @@ export function VaultSetup({
 
 	const creating = effectiveMode === "create";
 	const count = vaultCount ?? 0;
+	const header = (
+		<SetupHeader mode={effectiveMode} mobile={mobile} adding={adding} onCancel={onBack} />
+	);
 	return (
 		<div className="min-h-screen bg-background flex flex-col">
-			<div className="mx-auto w-full max-w-xl pt-4 pb-6">
-				<SetupHeader mode={effectiveMode} mobile={mobile} adding={adding} onCancel={onBack} />
-				{effectiveMode !== "desktop" && desktopLink && (
-					<div className="px-5">
-						<DesktopLinkBanner onLink={() => handleModeChange("desktop")} />
-					</div>
-				)}
-				{effectiveMode !== "desktop" && (
-					<ModeTabs
-						mode={effectiveMode}
-						onChange={handleModeChange}
-						disabled={busy || importing}
-						showRestore={!!(onRestore && into)}
-						showJoin={!!onJoin}
+			<div className="mx-auto flex w-full max-w-xl flex-1 flex-col pt-4 pb-6">
+				{effectiveMode === "desktop" ? (
+					<DesktopLinkCard
+						from={adding ? "add" : "setup"}
+						header={header}
+						onBack={() => handleModeChange("create")}
+						onLinked={onDesktopLinked}
 					/>
+				) : (
+					<>
+						{header}
+						{desktopLink && (
+							<div className="px-5">
+								<DesktopLinkBanner onLink={() => handleModeChange("desktop")} />
+							</div>
+						)}
+						<ModeTabs
+							mode={effectiveMode}
+							onChange={handleModeChange}
+							disabled={busy || importing}
+							showRestore={!!(onRestore && into)}
+							showJoin={!!onJoin}
+						/>
+						<div className="px-5 pt-4">
+							{effectiveMode === "restore" && onRestore && into ? (
+								<RestoreOrImport onRestored={onRestore} into={into} />
+							) : effectiveMode === "join" && onJoin ? (
+								<JoinCard onJoin={onJoin} busy={!!joining} error={joinError ?? null} />
+							) : (
+								<PasswordCard
+									form={form}
+									busy={busy}
+									submitError={submitError}
+									onSubmit={handleCreate}
+									showName={adding}
+									defaultColor={newColor}
+								/>
+							)}
+						</div>
+					</>
 				)}
-				<div className="px-5 pt-4">
-					{effectiveMode === "desktop" ? (
-						<DesktopLinkCard
-							from={adding ? "add" : "setup"}
-							onBack={() => handleModeChange("create")}
-							onLinked={onDesktopLinked}
-						/>
-					) : effectiveMode === "restore" && onRestore && into ? (
-						<RestoreOrImport onRestored={onRestore} into={into} />
-					) : effectiveMode === "join" && onJoin ? (
-						<JoinCard onJoin={onJoin} busy={!!joining} error={joinError ?? null} />
-					) : (
-						<PasswordCard
-							form={form}
-							busy={busy}
-							submitError={submitError}
-							onSubmit={handleCreate}
-							showName={adding}
-							defaultColor={newColor}
-						/>
-					)}
-				</div>
 			</div>
 			{adding && (
 				<footer className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-3 py-1.5 text-xs text-muted-foreground">

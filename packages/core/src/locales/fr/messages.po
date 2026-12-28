@@ -1108,6 +1108,10 @@ msgstr "Autoriser le recours au code d’accès"
 msgid "Allow this use of {keyName}?"
 msgstr "Autoriser cette utilisation de {keyName} ?"
 
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Almost linked"
+msgstr "Presque lié"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Already have an account number?"
 msgstr "Vous avez déjà un numéro de compte ?"
@@ -2190,8 +2194,12 @@ msgid "Confirm your new password"
 msgstr "Confirmer le nouveau mot de passe"
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
-msgid "Confirmed. Sign in again on {rp}."
-msgstr "Confirmé. Reconnectez-vous sur {rp}."
+msgid "Confirmed"
+msgstr "Confirmé"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+#~ msgid "Confirmed. Sign in again on {rp}."
+#~ msgstr "Confirmé. Reconnectez-vous sur {rp}."
 
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "Confirming with your key continues in a window."
@@ -3763,8 +3771,8 @@ msgstr "Dans l’onglet Remplissage automatique, ouvrez les outils de développe
 #~ msgstr "Dans l'extension Bramble, appuyez sur Lier sur le premier écran, ou ouvrez Réglages → Application de bureau. Les deux écrans afficheront alors les mêmes symboles."
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
-msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
-msgstr "Dans l’extension Bramble, appuyez sur Lier sur le premier écran, ou ouvrez Paramètres → Synchronisation → Application de bureau."
+#~ msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
+#~ msgstr "Dans l’extension Bramble, appuyez sur Lier sur le premier écran, ou ouvrez Paramètres → Synchronisation → Application de bureau."
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #~ msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app. Both screens will then show the same symbols."
@@ -3884,6 +3892,11 @@ msgstr "Il reste dans Appareils jusqu'à ce qu'il y soit supprimé."
 #: packages/core/src/app/screens/Settings/components/SshAgentSection.tsx
 msgid "it's in an old encrypted format"
 msgstr "Elle est dans un ancien format chiffré"
+
+#. It: the Link button, named in the title above
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "It's on the Bramble extension's first screen, or in Settings → Sync → Desktop app."
+msgstr "Il se trouve sur le premier écran de l'extension Bramble, ou dans Paramètres → Synchronisation → Application de bureau."
 
 #: packages/core/src/app/components/ui/notes-field.tsx
 msgid "Italic"
@@ -4213,6 +4226,8 @@ msgstr "Liez-le au lieu de créer un nouveau coffre."
 msgid "Link the desktop app to attach files"
 msgstr "Lier l’application de bureau pour joindre des fichiers"
 
+#: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
+#: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Link your desktop app"
 msgstr "Lier votre application de bureau"
@@ -4606,6 +4621,10 @@ msgstr "Aucune entrée archivée ne correspond à votre recherche."
 #: packages/core/src/app/entry-modes/login.tsx
 #~ msgid "No authenticator QR code found on the page. Make sure it's visible, then retry, or paste the setup key."
 #~ msgstr "Aucun code QR d'authentificateur trouvé sur la page. Assurez-vous qu'il est visible, puis réessayez ou collez la clé de configuration."
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "No browsers linked"
+msgstr "Aucun navigateur lié"
 
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "No built-in icon matches."
@@ -5277,8 +5296,12 @@ msgstr "L'association d'appareils nécessite un mot de passe principal"
 #~ msgstr "L'association d'appareils nécessite un mot de passe principal, donc un coffre synchronisé le conserve. Déconnectez cet appareil de la synchronisation pour le désactiver."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Pairing didn't complete."
-msgstr "L'appariement n'a pas abouti."
+msgid "Pairing didn't complete"
+msgstr "L'association n'est pas terminée"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "Pairing didn't complete."
+#~ msgstr "L'appariement n'a pas abouti."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #~ msgid "Pairing gives the new device your vault, so it has to be authorized with your master password. Turn one on in Security, then come back to add the device."
@@ -5541,6 +5564,10 @@ msgstr "Appuyez sur Entrée ou sur la virgule pour ajouter un tag. Appuyez sur l
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press keys…"
 msgstr "Appuyer sur les touches…"
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Press Link in your browser"
+msgstr "Appuyez sur Lier dans votre navigateur"
 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press the new shortcut"
@@ -6496,8 +6523,13 @@ msgstr "Configurer à nouveau la synchronisation"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "Set up your {0} vault first, then come back to import."
-msgstr "Configurez d'abord votre coffre {0}, puis revenez pour importer."
+#~ msgid "Set up your {0} vault first, then come back to import."
+#~ msgstr "Configurez d'abord votre coffre {0}, puis revenez pour importer."
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "Set up your {0} vault, then come back to import."
+msgstr "Configurez votre coffre-fort {0}, puis revenez pour importer."
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Set up your vault"
@@ -6648,6 +6680,10 @@ msgstr "Affiché dans son dossier"
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Sign in"
 msgstr "Se connecter"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+msgid "Sign in again on {rp}."
+msgstr "Connectez-vous à nouveau sur {rp}."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 #~ msgid "Sign in and Bramble stores encrypted backups in its own {name} app folder. Only ciphertext is uploaded, so {name} can't read anything in your vault."
@@ -6964,6 +7000,10 @@ msgstr "Synchroniser ce coffre avec votre téléphone, votre ordinateur ou un au
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "Sync with the desktop app"
 msgstr "Synchroniser avec l’application de bureau"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Sync your devices"
+msgstr "Synchroniser vos appareils"
 
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -7636,8 +7676,12 @@ msgstr "Cette action ne peut pas être annulée :"
 #~ msgstr "Cette action est irréversible. Toutes les clés d’accès associées seront supprimées avec les entrées, et la suppression est synchronisée sur vos autres appareils."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "This code has expired."
-msgstr "Ce code a expiré."
+msgid "This code has expired"
+msgstr "Ce code a expiré"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "This code has expired."
+#~ msgstr "Ce code a expiré."
 
 #: packages/core/src/app/OptionsApp.tsx
 msgid "This code opens all {vaultCount} vaults you just made."
@@ -8942,8 +8986,12 @@ msgid "You have two vaults"
 msgstr "Vous avez deux coffres-forts."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "You need a vault before you can import into it"
-msgstr "Un coffre-fort est nécessaire avant de pouvoir effectuer l'importation."
+#~ msgid "You need a vault before you can import into it"
+#~ msgstr "Un coffre-fort est nécessaire avant de pouvoir effectuer l'importation."
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "You need a vault first"
+msgstr "Vous devez d'abord avoir un coffre-fort"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

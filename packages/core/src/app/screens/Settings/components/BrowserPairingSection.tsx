@@ -15,7 +15,9 @@ import { relayOrDefault } from "../../../../sync/transport/relay-url";
 import { formatDate } from "../../../../util/format-date";
 import { isVaultEmpty, readVaultContents } from "../../../../vault/vault-empty";
 import { displayLabel } from "../../../../vault/vault-registry";
+import { Puzzle } from "../../../components/icons/Puzzle";
 import { SasDisplay } from "../../../components/SasDisplay";
+import { StateScreen } from "../../../components/StateScreen";
 import { Button } from "../../../components/ui/button";
 import { InlineConfirm } from "../../../components/ui/inline-confirm";
 import { Modal } from "../../../components/ui/modal";
@@ -37,8 +39,8 @@ export function BrowserPairingSection() {
 	const { inviteDevice, verifyMasterPassword } = useVaultActions();
 	const { hasPasswordSlot, entries, files } = useVault();
 	const { vaults, activeId } = useVaultRegistry();
-	/** Every linked browser, the baseline a new link is told apart from. */
-	const [browsers, setBrowsers] = useState<PairedBrowser[]>([]);
+	/** Every linked browser, the baseline a new link is told apart from. Null until read. */
+	const [browsers, setBrowsers] = useState<PairedBrowser[] | null>(null);
 	/** Those that also sync this vault, listed under Devices as well. */
 	const [syncing, setSyncing] = useState<ReadonlySet<string>>(new Set());
 	/** The browser whose Disconnect is asking. */
@@ -81,6 +83,7 @@ export function BrowserPairingSection() {
 			await pairing.identity();
 			setError(null);
 		} catch (e) {
+			setBrowsers((read) => read ?? []);
 			setError(e instanceof Error ? e.message : String(e));
 		}
 	}, [pairing]);
@@ -181,7 +184,7 @@ export function BrowserPairingSection() {
 		setError(null);
 		setConnected(null);
 		setFinishing(null);
-		knownBefore.current = new Set(browsers.map((b) => b.publicKey));
+		knownBefore.current = new Set(browsers?.map((b) => b.publicKey));
 		try {
 			await publishSummary();
 			await pairing.beginLinkWindow?.();
@@ -292,71 +295,92 @@ export function BrowserPairingSection() {
 		}
 	};
 
+	if (browsers === null) return null;
+
+	const none = !open && browsers.length === 0;
+	const centred = none || (open && !linkPending);
+	const failure = error && <p className="text-xs text-destructive">{error}</p>;
+	const connect = (size: "sm" | "md") => (
+		<Button variant="primary" size={size} onClick={begin}>
+			{t`Connect a browser`}
+		</Button>
+	);
+	const cancel = (
+		<Button variant="secondary" onClick={() => void stop()}>
+			<Trans>Cancel</Trans>
+		</Button>
+	);
+
 	return (
-		<div className="space-y-4 pt-4">
+		<div className={centred ? "flex flex-1 flex-col" : "space-y-4 pt-4"}>
 			{connected !== null && (
 				<p className="text-xs text-primary">
 					<Trans>Connected to {connected}.</Trans>
 				</p>
 			)}
-			{!open ? (
+			{none ? (
+				<StateScreen
+					icon={Puzzle}
+					title={<Trans>No browsers linked</Trans>}
+					text={t`Sync this vault to the Bramble extension.`}
+					actions={connect("md")}
+				>
+					{failure}
+				</StateScreen>
+			) : !open ? (
 				<>
 					<p className="text-sm">{t`Sync this vault to the Bramble extension.`}</p>
 					{/* Every linked browser, as many as Sync's row counts. One that syncs this vault is under
 					    Devices too: removing it there ends its sync and its link, while Disconnect here
 					    ends only the link. */}
-					{browsers.length > 0 && (
-						<ul className="divide-y divide-border border-y border-border">
-							{browsers.map((browser) => (
-								<li key={browser.publicKey} className="flex flex-wrap items-center gap-3 py-2.5">
-									<div className="min-w-0 flex-1">
-										{/* Self-declared at pairing time, so it is shown as information and
+					<ul className="divide-y divide-border border-y border-border">
+						{browsers.map((browser) => (
+							<li key={browser.publicKey} className="flex flex-wrap items-center gap-3 py-2.5">
+								<div className="min-w-0 flex-1">
+									{/* Self-declared at pairing time, so it is shown as information and
 										    never used to decide anything. */}
-										<p className="text-sm font-medium truncate">{browser.label}</p>
-										{/* The browser's link key, which the browser shows too, beside Desktop app:
+									<p className="text-sm font-medium truncate">{browser.label}</p>
+									{/* The browser's link key, which the browser shows too, beside Desktop app:
 										    how two "Chrome on Mac" rows tell apart (#227). */}
-										<p className="text-xs text-muted-foreground">
-											<span className="font-mono">{shortKey(browser.publicKey)}</span>
-											{" · "}
-											<Trans>Connected {formatDate(browser.pairedAt)}</Trans>
-											{syncing.has(browser.publicKey) && (
-												<>
-													{" · "}
-													<Trans>Syncs this vault</Trans>
-												</>
-											)}
-										</p>
-									</div>
-									<InlineConfirm
-										variant="destructiveOutline"
-										armed={disconnecting === browser.publicKey}
-										onArmedChange={(armed) => setDisconnecting(armed ? browser.publicKey : null)}
-										confirmLabel={<Trans>Disconnect</Trans>}
-										onConfirm={() => forget(browser.publicKey)}
-										trigger={(arm) => (
-											<Button
-												variant="ghost"
-												size="sm"
-												aria-label={t`Disconnect this browser`}
-												onClick={arm}
-											>
-												<Trash2 className="w-4 h-4" />
-											</Button>
+									<p className="text-xs text-muted-foreground">
+										<span className="font-mono">{shortKey(browser.publicKey)}</span>
+										{" · "}
+										<Trans>Connected {formatDate(browser.pairedAt)}</Trans>
+										{syncing.has(browser.publicKey) && (
+											<>
+												{" · "}
+												<Trans>Syncs this vault</Trans>
+											</>
 										)}
-									/>
-									{/* Under the row, so the question never squeezes the browser's name. */}
-									{disconnecting === browser.publicKey && syncing.has(browser.publicKey) && (
-										<p className="basis-full text-xs text-muted-foreground">
-											<Trans>It stays under Devices until it's removed there.</Trans>
-										</p>
+									</p>
+								</div>
+								<InlineConfirm
+									variant="destructiveOutline"
+									armed={disconnecting === browser.publicKey}
+									onArmedChange={(armed) => setDisconnecting(armed ? browser.publicKey : null)}
+									confirmLabel={<Trans>Disconnect</Trans>}
+									onConfirm={() => forget(browser.publicKey)}
+									trigger={(arm) => (
+										<Button
+											variant="ghost"
+											size="sm"
+											aria-label={t`Disconnect this browser`}
+											onClick={arm}
+										>
+											<Trash2 className="w-4 h-4" />
+										</Button>
 									)}
-								</li>
-							))}
-						</ul>
-					)}
-					<Button variant="primary" size="sm" onClick={begin}>
-						{t`Connect a browser`}
-					</Button>
+								/>
+								{/* Under the row, so the question never squeezes the browser's name. */}
+								{disconnecting === browser.publicKey && syncing.has(browser.publicKey) && (
+									<p className="basis-full text-xs text-muted-foreground">
+										<Trans>It stays under Devices until it's removed there.</Trans>
+									</p>
+								)}
+							</li>
+						))}
+					</ul>
+					{connect("sm")}
 				</>
 			) : linkPending ? (
 				<div className="space-y-3 text-center">
@@ -397,33 +421,31 @@ export function BrowserPairingSection() {
 				</div>
 			) : finishing !== null ? (
 				// Listed once it holds the vault. Cancel abandons the pairing on this side.
-				<div className="space-y-3 text-center">
-					<p className="text-sm text-muted-foreground">
-						<Trans>Waiting for {finishing} to finish linking…</Trans>
-					</p>
-					<div>
-						<Button variant="secondary" size="sm" onClick={() => void stop()}>
-							<Trans>Cancel</Trans>
-						</Button>
-					</div>
-				</div>
+				<StateScreen
+					icon={Puzzle}
+					title={<Trans>Almost linked</Trans>}
+					text={<Trans>Waiting for {finishing} to finish linking…</Trans>}
+					busy
+					actions={cancel}
+				>
+					{failure}
+				</StateScreen>
 			) : (
-				<div className="space-y-3 text-center">
-					<p className="text-sm text-muted-foreground">
-						<Trans>
-							In the Bramble extension, press Link on the first screen, or open Settings → Sync →
-							Desktop app.
+				<StateScreen
+					icon={Puzzle}
+					title={<Trans>Press Link in your browser</Trans>}
+					text={
+						<Trans comment="It: the Link button, named in the title above">
+							It's on the Bramble extension's first screen, or in Settings → Sync → Desktop app.
 						</Trans>
-					</p>
-					<div>
-						<Button variant="secondary" size="sm" onClick={() => void stop()}>
-							<Trans>Cancel</Trans>
-						</Button>
-					</div>
-				</div>
+					}
+					actions={cancel}
+				>
+					{failure}
+				</StateScreen>
 			)}
 
-			{error && <p className="text-xs text-destructive">{error}</p>}
+			{!centred && failure}
 			<Modal
 				open={gateOpen}
 				onClose={() => {

@@ -1,6 +1,16 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
-import { Check, ChevronDown, ChevronRight, Copy, MoreHorizontal, X } from "lucide-react";
+import {
+	Check,
+	ChevronDown,
+	ChevronRight,
+	Copy,
+	MonitorSmartphone,
+	MoreHorizontal,
+	TimerOff,
+	Unlink,
+	X,
+} from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCan, usePlatform } from "../../../../context/PlatformContext";
@@ -30,6 +40,7 @@ import { deriveIceUrl, iceOrDefault, iceUrlForRelay } from "../../../../sync/tra
 import { DEFAULT_RELAY, relayOrDefault } from "../../../../sync/transport/relay-url";
 import { formatAgo, formatDate } from "../../../../util/format-date";
 import { SasDisplay } from "../../../components/SasDisplay";
+import { StateScreen } from "../../../components/StateScreen";
 import { SyncKeysLost } from "../../../components/SyncKeysLost";
 import { AdvancedDisclosure } from "../../../components/ui/advanced-disclosure";
 import { breakable } from "../../../components/ui/breakable";
@@ -659,23 +670,34 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 	);
 	// Joining another device's vault makes a vault of its own, which only per-vault-sync hosts (the
 	// extension) can do from here; on single-active mobile the join path is the first-run setup.
-	const addButtons = (
+	const addButtons = (size: "sm" | "md") => (
 		<>
-			<div className="flex flex-wrap items-center gap-2">
-				<Button variant="primary" size="sm" onClick={beginAddDevice} disabled={notSyncing}>
-					<Trans>Add a device</Trans>
+			<Button variant="primary" size={size} onClick={beginAddDevice} disabled={notSyncing}>
+				<Trans>Add a device</Trans>
+			</Button>
+			{canPerVaultSync && (
+				<Button variant="secondary" size={size} onClick={() => void shell.openSetup("join")}>
+					<Trans>Join a device</Trans>
 				</Button>
-				{canPerVaultSync && (
-					<Button variant="secondary" size="sm" onClick={() => void shell.openSetup("join")}>
-						<Trans>Join a device</Trans>
-					</Button>
-				)}
-			</div>
+			)}
 		</>
 	);
+	const newCode = (
+		<Button
+			variant="secondary"
+			onClick={() => {
+				setPairingCode(null);
+				beginAddDevice();
+			}}
+		>
+			<Trans>Generate a new code</Trans>
+		</Button>
+	);
+	const centred = group !== undefined && !inGroup && !keysLost;
+	const failure = actionError && <p className="text-xs text-destructive">{actionError}</p>;
 
 	return (
-		<div className="space-y-4 pt-4">
+		<div className={centred ? "flex flex-1 flex-col" : "space-y-4 pt-4"}>
 			{/* Nothing until the group is read, so a paired vault never flashes the invite screen. */}
 			{group === undefined ? (
 				groupUnreadable && (
@@ -935,28 +957,29 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 						})}
 					</ul>
 
-					{addButtons}
+					<div className="flex flex-wrap items-center gap-2">{addButtons("sm")}</div>
 				</>
-			) : (
-				// Not in a group yet: invite a device to this vault, or join another's. Neither can work
-				// while another vault here holds the keys that are gone.
+			) : keysLost ? (
+				// Inviting or joining can't work while another vault here holds the keys that are gone.
 				<>
 					<p className="text-sm">
-						{keysLost ? (
-							<Trans>Not syncing: this device's sync keys are gone.</Trans>
-						) : (
-							<Trans>Sync this vault with your phone, computer or another browser.</Trans>
-						)}
+						<Trans>Not syncing: this device's sync keys are gone.</Trans>
 					</p>
-					{keysLost ? (
-						<SyncKeysLost vaultIds={keysLost} onDone={() => void refreshGroup()} />
-					) : (
-						addButtons
-					)}
+					<SyncKeysLost vaultIds={keysLost} onDone={() => void refreshGroup()} />
 				</>
+			) : (
+				// Not in a group yet: invite a device to this vault, or join another's.
+				<StateScreen
+					icon={MonitorSmartphone}
+					title={<Trans>Sync your devices</Trans>}
+					text={<Trans>Sync this vault with your phone, computer or another browser.</Trans>}
+					actions={addButtons("md")}
+				>
+					{failure}
+				</StateScreen>
 			)}
 
-			{actionError && <p className="text-xs text-destructive">{actionError}</p>}
+			{!centred && failure}
 
 			{/* Outside the group branch: pairing again holds the group out of storage meanwhile. */}
 			<PairAgainDialog
@@ -1079,41 +1102,21 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 						{inviteError !== null ? (
 							// A device tried and it didn't work. The invite is spent, so the code must go: a
 							// QR that can no longer pair is worse than none, because it just gets scanned again.
-							<>
-								<p className="text-sm">
-									<Trans>Pairing didn't complete.</Trans>
-								</p>
-								<p className="text-xs text-muted-foreground">{inviteError}</p>
-								<Button
-									variant="secondary"
-									size="sm"
-									onClick={() => {
-										setPairingCode(null);
-										beginAddDevice();
-									}}
-								>
-									<Trans>Generate a new code</Trans>
-								</Button>
-							</>
+							<StateScreen
+								icon={Unlink}
+								warning
+								title={<Trans>Pairing didn't complete</Trans>}
+								text={inviteError}
+								actions={newCode}
+							/>
 						) : inviteExpired ? (
 							// Expired: hide the code outright rather than leaving a dead one on screen to be
 							// photographed. The invite is already dead on the host side (its own timer).
-							<>
-								<p className="text-sm">
-									<Trans>This code has expired.</Trans>
-								</p>
-
-								<Button
-									variant="secondary"
-									size="sm"
-									onClick={() => {
-										setPairingCode(null);
-										beginAddDevice();
-									}}
-								>
-									<Trans>Generate a new code</Trans>
-								</Button>
-							</>
+							<StateScreen
+								icon={TimerOff}
+								title={<Trans>This code has expired</Trans>}
+								actions={newCode}
+							/>
 						) : (
 							<>
 								<p className="text-xs text-muted-foreground">

@@ -874,6 +874,10 @@ msgstr "אפשור קוד גישה כחלופה"
 msgid "Allow this use of {keyName}?"
 msgstr "לאשר את השימוש הזה ב־{keyName}?"
 
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Almost linked"
+msgstr "כמעט מקושר"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Already have an account number?"
 msgstr "כבר יש מספר חשבון?"
@@ -1745,8 +1749,12 @@ msgid "Confirm your new password"
 msgstr "אימות הסיסמה החדשה"
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
-msgid "Confirmed. Sign in again on {rp}."
-msgstr "אושר. יש להתחבר שוב ב־{rp}."
+msgid "Confirmed"
+msgstr "אושר"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+#~ msgid "Confirmed. Sign in again on {rp}."
+#~ msgstr "אושר. יש להתחבר שוב ב־{rp}."
 
 #: packages/core/src/app/components/ReauthField.tsx
 msgid "Confirming with your key continues in a window."
@@ -3071,8 +3079,8 @@ msgid "In the Autofill tab, open your browser's developer tools, click Generate 
 msgstr "בכרטיסייה Autofill, יש לפתוח את כלי המפתחים של הדפדפן, ללחוץ על Generate Private Duck Address, ולהעתיק את האסימון שאחרי authorization: Bearer בכרטיסייה Network."
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
-msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
-msgstr "בתוסף Bramble, יש ללחוץ על קישור במסך הראשון, או לפתוח את הגדרות → סנכרון → אפליקציית שולחן העבודה."
+#~ msgid "In the Bramble extension, press Link on the first screen, or open Settings → Sync → Desktop app."
+#~ msgstr "בתוסף Bramble, יש ללחוץ על קישור במסך הראשון, או לפתוח את הגדרות → סנכרון → אפליקציית שולחן העבודה."
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
@@ -3166,6 +3174,11 @@ msgstr "הוא נשאר תחת מכשירים עד שיוסר משם."
 #: packages/core/src/app/screens/Settings/components/SshAgentSection.tsx
 msgid "it's in an old encrypted format"
 msgstr "הוא בפורמט הצפנה ישן"
+
+#. It: the Link button, named in the title above
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "It's on the Bramble extension's first screen, or in Settings → Sync → Desktop app."
+msgstr "זה נמצא במסך הראשון של תוסף Bramble, או ב״הגדרות״ → ״סנכרון״ → ״אפליקציית שולחן העבודה״."
 
 #: packages/core/src/app/components/ui/notes-field.tsx
 msgid "Italic"
@@ -3449,6 +3462,8 @@ msgstr "אפשר לקשר אותה במקום ליצור כספת חדשה."
 msgid "Link the desktop app to attach files"
 msgstr "כדי לצרף קבצים יש לקשר את אפליקציית שולחן העבודה"
 
+#: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
+#: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Link your desktop app"
 msgstr "קישור אפליקציית שולחן העבודה"
@@ -3778,6 +3793,10 @@ msgstr "הניסיון הבא {0}"
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 msgid "No archived items found matching your search."
 msgstr "לא נמצאו פריטים בארכיון שתואמים לחיפוש."
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "No browsers linked"
+msgstr "אין דפדפנים מקושרים"
 
 #: packages/core/src/app/entry-modes/icon.tsx
 msgid "No built-in icon matches."
@@ -4283,8 +4302,12 @@ msgid "Pairing devices needs a master password"
 msgstr "צימוד מכשירים דורש סיסמה ראשית"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Pairing didn't complete."
-msgstr "הצימוד לא הושלם."
+msgid "Pairing didn't complete"
+msgstr "הצימוד לא הושלם"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "Pairing didn't complete."
+#~ msgstr "הצימוד לא הושלם."
 
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Panda"
@@ -4499,6 +4522,10 @@ msgstr "כדי להוסיף תגית יש להקיש Enter או פסיק. כדי
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press keys…"
 msgstr "הקשת מקשים…"
+
+#: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
+msgid "Press Link in your browser"
+msgstr "יש ללחוץ על ״קישור״ בדפדפן"
 
 #: packages/core/src/app/screens/Settings/components/QuickAccessShortcutRow.tsx
 msgid "Press the new shortcut"
@@ -5277,8 +5304,13 @@ msgstr "הגדרת סנכרון מחדש"
 
 #. placeholder {0}: shell.appName
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "Set up your {0} vault first, then come back to import."
-msgstr "יש להגדיר קודם את כספת {0}, ואז לחזור לייבוא."
+#~ msgid "Set up your {0} vault first, then come back to import."
+#~ msgstr "יש להגדיר קודם את כספת {0}, ואז לחזור לייבוא."
+
+#. placeholder {0}: shell.appName
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "Set up your {0} vault, then come back to import."
+msgstr "יש להגדיר את כספת ה־{0}, ואז לחזור כדי לייבא."
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Set up your vault"
@@ -5409,6 +5441,10 @@ msgstr "מוצג בתיקייה שלו"
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "Sign in"
 msgstr "כניסה"
+
+#: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
+msgid "Sign in again on {rp}."
+msgstr "יש להיכנס שוב אל {rp}."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Sign in and Bramble stores encrypted backups in its own {name} folder."
@@ -5677,6 +5713,10 @@ msgstr "סנכרון הכספת הזו עם טלפון, מחשב או דפדפן
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "Sync with the desktop app"
 msgstr "סנכרון עם אפליקציית שולחן העבודה"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Sync your devices"
+msgstr "סנכרון המכשירים"
 
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -6173,8 +6213,12 @@ msgid "This can't be undone:"
 msgstr "אי אפשר לבטל פעולה זו:"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "This code has expired."
-msgstr "תוקף הקוד הזה פג."
+msgid "This code has expired"
+msgstr "תוקף הקוד הזה פג"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "This code has expired."
+#~ msgstr "תוקף הקוד הזה פג."
 
 #: packages/core/src/app/OptionsApp.tsx
 msgid "This code opens all {vaultCount} vaults you just made."
@@ -7268,8 +7312,12 @@ msgid "You have two vaults"
 msgstr "יש שתי כספות"
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
-msgid "You need a vault before you can import into it"
-msgstr "צריך כספת לפני שאפשר לייבא אליה"
+#~ msgid "You need a vault before you can import into it"
+#~ msgstr "צריך כספת לפני שאפשר לייבא אליה"
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "You need a vault first"
+msgstr "צריך קודם כספת"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

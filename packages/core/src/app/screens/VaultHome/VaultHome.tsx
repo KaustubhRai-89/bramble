@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
-import { ListChecks, type LucideIcon, X } from "lucide-react";
+import { Archive, ListChecks, type LucideIcon, SearchX, ShieldCheck, X } from "lucide-react";
 import {
 	type ReactNode,
 	useCallback,
@@ -14,6 +14,7 @@ import type { Entry, EntryType, LoginRisk } from "../../../hooks/useVault";
 import type { VaultSyncSummary } from "../../../vault/sync-summary";
 import { AddDropdown } from "../../components/AddDropdown";
 import { EntryRow } from "../../components/EntryRow";
+import { StateScreen } from "../../components/StateScreen";
 import { Button } from "../../components/ui/button";
 import type { CopyItem } from "../../entry-modes/types";
 import { useTextLarge, useTextScale } from "../../hooks/useDisplay";
@@ -471,21 +472,35 @@ export function VaultHome({
 				) : items.length === 0 && !search.archived && emptyVault ? (
 					emptyVault
 				) : (
-					<p className="px-4 py-12 text-center text-muted-foreground text-sm">
-						{search.archived ? (
-							archivedCount === 0 ? (
-								<Trans>Nothing is archived.</Trans>
+					<StateScreen
+						quiet
+						className="min-h-full"
+						// None on an empty vault: its own screen beside the list has the mark.
+						icon={
+							search.archived && archivedCount === 0
+								? Archive
+								: items.length === 0
+									? undefined
+									: !search.archived && health === "atRisk"
+										? ShieldCheck
+										: SearchX
+						}
+						text={
+							search.archived ? (
+								archivedCount === 0 ? (
+									<Trans>Nothing is archived.</Trans>
+								) : (
+									<Trans>No archived items found matching your search.</Trans>
+								)
+							) : items.length === 0 ? (
+								<Trans>Nothing here yet.</Trans>
+							) : health === "atRisk" ? (
+								<Trans>No logins at risk.</Trans>
 							) : (
-								<Trans>No archived items found matching your search.</Trans>
+								<Trans>No items found matching your search.</Trans>
 							)
-						) : items.length === 0 ? (
-							<Trans>Nothing here yet.</Trans>
-						) : health === "atRisk" ? (
-							<Trans>No logins at risk.</Trans>
-						) : (
-							<Trans>No items found matching your search.</Trans>
-						)}
-					</p>
+						}
+					/>
 				)}
 			</div>
 

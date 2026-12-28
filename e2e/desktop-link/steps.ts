@@ -32,7 +32,7 @@ export async function desktopConnect(): Promise<void> {
 		await waitFor(() => find(/Confirm it.s you/, "h2"));
 		await fillPasswords(${JSON.stringify(DESKTOP_PW)});
 		await click(/^Continue$/);
-		await waitFor(() => /press Link on the first screen/.test(text()));
+		await waitFor(() => /Press Link in your browser/.test(text()));
 	`);
 }
 
