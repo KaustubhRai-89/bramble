@@ -186,7 +186,8 @@ test("Reduce Motion ends transitions as they start", async ({ context, extension
 			.evaluate((el) => getComputedStyle(el).transitionDuration);
 	expect(await duration()).not.toBe("1e-05s");
 	await page.emulateMedia({ reducedMotion: "reduce" });
-	expect(await duration()).toBe("1e-05s");
+	// Polled: Settings can redraw the button as it's read, and a removed one has no style.
+	await expect.poll(duration).toBe("1e-05s");
 });
 
 test("the picker on a page draws at the Text size chosen in Settings", async ({
