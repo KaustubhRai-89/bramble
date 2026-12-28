@@ -303,11 +303,15 @@ pub struct NewFactor {
 
 /// One slot per factor for the open vault, all under one new salt. Not for this device's own
 /// secret, which its caller must never hold.
-fn make_core(password: &str, factors: &[NewFactor]) -> Result<Vec<String>, CryptoError> {
+fn make_core(
+    vault: Option<&str>,
+    password: &str,
+    factors: &[NewFactor],
+) -> Result<Vec<String>, CryptoError> {
     check_new_password(password)?;
     let salt = random::<SALT_LEN>()?;
     let password_key = password_key(password, &salt)?;
-    let vek = with_vek(key_from)?;
+    let vek = with_vek(vault, key_from)?;
     factors
         .iter()
         .map(|f| {
@@ -347,18 +351,19 @@ impl TwoFactorOpen {
 
 /// Unlock with both halves. False, with nothing changed, for a wrong password or a wrong factor.
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
-#[cfg_attr(feature = "ffi", uniffi::export)]
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
 pub fn two_factor_unlock(
     password: String,
     payload_b64: String,
     secret_b64: String,
+    vault: Option<String>,
 ) -> Result<bool, CryptoError> {
     let open = TwoFactorOpen {
         payload: payload_b64,
         secret: secret_b64,
     };
     match open.unwrap(&password)? {
-        Some(vek) => load_vek(&vek).map(|()| true),
+        Some(vek) => load_vek(vault.as_deref(), &vek).map(|()| true),
         None => Ok(false),
     }
 }
@@ -366,28 +371,33 @@ pub fn two_factor_unlock(
 /// With the vault open: whether `password` is the slot's, without its factor. None when this vault
 /// key didn't seal the slot, or this build can't use it.
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
-#[cfg_attr(feature = "ffi", uniffi::export)]
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
 pub fn two_factor_password_matches(
     password: String,
     payload_b64: String,
+    vault: Option<String>,
 ) -> Result<Option<bool>, CryptoError> {
     let payload = b64_dec(&payload_b64)?;
     let Some(slot) = frame(&payload) else {
         return Ok(None);
     };
-    let Some(secret) = with_vek(|vek| Ok(open_sealed(vek, &slot)))? else {
+    let Some(secret) = with_vek(vault.as_deref(), |vek| Ok(open_sealed(vek, &slot)))? else {
         return Ok(None);
     };
     let keys = SlotKeys::new(&password_key(&password, slot.salt)?, &secret, slot.header)?;
     Ok(Some(ct_eq(&keys.verifier(slot.slot_id), slot.verifier)))
 }
 
-fn rekey_core(password: &str, payloads_b64: &[String]) -> Result<Vec<Option<String>>, CryptoError> {
+fn rekey_core(
+    vault: Option<&str>,
+    password: &str,
+    payloads_b64: &[String],
+) -> Result<Vec<Option<String>>, CryptoError> {
     let payloads = payloads_b64
         .iter()
         .map(|p| b64_dec(p))
         .collect::<Result<Vec<_>, _>>()?;
-    let vek = with_vek(key_from)?;
+    let vek = with_vek(vault, key_from)?;
     let made = rekey(vek.as_slice(), &payloads, password)?;
     Ok(made.into_iter().map(|p| p.map(|p| B64.encode(p))).collect())
 }
@@ -488,9 +498,10 @@ fn read_key_file(text: &str) -> Result<KeyFile, CryptoError> {
 pub fn two_factor_rekey(
     password: String,
     payloads_b64: Vec<String>,
+    vault: Option<String>,
 ) -> Result<JsValue, CryptoError> {
     // json_compatible: None must reach JS as null, not undefined.
-    rekey_core(&password, &payloads_b64)?
+    rekey_core(vault.as_deref(), &password, &payloads_b64)?
         .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
         .map_err(|e| err(format!("serialize: {e}")))
 }
@@ -498,10 +509,14 @@ pub fn two_factor_rekey(
 /// Make the slots for these second factors; see `make_core`.
 #[cfg(feature = "wasm")]
 #[wasm_bindgen]
-pub fn two_factor_make(password: String, factors: JsValue) -> Result<Vec<String>, CryptoError> {
+pub fn two_factor_make(
+    password: String,
+    factors: JsValue,
+    vault: Option<String>,
+) -> Result<Vec<String>, CryptoError> {
     let factors: Vec<NewFactor> =
         serde_wasm_bindgen::from_value(factors).map_err(|e| err(format!("deserialize: {e}")))?;
-    make_core(&password, &factors)
+    make_core(vault.as_deref(), &password, &factors)
 }
 
 #[cfg(feature = "wasm")]
@@ -512,22 +527,24 @@ pub fn two_factor_key_file(text: String) -> Result<JsValue, CryptoError> {
 
 /// Make every slot again for a new master password; see `rekey`.
 #[cfg(any(feature = "ffi", feature = "native"))]
-#[cfg_attr(feature = "ffi", uniffi::export)]
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
 pub fn two_factor_rekey(
     password: String,
     payloads_b64: Vec<String>,
+    vault: Option<String>,
 ) -> Result<Vec<Option<String>>, CryptoError> {
-    rekey_core(&password, &payloads_b64)
+    rekey_core(vault.as_deref(), &password, &payloads_b64)
 }
 
 /// Make the slots for these second factors; see `make_core`.
 #[cfg(any(feature = "ffi", feature = "native"))]
-#[cfg_attr(feature = "ffi", uniffi::export)]
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
 pub fn two_factor_make(
     password: String,
     factors: Vec<NewFactor>,
+    vault: Option<String>,
 ) -> Result<Vec<String>, CryptoError> {
-    make_core(&password, &factors)
+    make_core(vault.as_deref(), &password, &factors)
 }
 
 #[cfg(any(feature = "ffi", feature = "native"))]

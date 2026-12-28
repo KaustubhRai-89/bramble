@@ -156,13 +156,14 @@ fn an_open_vault_checks_and_changes_the_password_without_the_factor() {
     let password = text(&v, "password").to_string();
 
     crate::lock();
-    assert!(two_factor_password_matches(password.clone(), payloads[0].clone()).is_err());
+    assert!(two_factor_password_matches(password.clone(), payloads[0].clone(), None).is_err());
     let secret = b64(&slots(&v)[0]["factorSecret"]);
-    assert!(!two_factor_unlock("no".into(), payloads[0].clone(), secret.clone()).unwrap());
-    assert!(crate::is_locked());
-    assert!(two_factor_unlock(password.clone(), payloads[0].clone(), secret).unwrap());
+    assert!(!two_factor_unlock("no".into(), payloads[0].clone(), secret.clone(), None).unwrap());
+    assert!(crate::is_locked(None));
+    assert!(two_factor_unlock(password.clone(), payloads[0].clone(), secret, None).unwrap());
 
-    let matches = |pw: &str, p: &str| two_factor_password_matches(pw.into(), p.into()).unwrap();
+    let matches =
+        |pw: &str, p: &str| two_factor_password_matches(pw.into(), p.into(), None).unwrap();
     assert_eq!(matches(&password, &payloads[1]), Some(true));
     assert_eq!(matches("no", &payloads[1]), Some(false));
 
@@ -182,7 +183,7 @@ fn an_open_vault_checks_and_changes_the_password_without_the_factor() {
     asked.push(B64.encode(build(&newer, &p, &secret, vek.as_slice()).unwrap()));
     asked.push(b64(&v["unusable"]["another layout"]));
 
-    let made = rekey_core("a new password", &asked).unwrap();
+    let made = rekey_core(None, "a new password", &asked).unwrap();
     assert_eq!(made.len(), 7);
     assert!(made[6].is_none(), "another layout can't be made again");
     let made: Vec<Vec<u8>> = made
@@ -217,9 +218,9 @@ fn an_open_vault_checks_and_changes_the_password_without_the_factor() {
     );
 
     // Another vault's key: it can't tell, and makes nothing.
-    load_vek(&[9; KEY_LEN]).unwrap();
+    load_vek(None, &[9; KEY_LEN]).unwrap();
     assert_eq!(matches(&password, &payloads[1]), None);
-    assert!(rekey_core("a new password", &payloads)
+    assert!(rekey_core(None, "a new password", &payloads)
         .unwrap()
         .iter()
         .all(Option::is_none));
@@ -239,14 +240,14 @@ fn an_open_vault_makes_slots_that_open_it_with_both_halves() {
     let _held = VEK_SLOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let v = vectors();
     let vek = key(&v["vek"]);
-    load_vek(vek.as_slice()).unwrap();
+    load_vek(None, vek.as_slice()).unwrap();
     let given: Vec<&Value> = slots(&v)
         .iter()
         .filter(|s| s["factor"] != u64::from(FACTOR_DEVICE))
         .collect();
     assert!(given.len() >= 2);
     let factors: Vec<NewFactor> = given.iter().map(|s| new_factor(s)).collect();
-    let made = make_core("a new password", &factors).unwrap();
+    let made = make_core(None, "a new password", &factors).unwrap();
     assert_eq!(made.len(), given.len());
 
     let made: Vec<Vec<u8>> = made.iter().map(|p| B64.decode(p).unwrap()).collect();
@@ -271,7 +272,7 @@ fn an_open_vault_makes_slots_that_open_it_with_both_halves() {
 fn makes_no_slot_it_could_not_open_or_should_not_see() {
     let _held = VEK_SLOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let v = vectors();
-    load_vek(key(&v["vek"]).as_slice()).unwrap();
+    load_vek(None, key(&v["vek"]).as_slice()).unwrap();
     let of = |factor: u8| {
         slots(&v)
             .iter()
@@ -279,7 +280,7 @@ fn makes_no_slot_it_could_not_open_or_should_not_see() {
             .map(new_factor)
             .unwrap()
     };
-    assert!(make_core("pw", &[of(FACTOR_DEVICE)]).is_err());
+    assert!(make_core(None, "pw", &[of(FACTOR_DEVICE)]).is_err());
     let bad = [
         NewFactor {
             factor: 9,
@@ -296,11 +297,11 @@ fn makes_no_slot_it_could_not_open_or_should_not_see() {
     ];
     for factor in bad {
         // One bad factor makes none, rather than a vault missing one it was given.
-        assert!(make_core("pw", &[of(FACTOR_KEY_FILE), factor]).is_err());
+        assert!(make_core(None, "pw", &[of(FACTOR_KEY_FILE), factor]).is_err());
     }
-    assert!(make_core("\u{378}", &[of(FACTOR_KEY_FILE)]).is_err());
+    assert!(make_core(None, "\u{378}", &[of(FACTOR_KEY_FILE)]).is_err());
     crate::lock();
-    assert!(make_core("pw", &[of(FACTOR_KEY_FILE)]).is_err());
+    assert!(make_core(None, "pw", &[of(FACTOR_KEY_FILE)]).is_err());
 }
 
 #[test]
@@ -315,7 +316,7 @@ fn a_backup_opens_with_both_halves_and_leaves_the_open_vault_alone() {
     let _guard = VEK_SLOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let v = vectors();
     let s = &slots(&v)[2];
-    load_vek(&[9; KEY_LEN]).unwrap();
+    load_vek(None, &[9; KEY_LEN]).unwrap();
     let iv = [5u8; IV_LEN];
     let mut file = crate::PortableVault {
         slot_id: String::new(),
@@ -337,7 +338,7 @@ fn a_backup_opens_with_both_halves_and_leaves_the_open_vault_alone() {
     assert_eq!(open(password, &file).unwrap().as_deref(), Some("{}"));
     assert_eq!(open("no", &file).unwrap(), None);
     assert_eq!(
-        with_vek(key_from).unwrap(),
+        with_vek(None, key_from).unwrap(),
         key_from(&[9; KEY_LEN]).unwrap()
     );
 

@@ -16,8 +16,6 @@
 // alongside is dead there.
 #![cfg_attr(not(any(feature = "wasm", feature = "native")), allow(dead_code))]
 
-use std::sync::{Mutex, OnceLock};
-
 use aes_gcm::{
     aead::{Aead, KeyInit},
     Aes256Gcm,
@@ -36,6 +34,8 @@ use wasm_bindgen::prelude::*;
 
 type HmacSha256 = Hmac<Sha256>;
 
+mod keys;
+use keys::{load_vek, with_vek};
 // KDBX4 import compiles into both layers: import runs in the main app, which uses
 // native crypto under Lockdown Mode, so `open_kdbx4` is on the FFI surface too.
 mod kdbx;
@@ -169,13 +169,6 @@ impl From<CryptoError> for JsValue {
     }
 }
 
-/// In-memory slot holding the Vault Encryption Key (VEK). Every key-slot wraps a
-/// copy of the VEK; unlocking unwraps it and loads it here.
-fn vek_slot() -> &'static Mutex<Option<Zeroizing<[u8; KEY_LEN]>>> {
-    static SLOT: OnceLock<Mutex<Option<Zeroizing<[u8; KEY_LEN]>>>> = OnceLock::new();
-    SLOT.get_or_init(|| Mutex::new(None))
-}
-
 fn err(msg: impl Into<String>) -> CryptoError {
     CryptoError::Crypto { msg: msg.into() }
 }
@@ -251,36 +244,6 @@ fn aes_decrypt(
         .map_err(|e| err(format!("aes decrypt: {e}")))
 }
 
-fn with_vek<F, R>(f: F) -> Result<R, CryptoError>
-where
-    F: FnOnce(&[u8]) -> Result<R, CryptoError>,
-{
-    let guard = vek_slot().lock().unwrap();
-    let key = guard.as_ref().ok_or_else(|| err("vault is locked"))?;
-    f(key.as_slice())
-}
-
-fn load_vek(bytes: &[u8]) -> Result<(), CryptoError> {
-    if bytes.len() != KEY_LEN {
-        return Err(err(format!("VEK must be {} bytes", KEY_LEN)));
-    }
-    // Filled in place: moving a filled array in would leave its bytes on the stack.
-    vek_slot()
-        .lock()
-        .unwrap()
-        .insert(Zeroizing::new([0u8; KEY_LEN]))
-        .copy_from_slice(bytes);
-    Ok(())
-}
-
-/// Load a fresh random VEK and return it base64-encoded.
-fn load_new_vek() -> Result<String, CryptoError> {
-    let mut vek = Zeroizing::new([0u8; KEY_LEN]);
-    random_bytes(vek.as_mut_slice())?;
-    load_vek(vek.as_slice())?;
-    Ok(B64.encode(vek.as_slice()))
-}
-
 /// Verifier domain: HMAC-SHA256(KEK, magic_version || slot_id). Compared in
 /// constant time on unlock to reject wrong credentials before the AES-GCM unwrap.
 fn compute_verifier(kek: &[u8], magic_version: &[u8], slot_id: &[u8]) -> Vec<u8> {
@@ -353,6 +316,7 @@ pub struct PasswordSlotBlob {
 // ---- core (binding-agnostic) for the struct-returning calls ----
 
 fn wrap_vek_password_core(
+    vault: Option<&str>,
     password: &str,
     salt_b64: &str,
     slot_id_b64: &str,
@@ -361,7 +325,7 @@ fn wrap_vek_password_core(
     let salt = b64_decode(salt_b64)?;
     let slot_id = b64_decode(slot_id_b64)?;
     let kek = derive_kek(password, &salt)?;
-    with_vek(|vek| {
+    with_vek(vault, |vek| {
         let mut wrap_iv = [0u8; IV_LEN];
         random_bytes(&mut wrap_iv)?;
         let wrapped = aes_encrypt(kek.as_slice(), &wrap_iv, vek)?;
@@ -508,6 +472,7 @@ pub struct OpenedVaultBackup {
 /// is wrapped again under the session VEK, which makes the attachment's sealed bytes and sealed
 /// name this vault's as they are: they are copied over, never opened and sealed again.
 fn open_vault_backup_core(
+    vault: Option<&str>,
     password: &str,
     file: &PortableVault,
     magic_version: &[u8],
@@ -524,7 +489,7 @@ fn open_vault_backup_core(
     let files = if files.is_empty() {
         Vec::new()
     } else {
-        with_vek(|vek| {
+        with_vek(vault, |vek| {
             Ok(files
                 .iter()
                 .map(|f| rewrap_file_key(backup_key.as_slice(), vek, f).ok())
@@ -553,6 +518,7 @@ fn rewrap_file_key(
 }
 
 fn wrap_vek_webauthn_core(
+    vault: Option<&str>,
     hmac_secret_b64: &str,
     slot_id_b64: &str,
     magic_version: &[u8],
@@ -560,7 +526,7 @@ fn wrap_vek_webauthn_core(
     let hmac_secret = b64_decode(hmac_secret_b64)?;
     let slot_id = b64_decode(slot_id_b64)?;
     let kek = derive_kek_hkdf(&hmac_secret)?;
-    with_vek(|vek| {
+    with_vek(vault, |vek| {
         let mut wrap_iv = [0u8; IV_LEN];
         random_bytes(&mut wrap_iv)?;
         let wrapped = aes_encrypt(kek.as_slice(), &wrap_iv, vek)?;
@@ -594,22 +560,31 @@ fn seal_entry(vek: &[u8], plaintext_json: &str) -> Result<EncryptedPayload, Cryp
     })
 }
 
-fn encrypt_entry_core(plaintext_json: &str) -> Result<EncryptedPayload, CryptoError> {
-    with_vek(|vek| seal_entry(vek, plaintext_json))
+fn encrypt_entry_core(
+    vault: Option<&str>,
+    plaintext_json: &str,
+) -> Result<EncryptedPayload, CryptoError> {
+    with_vek(vault, |vek| seal_entry(vek, plaintext_json))
 }
 
 /// Seal a whole vault's entries in one VEK section, in order, each under a fresh DEK.
 pub fn encrypt_entries_core(
+    vault: Option<&str>,
     plaintext_jsons: &[String],
 ) -> Result<Vec<EncryptedPayload>, CryptoError> {
-    with_vek(|vek| plaintext_jsons.iter().map(|p| seal_entry(vek, p)).collect())
+    with_vek(vault, |vek| {
+        plaintext_jsons.iter().map(|p| seal_entry(vek, p)).collect()
+    })
 }
 
 /// Batch encrypt for the native hosts; see `encrypt_entries_core`.
 #[cfg(feature = "ffi")]
-#[uniffi::export]
-pub fn encrypt_entries(plaintext_jsons: Vec<String>) -> Result<Vec<EncryptedPayload>, CryptoError> {
-    encrypt_entries_core(&plaintext_jsons)
+#[uniffi::export(default(vault = None))]
+pub fn encrypt_entries(
+    plaintext_jsons: Vec<String>,
+    vault: Option<String>,
+) -> Result<Vec<EncryptedPayload>, CryptoError> {
+    encrypt_entries_core(vault.as_deref(), &plaintext_jsons)
 }
 
 /// Seal a file at `src_path` into `dst_path`, returning its manifest fields.
@@ -622,11 +597,12 @@ pub fn encrypt_entries(plaintext_jsons: Vec<String>) -> Result<Vec<EncryptedPayl
 /// so the caller renames to `blobs/<hash>` once this returns.
 #[cfg_attr(not(any(feature = "ffi", feature = "native")), allow(dead_code))]
 fn seal_file_core(
+    vault: Option<&str>,
     src_path: &str,
     dst_path: &str,
     meta_json: &str,
 ) -> Result<SealedFileBlob, CryptoError> {
-    with_vek(|vek| {
+    with_vek(vault, |vek| {
         let mut fek = Zeroizing::new([0u8; KEY_LEN]);
         random_bytes(fek.as_mut_slice())?;
         let subkeys = files::derive_file_subkeys(fek.as_slice())?;
@@ -691,9 +667,10 @@ fn seal_file_envelope(
 /// VEK before the first chunk and never hold it across its own async reads.
 #[cfg_attr(not(feature = "wasm"), allow(dead_code))]
 fn begin_seal_stream_core(
+    vault: Option<&str>,
     meta_json: &str,
 ) -> Result<(files::SealStream, FileEnvelope), CryptoError> {
-    with_vek(|vek| {
+    with_vek(vault, |vek| {
         let mut fek = Zeroizing::new([0u8; KEY_LEN]);
         random_bytes(fek.as_mut_slice())?;
         let subkeys = files::derive_file_subkeys(fek.as_slice())?;
@@ -705,12 +682,13 @@ fn begin_seal_stream_core(
 
 /// Begin opening a file chunk by chunk. Like the seal side, the VEK is used once, here.
 fn begin_open_stream_core(
+    vault: Option<&str>,
     wrapped_fek_b64: &str,
     fek_iv_b64: &str,
     nonce_prefix_b64: &str,
     sealed_len: u64,
 ) -> Result<files::OpenStream, CryptoError> {
-    let subkeys = file_subkeys_from(wrapped_fek_b64, fek_iv_b64)?;
+    let subkeys = file_subkeys_from(vault, wrapped_fek_b64, fek_iv_b64)?;
     files::OpenStream::new(
         subkeys.content.as_slice(),
         &nonce_prefix_from(nonce_prefix_b64)?,
@@ -721,11 +699,12 @@ fn begin_open_stream_core(
 /// Reseal a file's metadata under its existing FEK: a rename moves no bytes, so the blob, its
 /// hash and the content key are all untouched and only these two fields change.
 fn reseal_file_meta_core(
+    vault: Option<&str>,
     wrapped_fek_b64: &str,
     fek_iv_b64: &str,
     meta_json: &str,
 ) -> Result<MasterEncrypted, CryptoError> {
-    let subkeys = file_subkeys_from(wrapped_fek_b64, fek_iv_b64)?;
+    let subkeys = file_subkeys_from(vault, wrapped_fek_b64, fek_iv_b64)?;
     let mut meta_iv = [0u8; IV_LEN];
     random_bytes(&mut meta_iv)?;
     let meta_blob = aes_encrypt(subkeys.meta.as_slice(), &meta_iv, meta_json.as_bytes())?;
@@ -737,10 +716,11 @@ fn reseal_file_meta_core(
 
 /// Unwrap a file's FEK under the in-memory VEK and expand its subkeys.
 fn file_subkeys_from(
+    vault: Option<&str>,
     wrapped_fek_b64: &str,
     fek_iv_b64: &str,
 ) -> Result<files::FileSubkeys, CryptoError> {
-    let fek = with_vek(|vek| {
+    let fek = with_vek(vault, |vek| {
         let iv = iv_from(b64_decode(fek_iv_b64)?)?;
         aes_decrypt(vek, &iv, &b64_decode(wrapped_fek_b64)?)
     })?;
@@ -749,12 +729,13 @@ fn file_subkeys_from(
 
 /// Open a file's sealed metadata, returning the JSON the caller sealed.
 fn open_file_meta_core(
+    vault: Option<&str>,
     wrapped_fek_b64: &str,
     fek_iv_b64: &str,
     meta_blob_b64: &str,
     meta_iv_b64: &str,
 ) -> Result<String, CryptoError> {
-    let subkeys = file_subkeys_from(wrapped_fek_b64, fek_iv_b64)?;
+    let subkeys = file_subkeys_from(vault, wrapped_fek_b64, fek_iv_b64)?;
     let iv = iv_from(b64_decode(meta_iv_b64)?)?;
     let plain = aes_decrypt(subkeys.meta.as_slice(), &iv, &b64_decode(meta_blob_b64)?)?;
     String::from_utf8(plain.to_vec()).map_err(|_| err("file metadata is not utf-8"))
@@ -769,13 +750,14 @@ fn nonce_prefix_from(b64: &str) -> Result<[u8; files::NONCE_PREFIX_LEN], CryptoE
 /// Decrypt a whole sealed blob to `dst_path`. Returns the plaintext length.
 #[cfg_attr(not(any(feature = "ffi", feature = "native")), allow(dead_code))]
 fn open_file_to_path_core(
+    vault: Option<&str>,
     wrapped_fek_b64: &str,
     fek_iv_b64: &str,
     nonce_prefix_b64: &str,
     src_path: &str,
     dst_path: &str,
 ) -> Result<u64, CryptoError> {
-    let subkeys = file_subkeys_from(wrapped_fek_b64, fek_iv_b64)?;
+    let subkeys = file_subkeys_from(vault, wrapped_fek_b64, fek_iv_b64)?;
     files::open_file_at_path(
         subkeys.content.as_slice(),
         &nonce_prefix_from(nonce_prefix_b64)?,
@@ -788,13 +770,14 @@ fn open_file_to_path_core(
 /// seek and 256 KiB rather than the whole file.
 #[cfg_attr(not(any(feature = "ffi", feature = "native")), allow(dead_code))]
 fn open_file_chunk_core(
+    vault: Option<&str>,
     wrapped_fek_b64: &str,
     fek_iv_b64: &str,
     nonce_prefix_b64: &str,
     src_path: &str,
     index: u64,
 ) -> Result<String, CryptoError> {
-    let subkeys = file_subkeys_from(wrapped_fek_b64, fek_iv_b64)?;
+    let subkeys = file_subkeys_from(vault, wrapped_fek_b64, fek_iv_b64)?;
     let plain = files::open_file_chunk_at_path(
         subkeys.content.as_slice(),
         &nonce_prefix_from(nonce_prefix_b64)?,
@@ -804,8 +787,11 @@ fn open_file_chunk_core(
     Ok(B64.encode(&plain))
 }
 
-fn encrypt_with_vek_core(plaintext: &str) -> Result<MasterEncrypted, CryptoError> {
-    with_vek(|vek| {
+fn encrypt_with_vek_core(
+    vault: Option<&str>,
+    plaintext: &str,
+) -> Result<MasterEncrypted, CryptoError> {
+    with_vek(vault, |vek| {
         let mut iv = [0u8; IV_LEN];
         random_bytes(&mut iv)?;
         let ct = aes_encrypt(vek, &iv, plaintext.as_bytes())?;
@@ -820,54 +806,61 @@ fn encrypt_with_vek_core(plaintext: &str) -> Result<MasterEncrypted, CryptoError
 
 /// Whether the vault is locked (no VEK in memory).
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
-#[cfg_attr(feature = "ffi", uniffi::export)]
-pub fn is_locked() -> bool {
-    vek_slot().lock().unwrap().is_none()
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
+pub fn is_locked(vault: Option<String>) -> bool {
+    keys::is_locked(vault.as_deref())
 }
 
-/// Clear the VEK from memory, locking the vault.
+/// Clear every VEK from memory, locking every vault that is open.
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
 #[cfg_attr(feature = "ffi", uniffi::export)]
 pub fn lock() {
-    *vek_slot().lock().unwrap() = None;
+    keys::close_all();
+}
+
+/// Clear one vault's VEK and leave the others open.
+#[cfg_attr(feature = "wasm", wasm_bindgen)]
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
+pub fn close_vault(vault: Option<String>) {
+    keys::close(vault.as_deref());
+}
+
+/// The vaults that are open, by the ids they were opened under.
+#[cfg_attr(feature = "wasm", wasm_bindgen)]
+#[cfg_attr(feature = "ffi", uniffi::export)]
+pub fn open_vaults() -> Vec<String> {
+    keys::open()
 }
 
 /// Generate a fresh VEK at vault creation, load it into memory, and return it
 /// base64-encoded.
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
-#[cfg_attr(feature = "ffi", uniffi::export)]
-pub fn generate_vek() -> Result<String, CryptoError> {
-    load_new_vek()
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
+pub fn generate_vek(vault: Option<String>) -> Result<String, CryptoError> {
+    keys::generate(vault.as_deref())
 }
 
 /// Session resume: load a cached VEK (from session storage / the biometric cache)
 /// without re-deriving from a credential.
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
-#[cfg_attr(feature = "ffi", uniffi::export)]
-pub fn unlock_with_vek(vek_b64: String) -> Result<(), CryptoError> {
-    let vek_b64 = Zeroizing::new(vek_b64);
-    let bytes = Zeroizing::new(b64_decode(&vek_b64)?);
-    load_vek(&bytes)
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
+pub fn unlock_with_vek(vek_b64: String, vault: Option<String>) -> Result<(), CryptoError> {
+    keys::unlock(vault.as_deref(), vek_b64)
 }
 
 /// Return the in-memory VEK base64-encoded (for session caching). Errors if locked.
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
-#[cfg_attr(feature = "ffi", uniffi::export)]
-pub fn export_vek() -> Result<String, CryptoError> {
-    let guard = vek_slot().lock().unwrap();
-    let key = guard.as_ref().ok_or_else(|| err("vault is locked"))?;
-    Ok(B64.encode(key.as_slice()))
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
+pub fn export_vek(vault: Option<String>) -> Result<String, CryptoError> {
+    with_vek(vault.as_deref(), |vek| Ok(B64.encode(vek)))
 }
 
 /// Generate a fresh VEK and replace the in-memory one (caller must re-wrap every
 /// slot). Refuses to run on a locked vault to avoid dropping the old key material.
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
-#[cfg_attr(feature = "ffi", uniffi::export)]
-pub fn rotate_vek() -> Result<String, CryptoError> {
-    if vek_slot().lock().unwrap().is_none() {
-        return Err(err("vault is locked"));
-    }
-    load_new_vek()
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
+pub fn rotate_vek(vault: Option<String>) -> Result<String, CryptoError> {
+    keys::rotate(vault.as_deref())
 }
 
 /// Generate a random base64 salt for a password slot.
@@ -910,7 +903,8 @@ pub fn verify_password_slot(
 /// Full unlock: verify, then unwrap the VEK and load it into memory. Returns
 /// false (without mutating state) if the verifier doesn't match.
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
-#[cfg_attr(feature = "ffi", uniffi::export)]
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
+#[allow(clippy::too_many_arguments)]
 pub fn unwrap_vek_password(
     password: String,
     salt_b64: String,
@@ -919,6 +913,7 @@ pub fn unwrap_vek_password(
     wrap_iv_b64: String,
     wrapped_vek_b64: String,
     magic_version: Vec<u8>,
+    vault: Option<String>,
 ) -> Result<bool, CryptoError> {
     let salt = b64_decode(&salt_b64)?;
     let slot_id = b64_decode(&slot_id_b64)?;
@@ -933,7 +928,7 @@ pub fn unwrap_vek_password(
     let wrap_iv = iv_from(b64_decode(&wrap_iv_b64)?)?;
     let wrapped = b64_decode(&wrapped_vek_b64)?;
     let vek = aes_decrypt(kek.as_slice(), &wrap_iv, &wrapped)?;
-    load_vek(vek.as_slice())?;
+    load_vek(vault.as_deref(), vek.as_slice())?;
     Ok(true)
 }
 
@@ -960,7 +955,7 @@ pub fn verify_webauthn_slot(
 /// Full WebAuthn unlock: verify, then unwrap the VEK into memory. Returns false
 /// (without mutating state) if the verifier doesn't match.
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
-#[cfg_attr(feature = "ffi", uniffi::export)]
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
 pub fn unwrap_vek_webauthn(
     hmac_secret_b64: String,
     slot_id_b64: String,
@@ -968,6 +963,7 @@ pub fn unwrap_vek_webauthn(
     wrap_iv_b64: String,
     wrapped_vek_b64: String,
     magic_version: Vec<u8>,
+    vault: Option<String>,
 ) -> Result<bool, CryptoError> {
     let hmac_secret = b64_decode(&hmac_secret_b64)?;
     let slot_id = b64_decode(&slot_id_b64)?;
@@ -982,7 +978,7 @@ pub fn unwrap_vek_webauthn(
     let wrap_iv = iv_from(b64_decode(&wrap_iv_b64)?)?;
     let wrapped = b64_decode(&wrapped_vek_b64)?;
     let vek = aes_decrypt(kek.as_slice(), &wrap_iv, &wrapped)?;
-    load_vek(vek.as_slice())?;
+    load_vek(vault.as_deref(), vek.as_slice())?;
     Ok(true)
 }
 
@@ -999,12 +995,13 @@ fn open_entry(vek: &[u8], p: &EncryptedPayload) -> Result<String, CryptoError> {
 
 /// Decrypt an entry: VEK unwraps the DEK, the DEK decrypts the plaintext.
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
-#[cfg_attr(feature = "ffi", uniffi::export)]
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
 pub fn decrypt_entry(
     ciphertext: String,
     iv: String,
     wrapped_dek: String,
     dek_iv: String,
+    vault: Option<String>,
 ) -> Result<String, CryptoError> {
     let p = EncryptedPayload {
         ciphertext,
@@ -1012,31 +1009,39 @@ pub fn decrypt_entry(
         wrapped_dek,
         dek_iv,
     };
-    with_vek(|vek| open_entry(vek, &p))
+    with_vek(vault.as_deref(), |vek| open_entry(vek, &p))
 }
 
 /// Open a whole vault's entries in one VEK section. A failed entry is None; only a locked
 /// vault fails the call.
 pub fn decrypt_entries_core(
+    vault: Option<&str>,
     payloads: &[EncryptedPayload],
 ) -> Result<Vec<Option<String>>, CryptoError> {
-    with_vek(|vek| Ok(payloads.iter().map(|p| open_entry(vek, p).ok()).collect()))
+    with_vek(vault, |vek| {
+        Ok(payloads.iter().map(|p| open_entry(vek, p).ok()).collect())
+    })
 }
 
 /// Batch decrypt for the native hosts; see `decrypt_entries_core`.
 #[cfg(feature = "ffi")]
-#[uniffi::export]
+#[uniffi::export(default(vault = None))]
 pub fn decrypt_entries(
     payloads: Vec<EncryptedPayload>,
+    vault: Option<String>,
 ) -> Result<Vec<Option<String>>, CryptoError> {
-    decrypt_entries_core(&payloads)
+    decrypt_entries_core(vault.as_deref(), &payloads)
 }
 
 /// Decrypt ciphertext encrypted directly under the VEK.
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
-#[cfg_attr(feature = "ffi", uniffi::export)]
-pub fn decrypt_with_vek(iv_b64: String, ciphertext_b64: String) -> Result<String, CryptoError> {
-    with_vek(|vek| {
+#[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
+pub fn decrypt_with_vek(
+    iv_b64: String,
+    ciphertext_b64: String,
+    vault: Option<String>,
+) -> Result<String, CryptoError> {
+    with_vek(vault.as_deref(), |vek| {
         let iv = iv_from(b64_decode(&iv_b64)?)?;
         let ct = b64_decode(&ciphertext_b64)?;
         let plaintext = aes_decrypt(vek, &iv, &ct)?;
@@ -1059,8 +1064,15 @@ mod wasm_exports {
         salt_b64: String,
         slot_id_b64: String,
         magic_version: Vec<u8>,
+        vault: Option<String>,
     ) -> Result<JsValue, CryptoError> {
-        let blob = wrap_vek_password_core(&password, &salt_b64, &slot_id_b64, &magic_version)?;
+        let blob = wrap_vek_password_core(
+            vault.as_deref(),
+            &password,
+            &salt_b64,
+            &slot_id_b64,
+            &magic_version,
+        )?;
         serde_wasm_bindgen::to_value(&blob).map_err(|e| err(format!("serialize: {e}")))
     }
 
@@ -1070,24 +1082,36 @@ mod wasm_exports {
         hmac_secret_b64: String,
         slot_id_b64: String,
         magic_version: Vec<u8>,
+        vault: Option<String>,
     ) -> Result<JsValue, CryptoError> {
-        let blob = wrap_vek_webauthn_core(&hmac_secret_b64, &slot_id_b64, &magic_version)?;
+        let blob = wrap_vek_webauthn_core(
+            vault.as_deref(),
+            &hmac_secret_b64,
+            &slot_id_b64,
+            &magic_version,
+        )?;
         serde_wasm_bindgen::to_value(&blob).map_err(|e| err(format!("serialize: {e}")))
     }
 
     /// Encrypt an entry: random DEK encrypts the plaintext, VEK wraps the DEK.
     #[wasm_bindgen]
-    pub fn encrypt_entry(plaintext_json: String) -> Result<JsValue, CryptoError> {
-        let payload = encrypt_entry_core(&plaintext_json)?;
+    pub fn encrypt_entry(
+        plaintext_json: String,
+        vault: Option<String>,
+    ) -> Result<JsValue, CryptoError> {
+        let payload = encrypt_entry_core(vault.as_deref(), &plaintext_json)?;
         serde_wasm_bindgen::to_value(&payload).map_err(|e| err(format!("serialize: {e}")))
     }
 
     /// Open many entries in one call; failed entries come back as null.
     #[wasm_bindgen]
-    pub fn decrypt_entries(entries: JsValue) -> Result<JsValue, CryptoError> {
+    pub fn decrypt_entries(
+        entries: JsValue,
+        vault: Option<String>,
+    ) -> Result<JsValue, CryptoError> {
         let payloads: Vec<EncryptedPayload> = serde_wasm_bindgen::from_value(entries)
             .map_err(|e| err(format!("deserialize: {e}")))?;
-        let out = decrypt_entries_core(&payloads)?;
+        let out = decrypt_entries_core(vault.as_deref(), &payloads)?;
         // json_compatible: None must reach JS as null, not undefined.
         out.serialize(&serde_wasm_bindgen::Serializer::json_compatible())
             .map_err(|e| err(format!("serialize: {e}")))
@@ -1095,8 +1119,11 @@ mod wasm_exports {
 
     /// Encrypt plaintext directly under the VEK (no per-item DEK).
     #[wasm_bindgen]
-    pub fn encrypt_with_vek(plaintext: String) -> Result<JsValue, CryptoError> {
-        let payload = encrypt_with_vek_core(&plaintext)?;
+    pub fn encrypt_with_vek(
+        plaintext: String,
+        vault: Option<String>,
+    ) -> Result<JsValue, CryptoError> {
+        let payload = encrypt_with_vek_core(vault.as_deref(), &plaintext)?;
         serde_wasm_bindgen::to_value(&payload).map_err(|e| err(format!("serialize: {e}")))
     }
 
@@ -1131,12 +1158,20 @@ mod wasm_exports {
         magic_version: Vec<u8>,
         entries: JsValue,
         files: JsValue,
+        vault: Option<String>,
     ) -> Result<JsValue, CryptoError> {
         let de = |e: serde_wasm_bindgen::Error| err(format!("deserialize: {e}"));
         let file: PortableVault = serde_wasm_bindgen::from_value(file).map_err(de)?;
         let entries: Vec<EncryptedPayload> = serde_wasm_bindgen::from_value(entries).map_err(de)?;
         let files: Vec<WrappedFileKey> = serde_wasm_bindgen::from_value(files).map_err(de)?;
-        let out = open_vault_backup_core(&password, &file, &magic_version, &entries, &files)?;
+        let out = open_vault_backup_core(
+            vault.as_deref(),
+            &password,
+            &file,
+            &magic_version,
+            &entries,
+            &files,
+        )?;
         // json_compatible: None must reach JS as null, not undefined.
         out.serialize(&serde_wasm_bindgen::Serializer::json_compatible())
             .map_err(|e| err(format!("serialize: {e}")))
@@ -1208,10 +1243,13 @@ mod wasm_exports {
 
     #[wasm_bindgen]
     impl FileSealStream {
-        /// Generate the file's key and seal `meta_json`, under the VEK in the slot now.
+        /// Generate the file's key and seal `meta_json`, under the vault's VEK.
         #[wasm_bindgen(constructor)]
-        pub fn new(meta_json: String) -> Result<FileSealStream, CryptoError> {
-            let (stream, envelope) = begin_seal_stream_core(&meta_json)?;
+        pub fn new(
+            meta_json: String,
+            vault: Option<String>,
+        ) -> Result<FileSealStream, CryptoError> {
+            let (stream, envelope) = begin_seal_stream_core(vault.as_deref(), &meta_json)?;
             Ok(FileSealStream {
                 stream: Some(stream),
                 envelope: Some(envelope),
@@ -1253,7 +1291,7 @@ mod wasm_exports {
 
     #[wasm_bindgen]
     impl FileOpenStream {
-        /// Unwrap the file's key under the VEK in the slot now. `sealed_len` is the blob's
+        /// Unwrap the file's key under the vault's VEK. `sealed_len` is the blob's
         /// length, a number rather than a BigInt so JS can pass a size as it has one.
         #[wasm_bindgen(constructor)]
         pub fn new(
@@ -1261,12 +1299,14 @@ mod wasm_exports {
             fek_iv_b64: String,
             nonce_prefix_b64: String,
             sealed_len: f64,
+            vault: Option<String>,
         ) -> Result<FileOpenStream, CryptoError> {
             if !(sealed_len >= 0.0 && sealed_len.fract() == 0.0 && sealed_len <= 9007199254740991.0)
             {
                 return Err(err("sealed length must be a whole number of bytes"));
             }
             let stream = begin_open_stream_core(
+                vault.as_deref(),
                 &wrapped_fek_b64,
                 &fek_iv_b64,
                 &nonce_prefix_b64,
@@ -1302,8 +1342,15 @@ mod wasm_exports {
         fek_iv_b64: String,
         meta_blob_b64: String,
         meta_iv_b64: String,
+        vault: Option<String>,
     ) -> Result<String, CryptoError> {
-        open_file_meta_core(&wrapped_fek_b64, &fek_iv_b64, &meta_blob_b64, &meta_iv_b64)
+        open_file_meta_core(
+            vault.as_deref(),
+            &wrapped_fek_b64,
+            &fek_iv_b64,
+            &meta_blob_b64,
+            &meta_iv_b64,
+        )
     }
 
     /// Reseal a file's metadata under its existing FEK, for a rename.
@@ -1312,8 +1359,10 @@ mod wasm_exports {
         wrapped_fek_b64: String,
         fek_iv_b64: String,
         meta_json: String,
+        vault: Option<String>,
     ) -> Result<JsValue, CryptoError> {
-        let out = reseal_file_meta_core(&wrapped_fek_b64, &fek_iv_b64, &meta_json)?;
+        let out =
+            reseal_file_meta_core(vault.as_deref(), &wrapped_fek_b64, &fek_iv_b64, &meta_json)?;
         serde_wasm_bindgen::to_value(&out).map_err(|e| err(format!("serialize: {e}")))
     }
 }
@@ -1331,36 +1380,55 @@ mod ffi_exports {
     use super::*;
 
     /// Wrap the in-memory VEK under a KEK derived from `password` + `salt`.
-    #[cfg_attr(feature = "ffi", uniffi::export)]
+    #[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
     pub fn wrap_vek_password(
         password: String,
         salt_b64: String,
         slot_id_b64: String,
         magic_version: Vec<u8>,
+        vault: Option<String>,
     ) -> Result<PasswordSlotBlob, CryptoError> {
-        wrap_vek_password_core(&password, &salt_b64, &slot_id_b64, &magic_version)
+        wrap_vek_password_core(
+            vault.as_deref(),
+            &password,
+            &salt_b64,
+            &slot_id_b64,
+            &magic_version,
+        )
     }
 
     /// Wrap the in-memory VEK under a KEK derived from an authenticator hmac-secret.
-    #[cfg_attr(feature = "ffi", uniffi::export)]
+    #[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
     pub fn wrap_vek_webauthn(
         hmac_secret_b64: String,
         slot_id_b64: String,
         magic_version: Vec<u8>,
+        vault: Option<String>,
     ) -> Result<PasswordSlotBlob, CryptoError> {
-        wrap_vek_webauthn_core(&hmac_secret_b64, &slot_id_b64, &magic_version)
+        wrap_vek_webauthn_core(
+            vault.as_deref(),
+            &hmac_secret_b64,
+            &slot_id_b64,
+            &magic_version,
+        )
     }
 
     /// Encrypt an entry: random DEK encrypts the plaintext, VEK wraps the DEK.
-    #[cfg_attr(feature = "ffi", uniffi::export)]
-    pub fn encrypt_entry(plaintext_json: String) -> Result<EncryptedPayload, CryptoError> {
-        encrypt_entry_core(&plaintext_json)
+    #[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
+    pub fn encrypt_entry(
+        plaintext_json: String,
+        vault: Option<String>,
+    ) -> Result<EncryptedPayload, CryptoError> {
+        encrypt_entry_core(vault.as_deref(), &plaintext_json)
     }
 
     /// Encrypt plaintext directly under the VEK (no per-item DEK).
-    #[cfg_attr(feature = "ffi", uniffi::export)]
-    pub fn encrypt_with_vek(plaintext: String) -> Result<MasterEncrypted, CryptoError> {
-        encrypt_with_vek_core(&plaintext)
+    #[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
+    pub fn encrypt_with_vek(
+        plaintext: String,
+        vault: Option<String>,
+    ) -> Result<MasterEncrypted, CryptoError> {
+        encrypt_with_vek_core(vault.as_deref(), &plaintext)
     }
 
     /// Seal entries into a portable vault under a fresh, file-only key.
@@ -1384,15 +1452,23 @@ mod ffi_exports {
     }
 
     /// Open a full vault backup to merge into the open vault. None for a wrong password.
-    #[cfg_attr(feature = "ffi", uniffi::export)]
+    #[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
     pub fn open_vault_backup(
         password: String,
         file: PortableVault,
         magic_version: Vec<u8>,
         entries: Vec<EncryptedPayload>,
         files: Vec<WrappedFileKey>,
+        vault: Option<String>,
     ) -> Result<Option<OpenedVaultBackup>, CryptoError> {
-        open_vault_backup_core(&password, &file, &magic_version, &entries, &files)
+        open_vault_backup_core(
+            vault.as_deref(),
+            &password,
+            &file,
+            &magic_version,
+            &entries,
+            &files,
+        )
     }
 
     /// Mint a passkey (provider role) for `rp_id`.
@@ -1453,13 +1529,14 @@ mod ffi_exports {
 
     /// Seal a file into a staging path, returning its manifest fields. Path-based so a large
     /// attachment never crosses this bridge.
-    #[cfg_attr(feature = "ffi", uniffi::export)]
+    #[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
     pub fn seal_file(
         src_path: String,
         dst_path: String,
         meta_json: String,
+        vault: Option<String>,
     ) -> Result<SealedFileBlob, CryptoError> {
-        seal_file_core(&src_path, &dst_path, &meta_json)
+        seal_file_core(vault.as_deref(), &src_path, &dst_path, &meta_json)
     }
 
     /// Scrub a picked file's metadata into `dst_path`, written only when something was removed.
@@ -1473,36 +1550,46 @@ mod ffi_exports {
     }
 
     /// Open a file's sealed metadata, returning the JSON that was sealed.
-    #[cfg_attr(feature = "ffi", uniffi::export)]
+    #[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
     pub fn open_file_meta(
         wrapped_fek_b64: String,
         fek_iv_b64: String,
         meta_blob_b64: String,
         meta_iv_b64: String,
+        vault: Option<String>,
     ) -> Result<String, CryptoError> {
-        open_file_meta_core(&wrapped_fek_b64, &fek_iv_b64, &meta_blob_b64, &meta_iv_b64)
+        open_file_meta_core(
+            vault.as_deref(),
+            &wrapped_fek_b64,
+            &fek_iv_b64,
+            &meta_blob_b64,
+            &meta_iv_b64,
+        )
     }
 
     /// Reseal a file's metadata under its existing FEK, for a rename.
-    #[cfg_attr(feature = "ffi", uniffi::export)]
+    #[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
     pub fn reseal_file_meta(
         wrapped_fek_b64: String,
         fek_iv_b64: String,
         meta_json: String,
+        vault: Option<String>,
     ) -> Result<MasterEncrypted, CryptoError> {
-        reseal_file_meta_core(&wrapped_fek_b64, &fek_iv_b64, &meta_json)
+        reseal_file_meta_core(vault.as_deref(), &wrapped_fek_b64, &fek_iv_b64, &meta_json)
     }
 
     /// Decrypt a whole sealed blob to a path. Returns the plaintext length.
-    #[cfg_attr(feature = "ffi", uniffi::export)]
+    #[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
     pub fn open_file_to_path(
         wrapped_fek_b64: String,
         fek_iv_b64: String,
         nonce_prefix_b64: String,
         src_path: String,
         dst_path: String,
+        vault: Option<String>,
     ) -> Result<u64, CryptoError> {
         open_file_to_path_core(
+            vault.as_deref(),
             &wrapped_fek_b64,
             &fek_iv_b64,
             &nonce_prefix_b64,
@@ -1512,15 +1599,17 @@ mod ffi_exports {
     }
 
     /// Decrypt one chunk of a sealed blob, base64. For previews.
-    #[cfg_attr(feature = "ffi", uniffi::export)]
+    #[cfg_attr(feature = "ffi", uniffi::export(default(vault = None)))]
     pub fn open_file_chunk(
         wrapped_fek_b64: String,
         fek_iv_b64: String,
         nonce_prefix_b64: String,
         src_path: String,
         index: u64,
+        vault: Option<String>,
     ) -> Result<String, CryptoError> {
         open_file_chunk_core(
+            vault.as_deref(),
             &wrapped_fek_b64,
             &fek_iv_b64,
             &nonce_prefix_b64,
@@ -1530,18 +1619,18 @@ mod ffi_exports {
     }
 }
 
-// Drive the primitives directly with known IVs/keys/salts; the global VEK slot
-// makes the binding wrappers awkward to test in parallel.
+// Drive the primitives directly with known IVs/keys/salts; the global keys
+// make the binding wrappers awkward to test in parallel.
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    // The two `*_round_trip_core` tests drive the process-global VEK slot, so they must not run
+    // The two `*_round_trip_core` tests drive the process-global keys, so they must not run
     // concurrently (cargo runs tests in parallel). Serialize them on a shared lock; `into_inner`
     // ignores poisoning so one failure doesn't cascade into a confusing second. Other tests use
     // the primitives directly and stay parallel.
-    // pub(crate) so portable_vault_tests can serialize against the same slot; a second
-    // lock would let the two modules race each other on the one global VEK.
+    // pub(crate) so portable_vault_tests can serialize against the same keys; a second
+    // lock would let the two modules race each other on them.
     pub(crate) static VEK_SLOT_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     /// Measure the configured vault Argon2id cost. Native release is a lower
@@ -1670,13 +1759,13 @@ mod tests {
     fn vek_encrypt_decrypt_round_trip_core() {
         let _guard = VEK_SLOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let vek = B64.encode([0x5au8; KEY_LEN]);
-        unlock_with_vek(vek).unwrap();
+        unlock_with_vek(vek, None).unwrap();
         let plaintext = "{\"u\":\"alice\",\"p\":\"hunter2\"}";
-        let enc = encrypt_with_vek_core(plaintext).unwrap();
-        let back = decrypt_with_vek(enc.iv, enc.ciphertext).unwrap();
+        let enc = encrypt_with_vek_core(None, plaintext).unwrap();
+        let back = decrypt_with_vek(enc.iv, enc.ciphertext, None).unwrap();
         assert_eq!(back, plaintext);
         lock();
-        assert!(is_locked());
+        assert!(is_locked(None));
     }
 
     // The KeePass export the desktop app and the phones run: sealed blobs on disk in, a KDBX on
@@ -1684,7 +1773,7 @@ mod tests {
     #[test]
     fn saves_a_kdbx_with_attachments_from_sealed_blobs_on_disk() {
         let _guard = VEK_SLOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        unlock_with_vek(B64.encode([0x3du8; KEY_LEN])).unwrap();
+        unlock_with_vek(B64.encode([0x3du8; KEY_LEN]), None).unwrap();
         let dir = std::env::temp_dir().join(format!("bramble-kdbx-out-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
@@ -1692,6 +1781,7 @@ mod tests {
         std::fs::write(dir.join("in.bin"), &body).unwrap();
         let blob = dir.join("blob");
         let sealed = seal_file_core(
+            None,
             dir.join("in.bin").to_str().unwrap(),
             blob.to_str().unwrap(),
             r#"{"name":"scan.pdf","mime":"application/pdf"}"#,
@@ -1722,7 +1812,8 @@ mod tests {
                 .count()
         };
         let out = dir.join("export.kdbx");
-        let len = kdbx::save_to_path(&entries, "pw", std::slice::from_ref(&file), &out).unwrap();
+        let len =
+            kdbx::save_to_path(None, &entries, "pw", std::slice::from_ref(&file), &out).unwrap();
         assert_eq!(len, std::fs::metadata(&out).unwrap().len());
         assert_eq!(partials(&dir), 0);
         #[cfg(unix)]
@@ -1745,7 +1836,7 @@ mod tests {
             ..file
         };
         let refused = dir.join("refused.kdbx");
-        assert!(kdbx::save_to_path(&entries, "pw", &[short], &refused).is_err());
+        assert!(kdbx::save_to_path(None, &entries, "pw", &[short], &refused).is_err());
         assert!(!refused.exists());
         assert_eq!(partials(&dir), 0);
         std::fs::remove_dir_all(&dir).unwrap();
@@ -1757,7 +1848,7 @@ mod tests {
     #[test]
     fn file_seal_open_round_trip_core() {
         let _guard = VEK_SLOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        unlock_with_vek(B64.encode([0x7cu8; KEY_LEN])).unwrap();
+        unlock_with_vek(B64.encode([0x7cu8; KEY_LEN]), None).unwrap();
 
         let dir = std::env::temp_dir().join(format!("bramble-seal-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -1769,8 +1860,13 @@ mod tests {
 
         let meta_json =
             r#"{"name":"passport.pdf","mime":"application/pdf","plaintextSize":300000}"#;
-        let sealed =
-            seal_file_core(src.to_str().unwrap(), staging.to_str().unwrap(), meta_json).unwrap();
+        let sealed = seal_file_core(
+            None,
+            src.to_str().unwrap(),
+            staging.to_str().unwrap(),
+            meta_json,
+        )
+        .unwrap();
 
         // The blob on disk is what the hash names, and its length is the manifest's `size`.
         assert_eq!(std::fs::metadata(&staging).unwrap().len(), sealed.size);
@@ -1781,6 +1877,7 @@ mod tests {
 
         // Metadata comes back verbatim: this crate seals the caller's JSON, it does not build it.
         let meta = open_file_meta_core(
+            None,
             &sealed.wrapped_fek,
             &sealed.fek_iv,
             &sealed.meta_blob,
@@ -1790,6 +1887,7 @@ mod tests {
         assert_eq!(meta, meta_json);
 
         let written = open_file_to_path_core(
+            None,
             &sealed.wrapped_fek,
             &sealed.fek_iv,
             &sealed.nonce_prefix,
@@ -1804,6 +1902,7 @@ mod tests {
         let chunk0 = B64
             .decode(
                 open_file_chunk_core(
+                    None,
                     &sealed.wrapped_fek,
                     &sealed.fek_iv,
                     &sealed.nonce_prefix,
@@ -1818,6 +1917,7 @@ mod tests {
         // A rename reseals metadata under the same FEK: no bytes move, so the blob and its
         // address are untouched and only the two metadata fields change.
         let renamed = reseal_file_meta_core(
+            None,
             &sealed.wrapped_fek,
             &sealed.fek_iv,
             r#"{"name":"renamed.pdf","mime":"application/pdf","plaintextSize":300000}"#,
@@ -1826,6 +1926,7 @@ mod tests {
         assert_ne!(renamed.ciphertext, sealed.meta_blob);
         assert_eq!(
             open_file_meta_core(
+                None,
                 &sealed.wrapped_fek,
                 &sealed.fek_iv,
                 &renamed.ciphertext,
@@ -1841,8 +1942,9 @@ mod tests {
         );
 
         // A different vault's VEK cannot unwrap the FEK.
-        unlock_with_vek(B64.encode([0x01u8; KEY_LEN])).unwrap();
+        unlock_with_vek(B64.encode([0x01u8; KEY_LEN]), None).unwrap();
         assert!(open_file_meta_core(
+            None,
             &sealed.wrapped_fek,
             &sealed.fek_iv,
             &sealed.meta_blob,
@@ -1860,11 +1962,11 @@ mod tests {
     #[test]
     fn file_streams_need_the_vek_only_to_begin() {
         let _guard = VEK_SLOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        unlock_with_vek(B64.encode([0x3du8; KEY_LEN])).unwrap();
+        unlock_with_vek(B64.encode([0x3du8; KEY_LEN]), None).unwrap();
         let plaintext: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
         let meta_json = r#"{"name":"scan.png","mime":"image/png"}"#;
 
-        let (mut stream, envelope) = begin_seal_stream_core(meta_json).unwrap();
+        let (mut stream, envelope) = begin_seal_stream_core(None, meta_json).unwrap();
         lock();
         let mut blob = stream
             .seal_next(&plaintext[..files::CHUNK_LEN], false)
@@ -1879,15 +1981,17 @@ mod tests {
         assert_eq!(blob.len() as u64, sealed.size);
 
         assert!(begin_open_stream_core(
+            None,
             &sealed.wrapped_fek,
             &sealed.fek_iv,
             &sealed.nonce_prefix,
             sealed.size
         )
         .is_err());
-        unlock_with_vek(B64.encode([0x3du8; KEY_LEN])).unwrap();
+        unlock_with_vek(B64.encode([0x3du8; KEY_LEN]), None).unwrap();
         assert_eq!(
             open_file_meta_core(
+                None,
                 &sealed.wrapped_fek,
                 &sealed.fek_iv,
                 &sealed.meta_blob,
@@ -1897,6 +2001,7 @@ mod tests {
             meta_json
         );
         let mut opener = begin_open_stream_core(
+            None,
             &sealed.wrapped_fek,
             &sealed.fek_iv,
             &sealed.nonce_prefix,
@@ -1916,10 +2021,10 @@ mod tests {
     #[test]
     fn entry_encrypt_decrypt_round_trip_core() {
         let _guard = VEK_SLOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        unlock_with_vek(B64.encode([0x11u8; KEY_LEN])).unwrap();
+        unlock_with_vek(B64.encode([0x11u8; KEY_LEN]), None).unwrap();
         let json = "{\"title\":\"GitHub\"}";
-        let p = encrypt_entry_core(json).unwrap();
-        let back = decrypt_entry(p.ciphertext, p.iv, p.wrapped_dek, p.dek_iv).unwrap();
+        let p = encrypt_entry_core(None, json).unwrap();
+        let back = decrypt_entry(p.ciphertext, p.iv, p.wrapped_dek, p.dek_iv, None).unwrap();
         assert_eq!(back, json);
         lock();
     }
@@ -1929,19 +2034,19 @@ mod tests {
     fn encrypt_entries_seals_each_under_its_own_dek() {
         let _guard = VEK_SLOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         lock();
-        assert!(encrypt_entries_core(&["{}".to_string()]).is_err());
-        unlock_with_vek(B64.encode([0x11u8; KEY_LEN])).unwrap();
+        assert!(encrypt_entries_core(None, &["{}".to_string()]).is_err());
+        unlock_with_vek(B64.encode([0x11u8; KEY_LEN]), None).unwrap();
         let jsons = vec![
             "{\"title\":\"A\"}".to_string(),
             "{\"title\":\"B\"}".to_string(),
         ];
-        let sealed = encrypt_entries_core(&jsons).unwrap();
+        let sealed = encrypt_entries_core(None, &jsons).unwrap();
         assert_eq!(sealed.len(), 2);
         assert_ne!(sealed[0].wrapped_dek, sealed[1].wrapped_dek);
         assert_ne!(sealed[0].iv, sealed[1].iv);
-        let back = decrypt_entries_core(&sealed).unwrap();
+        let back = decrypt_entries_core(None, &sealed).unwrap();
         assert_eq!(back, jsons.into_iter().map(Some).collect::<Vec<_>>());
-        assert!(encrypt_entries_core(&[]).unwrap().is_empty());
+        assert!(encrypt_entries_core(None, &[]).unwrap().is_empty());
         lock();
     }
 
@@ -1949,20 +2054,20 @@ mod tests {
     #[test]
     fn decrypt_entries_marks_foreign_entries_none() {
         let _guard = VEK_SLOT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        unlock_with_vek(B64.encode([0x22u8; KEY_LEN])).unwrap();
-        let foreign = encrypt_entry_core("{\"title\":\"Other vault\"}").unwrap();
-        unlock_with_vek(B64.encode([0x11u8; KEY_LEN])).unwrap();
-        let mine = encrypt_entry_core("{\"title\":\"Mine\"}").unwrap();
-        let out = decrypt_entries_core(&[mine, foreign]).unwrap();
+        unlock_with_vek(B64.encode([0x22u8; KEY_LEN]), None).unwrap();
+        let foreign = encrypt_entry_core(None, "{\"title\":\"Other vault\"}").unwrap();
+        unlock_with_vek(B64.encode([0x11u8; KEY_LEN]), None).unwrap();
+        let mine = encrypt_entry_core(None, "{\"title\":\"Mine\"}").unwrap();
+        let out = decrypt_entries_core(None, &[mine, foreign]).unwrap();
         assert_eq!(out, vec![Some("{\"title\":\"Mine\"}".to_string()), None]);
         lock();
-        assert!(decrypt_entries_core(&[]).is_err());
+        assert!(decrypt_entries_core(None, &[]).is_err());
     }
 }
 
 // A portable vault is the "export these entries to a file" format. Its whole point is that
 // the file's key is not the vault's key, so these tests pin that property alongside the
-// round trip: sealing must never read or write the session VEK slot.
+// round trip: sealing must never read or write a session VEK.
 #[cfg(test)]
 mod portable_vault_tests {
     use super::*;
@@ -2027,14 +2132,14 @@ mod portable_vault_tests {
     #[test]
     fn never_touches_the_session_vek() {
         let _guard = VEK_SLOT_LOCK.lock();
-        let vault_vek = generate_vek().expect("load a session VEK");
+        let vault_vek = generate_vek(None).expect("load a session VEK");
 
         let file = seal("file-password");
 
-        assert_eq!(export_vek().expect("still unlocked"), vault_vek);
+        assert_eq!(export_vek(None).expect("still unlocked"), vault_vek);
         let opened = open_portable_vault_core("file-password", &file, MAGIC).expect("open");
         assert_eq!(opened.as_deref(), Some(ENTRIES));
-        assert_eq!(export_vek().expect("still unlocked"), vault_vek);
+        assert_eq!(export_vek(None).expect("still unlocked"), vault_vek);
         lock();
     }
 
@@ -2045,10 +2150,10 @@ mod portable_vault_tests {
         let _guard = VEK_SLOT_LOCK.lock();
         lock();
         let file = seal("pw");
-        assert!(is_locked());
+        assert!(is_locked(None));
         let opened = open_portable_vault_core("pw", &file, MAGIC).expect("open");
         assert_eq!(opened.as_deref(), Some(ENTRIES));
-        assert!(is_locked());
+        assert!(is_locked(None));
     }
 
     /// A full backup as a vault writes one: an entry and a file key under the backup vault's
@@ -2061,14 +2166,14 @@ mod portable_vault_tests {
     }
 
     fn backup(password: &str) -> Backup {
-        generate_vek().expect("the backup vault's VEK");
+        generate_vek(None).expect("the backup vault's VEK");
         let salt = B64.encode([7u8; SALT_LEN]);
         let slot_id = B64.encode([9u8; SLOT_ID_LEN]);
-        let slot = wrap_vek_password_core(password, &salt, &slot_id, MAGIC).expect("slot");
-        let entry = encrypt_entry_core(r#"{"type":"login","name":"a"}"#).expect("entry");
+        let slot = wrap_vek_password_core(None, password, &salt, &slot_id, MAGIC).expect("slot");
+        let entry = encrypt_entry_core(None, r#"{"type":"login","name":"a"}"#).expect("entry");
         let fek = vec![5u8; KEY_LEN];
         let fek_iv = [3u8; IV_LEN];
-        let wrapped = with_vek(|vek| aes_encrypt(vek, &fek_iv, &fek)).expect("wrap fek");
+        let wrapped = with_vek(None, |vek| aes_encrypt(vek, &fek_iv, &fek)).expect("wrap fek");
         lock();
         Backup {
             file: PortableVault {
@@ -2092,18 +2197,21 @@ mod portable_vault_tests {
 
     fn unwrap_under_session(key: &WrappedFileKey) -> Vec<u8> {
         let iv = iv_from(b64_decode(&key.fek_iv).unwrap()).unwrap();
-        with_vek(|vek| aes_decrypt(vek, &iv, &b64_decode(&key.wrapped_fek)?))
-            .expect("opens under the session VEK")
-            .to_vec()
+        with_vek(None, |vek| {
+            aes_decrypt(vek, &iv, &b64_decode(&key.wrapped_fek)?)
+        })
+        .expect("opens under the session VEK")
+        .to_vec()
     }
 
     #[test]
     fn opens_a_backups_entries_and_moves_its_file_keys_to_the_session_vek() {
         let _guard = VEK_SLOT_LOCK.lock();
         let b = backup("backup-pw");
-        let vault_vek = generate_vek().expect("the open vault's VEK");
+        let vault_vek = generate_vek(None).expect("the open vault's VEK");
 
         let opened = open_vault_backup_core(
+            None,
             "backup-pw",
             &b.file,
             MAGIC,
@@ -2121,7 +2229,7 @@ mod portable_vault_tests {
         assert_ne!(moved, &b.file_key);
         assert_eq!(unwrap_under_session(moved), b.fek);
         // The backup's key was never loaded: the open vault keeps its own.
-        assert_eq!(export_vek().expect("still unlocked"), vault_vek);
+        assert_eq!(export_vek(None).expect("still unlocked"), vault_vek);
         lock();
     }
 
@@ -2129,8 +2237,9 @@ mod portable_vault_tests {
     fn a_wrong_backup_password_opens_nothing() {
         let _guard = VEK_SLOT_LOCK.lock();
         let b = backup("right");
-        generate_vek().expect("the open vault's VEK");
+        generate_vek(None).expect("the open vault's VEK");
         let opened = open_vault_backup_core(
+            None,
             "wrong",
             &b.file,
             MAGIC,
@@ -2147,7 +2256,7 @@ mod portable_vault_tests {
     fn a_damaged_entry_or_file_key_comes_back_as_none_in_its_place() {
         let _guard = VEK_SLOT_LOCK.lock();
         let b = backup("pw");
-        generate_vek().expect("the open vault's VEK");
+        generate_vek(None).expect("the open vault's VEK");
         let mut bad_entry = backup_entry_copy(&b);
         bad_entry.ciphertext = B64.encode([0u8; 40]);
         let good_entry = backup_entry_copy(&b);
@@ -2156,6 +2265,7 @@ mod portable_vault_tests {
             fek_iv: b.file_key.fek_iv.clone(),
         };
         let opened = open_vault_backup_core(
+            None,
             "pw",
             &b.file,
             MAGIC,
@@ -2185,13 +2295,20 @@ mod portable_vault_tests {
     fn needs_an_open_vault_only_for_attachments() {
         let _guard = VEK_SLOT_LOCK.lock();
         let b = backup("pw");
-        assert!(is_locked());
-        let entries_only =
-            open_vault_backup_core("pw", &b.file, MAGIC, std::slice::from_ref(&b.entry), &[])
-                .expect("entries open without a session")
-                .expect("right password");
+        assert!(is_locked(None));
+        let entries_only = open_vault_backup_core(
+            None,
+            "pw",
+            &b.file,
+            MAGIC,
+            std::slice::from_ref(&b.entry),
+            &[],
+        )
+        .expect("entries open without a session")
+        .expect("right password");
         assert!(entries_only.entries[0].is_some());
         assert!(open_vault_backup_core(
+            None,
             "pw",
             &b.file,
             MAGIC,
