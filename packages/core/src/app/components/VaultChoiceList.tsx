@@ -16,6 +16,7 @@ import { displayLabel } from "../../vault/vault-registry";
 import { leaveVault } from "../entry-save";
 import { Button } from "./ui/button";
 import { useToast } from "./ui/toast";
+import { cn } from "./ui/utils";
 
 /** Up-to-two-letter avatar initials for a vault label. */
 export function initials(label: string): string {
@@ -114,7 +115,11 @@ export function useVaultSyncLines(): (id: string) => string {
 	};
 }
 
-/** Locks one open vault and leaves the rest, at the end of its row. */
+/** Padding that keeps a row's text clear of its LockVaultButton. */
+export const LOCK_ROOM = "pe-11";
+
+/** Locks one open vault and leaves the rest. Lies over the end of its row, which is `relative`, takes
+ * the hover for both and pads itself with LOCK_ROOM, so the row is as wide as the others. */
 export function LockVaultButton({
 	id,
 	label,
@@ -137,7 +142,7 @@ export function LockVaultButton({
 			size="none"
 			role={role}
 			data-row-action
-			className="flex-none p-2 pointer-coarse:p-2.5 hover:bg-foreground/10"
+			className="absolute inset-y-0 my-auto inset-e-1 h-fit p-2 pointer-coarse:p-2.5 hover:bg-foreground/10"
 			onClick={() => {
 				lock().catch(() => toast.show({ message: t`Couldn't lock ${label}.`, variant: "error" }));
 			}}
@@ -182,7 +187,7 @@ export function VaultChoiceList({
 				const label = displayLabel(v, i);
 				const locks = lockable && !deleting && open.has(v.id);
 				return (
-					<div key={v.id} className="flex items-center border-b border-border hover:bg-muted">
+					<div key={v.id} className="relative border-b border-border hover:bg-muted">
 						<Button
 							variant="link"
 							size="none"
@@ -191,7 +196,10 @@ export function VaultChoiceList({
 							disabled={disabled}
 							onClick={() => onSelect(v.id, label)}
 							aria-label={deleting ? t`Delete ${label}` : undefined}
-							className="group flex min-w-0 gap-3 rounded-none px-2 py-2.5 text-start text-foreground hover:text-foreground"
+							className={cn(
+								"group flex min-w-0 gap-3 rounded-none px-2 py-2.5 text-start text-foreground hover:text-foreground",
+								locks && LOCK_ROOM,
+							)}
 						>
 							<span
 								className={`icon-sized flex-none w-[38px] h-[38px] rounded-full text-[0.72rem] font-semibold flex items-center justify-center ${avatarClass(v.color)}`}

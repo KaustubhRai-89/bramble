@@ -87,9 +87,14 @@ it("shows the open vault's name, and lists every vault with that one marked", as
 	]);
 	// Each with its sync under its name.
 	expect(await screen.findAllByText("This device only")).toHaveLength(2);
-	expect(screen.getByRole("menuitem", { name: /Personal/ }).getAttribute("aria-current")).toBe(
-		"true",
-	);
+	// The one on screen has a check where the others have their letters.
+	const [onScreen, other] = screen.getAllByRole("menuitem");
+	expect(onScreen!.getAttribute("aria-current")).toBe("true");
+	expect(onScreen!.textContent).not.toContain("PE");
+	expect(onScreen!.querySelector("svg")).not.toBeNull();
+	expect(other!.getAttribute("aria-current")).toBeNull();
+	expect(other!.textContent).toContain("V2");
+	expect(other!.querySelector("svg")).toBeNull();
 });
 
 it("switches to the vault picked", async () => {
