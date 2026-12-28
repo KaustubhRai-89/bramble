@@ -30,7 +30,13 @@ export interface Accepted {
 }
 
 /** Advisories looked at and left for now. Each goes once a lockfile no longer has it. */
-export const ACCEPTED: Accepted[] = [];
+export const ACCEPTED: Accepted[] = [
+	{
+		id: "RUSTSEC-2026-0724",
+		locks: ["desktop", "store"],
+		why: "Desktop: zbus 5.19.1 has the fix, but the advisory lists only 6.9.0 and later. Clears when it lists 5.19.1. Store: zbus 4 comes only with keyring 3, a dev-dependency for the compatibility tests, so no app ships it.",
+	},
+];
 
 interface Advisory {
 	id: string;
