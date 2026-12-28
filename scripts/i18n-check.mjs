@@ -269,6 +269,15 @@ for (const [listing, label] of [
 	}
 }
 
+// --- fastlane, iOS: App Review rejects an app with subscriptions unless every language's description
+// links to the Terms of Use ---
+const EULA_URL = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/";
+for (const { appStore } of [{ appStore: "en-US" }, ...APP_STORE_LOCALES, ...APP_STORE_MIRRORS]) {
+	const path = join(FASTLANE_DIR, appStore, "description.txt");
+	if (existsSync(path) && !readFileSync(path, "utf8").includes(EULA_URL))
+		note(`fastlane[${appStore}/description.txt]: no link to ${EULA_URL}`);
+}
+
 // --- Android fastlane (store listing): each locale has the copy, within caps ---
 const ANDROID_STORE_LIMITS = { "title.txt": 30, "short_description.txt": 80, "full_description.txt": 4000 };
 for (const appStore of ["en-US", ...LOCALES.map(fdroidDir)]) {
