@@ -2908,6 +2908,14 @@ msgstr "새 비밀번호 입력"
 msgid "Enter a regular expression."
 msgstr "정규식을 입력하세요."
 
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Enter a website, like example.com"
+msgstr "웹사이트를 입력하세요. 예: example.com"
+
+#: packages/core/src/app/entry-modes/identity.tsx
+msgid "Enter an email, like name@example.com"
+msgstr "이메일을 입력하세요. 예: name@example.com"
+
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Enter code instead"
 msgstr "대신 코드 입력"
@@ -2924,6 +2932,10 @@ msgstr "서버 주소만 입력하십시오(예: https://mailbox.example.com)"
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Enter master password"
 msgstr "마스터 비밀번호 입력"
+
+#: packages/core/src/app/entry-modes/identity.tsx
+msgid "Enter the day, month and year"
+msgstr "연도, 월, 일을 입력하세요"
 
 #. placeholder {0}: link.summary.name
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx

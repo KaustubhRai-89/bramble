@@ -63,3 +63,14 @@ export function linkTarget(value: string): string | null {
 		return null;
 	}
 }
+
+/** Whether a login's website box can hold `value`: a full URL, or a bare host read as https. */
+export function isWebsite(value: string): boolean {
+	const v = value.trim();
+	if (BARE_HOST.test(v)) return launchableUrl(v) !== null;
+	try {
+		return SCHEME.test(v) && new URL(v).href !== "";
+	} catch {
+		return false;
+	}
+}

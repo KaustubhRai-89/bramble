@@ -2496,6 +2496,14 @@ msgstr "Введите новый пароль"
 msgid "Enter a regular expression."
 msgstr "Введите регулярное выражение."
 
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Enter a website, like example.com"
+msgstr "Введите сайт, например example.com"
+
+#: packages/core/src/app/entry-modes/identity.tsx
+msgid "Enter an email, like name@example.com"
+msgstr "Введите эл. почту, например name@example.com"
+
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Enter code instead"
 msgstr "Ввести код вместо этого"
@@ -2512,6 +2520,10 @@ msgstr "Введите только адрес сервера, например 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Enter master password"
 msgstr "Ввести мастер-пароль"
+
+#: packages/core/src/app/entry-modes/identity.tsx
+msgid "Enter the day, month and year"
+msgstr "Введите день, месяц и год"
 
 #. placeholder {0}: link.summary.name
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx

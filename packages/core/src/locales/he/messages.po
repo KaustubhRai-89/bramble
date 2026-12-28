@@ -2496,6 +2496,14 @@ msgstr "הזנת סיסמה חדשה"
 msgid "Enter a regular expression."
 msgstr "הזן ביטוי רגולרי."
 
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Enter a website, like example.com"
+msgstr "להזין אתר, למשל example.com"
+
+#: packages/core/src/app/entry-modes/identity.tsx
+msgid "Enter an email, like name@example.com"
+msgstr "להזין דוא״ל, למשל name@example.com"
+
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Enter code instead"
 msgstr "הזנת קוד במקום זאת"
@@ -2512,6 +2520,10 @@ msgstr "יש להזין את כתובת השרת בלבד, למשל https://mail
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Enter master password"
 msgstr "הזנת סיסמה ראשית"
+
+#: packages/core/src/app/entry-modes/identity.tsx
+msgid "Enter the day, month and year"
+msgstr "להזין את היום, החודש והשנה"
 
 #. placeholder {0}: link.summary.name
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx

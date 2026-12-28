@@ -148,9 +148,12 @@ export function EntryForm({
 			<FormProvider {...methods}>
 				{/* data-form-type="other" marks this as an entry editor, not a login form, so
 				    browsers/peer managers don't save/autofill. Chrome ignores autoComplete="off"
-				    on bare login forms, hence the hint. */}
+				    on bare login forms, hence the hint. noValidate: a field the browser refuses
+				    stops the save with a bubble that extension popups may not show, so each field
+				    says what's wrong itself. */}
 				<form
 					onSubmit={handleSubmit(onSubmit)}
+					noValidate
 					autoComplete="off"
 					data-form-type="other"
 					className="flex-1 min-h-0 flex flex-col"

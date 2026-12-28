@@ -46,7 +46,7 @@ import { formatAgo, formatDate, formatDateTimeExact } from "../../util/format-da
 import { generate } from "../../util/password-gen";
 import { isWeakScore, type StrengthScore } from "../../util/password-strength";
 import { classifyScannedQr, parseTotp, type QrScanFailure, totpAt } from "../../util/totp";
-import { launchableUrl } from "../../util/url";
+import { isWebsite, launchableUrl } from "../../util/url";
 import { extractHostname, isAppUri } from "../../vault/autofill-index";
 import { isReservedRpId } from "../../vault/reserved-rp";
 import { acceptedRisks, openRisks } from "../../vault/risk-acceptance";
@@ -213,6 +213,7 @@ function WebsiteUrlRow({
 	const [open, setOpen] = useState(false);
 	const [moreOpen, setMoreOpen] = useState(() => isMoreOptionMatch(match));
 	const radioGroupName = useId();
+	const errorId = useId();
 	const hostLabel = extractHostname(value);
 
 	const primaryOptions: MatchOption[] = hasLegacySubdomainMatch
@@ -306,6 +307,7 @@ function WebsiteUrlRow({
 							aria-label={t`Website URL`}
 							placeholder={t`Website URL`}
 							aria-invalid={Boolean(urlError) || undefined}
+							aria-describedby={urlError ? errorId : undefined}
 							className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
 							{...inputProps}
 						/>
@@ -389,7 +391,11 @@ function WebsiteUrlRow({
 					<X className="w-4 h-4" />
 				</Button>
 			</div>
-			{urlError && <p className="text-xs text-destructive mt-1">{urlError}</p>}
+			{urlError && (
+				<p id={errorId} className="text-xs text-destructive mt-1">
+					{urlError}
+				</p>
+			)}
 		</div>
 	);
 }
@@ -596,8 +602,13 @@ function LoginFields({ initialBreach }: EntryFieldsProps) {
 											hasLegacySubdomainMatch={hasLegacySubdomainMatch}
 											inputProps={register(`urls.${index}.value`, {
 												validate: (val) => {
-													if (getValues(`urls.${index}.match`) !== "regex") return true;
-													const reason = validateRegex((val ?? "").trim());
+													const typed = (val ?? "").trim();
+													if (getValues(`urls.${index}.match`) !== "regex") {
+														// An empty row is dropped on save.
+														if (!typed || isWebsite(typed)) return true;
+														return t`Enter a website, like example.com`;
+													}
+													const reason = validateRegex(typed);
 													return reason ? regexErrorMessage(reason) : true;
 												},
 											})}

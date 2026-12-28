@@ -1,6 +1,13 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { createVault, entryRow, openPopup, POPOUT_SIZE, savedToList } from "./helpers";
+import {
+	createVault,
+	enableIdentities,
+	entryRow,
+	openPopup,
+	POPOUT_SIZE,
+	savedToList,
+} from "./helpers";
 import { layoutProblems } from "./text-size-walk";
 
 // The entry form in use: its menus open over its fields, only the fields scroll, and it keeps
@@ -73,4 +80,55 @@ test("a form keeps what's typed when the window goes from two panes to one", asy
 	await popup.setViewportSize({ width: 1000, height: 700 });
 	await expect(list).toBeVisible();
 	await expect(popup.getByLabel("Name", { exact: true })).toHaveValue("Half-typed card");
+});
+
+// The website box was a native url field: a site pasted without https:// stopped the save, and the
+// popup showed nothing to say why.
+test("a website saves without https://, and one that isn't a website says so", async ({
+	context,
+	extensionId,
+}) => {
+	const popup = await context.newPage();
+	await createVault(popup, extensionId);
+	await openPopup(popup, extensionId);
+	await popup.getByRole("button", { name: /Add New/i }).click();
+	await popup.getByRole("button", { name: /Add a new login/i }).click();
+	await popup.getByLabel("Name", { exact: true }).fill("AMC");
+	await popup.getByRole("button", { name: /Add URL/i }).click();
+	const website = popup.getByLabel("Website URL", { exact: true });
+	await website.fill("not a website");
+	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await expect(popup.getByText("Enter a website, like example.com")).toBeVisible();
+	await expect(website).toBeFocused();
+
+	await website.fill("amctheatres.com");
+	await expect(popup.getByText("Enter a website, like example.com")).toHaveCount(0);
+	await popup.getByRole("button", { name: /Save Login/i }).click();
+	await savedToList(popup);
+	await expect(entryRow(popup, "AMC")).toBeVisible();
+});
+
+test("an identity says what is wrong with its email and birthday", async ({
+	context,
+	extensionId,
+}) => {
+	const popup = await context.newPage();
+	await createVault(popup, extensionId);
+	await openPopup(popup, extensionId);
+	await enableIdentities(popup);
+	await popup.getByRole("button", { name: /Add New/i }).click();
+	await popup.getByRole("button", { name: /Name, address, phone and email/i }).click();
+	await popup.getByLabel("Name", { exact: true }).fill("Ama");
+	await popup.getByLabel("Email", { exact: true }).fill("ama");
+	// Half a date: the browser holds it back and the field reads as empty.
+	await popup.getByLabel("Birthday", { exact: true }).click();
+	await popup.keyboard.type("12");
+	await popup.getByRole("button", { name: /Save Identity/i }).click();
+	await expect(popup.getByText("Enter an email, like name@example.com")).toBeVisible();
+	await expect(popup.getByText("Enter the day, month and year")).toBeVisible();
+	await popup.getByLabel("Email", { exact: true }).fill("ama@example.com");
+	await popup.getByLabel("Birthday", { exact: true }).fill("1990-12-01");
+	await popup.getByRole("button", { name: /Save Identity/i }).click();
+	await savedToList(popup);
+	await expect(entryRow(popup, "Ama")).toBeVisible();
 });

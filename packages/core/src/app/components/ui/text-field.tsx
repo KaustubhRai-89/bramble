@@ -148,6 +148,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
 					disabled={disabled}
 					placeholder=" "
 					aria-invalid={invalid || undefined}
+					aria-describedby={invalid ? `${id}-error` : undefined}
 					className={cn(
 						"peer relative block w-full appearance-none bg-transparent text-foreground",
 						adorned ? sized.adorned : sized.plain,
@@ -194,7 +195,11 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
 					</div>
 				)}
 			</div>
-			{error && <p className="text-xs text-destructive mt-1">{error}</p>}
+			{error && (
+				<p id={`${id}-error`} className="text-xs text-destructive mt-1">
+					{error}
+				</p>
+			)}
 		</div>
 	);
 });

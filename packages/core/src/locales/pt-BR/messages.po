@@ -3052,6 +3052,14 @@ msgstr "Insira uma nova senha"
 msgid "Enter a regular expression."
 msgstr "Digite uma expressão regular."
 
+#: packages/core/src/app/entry-modes/login.tsx
+msgid "Enter a website, like example.com"
+msgstr "Digite um website, como example.com"
+
+#: packages/core/src/app/entry-modes/identity.tsx
+msgid "Enter an email, like name@example.com"
+msgstr "Digite um e-mail, como nome@example.com"
+
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Enter code instead"
 msgstr "Digitar código em vez disso"
@@ -3068,6 +3076,10 @@ msgstr "Digite apenas o endereço do servidor, como https://mailbox.example.com"
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Enter master password"
 msgstr "Inserir senha mestre"
+
+#: packages/core/src/app/entry-modes/identity.tsx
+msgid "Enter the day, month and year"
+msgstr "Digite o dia, o mês e o ano"
 
 #. placeholder {0}: link.summary.name
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx

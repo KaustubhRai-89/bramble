@@ -39,7 +39,7 @@ function FormHost({
 	const Fields = loginMode.Fields;
 	return (
 		<FormProvider {...methods}>
-			<form onSubmit={methods.handleSubmit(onSubmit)}>
+			<form onSubmit={methods.handleSubmit(onSubmit)} noValidate>
 				<Fields />
 				<button type="submit">Save</button>
 			</form>
@@ -141,6 +141,32 @@ describe("login URI match UI", () => {
 		});
 
 		fireEvent.change(urlInput, { target: { value: "https://example.com" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+	});
+
+	it("saves a website typed without https://", async () => {
+		const { onSubmit } = mountForm(baseEntry);
+		const urlInput = screen.getByLabelText("Website URL");
+		fireEvent.change(urlInput, { target: { value: "amctheatres.com" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+		expect(onSubmit.mock.calls[0]![0].urls[0].value).toBe("amctheatres.com");
+	});
+
+	it("says why a website can't be saved, until it can", async () => {
+		const { onSubmit } = mountForm(baseEntry);
+		const urlInput = screen.getByLabelText("Website URL");
+		fireEvent.change(urlInput, { target: { value: "not a website" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		const error = await screen.findByText("Enter a website, like example.com");
+		expect(onSubmit).not.toHaveBeenCalled();
+		expect(document.activeElement).toBe(urlInput);
+		expect(urlInput.getAttribute("aria-describedby")).toBe(error.id);
+
+		fireEvent.change(urlInput, { target: { value: "example.com" } });
+		await waitFor(() => expect(screen.queryByText("Enter a website, like example.com")).toBeNull());
+		fireEvent.change(urlInput, { target: { value: "" } });
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
 	});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LINK_SCHEMES, launchableUrl, linkTarget } from "./url";
+import { isWebsite, LINK_SCHEMES, launchableUrl, linkTarget } from "./url";
 
 describe("launchableUrl", () => {
 	it("opens a bare host over https", () => {
@@ -23,6 +23,33 @@ describe("launchableUrl", () => {
 	it("gives up on what doesn't parse", () => {
 		expect(launchableUrl("")).toBeNull();
 		expect(launchableUrl("not a url")).toBeNull();
+	});
+});
+
+describe("isWebsite", () => {
+	it.each([
+		"amctheatres.com",
+		" www.amctheatres.com/sign-in?a=b ",
+		"nas",
+		"nas.local:5000",
+		"192.168.1.1:8080/ui",
+		"münchen.example",
+		"https://example.com",
+		"http://[::1]:3000",
+		"chrome://settings",
+	])("takes %s", (value) => {
+		expect(isWebsite(value)).toBe(true);
+	});
+
+	it.each([
+		"not a website",
+		"alice@example.com",
+		"https://",
+		"https://exa mple.com",
+		"/sign-in",
+		"???",
+	])("refuses %s", (value) => {
+		expect(isWebsite(value)).toBe(false);
 	});
 });
 
