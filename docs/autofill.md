@@ -172,9 +172,14 @@ both also ignore legacy `subdomainMatch`.
 On Android a login is matched against the address of the page or frame that holds the
 tapped field, and fills only fields at that same address (`StructureScan.scan`). A
 field whose address the browser doesn't give matches nothing, and the full searchable
-list stays available. Chromium browsers name each field's address from version 145. In
-an app's in-app browser, the logins of the app's verified domains are offered only on
-its own pages (`DigitalAssetLinks.domainsAt`).
+list stays available: Chromium browsers name each field's address from version 145, so
+that is every older one, and any on Android 8 and 9. A frame the browser says has no
+site, such as a sandboxed one, gets nothing at all.
+
+An app can show a website too. Only on the app's own screens (`DigitalAssetLinks.isOwnScreen`)
+are the logins of its verified domains offered, and there a login linked to the app needs
+nothing else. On another website in the app, a linked login must be saved for that website
+as well (`VaultReader.matches`).
 
 ### App URIs are not web hosts
 

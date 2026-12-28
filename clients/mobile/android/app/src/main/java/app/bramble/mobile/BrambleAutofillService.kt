@@ -69,7 +69,7 @@ class BrambleAutofillService : AutofillService() {
         if (structure == null || isOwnApp(structure) || !VaultReader.hasVault(this)) return null
         val parsed = StructureParser.parse(structure, focusedId(context), isCancelled) ?: return null
         // Most requests (a chat, a feed) have nothing to fill: answer before any lookup.
-        if (!parsed.hasFields || parsed.packageName == packageName) {
+        if (!parsed.hasFields || parsed.isIsolated || parsed.packageName == packageName) {
             Log.d(
                 BrambleAutofill.LOG_TAG,
                 "onFillRequest no fields pkg=${parsed.packageName} nodes=${parsed.nodeCount} " +
@@ -82,15 +82,21 @@ class BrambleAutofillService : AutofillService() {
         // spoofable webDomain and package name are never trusted). Either may be empty, leaving the
         // user the manual searchable list.
         val trustedBrowser = TrustedBrowsers.isTrustedBrowser(this, parsed.packageName)
-        val hosts =
-            if (trustedBrowser) parsed.requestedHosts(isTrustedBrowser = true)
-            else DigitalAssetLinks.domainsAt(DigitalAssetLinks.verifiedDomainsFor(this, parsed.packageName), parsed.origin)
+        val appDomains =
+            if (trustedBrowser) emptyList() else DigitalAssetLinks.verifiedDomainsFor(this, parsed.packageName)
+        val ownScreen = DigitalAssetLinks.isOwnScreen(appDomains, parsed.origin)
+        val hosts = when {
+            trustedBrowser -> parsed.requestedHosts(isTrustedBrowser = true)
+            ownScreen -> appDomains
+            else -> emptyList()
+        }
         val browserApp = trustedBrowser || TrustedBrowsers.isBrowserApp(this, parsed.packageName)
+        val pageInApp = if (browserApp || ownScreen) null else parsed.fieldHost ?: ""
         val matchPackage = if (browserApp) null else parsed.packageName
         val callerCerts =
             if (matchPackage != null) TrustedBrowsers.signingCertHashes(packageManager, matchPackage)
             else emptySet()
-        val association = associationFor(parsed, trustedBrowser, browserApp)
+        val association = associationFor(parsed, trustedBrowser, browserApp, pageInApp)
         // Page-side diagnostics only (field counts + the page's own domain/package). Never
         // logs vault data.
         Log.d(
@@ -149,7 +155,7 @@ class BrambleAutofillService : AutofillService() {
             val now = System.currentTimeMillis()
             // Filtered before the loop so a login with nothing for this form takes no inline slot.
             val matches = logins.filter {
-                VaultReader.matches(it, hosts, matchPackage, callerCerts) &&
+                VaultReader.matches(it, hosts, matchPackage, callerCerts, association?.pageInApp) &&
                     Datasets.canFill(it, parsed.usernameIds.isNotEmpty(), parsed.passwordIds.isNotEmpty(), parsed.otpIds.isNotEmpty(), now)
             }.sortedBy { VaultReader.rank(it, hosts, matchPackage, callerCerts) }
             val copyTotp = TotpCopy.enabled(this)
@@ -277,14 +283,12 @@ class BrambleAutofillService : AutofillService() {
             putStringArrayListExtra(AutofillUnlockActivity.EXTRA_PAGE_HOSTS, ArrayList(parsed.pageHosts()))
             putExtra(AutofillUnlockActivity.EXTRA_LABEL, hosts.firstOrNull() ?: "")
             putExtra(AutofillUnlockActivity.EXTRA_SHOW_ALL, showAll)
-            matchPackage?.let { putExtra(AutofillUnlockActivity.EXTRA_MATCH_PACKAGE, it) }
-            if (callerCerts.isNotEmpty()) {
-                putStringArrayListExtra(AutofillUnlockActivity.EXTRA_CALLER_CERTS, ArrayList(callerCerts))
-            }
-            association?.let {
-                putExtra(AutofillUnlockActivity.EXTRA_ASSOC_URI, it.uri)
-                putExtra(AutofillUnlockActivity.EXTRA_ASSOC_LABEL, it.label)
-            }
+            // Null ones too: the app being filled sends this intent, and can add any extra it lacks.
+            putExtra(AutofillUnlockActivity.EXTRA_MATCH_PACKAGE, matchPackage)
+            putStringArrayListExtra(AutofillUnlockActivity.EXTRA_CALLER_CERTS, ArrayList(callerCerts))
+            putExtra(AutofillUnlockActivity.EXTRA_ASSOC_URI, association?.uri)
+            putExtra(AutofillUnlockActivity.EXTRA_ASSOC_LABEL, association?.label)
+            putExtra(AutofillUnlockActivity.EXTRA_PAGE_IN_APP, association?.pageInApp)
         }
         return PendingIntent.getActivity(this, requestCode.getAndIncrement(), intent, pendingIntentFlags()).intentSender
     }
@@ -325,8 +329,9 @@ class BrambleAutofillService : AutofillService() {
     private fun isOwnApp(structure: android.app.assist.AssistStructure): Boolean =
         structure.activityComponent?.packageName == packageName
 
-    /** The association a confirmed "fill and save" records: `uri` is what gets saved, `label` is what the prompt shows. */
-    private class Association(val uri: String, val label: String)
+    /** The association a confirmed "fill and save" records: `uri` is what gets saved, `label` is what the
+     * prompt shows. `pageInApp` is as in VaultReader.matches. */
+    private class Association(val uri: String, val label: String, val pageInApp: String? = null)
 
     // A verified browser vouches for its webDomain; any other caller's identity is its
     // package. The label is display only (the app's own name / the host); what lands on the
@@ -335,6 +340,7 @@ class BrambleAutofillService : AutofillService() {
         parsed: ParsedStructure,
         trustedBrowser: Boolean,
         browserApp: Boolean,
+        pageInApp: String?,
     ): Association? {
         if (browserApp) {
             if (!trustedBrowser) return null
@@ -349,7 +355,7 @@ class BrambleAutofillService : AutofillService() {
         } catch (e: Exception) {
             pkg
         }
-        return Association("androidapp://$pkg", label)
+        return Association("androidapp://$pkg", label, pageInApp)
     }
 
     // The user confirmed "Save to Bramble?". Capture the submitted username + password and
@@ -371,8 +377,13 @@ class BrambleAutofillService : AutofillService() {
                     // can't seed an entry that later matches the real site.
                     val trustedBrowser = TrustedBrowsers.isTrustedBrowser(this, parsed.packageName)
                     val browserApp = trustedBrowser || TrustedBrowsers.isBrowserApp(this, parsed.packageName)
-                    val site = associationFor(parsed, trustedBrowser, browserApp)
-                    val name = site?.label ?: parsed.packageName ?: ""
+                    val ownScreen = browserApp || DigitalAssetLinks.isOwnScreen(
+                        DigitalAssetLinks.verifiedDomainsFor(this, parsed.packageName), parsed.origin,
+                    )
+                    val pageInApp = if (ownScreen) null else parsed.fieldHost
+                    val site = associationFor(parsed, trustedBrowser, browserApp, pageInApp)
+                    // A website's login typed in an app is the website's, not the app's.
+                    val name = pageInApp ?: site?.label ?: parsed.packageName ?: ""
                     val website =
                         if (browserApp) null
                         else DigitalAssetLinks.websiteToSaveFor(this, parsed.packageName, parsed.pageHosts())

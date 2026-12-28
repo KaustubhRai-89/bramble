@@ -45,6 +45,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
         const val EXTRA_CALLER_CERTS = "app.bramble.autofill.CALLER_CERTS"
         const val EXTRA_ASSOC_URI = "app.bramble.autofill.ASSOC_URI"
         const val EXTRA_ASSOC_LABEL = "app.bramble.autofill.ASSOC_LABEL"
+        const val EXTRA_PAGE_IN_APP = "app.bramble.autofill.PAGE_IN_APP"
     }
 
     private lateinit var usernameIds: List<AutofillId>
@@ -58,6 +59,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
     private var callerCerts: Set<String> = emptySet()
     private var assocUri: String? = null
     private var assocLabel: String? = null
+    private var pageInApp: String? = null
 
     // Loaded after unlock.
     private var logins: List<AutofillLogin> = emptyList()
@@ -75,6 +77,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
         callerCerts = intent.getStringArrayListExtra(EXTRA_CALLER_CERTS)?.toSet() ?: emptySet()
         assocUri = intent.getStringExtra(EXTRA_ASSOC_URI)
         assocLabel = intent.getStringExtra(EXTRA_ASSOC_LABEL)
+        pageInApp = intent.getStringExtra(EXTRA_PAGE_IN_APP)
     }
 
     // VEK loaded by the base; decrypt the logins off the main thread, then show the list.
@@ -87,7 +90,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
                 } else {
                     logins = sortedByTitle(loaded) { it.displayTitle(this) }
                     matches = logins
-                        .filter { VaultReader.matches(it, hosts, matchPackage, callerCerts) }
+                        .filter { VaultReader.matches(it, hosts, matchPackage, callerCerts, pageInApp) }
                         .sortedBy { VaultReader.rank(it, hosts, matchPackage, callerCerts) }
                     showList("")
                 }
@@ -349,7 +352,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
         header.addView(textButton(getString(R.string.af_cancel)) { showList("") })
         col.addView(header)
 
-        val name = field(assocLabel ?: label, InputType.TYPE_CLASS_TEXT)
+        val name = field(pageInApp?.ifEmpty { null } ?: assocLabel ?: label, InputType.TYPE_CLASS_TEXT)
         val username = field("", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
         val password = field(
             PasswordGenerator.generate(),
@@ -410,14 +413,15 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
     }
 
     private fun complete(login: AutofillLogin) {
-        val uri = assocUri
         // Not one the app hasn't saved yet: there is no entry to add the site to.
         val saved = !login.id.startsWith("pending:")
-        if (uri != null && saved && VaultReader.offersAssociation(login, hosts, matchPackage, callerCerts)) {
-            showAssociationPrompt(login, uri, assocLabel ?: uri)
-        } else {
-            finishWithDataset(login)
+        val link = if (saved) VaultReader.linkToOffer(login, hosts, matchPackage, callerCerts, pageInApp) else null
+        val (uri, name) = when (link) {
+            VaultReader.Link.CALLER -> assocUri to assocLabel
+            VaultReader.Link.PAGE_IN_APP -> "https://$pageInApp" to pageInApp
+            null -> null to null
         }
+        if (uri != null) showAssociationPrompt(login, uri, name ?: uri) else finishWithDataset(login)
     }
 
     private fun showAssociationPrompt(login: AutofillLogin, uri: String, label: String) {

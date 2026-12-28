@@ -17,7 +17,7 @@ class StructureParserTest {
         val field: FieldSignals? = null,
         val children: List<Node> = emptyList(),
         val webDomain: String? = null,
-        val idPackage: String? = null,
+        val webField: Boolean = false,
         val focused: Boolean = false,
     )
 
@@ -26,10 +26,8 @@ class StructureParserTest {
 
         override fun origin(node: Node): WebOrigin? {
             visited++
-            return node.webDomain?.let { WebOrigin("https", it) }
+            return WebOrigin.of(node.webDomain?.let { "https" }, node.webDomain, node.webField)
         }
-
-        override fun idPackage(node: Node): String? = node.idPackage
 
         override fun isFocused(node: Node): Boolean = node.focused
 
@@ -151,19 +149,16 @@ class StructureParserTest {
     }
 
     @Test
-    fun `web domains and the first real id package are collected along the way`() {
+    fun `web domains are collected along the way`() {
         val page = Node(
             "browser",
-            idPackage = "android",
             children = listOf(
-                Node("toolbar", idPackage = "org.example.browser"),
                 Node("web", webDomain = "accounts.example.com", children = listOf(Node("pw", password))),
-                Node("frame", webDomain = "auth.example.net", idPackage = "org.other"),
+                Node("frame", webDomain = "auth.example.net"),
             ),
         )
         val result = scan(page)
         assertEquals(listOf("accounts.example.com", "auth.example.net"), result.webDomains)
-        assertEquals("org.example.browser", result.idPackage)
     }
 
     // A page and a frame in it, as Chromium 145 and later send them: one form, each field naming where it is.
@@ -223,6 +218,41 @@ class StructureParserTest {
     }
 
     @Test
+    fun `an engine that names only the page's address gets no site, on any Android version`() {
+        // Chromium before 145, and all of it on Android 8 and 9: a frame's fields look like the page's.
+        val form = Node(
+            "form",
+            webDomain = "bank.example",
+            children = listOf(
+                Node("pw", password, webField = true),
+                Node("framePw", password, webField = true, focused = true),
+            ),
+        )
+        val result = scan(form)
+        assertNull(result.origin?.site)
+        // Still a web page's field, and not one of an app's own.
+        assertEquals(WebOrigin(null, null), result.origin)
+        assertEquals(WebOrigin(null, null), scan(Node(children = listOf(Node("pw", password, webField = true)))).origin)
+    }
+
+    @Test
+    fun `a tap in one window leaves another window's fields out`() {
+        val app = Node("app", children = listOf(Node("appPw", password)))
+        val web = Node("web", webDomain = "example.net", children = listOf(Node("webPw", password, focused = true)))
+        val result = StructureScan.scan(listOf(app, web), Reader())!!
+        assertEquals(listOf("webPw"), found(result))
+        assertEquals("example.net", result.origin?.site)
+    }
+
+    @Test
+    fun `a page cut off before the tapped field never mixes a frame with the page`() {
+        val page = pageAndFrame(focus = "pw")
+        val result = StructureScan.scan(listOf(page), Reader(), maxNodesPerWindow = 4)!!
+        assertTrue(result.truncated)
+        assertTrue(found(result).isEmpty())
+    }
+
+    @Test
     fun `the text box before a password is not the username when it is in another frame`() {
         val page = Node(
             "form",
@@ -250,19 +280,19 @@ class StructureParserTest {
 
     @Test
     fun `a field's address is its own, its parent's, or none at all`() {
-        fun of(scheme: String?, host: String?, chromium: Boolean = true, sdk: Int = 36) = WebOrigin.of(scheme, host, chromium, sdk)
+        fun of(scheme: String?, host: String?, webField: Boolean = true) = WebOrigin.of(scheme, host, webField)
         assertEquals(WebOrigin("https", "example.com"), of("https", "example.com"))
-        assertEquals(WebOrigin("https", "example.com"), of("https", "example.com", chromium = false))
+        assertEquals(WebOrigin("https", "example.com"), of("https", "example.com", webField = false))
         // Android 8 has no scheme.
-        assertEquals(WebOrigin(null, "example.com"), of(null, "example.com", sdk = 26))
-        // A sandboxed frame: Chromium's, Chromium's on Android 10, and one named by scheme alone.
+        assertEquals(WebOrigin(null, "example.com"), of(null, "example.com"))
+        // No site: a sandboxed frame, one named by scheme alone, and a field the browser names no address for.
         assertNull(of(null, "null")!!.site)
-        assertNull(of(null, null, sdk = 29)!!.site)
-        assertNull(of("moz-nullprincipal", "", chromium = false)!!.site)
-        // The parent's: a node that isn't a Chromium field, or an engine Android 8 and 9 are stuck on.
-        assertNull(of(null, null, chromium = false))
-        assertNull(of("", "", chromium = false))
-        assertNull(of(null, null, sdk = 28))
+        assertNull(of("moz-nullprincipal", "")!!.site)
+        assertNull(of(null, null)!!.site)
+        assertNull(of("", "")!!.site)
+        // The parent's: anything but a web field.
+        assertNull(of(null, null, webField = false))
+        assertNull(of("", "", webField = false))
     }
 
     @Test

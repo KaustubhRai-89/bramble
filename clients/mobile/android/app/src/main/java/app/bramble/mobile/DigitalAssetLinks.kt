@@ -84,18 +84,21 @@ object DigitalAssetLinks {
     }
 
     /**
-     * Of an app's verified `domains`, those whose logins may be offered to a field at `origin`: all of
-     * them on the app's own screens, none on another site's page in the app's in-app browser.
+     * Whether a field at `origin` is on one of the app's own screens, and not on another site's page
+     * in the app's in-app browser. `domains` are the app's verified ones.
      */
-    internal fun domainsAt(domains: List<String>, origin: WebOrigin?): List<String> {
+    internal fun isOwnScreen(domains: List<String>, origin: WebOrigin?): Boolean {
         // Only the app itself can show a page from its files.
-        if (origin == null || origin.scheme == "file") return domains
-        val host = origin.site?.lowercase() ?: return emptyList()
-        return if (domains.any { isOwnPage(host, it) }) domains else emptyList()
+        if (origin == null || origin.scheme == "file") return true
+        val host = origin.site?.lowercase() ?: return false
+        return host == LOCALHOST || domains.any { isOwnPage(host, it) }
     }
 
+    // A hybrid app's own screens are pages on localhost.
+    private const val LOCALHOST = "localhost"
+
     private fun isOwnPage(host: String, domain: String): Boolean =
-        host == "localhost" || host == domain || host.endsWith(".$domain")
+        host == LOCALHOST || host == domain || host.endsWith(".$domain")
 
     /**
      * Whether `rpId`'s assetlinks.json grants this app (package + one of `fingerprints`) its

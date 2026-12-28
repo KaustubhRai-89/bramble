@@ -115,20 +115,24 @@ class DigitalAssetLinksTest {
     // ---- which screens of an app are offered its verified site's logins ----
 
     @Test
-    fun offersTheSitesLoginsOnlyOnTheAppsOwnScreens() {
-        fun at(origin: WebOrigin?) = DigitalAssetLinks.domainsAt(listOf("collie.im"), origin)
-        val own = listOf("collie.im")
-        assertEquals(own, at(null))
-        assertEquals(own, at(WebOrigin("https", "localhost")))
-        assertEquals(own, at(WebOrigin("file", null)))
-        assertEquals(own, at(WebOrigin("https", "collie.im")))
-        assertEquals(own, at(WebOrigin("https", "Login.Collie.im")))
+    fun tellsTheAppsOwnScreensFromWebsitesInIt() {
+        fun own(origin: WebOrigin?, domains: List<String> = listOf("collie.im")) = DigitalAssetLinks.isOwnScreen(domains, origin)
+        assertTrue(own(null))
+        assertTrue(own(WebOrigin("https", "localhost")))
+        assertTrue(own(WebOrigin("http", "localhost")))
+        assertTrue(own(WebOrigin("file", null)))
+        assertTrue(own(WebOrigin("https", "collie.im")))
+        assertTrue(own(WebOrigin("https", "Login.Collie.im")))
+        // An app that verified no domain still has screens of its own.
+        assertTrue(own(null, emptyList()))
+        assertTrue(own(WebOrigin("https", "localhost"), emptyList()))
+        assertFalse(own(WebOrigin("https", "collie.im"), emptyList()))
         // Another site in the app's in-app browser, and a frame that names none.
-        assertTrue(at(WebOrigin("https", "shop.example")).isEmpty())
-        assertTrue(at(WebOrigin("https", "evilcollie.im")).isEmpty())
-        assertTrue(at(WebOrigin("https", "collie.im.shop.example")).isEmpty())
-        assertTrue(at(WebOrigin(null, "null")).isEmpty())
-        assertTrue(at(WebOrigin(null, null)).isEmpty())
+        assertFalse(own(WebOrigin("https", "shop.example")))
+        assertFalse(own(WebOrigin("https", "evilcollie.im")))
+        assertFalse(own(WebOrigin("https", "collie.im.shop.example")))
+        assertFalse(own(WebOrigin(null, "null")))
+        assertFalse(own(WebOrigin(null, null)))
     }
 
     @Test

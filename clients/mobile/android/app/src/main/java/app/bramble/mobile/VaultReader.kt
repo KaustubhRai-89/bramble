@@ -531,25 +531,37 @@ object VaultReader {
         return callerCertHashes.contains(pinned)
     }
 
+    // `pageInApp` is the host of a website the app is showing, empty when it can't be told, and null
+    // on the app's own screens. A link to the app is not enough there: the login must be the
+    // website's too.
     fun matches(
         login: AutofillLogin,
         requestedHosts: List<String>,
         callerPackage: String?,
         callerCertHashes: Set<String> = emptySet(),
+        pageInApp: String? = null,
     ): Boolean =
         matches(login, requestedHosts) ||
-            (callerPackage != null && matchesApp(login, callerPackage, callerCertHashes))
+            (callerPackage != null && matchesApp(login, callerPackage, callerCertHashes) &&
+                (pageInApp == null || (pageInApp.isNotEmpty() && matches(login, listOf(pageInApp)))))
 
-    // Whether a non-matching pick should offer "fill and save". Not when the entry already lists
-    // the caller's package: only its android:// pin failed, which no added URI can override.
-    fun offersAssociation(
+    /** What "fill and save" adds to a login: the site or app asking, or the website that app is showing. */
+    enum class Link { CALLER, PAGE_IN_APP }
+
+    // What to offer to add to a non-matching pick, if anything. Nothing for an entry that lists the
+    // caller's package and fails its android:// pin, which no added URI can override.
+    fun linkToOffer(
         login: AutofillLogin,
         requestedHosts: List<String>,
         callerPackage: String?,
         callerCertHashes: Set<String> = emptySet(),
-    ): Boolean =
-        !matches(login, requestedHosts, callerPackage, callerCertHashes) &&
-            (callerPackage == null || callerPackage !in login.apps)
+        pageInApp: String? = null,
+    ): Link? = when {
+        matches(login, requestedHosts, callerPackage, callerCertHashes, pageInApp) -> null
+        callerPackage == null || callerPackage !in login.apps -> Link.CALLER
+        !pageInApp.isNullOrEmpty() && matchesApp(login, callerPackage, callerCertHashes) -> Link.PAGE_IN_APP
+        else -> null
+    }
 
     private fun b64(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
 }

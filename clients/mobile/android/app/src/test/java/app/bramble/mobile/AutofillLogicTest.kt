@@ -3,6 +3,7 @@ package app.bramble.mobile
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -347,15 +348,18 @@ class AutofillLogicTest {
         val pin = TrustedBrowsers.facetCertHash("play build".toByteArray())
         val fdroid = TrustedBrowsers.facetCertHash("f-droid build".toByteArray())
         val hostOnly = login("Instagram", "me@x.y", "instagram.com")
-        assertTrue(VaultReader.offersAssociation(hostOnly, emptyList(), pkg, setOf(fdroid)))
-        assertTrue(VaultReader.offersAssociation(hostOnly, emptyList(), null))
+        assertEquals(VaultReader.Link.CALLER, VaultReader.linkToOffer(hostOnly, emptyList(), pkg, setOf(fdroid)))
+        assertEquals(VaultReader.Link.CALLER, VaultReader.linkToOffer(hostOnly, emptyList(), null))
         val pinned = AutofillLogin(
             "id-1", "Instagram", "me@x.y", "pw", null,
             listOf("instagram.com"), listOf(pkg), mapOf(pkg to pin),
         )
-        assertFalse(VaultReader.offersAssociation(pinned, emptyList(), pkg, setOf(pin)))
+        assertNull(VaultReader.linkToOffer(pinned, emptyList(), pkg, setOf(pin)))
         // A different signer fails the pin; an androidapp:// URI can't fix that, so no prompt.
-        assertFalse(VaultReader.offersAssociation(pinned, emptyList(), pkg, setOf(fdroid)))
+        assertNull(VaultReader.linkToOffer(pinned, emptyList(), pkg, setOf(fdroid)))
+        assertNull(VaultReader.linkToOffer(pinned, emptyList(), pkg, setOf(fdroid), "instagram.com"))
+        // A page that can't be told has no address to add.
+        assertNull(VaultReader.linkToOffer(pinned, emptyList(), pkg, setOf(pin), ""))
     }
 
     @Test
@@ -367,6 +371,8 @@ class AutofillLogicTest {
         )
         assertTrue(VaultReader.matches(associated, emptyList(), "com.instagram.android"))
         assertFalse(VaultReader.matches(associated, emptyList(), null))
+        // Nor does a link to the app on a page in it that names no site. AppLinkInstrumentedTest has the rest.
+        assertFalse(VaultReader.matches(associated, emptyList(), "com.instagram.android", pageInApp = ""))
         val hostOnly = login("Instagram", "me@x.y", "instagram.com")
         assertFalse(VaultReader.matches(hostOnly, emptyList(), "com.instagram.android"))
     }

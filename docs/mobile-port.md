@@ -624,7 +624,7 @@ unverified browser. When the app's own site vouches for it (Digital Asset Links,
 current), the capture also carries that `https://` website, so the login works on the site and in
 the app's other release tracks (#393). The site asked is the one the package name's first two parts
 spell, so an app under another name isn't reached. A form showing another site's page (an in-app
-browser) gets no website, and a check that got no answer is asked again rather than cached. The app lists the folder on launch and resume (`autofill-pending.ts`; a single
+browser) gets no website, only that site's host as its name, and a check that got no answer is asked again rather than cached. The app lists the folder on launch and resume (`autofill-pending.ts`; a single
 `autofill_pending_save.json` an older build left reads as the oldest, its bare `host` as the name
 only, since it can't say whether that was a site or an app). Root offers App one capture
 at a time; App opens a prefilled add-login form once the vault is unlocked and no entry form is
@@ -644,7 +644,9 @@ Bitwarden's convention). The prompt shows the caller's app label or web host; th
 identifier is what gets saved. Browsers off the trusted list get neither a prompt nor package
 matching (a browser's package is not its pages' identity), already-matching entries get no
 prompt, nor does an entry whose `android://` pin rejects the caller's signer (no added URI could
-make it match), and declining ("Just fill") never blocks the fill.
+make it match), and declining ("Just fill") never blocks the fill. On a website an app is showing,
+a login already linked to the app is offered that website's `https://<host>` instead
+(`VaultReader.linkToOffer`), since it must match both to be suggested there.
 
 The provider never writes the vault. It stashes a VEK-encrypted **PendingAssociation**
 (entry id, URI, label, vault id) - Android in an app-private file (`PendingAssociation.kt`),
