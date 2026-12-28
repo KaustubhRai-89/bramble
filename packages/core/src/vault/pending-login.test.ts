@@ -64,15 +64,15 @@ describe("planPendingLogins", () => {
 				}),
 			],
 		);
-		expect(out.add[0]!.data.urls).toEqual(["androidapp://im.collie.app", "https://collie.im"]);
+		expect(out.add[0]!.data.urls).toEqual(["https://collie.im", "androidapp://im.collie.app"]);
 	});
 
-	it("counts an app's login as saved when its website's login is the same one", () => {
+	it("still adds an app's login when only its website has the same one", () => {
 		const entries: Entry[] = [
 			login("e1", { urls: ["https://collie.im/login"], password: "generated-a" }),
 		];
 		const app = { url: "androidapp://im.collie.app", website: "https://collie.im" };
-		expect(planPendingLogins(entries, [pending("a", app)]).done).toEqual(["a"]);
+		expect(planPendingLogins(entries, [pending("a", app)]).add).toHaveLength(1);
 	});
 
 	it("never drops a record's website for a later one without it", () => {
@@ -84,7 +84,7 @@ describe("planPendingLogins", () => {
 				pending("b", { url, password: "generated-a" }),
 			],
 		);
-		expect(out.add.map((a) => a.data.urls)).toEqual([[url, "https://collie.im"]]);
+		expect(out.add.map((a) => a.data.urls)).toEqual([["https://collie.im", url]]);
 		expect(out.done).toEqual(["b"]);
 	});
 

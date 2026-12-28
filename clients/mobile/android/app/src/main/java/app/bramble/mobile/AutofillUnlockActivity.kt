@@ -37,6 +37,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
         const val EXTRA_PASSWORD_IDS = "app.bramble.autofill.PASSWORD_IDS"
         const val EXTRA_OTP_IDS = "app.bramble.autofill.OTP_IDS"
         const val EXTRA_HOSTS = "app.bramble.autofill.HOSTS"
+        const val EXTRA_PAGE_HOSTS = "app.bramble.autofill.PAGE_HOSTS"
         const val EXTRA_LABEL = "app.bramble.autofill.LABEL"
         const val EXTRA_SHOW_ALL = "app.bramble.autofill.SHOW_ALL"
 
@@ -52,6 +53,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
     private lateinit var hosts: List<String>
     private var label: String = ""
     private var showAll: Boolean = false
+    private var pageHosts: List<String> = emptyList()
     private var matchPackage: String? = null
     private var callerCerts: Set<String> = emptySet()
     private var assocUri: String? = null
@@ -66,6 +68,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
         passwordIds = parcelableIds(EXTRA_PASSWORD_IDS)
         otpIds = parcelableIds(EXTRA_OTP_IDS)
         hosts = intent.getStringArrayListExtra(EXTRA_HOSTS) ?: emptyList()
+        pageHosts = intent.getStringArrayListExtra(EXTRA_PAGE_HOSTS) ?: emptyList()
         label = intent.getStringExtra(EXTRA_LABEL) ?: ""
         showAll = intent.getBooleanExtra(EXTRA_SHOW_ALL, false)
         matchPackage = intent.getStringExtra(EXTRA_MATCH_PACKAGE)
@@ -388,7 +391,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
     private fun saveNewLogin(name: String, username: String, password: String, onError: () -> Unit) {
         try {
             // matchPackage is null for a browser: its page is the site already.
-            val website = DigitalAssetLinks.websiteToSaveFor(this, matchPackage)
+            val website = DigitalAssetLinks.websiteToSaveFor(this, matchPackage, pageHosts)
             PendingLogin.write(this, name, assocUri ?: "", website, username, password)
         } catch (e: Exception) {
             onError()

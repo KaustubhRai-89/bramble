@@ -83,15 +83,49 @@ class DigitalAssetLinksTest {
 
     // ---- the website saved with an app's new login (#393) ----
 
+    private fun website(domains: List<String>, vararg pages: String, expiresAt: Long = 2) =
+        DigitalAssetLinks.websiteOf(domains, expiresAt, now = 1, pageHosts = pages.toList())
+
     @Test
     fun savesTheConfirmedWebsiteWithAnAppsLogin() {
-        assertEquals("https://collie.im", DigitalAssetLinks.websiteOf(listOf("collie.im"), expiresAt = 2, now = 1))
+        assertEquals("https://collie.im", website(listOf("collie.im")))
+        assertEquals("https://collie.im", website(listOf("collie.im"), "collie.im", "login.collie.im"))
     }
 
     @Test
     fun savesNoWebsiteWithoutACurrentConfirmation() {
-        assertEquals(null, DigitalAssetLinks.websiteOf(emptyList(), expiresAt = 2, now = 1))
-        assertEquals(null, DigitalAssetLinks.websiteOf(listOf("collie.im"), expiresAt = 1, now = 1))
+        assertEquals(null, website(emptyList()))
+        assertEquals(null, website(listOf("collie.im"), expiresAt = 1))
+    }
+
+    // Capacitor and Ionic apps serve their screens from localhost.
+    @Test
+    fun savesTheWebsiteFromAHybridAppsOwnScreen() {
+        assertEquals("https://collie.im", website(listOf("collie.im"), "localhost"))
+        assertEquals(null, website(listOf("collie.im"), "localhost", "shop.example"))
+    }
+
+    @Test
+    fun savesNoWebsiteForAnotherSiteInTheAppsBrowser() {
+        assertEquals(null, website(listOf("collie.im"), "shop.example"))
+        assertEquals(null, website(listOf("collie.im"), "evilcollie.im"))
+        assertEquals(null, website(listOf("collie.im"), "collie.im", "shop.example"))
+    }
+
+    @Test
+    fun aCachedAnswerIsOnlyForTheSameSigner() {
+        val row = DigitalAssetLinks.formatCache(setOf("AA", "BB"), listOf("collie.im"), 5)
+        val entry = DigitalAssetLinks.CacheEntry(listOf("collie.im"), 5)
+        assertEquals(entry, DigitalAssetLinks.parseCache(row, setOf("bb", "aa")))
+        assertEquals(null, DigitalAssetLinks.parseCache(row, setOf("CC")))
+        assertEquals(null, DigitalAssetLinks.parseCache(row, emptySet()))
+        assertEquals(null, DigitalAssetLinks.parseCache("5|collie.im", setOf("AA"))) // an older build's
+    }
+
+    @Test
+    fun aFailingServerIsNoAnswer() {
+        assertTrue(listOf(408, 429, 500, 503).all { DigitalAssetLinks.noAnswer(it) })
+        assertFalse(listOf(200, 301, 403, 404, 410).any { DigitalAssetLinks.noAnswer(it) })
     }
 
     // ---- B3: SSRF hardening on the assetlinks.json fetch ----

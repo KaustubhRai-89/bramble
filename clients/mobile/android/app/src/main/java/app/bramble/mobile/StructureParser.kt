@@ -32,6 +32,9 @@ class ParsedStructure(
      * webDomain ONLY from a verified browser (see TrustedBrowsers) and never derive a host from the
      * package. An untrusted caller gets no host-based auto-match; the user can still open the full
      * searchable list. */
+    /** The web pages in the form, which only a trusted browser vouches for. */
+    fun pageHosts(): List<String> = webDomains.map { VaultReader.normalizeHost(it) }.filter { it.isNotEmpty() }
+
     fun requestedHosts(isTrustedBrowser: Boolean): List<String> {
         if (isTrustedBrowser && webDomains.isNotEmpty()) {
             return webDomains.map { VaultReader.normalizeHost(it) }.filter { it.isNotEmpty() }

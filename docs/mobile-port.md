@@ -621,7 +621,9 @@ A capture names the site or app the way a "fill and save" pick would (below): a 
 browser's `https://<host>`, an app's `androidapp://<package>` under its label, and no URL for an
 unverified browser. When the app's own site vouches for it (Digital Asset Links, a check still
 current), the capture also carries that `https://` website, so the login works on the site and in
-its other apps (#393). The app lists the folder on launch and resume (`autofill-pending.ts`; a single
+the app's other release tracks (#393). The site asked is the one the package name's first two parts
+spell, so an app under another name isn't reached. A form showing another site's page (an in-app
+browser) gets no website, and a check that got no answer is asked again rather than cached. The app lists the folder on launch and resume (`autofill-pending.ts`; a single
 `autofill_pending_save.json` an older build left reads as the oldest, its bare `host` as the name
 only, since it can't say whether that was a site or an app). Root offers App one capture
 at a time; App opens a prefilled add-login form once the vault is unlocked and no entry form is

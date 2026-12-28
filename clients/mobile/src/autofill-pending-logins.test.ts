@@ -46,6 +46,15 @@ describe("peekPendingLogins", () => {
 		expect(remove).not.toHaveBeenCalled();
 	});
 
+	it("keeps an app's website, unless it isn't an https address", async () => {
+		const login = (website: string) =>
+			enc(JSON.stringify({ url: "androidapp://im.collie.app", website, password: "pw" }));
+		peek.mockResolvedValue({ pending: [login("https://collie.im"), login("http://collie.im")] });
+		const [good, bad] = await peekPendingLogins();
+		expect(good).toHaveProperty("website", "https://collie.im");
+		expect(bad).not.toHaveProperty("website");
+	});
+
 	it("leaves another vault's logins queued for it", async () => {
 		peek.mockResolvedValue({ pending: [enc("from vault A")] });
 		await expect(peekPendingLogins()).resolves.toEqual([]);

@@ -271,6 +271,7 @@ class BrambleAutofillService : AutofillService() {
             putParcelableArrayListExtra(AutofillUnlockActivity.EXTRA_PASSWORD_IDS, ArrayList(parsed.passwordIds))
             putParcelableArrayListExtra(AutofillUnlockActivity.EXTRA_OTP_IDS, ArrayList(parsed.otpIds))
             putStringArrayListExtra(AutofillUnlockActivity.EXTRA_HOSTS, ArrayList(hosts))
+            putStringArrayListExtra(AutofillUnlockActivity.EXTRA_PAGE_HOSTS, ArrayList(parsed.pageHosts()))
             putExtra(AutofillUnlockActivity.EXTRA_LABEL, hosts.firstOrNull() ?: "")
             putExtra(AutofillUnlockActivity.EXTRA_SHOW_ALL, showAll)
             matchPackage?.let { putExtra(AutofillUnlockActivity.EXTRA_MATCH_PACKAGE, it) }
@@ -364,7 +365,9 @@ class BrambleAutofillService : AutofillService() {
                     val browserApp = trustedBrowser || TrustedBrowsers.isBrowserApp(this, parsed.packageName)
                     val site = associationFor(parsed, trustedBrowser, browserApp)
                     val name = site?.label ?: parsed.packageName ?: ""
-                    val website = if (browserApp) null else DigitalAssetLinks.websiteToSaveFor(this, parsed.packageName)
+                    val website =
+                        if (browserApp) null
+                        else DigitalAssetLinks.websiteToSaveFor(this, parsed.packageName, parsed.pageHosts())
                     PendingSave.write(this, name, site?.uri ?: "", website, parsed.username ?: "", password)
                     val launch = Intent(this, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)

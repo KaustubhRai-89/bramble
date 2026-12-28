@@ -12,6 +12,11 @@ export interface PendingLoginPlan {
 	done: string[];
 }
 
+/** A captured login's urls. The website goes first: it is the address the login is known by. */
+export function capturedUrls(p: { url: string; website?: string }): string[] {
+	return [p.website ?? "", p.url.trim()].filter((u) => u !== "");
+}
+
 function sameLogin(
 	a: { username: string; password: string },
 	b: { username: string; password: string },
@@ -22,8 +27,10 @@ function sameLogin(
 /** Saved for this site already, as a drain stopped between add and remove leaves it. One with no
  * site (an app the provider couldn't name) is saved wherever it is. */
 function savedFor(urls: readonly string[], p: PendingNewLogin) {
-	const hosts = [p.url, p.website ?? ""].map(extractHostname).filter((h) => h !== "");
-	return p.url === "" || urls.some((u) => u === p.url || hosts.includes(extractHostname(u)));
+	const host = extractHostname(p.url);
+	return (
+		p.url === "" || urls.some((u) => u === p.url || (host !== "" && extractHostname(u) === host))
+	);
 }
 
 function sameUser(a: string, b: string) {
@@ -77,7 +84,7 @@ export function planPendingLogins(entries: Entry[], pending: PendingNewLogin[]):
 			data: {
 				type: "login",
 				name,
-				urls: [url, p.website ?? ""].filter((u) => u !== ""),
+				urls: capturedUrls(p),
 				username: p.username,
 				password: p.password,
 			},

@@ -6,6 +6,7 @@ import { PrefsProvider, usePrefs } from "../hooks/usePrefs";
 import { SshAgentRequestsProvider } from "../hooks/useSshAgentRequests";
 import { useVault, VaultProvider } from "../hooks/useVault";
 import { useVaultRegistry, VaultRegistryProvider } from "../hooks/useVaultRegistry";
+import { capturedUrls } from "../vault/pending-login";
 import { setAppBackHandler } from "./android-back";
 import { CornerSavedToast } from "./components/CornerSavedToast";
 import { DevFlagsModal, useHydrateDevFlags } from "./components/DevFlagsModal";
@@ -170,7 +171,7 @@ function InnerApp({
 			setPendingCreateEntry({
 				type: "login",
 				name: login.name || login.username,
-				urls: [login.url, login.website].filter((u): u is string => !!u),
+				urls: capturedUrls(login),
 				username: login.username,
 				password: login.password,
 			});

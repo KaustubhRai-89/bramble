@@ -159,6 +159,17 @@ class AutofillLogicTest {
         )
     }
 
+    @Test
+    fun `a login saved for an app's website doesn't hide one made in the app`() {
+        val web = AutofillLogin("id-web", "Collie", "me", "s3cret", null, listOf("collie.im"))
+        val app = AutofillLogin("id-app", "Collie", "me", "s3cret", null, emptyList(), apps = listOf("im.collie.app"))
+        val made = AutofillLogin(
+            "pending:1", "Collie", "me", "s3cret", null, listOf("im.collie.app", "collie.im"), apps = listOf("im.collie.app"),
+        )
+        assertEquals(listOf("id-web", "pending:1"), withPending(listOf(web), listOf(made)).map { it.id })
+        assertEquals(listOf("id-app"), withPending(listOf(app), listOf(made)).map { it.id })
+    }
+
     // --- password generator ---
 
     @Test
