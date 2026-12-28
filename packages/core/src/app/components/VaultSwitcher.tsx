@@ -7,7 +7,13 @@ import { displayLabel } from "../../vault/vault-registry";
 import { leaveVault } from "../entry-save";
 import { DropdownMenu, DropdownMenuItem } from "./ui/dropdown-menu";
 import { useToast } from "./ui/toast";
-import { avatarClass, initials, useVaultSyncLines } from "./VaultChoiceList";
+import {
+	avatarClass,
+	initials,
+	LockVaultButton,
+	useOpenVaults,
+	useVaultSyncLines,
+} from "./VaultChoiceList";
 
 /** The open vault's name in the header, as a menu of every vault. See docs/multiple-vaults.md. */
 export function VaultSwitcher({ className }: { className?: string }) {
@@ -16,6 +22,7 @@ export function VaultSwitcher({ className }: { className?: string }) {
 	const { shell } = usePlatform();
 	const toast = useToast();
 	const syncLine = useVaultSyncLines();
+	const open = useOpenVaults();
 	const { t } = useLingui();
 	const activeIndex = vaults.findIndex((v) => v.id === activeId);
 	if (activeIndex < 0) return null;
@@ -42,32 +49,39 @@ export function VaultSwitcher({ className }: { className?: string }) {
 			}
 		>
 			{vaults.map((v, i) => (
-				<DropdownMenuItem
-					key={v.id}
-					current={v.id === activeId}
-					className="py-1.5"
-					icon={
-						<span
-							aria-hidden
-							className={`icon-sized flex-none w-[30px] h-[30px] rounded-full text-[0.62rem] font-semibold flex items-center justify-center ${avatarClass(v.color)}`}
-						>
-							{initials(displayLabel(v, i))}
+				<div key={v.id} className="flex items-center">
+					<DropdownMenuItem
+						current={v.id === activeId}
+						className="flex-1 min-w-0 py-1.5"
+						icon={
+							<span
+								aria-hidden
+								className={`icon-sized flex-none w-[30px] h-[30px] rounded-full text-[0.62rem] font-semibold flex items-center justify-center ${avatarClass(v.color)}`}
+							>
+								{initials(displayLabel(v, i))}
+							</span>
+						}
+						onSelect={() => {
+							if (v.id === activeId) return;
+							leaveVault(() => switchVault(v.id)).catch(() =>
+								toast.show({ message: t`Couldn't switch vaults.`, variant: "error" }),
+							);
+						}}
+					>
+						<span className="min-w-0 flex-1">
+							<span className="block font-semibold leading-tight truncate">
+								{displayLabel(v, i)}
+							</span>
+							<span className="block text-xs leading-tight text-muted-foreground truncate">
+								{syncLine(v.id)}
+							</span>
 						</span>
-					}
-					onSelect={() => {
-						if (v.id === activeId) return;
-						leaveVault(() => switchVault(v.id)).catch(() =>
-							toast.show({ message: t`Couldn't switch vaults.`, variant: "error" }),
-						);
-					}}
-				>
-					<span className="min-w-0 flex-1">
-						<span className="block font-semibold leading-tight truncate">{displayLabel(v, i)}</span>
-						<span className="block text-xs leading-tight text-muted-foreground truncate">
-							{syncLine(v.id)}
-						</span>
-					</span>
-				</DropdownMenuItem>
+					</DropdownMenuItem>
+					{/* With one open, the header's Lock is this button. */}
+					{open.size > 1 && open.has(v.id) && (
+						<LockVaultButton id={v.id} label={displayLabel(v, i)} role="menuitem" />
+					)}
+				</div>
 			))}
 			<div aria-hidden className="mx-2 my-1 h-px bg-border" />
 			<DropdownMenuItem

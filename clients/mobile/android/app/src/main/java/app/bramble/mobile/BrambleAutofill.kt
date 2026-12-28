@@ -18,7 +18,8 @@ object BrambleAutofill {
     const val BIOMETRIC_PREF_IV = "vek_iv"
 
     // Keep-unlocked sessions: a device-unlock-gated, time-limited VEK cache per vault so fills
-    // within the window skip re-auth. The Android peer of the iOS Keychain session items.
+    // within the window skip re-auth. The Android peer of the iOS Keychain session items. Each vault's
+    // key is at `<alias>:<vaultId>`.
     const val SESSION_KEY_ALIAS = "bramble.autofill.session"
     const val SESSION_PREFS = "autofill_session"
 
@@ -47,7 +48,8 @@ object BrambleAutofill {
     const val PREF_ACTIVE_VAULT = "meta:active-vault"
     const val PREF_VAULT_REGISTRY = "meta:vault.registry"
 
-    // Preference keys (usePrefs.tsx), stored under a "meta:" prefix as JSON by storage.ts.
+    // Preference keys (usePrefs.tsx), stored under a "meta:" prefix as JSON by storage.ts. A vault may
+    // have an auto-lock timeout of its own, at `<key>:<vaultId>`.
     const val PREF_AUTOLOCK_MINUTES = "meta:pref.autoLockMinutes"
     const val PREF_AUTOFILL_QUICKTYPE = "meta:pref.autofillQuickType"
     const val PREF_OFFER_TO_SAVE = "meta:pref.offerToSave"

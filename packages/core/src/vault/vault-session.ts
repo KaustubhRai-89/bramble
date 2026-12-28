@@ -5,8 +5,8 @@
 import type { ExternalLockCause } from "../adapters/crypto";
 import { flagValue } from "../dev-flags";
 
-/** "auto" is a vault's own auto-lock timeout; "user" is every other lock (the Lock button, a
- * delete). */
+/** "auto" is a lock nobody asked for: a vault's own auto-lock timeout, or another opening where one
+ * is open at a time. "user" is every other (a Lock button, a delete). */
 export type LockCause = "user" | "auto";
 
 export interface VaultClosed {
@@ -26,12 +26,15 @@ export interface VaultSession {
 	onExternalUnlock(cb: (vaultId: string) => void): () => void;
 	/** The vault's file changed out of band, as by a sync merge. */
 	onExternalChange(cb: () => void, vaultId?: string): () => void;
-	/** `false` each time a vault opens; `true` once none is open. */
-	onVaultStateChange(cb: (locked: boolean, cause?: LockCause) => void): () => void;
+	/** `false` each time a vault opens; `true` once none is open, with the vault whose closing left
+	 * none, or no id when everything was locked. */
+	onVaultStateChange(
+		cb: (locked: boolean, cause?: LockCause, vaultId?: string) => void,
+	): () => void;
 	/** A vault opened, or one already open became the one to sync. */
 	onVaultOpened(cb: (vaultId?: string) => void): () => void;
 	/** One vault closed while others stay open. */
-	onVaultClosed(cb: (vaultId: string) => void): () => void;
+	onVaultClosed(cb: (vaultId: string, cause: LockCause) => void): () => void;
 
 	opened(vaultId?: string): void;
 	openedElsewhere(vaultId: string): void;
@@ -43,9 +46,9 @@ export function createVaultSession(): VaultSession {
 	const locks = new Set<{ cb: (cause?: ExternalLockCause) => void; vaultId?: string }>();
 	const unlocks = new Set<(vaultId: string) => void>();
 	const changes = new Set<{ cb: () => void; vaultId?: string }>();
-	const states = new Set<(locked: boolean, cause?: LockCause) => void>();
+	const states = new Set<(locked: boolean, cause?: LockCause, vaultId?: string) => void>();
 	const opens = new Set<(vaultId?: string) => void>();
-	const closes = new Set<(vaultId: string) => void>();
+	const closes = new Set<(vaultId: string, cause: LockCause) => void>();
 
 	const listen = <T>(to: Set<T>, listener: T) => {
 		to.add(listener);
@@ -73,8 +76,8 @@ export function createVaultSession(): VaultSession {
 			for (const cb of unlocks) cb(vaultId);
 		},
 		closed({ vaultId, othersOpen, cause = "user", external } = {}) {
-			if (vaultId !== undefined && othersOpen) for (const cb of closes) cb(vaultId);
-			else for (const cb of states) cb(true, cause);
+			if (vaultId !== undefined && othersOpen) for (const cb of closes) cb(vaultId, cause);
+			else for (const cb of states) cb(true, cause, vaultId);
 			for (const l of locks) if (concerns(vaultId, l.vaultId)) l.cb(external);
 		},
 		changed(vaultId) {
@@ -99,7 +102,7 @@ export function keepOneOpen(
 			for (const id of await keys.openVaults()) {
 				if (id === last) continue;
 				await keys.closeVault(id);
-				session.closed({ vaultId: id, othersOpen: true });
+				session.closed({ vaultId: id, othersOpen: true, cause: "auto" });
 			}
 		})().catch((e) => console.error("[vault] could not close the vault left behind:", e));
 	});

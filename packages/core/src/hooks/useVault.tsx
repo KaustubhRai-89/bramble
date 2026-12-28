@@ -614,6 +614,9 @@ export interface VaultActions {
 	unlock(password: string, vaultId?: string, factor?: SecondFactor): Promise<void>;
 	/** From a button, through `leaveVault` (app/entry-save.ts): a running save still needs the key. */
 	lock(): Promise<void>;
+	/** Lock one vault and leave the others open: the one on screen, which shows its unlock screen, or
+	 * one behind it. Where one key is held at a time, `lock`. */
+	lockVault(id: string): Promise<void>;
 	/** Open the vault although its file holds unlock methods this device didn't last save
 	 * (`olderVaultFile`): the user's call. Its methods become the ones kept to from here. */
 	openOlderVaultFile(): Promise<void>;
@@ -1766,6 +1769,15 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				await autofill.clearIndex();
 			}),
 		[lockWith, crypto, autofill],
+	);
+
+	const lockVault = useCallback(
+		async (id: string) => {
+			const own = staysOpen(platformCrypto, id);
+			if (id !== activeId) await own?.closeVault();
+			else await (own ? lockWith(own.closeVault) : lock());
+		},
+		[platformCrypto, activeId, lockWith, lock],
 	);
 
 	const showVault = useCallback(
@@ -3971,8 +3983,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					: await verifyWithWebauthnKey();
 			if (!ok || !activeId) return false;
 			// The others stay open where they can.
-			const own = staysOpen(platformCrypto, activeId);
-			await (own ? lockWith(own.closeVault) : lock());
+			await lockVault(activeId);
 			await autofill.clearProviderData?.().catch(() => {});
 			await eraseVaultData(activeId);
 			// Clear the recorded active vault: it is sticky (the effect above only ever writes it),
@@ -3989,9 +4000,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			verifyMasterPassword,
 			verifyWithWebauthnKey,
 			activeId,
-			lock,
-			lockWith,
-			platformCrypto,
+			lockVault,
 			openLastOneLeft,
 			dropActiveRecord,
 			shell,
@@ -4079,6 +4088,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		() => ({
 			unlock,
 			lock,
+			lockVault,
 			openOlderVaultFile,
 			dismissRestoredCopy,
 			dismissSlotChanges,
@@ -4153,6 +4163,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		[
 			unlock,
 			lock,
+			lockVault,
 			openOlderVaultFile,
 			dismissRestoredCopy,
 			dismissSlotChanges,

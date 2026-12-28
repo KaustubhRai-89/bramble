@@ -1,7 +1,6 @@
 import { App as CapacitorApp } from "@capacitor/app";
 import { Device } from "@capacitor/device";
 import { SplashScreen } from "@capacitor/splash-screen";
-import { PREF_AUTOLOCK_MINUTES } from "@core/hooks/usePrefs";
 import {
 	App,
 	OptionsApp,
@@ -11,6 +10,7 @@ import {
 	tryAppBack,
 	useHeldTotpHandoff,
 } from "@core/index";
+import { PREF_AUTOLOCK_MINUTES } from "@core/vault/auto-lock-minutes";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import "@core/styles/index.css";

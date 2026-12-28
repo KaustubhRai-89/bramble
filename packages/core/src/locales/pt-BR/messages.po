@@ -2450,6 +2450,10 @@ msgstr "Não foi possível exportar o backup: {0}"
 msgid "Couldn't let it in."
 msgstr "Não foi possível permitir a entrada."
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Couldn't lock {label}."
+msgstr "Não foi possível bloquear {label}."
+
 #: packages/core/src/app/screens/Auth/OlderVaultFile.tsx
 msgid "Couldn't open it. Try again."
 msgstr "Não foi possível abri-lo. Tente novamente."
@@ -4293,6 +4297,14 @@ msgstr "Cadeado"
 msgctxt "lock the vault"
 msgid "Lock"
 msgstr "Bloquear"
+
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Lock {label}"
+msgstr "Bloquear {label}"
+
+#: packages/core/src/app/layouts/AppLayout.tsx
+msgid "Lock all vaults"
+msgstr "Bloquear todos os cofres"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Lock the vault and require autofill auth after inactivity"

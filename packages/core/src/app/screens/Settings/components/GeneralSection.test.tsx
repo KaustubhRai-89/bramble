@@ -4,6 +4,7 @@ import { I18nProvider } from "@lingui/react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Platform, PlatformProvider } from "../../../../context/PlatformContext";
+import { clearOverrides, setOverride } from "../../../../dev-flags";
 import type { Target } from "../../../../flags";
 import { GeneralSection } from "./GeneralSection";
 
@@ -166,6 +167,42 @@ describe("GeneralSection passkey confirmation", () => {
 	});
 });
 
+describe("GeneralSection auto-lock timeout, saved", () => {
+	afterEach(clearOverrides);
+
+	const section = () => screen.getByLabelText("Timeout").closest("section")?.querySelector("h3");
+
+	it("goes with the vault's name where each has its own", () => {
+		mount("chromium");
+		expect(section()?.textContent).toBe("Locking");
+		act(() => void setOverride("severalVaults", true));
+		expect(section()?.textContent).toBe("This vault");
+	});
+
+	it("is on disk before the phone's autofill is told to read it", async () => {
+		const calls: string[] = [];
+		h.update = async (key, value) => {
+			await Promise.resolve();
+			calls.push(`${key}=${value}`);
+		};
+		const platform = {
+			target: "ios",
+			autofill: { autoLockChanged: async () => void calls.push("told") },
+			shell: {},
+		} as unknown as Platform;
+		render(
+			<I18nProvider i18n={i18n}>
+				<PlatformProvider platform={platform}>
+					<GeneralSection />
+				</PlatformProvider>
+			</I18nProvider>,
+		);
+		expect(calls).toEqual(["told"]);
+		fireEvent.change(screen.getByLabelText("Timeout"), { target: { value: "5" } });
+		await vi.waitFor(() => expect(calls).toEqual(["told", "autoLockMinutes=5", "told"]));
+	});
+});
+
 describe("GeneralSection keyboard suggestions", () => {
 	it("saves the choice, then has the AutoFill copy rewritten to carry it", async () => {
 		const calls: string[] = [];
@@ -173,7 +210,7 @@ describe("GeneralSection keyboard suggestions", () => {
 		h.refreshAutofillIndex = async () => void calls.push("refresh");
 		const platform = {
 			target: "ios",
-			autofill: { setKeepUnlocked: async () => {}, inlineSuggestionsAvailable: async () => true },
+			autofill: { autoLockChanged: async () => {}, inlineSuggestionsAvailable: async () => true },
 			shell: {},
 		} as unknown as Platform;
 		render(

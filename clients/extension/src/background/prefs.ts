@@ -10,11 +10,15 @@ import {
 	normalizeAutofillTrigger,
 } from "@core/util/autofill-trigger";
 import { type GeneratorSettings, normalizeGeneratorSettings } from "@core/util/password-gen";
+import {
+	autoLockMinutes,
+	ownAutoLockKey,
+	PREF_AUTOLOCK_MINUTES,
+} from "@core/vault/auto-lock-minutes";
 import { api } from "../platform-api";
 
 // User preferences, read on demand from chrome.storage.local with defaults.
 
-export const PREF_AUTOLOCK_MINUTES = "pref.autoLockMinutes";
 const PREF_CLIPBOARD_SECONDS = "pref.clipboardClearSeconds";
 const PREF_OFFER_TO_SAVE = "pref.offerToSave";
 const PREF_AUTOFILL_ENABLED = "pref.autofillEnabled";
@@ -27,7 +31,6 @@ export const PREF_LOCK_ON_SCREEN_LOCK = "pref.lockOnScreenLock";
 const PREF_PASSKEY_CONFIRM_ONCE = "pref.passkeyConfirmOncePerUnlock";
 const PREF_GENERATOR = "pref.generator";
 
-const DEFAULT_AUTOLOCK_MINUTES = 15;
 const DEFAULT_CLIPBOARD_SECONDS = 30;
 const DEFAULT_OFFER_TO_SAVE = true;
 // On by default: filling pages is what the extension is for. Off means no in-page dropdown at all.
@@ -38,15 +41,14 @@ const DEFAULT_LOCK_ON_SCREEN_LOCK = true;
 // Off by default: attaching the proxy intercepts ALL browser WebAuthn (see webauthn-proxy.ts).
 const DEFAULT_PASSKEY_PROVIDER = false;
 
-export async function getAutoLockMinutes(): Promise<number> {
-	try {
-		const r = await api.storage.local.get(PREF_AUTOLOCK_MINUTES);
-		const v = r[PREF_AUTOLOCK_MINUTES];
-		// -1 = "Immediate" (lock on last view close), 0 = "Never", >0 = minutes. Accept any
-		// finite value the setting writes; only garbage (NaN/undefined) falls back to default.
-		if (typeof v === "number" && Number.isFinite(v)) return v;
-	} catch {}
-	return DEFAULT_AUTOLOCK_MINUTES;
+/** `vaultId`'s auto-lock timeout: -1 = "Immediate" (lock on last view close), 0 = "Never", >0 =
+ * minutes. */
+export async function getAutoLockMinutes(vaultId: string | null): Promise<number> {
+	const own = vaultId === null ? null : ownAutoLockKey(vaultId);
+	const r: Record<string, unknown> = await api.storage.local
+		.get(own ? [own, PREF_AUTOLOCK_MINUTES] : PREF_AUTOLOCK_MINUTES)
+		.catch(() => ({}));
+	return autoLockMinutes(own && r[own], r[PREF_AUTOLOCK_MINUTES]);
 }
 
 export async function getLockOnScreenLock(): Promise<boolean> {

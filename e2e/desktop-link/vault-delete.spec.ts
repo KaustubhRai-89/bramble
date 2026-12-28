@@ -74,7 +74,7 @@ test("a closed vault is deleted from the unlock screen, by name, without opening
 
 	await desk(`
 		await front();
-		await click(/^Lock vault$/);
+		await click(/^Lock (vault|all vaults)$/);
 		await waitFor(() => find(/choose a different vault$/i) || /Choose a vault to unlock/.test(text()));
 		if (find(/choose a different vault$/i)) await click(/choose a different vault$/i);
 	`);

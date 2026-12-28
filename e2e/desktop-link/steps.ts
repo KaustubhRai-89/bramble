@@ -121,7 +121,7 @@ export async function desktopListedBrowsers(): Promise<number> {
 export async function desktopCreateAnotherVault(name: string): Promise<void> {
 	await desk(`
 		await front();
-		await click(/^Lock vault$/);
+		await click(/^Lock (vault|all vaults)$/);
 		// One vault: the unlock screen offers it. Several: the picker does, in its own words.
 		const create = /^Create (another|new) vault$/;
 		await waitFor(() => find(create) || find(/choose a different vault$/i));
@@ -154,7 +154,7 @@ export async function desktopUseLocalRelay(): Promise<void> {
 export async function desktopOpenVault(title: string): Promise<void> {
 	await desk(`
 		await front();
-		await click(/^Lock vault$/);
+		await click(/^Lock (vault|all vaults)$/);
 		await click(/choose a different vault$/i);
 		// Each row reads initials, title, then the date it was made.
 		await click(new RegExp(${JSON.stringify(title)}));
@@ -183,7 +183,7 @@ export async function desktopSwitchTo(title: string): Promise<string> {
 	return desk<string>(`
 		await front();
 		await click(/, switch vault$/);
-		await click(new RegExp(${JSON.stringify(title)}), "[role=menuitem]");
+		await click(new RegExp(${JSON.stringify(title)}), "[role=menuitem]:not([data-row-action])");
 		await waitFor(() => {
 			const label = document.querySelector("[data-testid=active-vault-label]");
 			return (label && names(label).includes(${JSON.stringify(title)})) || find(/^Unlock Vault$/);

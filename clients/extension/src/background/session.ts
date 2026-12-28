@@ -1,6 +1,7 @@
 /// <reference types="chrome" />
 
 import { CRYPTO_SESSION_CHANGED } from "@core/adapters/crypto";
+import { ownAutoLockKey, PREF_AUTOLOCK_MINUTES } from "@core/vault/auto-lock-minutes";
 import { clearHandoffs } from "../files/idb";
 import { api } from "../platform-api";
 import { isExtensionSender } from "../sender";
@@ -228,7 +229,7 @@ export const sessionHydration = (async () => {
 /** Start an open vault's auto-lock timer again (the active one's by default): it was just used. */
 export async function scheduleAutoLock(vaultId: string | null = getActiveVaultId()): Promise<void> {
 	if (vaultId === null) return;
-	const minutes = await getAutoLockMinutes();
+	const minutes = await getAutoLockMinutes(vaultId);
 	// Locked meanwhile: nothing left to time.
 	if (!vaultIsOpen(vaultId)) return;
 	vekStore.noteUsed(vaultId);
@@ -240,11 +241,16 @@ export async function scheduleAutoLock(vaultId: string | null = getActiveVaultId
 	void api.alarms.create(autoLockAlarm(vaultId), { delayInMinutes: minutes });
 }
 
-/** The timeout changed: every open vault's timer starts again with it. */
-export async function rescheduleAutoLocks(): Promise<void> {
+/** Local storage changed at `keys`. A new timeout starts the timer again of the vault it is for, or
+ * with the device's, of every open one. */
+export async function rescheduleAutoLocks(keys: readonly string[]): Promise<void> {
+	if (!keys.some((key) => key.startsWith(PREF_AUTOLOCK_MINUTES))) return;
 	await sessionHydration;
+	const every = keys.includes(PREF_AUTOLOCK_MINUTES);
 	// Oldest first: each one goes to the front of the list.
-	for (const vaultId of unlockedVaultIds().reverse()) await scheduleAutoLock(vaultId);
+	for (const vaultId of unlockedVaultIds().reverse()) {
+		if (every || keys.includes(ownAutoLockKey(vaultId))) await scheduleAutoLock(vaultId);
+	}
 }
 
 /** Tell every tab's content script that autofill changed: `locked` when no vault is open, else to

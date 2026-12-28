@@ -9,6 +9,7 @@ import { BrambleGlyph } from "../components/BrambleGlyph";
 import { PasskeySavedToast } from "../components/PasskeySavedToast";
 import { BackButton } from "../components/ui/back-button";
 import { Button } from "../components/ui/button";
+import { useOpenVaults } from "../components/VaultChoiceList";
 import { VaultSwitcher } from "../components/VaultSwitcher";
 import { leaveVault } from "../entry-save";
 import { CardSlotProvider } from "../hooks/useCardSlot";
@@ -33,6 +34,7 @@ export function AppHeader({ withBack = true }: { withBack?: boolean }) {
 	const { popOut, canPopOut } = usePopOut();
 	const { shell } = usePlatform();
 	const { t } = useLingui();
+	const lockLabel = useOpenVaults().size > 1 ? t`Lock all vaults` : t`Lock vault`;
 
 	// The open vault's colour on the ring; its name, beside it, is the vault switcher.
 	const { activeId, vaults } = useVaultRegistry();
@@ -118,8 +120,8 @@ export function AppHeader({ withBack = true }: { withBack?: boolean }) {
 							onClick={() => {
 								void leaveVault(lock);
 							}}
-							aria-label={t`Lock vault`}
-							title={titleWithKeys(t`Lock vault`, "L")}
+							aria-label={lockLabel}
+							title={titleWithKeys(lockLabel, "L")}
 						>
 							<Lock className="w-4 h-4" />
 						</Button>

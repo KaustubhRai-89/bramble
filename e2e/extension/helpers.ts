@@ -252,15 +252,19 @@ export async function openPopup(
 	await expect(page.locator("#root")).not.toBeEmpty();
 }
 
+/** The header's Lock, which says so when it would lock several vaults. */
+export const lockButton = (page: Page) =>
+	page.getByRole("button", { name: /^Lock (vault|all vaults)$/ });
+
 /** True once the popup shows an unlocked vault (the header lock button is only present then). */
 export async function expectUnlocked(page: Page) {
-	await expect(page.getByRole("button", { name: "Lock vault", exact: true })).toBeVisible();
+	await expect(lockButton(page)).toBeVisible();
 }
 
 /** Back out to the app's header (Lock, Settings) on an unlocked vault: an entry's screens draw
  * their own (back, its name, Edit), and a popup reopens on its last screen, which can be one. */
 export async function toAppHeader(page: Page) {
-	const header = page.getByRole("button", { name: "Lock vault", exact: true });
+	const header = lockButton(page);
 	const back = page.getByRole("button", { name: "Go back", exact: true });
 	for (let step = 0; step < 4; step++) {
 		await expect(header.or(back).first()).toBeVisible();
@@ -299,6 +303,12 @@ export const attachmentRow = (page: Page, name: string) =>
 /** The name of the vault on screen, which opens the vault switcher. */
 export const vaultName = (page: Page) => page.getByTestId("active-vault-label");
 
+/** Lock one vault from its row in the header's menu, with others open. */
+export async function lockOne(page: Page, vault: string) {
+	await vaultName(page).click();
+	await page.getByRole("menuitem", { name: `Lock ${vault}`, exact: true }).click();
+}
+
 /** Two vaults, with the popup open on the second (creating it leaves it unlocked). */
 export async function twoVaults(context: BrowserContext, extensionId: string): Promise<Page> {
 	for (let i = 0; i < 2; i++) await createVault(await context.newPage(), extensionId);
@@ -309,17 +319,39 @@ export async function twoVaults(context: BrowserContext, extensionId: string): P
 	return popup;
 }
 
+/** A vault's row in the header's menu, which switches to it; an open one's Lock is beside it. */
+export const vaultItem = (page: Page, vault: RegExp) =>
+	page.getByRole("menuitem", { name: vault }).and(page.locator(":not([data-row-action])"));
+
 /** Switch to another vault from the header. */
 export async function pickVault(page: Page, vault: RegExp) {
 	await vaultName(page).click();
-	await page.getByRole("menuitem", { name: vault }).click();
+	await vaultItem(page, vault).click();
 }
 
 /** Lock the unlocked popup via its header lock button; resolves on the unlock screen. */
 export async function lock(page: Page) {
 	await toAppHeader(page);
-	await page.getByRole("button", { name: "Lock vault", exact: true }).click();
+	await lockButton(page).click();
 	await expect(page.getByLabel("Master password", { exact: true })).toBeVisible();
+}
+
+/** The Auto-lock timeout of the vault on screen, in Settings. */
+export async function timeoutSetting(page: Page): Promise<Locator> {
+	await toAppHeader(page);
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
+	await page.getByRole("button", { name: "General", exact: true }).click();
+	return page.getByLabel("Timeout", { exact: true });
+}
+
+/** How many vaults the background holds open. */
+export async function openVaultCount(context: BrowserContext): Promise<number> {
+	const sw = await backgroundWorker(context);
+	return sw.evaluate(
+		async () =>
+			Object.keys(await chrome.storage.session.get(null)).filter((k) => k.startsWith("vault.vek:"))
+				.length,
+	);
 }
 
 /** Run out the auto-lock timer of the vault on screen, by firing its alarm. */
@@ -343,7 +375,7 @@ export async function unlock(page: Page, password = STRONG_PW) {
 /** Lock the popup and land on the vault picker. Locking keeps the vault selected, so it shows
  * that vault's unlock screen; follow "Choose a different vault" to reach the picker. */
 export async function lockToPicker(page: Page) {
-	await page.getByRole("button", { name: "Lock vault", exact: true }).click();
+	await lockButton(page).click();
 	const picker = page.getByRole("heading", { name: /Choose a vault/i });
 	const switchLink = page.getByRole("button", { name: /Choose a different vault/i });
 	await expect(picker.or(switchLink)).toBeVisible();
@@ -353,8 +385,8 @@ export async function lockToPicker(page: Page) {
 
 /** Pick a vault from the picker by its label, unlocking with the password if prompted. */
 export async function selectVault(page: Page, name: RegExp, password = STRONG_PW) {
-	await page.getByRole("button", { name }).click();
-	const lockBtn = page.getByRole("button", { name: "Lock vault", exact: true });
+	await page.getByTestId("vault-row").filter({ hasText: name }).click();
+	const lockBtn = lockButton(page);
 	const pw = page.locator('input[type="password"]').first();
 	// The app either opens the vault directly (its VEK is cached) or asks for the password.
 	await expect(lockBtn.or(pw)).toBeVisible();

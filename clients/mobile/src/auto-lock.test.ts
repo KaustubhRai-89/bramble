@@ -4,17 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Drive the auto-lock lifecycle wiring by hand: capture the Capacitor App listeners
 // and the adapter calls so we can replay the exact background→foreground sequence a
 // native file picker causes, and assert whether the vault locks.
-const { handlers, isLocked, getMeta, lockForLifecycle, vaults } = vi.hoisted(() => ({
-	handlers: {} as Record<string, (arg?: unknown) => void>,
-	isLocked: vi.fn(),
-	getMeta: vi.fn(),
-	lockForLifecycle: vi.fn(),
-	vaults: {
-		open: ["v1"],
-		onScreen: null as string | null,
-		opened: (_id?: string) => {},
-	},
-}));
+const { handlers, isLocked, getMeta, lockForLifecycle, dropJoiningKey, vaults } = vi.hoisted(
+	() => ({
+		handlers: {} as Record<string, (arg?: unknown) => void>,
+		isLocked: vi.fn(),
+		getMeta: vi.fn(),
+		lockForLifecycle: vi.fn(),
+		dropJoiningKey: vi.fn(),
+		vaults: {
+			open: ["v1"],
+			onScreen: null as string | null,
+			opened: (_id?: string) => {},
+		},
+	}),
+);
 
 vi.mock("@capacitor/app", () => ({
 	App: {
@@ -32,6 +35,7 @@ vi.mock("./adapters/crypto", () => ({ mobileCrypto: { isLocked } }));
 vi.mock("./adapters/storage", () => ({ mobileStorage: { getMeta } }));
 vi.mock("./adapters/vault-session", () => ({
 	lockForLifecycle,
+	dropJoiningKey,
 	openVaults: async () => [...vaults.open],
 	onVaultOpened: (cb: (id?: string) => void) => {
 		vaults.opened = cb;
@@ -41,10 +45,6 @@ vi.mock("./adapters/vault-session", () => ({
 	setVaultOnScreen: (id: string | null) => {
 		vaults.onScreen = id;
 	},
-}));
-vi.mock("@core/hooks/usePrefs", () => ({
-	DEFAULT_AUTOLOCK_MINUTES: 15,
-	PREF_AUTOLOCK_MINUTES: "pref.autoLockMinutes",
 }));
 
 import { armFilePickGrace, keepUnlockedOnce, showVaultOnScreen, startAutoLock } from "./auto-lock";
@@ -177,6 +177,26 @@ describe("a pairing code carried to another app", () => {
 	});
 });
 
+describe("a joining device's key, with no vault open yet", () => {
+	beforeEach(() => {
+		vaults.open = [];
+	});
+
+	it("stays for as long as the app is used", async () => {
+		vi.useFakeTimers();
+		cleanups.push(startAutoLock());
+		await vi.advanceTimersByTimeAsync(60_000);
+		vi.useRealTimers();
+		expect(lockForLifecycle).not.toHaveBeenCalled();
+	});
+
+	it("goes with the app under 'Immediately'", async () => {
+		cleanups.push(startAutoLock());
+		handlers.appStateChange?.({ isActive: false });
+		await vi.waitFor(() => expect(lockForLifecycle).toHaveBeenCalledExactlyOnceWith("away"));
+	});
+});
+
 describe("auto-lock after idling in the app", () => {
 	afterEach(() => {
 		vi.useRealTimers();
@@ -258,6 +278,54 @@ describe("auto-lock after idling in the app", () => {
 				["away", "v1"],
 				["away", "v2"],
 			]);
+		});
+
+		describe("each with a timeout of its own", () => {
+			/** The device's, then each vault's that has one. */
+			const timeouts = (device: number, own: Record<string, number>) =>
+				getMeta.mockImplementation(async (key: string) => {
+					const [, id] = key.split(":");
+					return id === undefined ? device : own[id];
+				});
+
+			it("closes each when its own has passed", async () => {
+				timeouts(1, { v2: 2 });
+				await vi.advanceTimersByTimeAsync(TIMEOUT);
+				expect(locks()).toEqual([["idle", "v1"]]);
+				await vi.advanceTimersByTimeAsync(TIMEOUT);
+				expect(locks()).toEqual([
+					["idle", "v1"],
+					["idle", "v2"],
+				]);
+			});
+
+			it("locks only the ones set to 'Immediately' on leaving the app", async () => {
+				timeouts(5, { v2: -1 });
+				handlers.appStateChange?.({ isActive: false });
+				await vi.advanceTimersByTimeAsync(0);
+				expect(locks()).toEqual([["away", "v2"]]);
+				expect(dropJoiningKey).not.toHaveBeenCalled();
+			});
+
+			it("lets go of a joining device's key too, where 'Immediately' is the device's", async () => {
+				timeouts(-1, { v2: 5 });
+				handlers.appStateChange?.({ isActive: false });
+				await vi.advanceTimersByTimeAsync(0);
+				expect(locks()).toEqual([["away", "v1"]]);
+				expect(dropJoiningKey).toHaveBeenCalledTimes(1);
+			});
+
+			it("keeps one set to 'Immediately' open across a file picker, once", async () => {
+				timeouts(5, { v2: -1 });
+				armFilePickGrace();
+				handlers.appStateChange?.({ isActive: false });
+				handlers.resume?.();
+				await vi.advanceTimersByTimeAsync(0);
+				expect(locks()).toEqual([]);
+				handlers.appStateChange?.({ isActive: false });
+				await vi.advanceTimersByTimeAsync(0);
+				expect(locks()).toEqual([["away", "v2"]]);
+			});
 		});
 
 		it("locks them all at once under 'Immediately'", async () => {

@@ -11,8 +11,8 @@ const { bridge, meta, platform, readVaultBlob } = vi.hoisted(() => ({
 	bridge: {
 		sync: vi.fn(async (_payload: unknown) => {}),
 		clear: vi.fn(),
-		setKeepUnlocked: vi.fn(),
-		lock: vi.fn(async () => {}),
+		setKeepUnlocked: vi.fn(async (_payload: unknown) => {}),
+		lock: vi.fn(async (_payload?: unknown) => {}),
 		opened: vi.fn(async (_payload: unknown) => {}),
 		setVaultIdentity: vi.fn(async (_payload: unknown) => {}),
 		setSeveralVaults: vi.fn(async (_payload: unknown) => {}),
@@ -292,23 +292,34 @@ describe("setIndex passkey bundle", () => {
 // The provider keeps its own copy of the VEK for the keep-unlocked window. Locking the app has to
 // end it, or autofill keeps filling without auth after the user locked.
 describe("provider lock", () => {
-	it("locks the provider when the app locks, not when one vault of several closes", () => {
+	it("locks the provider when the app locks, and for one vault when only that is locked", () => {
 		const stop = startAutofillLockSync();
 		opened("v1");
 		opened("v2");
 		closed({ vaultId: "v2", othersOpen: true });
-		expect(bridge.lock).not.toHaveBeenCalled();
+		expect(bridge.lock.mock.calls).toEqual([[{ vaultId: "v2" }]]);
 		closed();
-		expect(bridge.lock).toHaveBeenCalledTimes(1);
+		expect(bridge.lock.mock.calls).toEqual([[{ vaultId: "v2" }], []]);
 		stop();
+		opened("v1");
+		closed({ vaultId: "v2", othersOpen: true });
 		closed();
-		expect(bridge.lock).toHaveBeenCalledTimes(1);
+		expect(bridge.lock).toHaveBeenCalledTimes(2);
+	});
+
+	it("ends one vault's session when it was the last one open in the app", () => {
+		// Others may still be open in autofill, which has its own unlock.
+		const stop = startAutofillLockSync();
+		closed({ vaultId: "v2", othersOpen: false });
+		expect(bridge.lock.mock.calls).toEqual([[{ vaultId: "v2" }]]);
+		stop();
 	});
 
 	it("leaves the provider unlocked when the app auto-locks", () => {
 		// The provider keeps its own timer, which fills keep alive; the app's can't see them.
 		const stop = startAutofillLockSync();
 		opened("v1");
+		closed({ vaultId: "v2", othersOpen: true, cause: "auto" });
 		closed({ cause: "auto" });
 		expect(bridge.lock).not.toHaveBeenCalled();
 		closed({ cause: "user" });
@@ -327,7 +338,7 @@ describe("provider lock", () => {
 		try {
 			const { mobileAutofill: android } = await import("./autofill");
 			await android.withVault?.("v1").clearProviderData?.();
-			expect(bridge.lock).toHaveBeenCalledTimes(1);
+			expect(bridge.lock.mock.calls).toEqual([[{ vaultId: "v1" }]]);
 			expect(bridge.clear).not.toHaveBeenCalled();
 		} finally {
 			platform.value = "ios";
@@ -342,5 +353,22 @@ describe("several open vaults", () => {
 		stop();
 		clearOverrides();
 		expect(bridge.setSeveralVaults.mock.calls).toEqual([[{ on: false }], [{ on: true }]]);
+	});
+});
+
+describe("how long the extension stays unlocked", () => {
+	it("follows the device's timeout, and each vault's own", async () => {
+		meta.set(VAULT_REGISTRY_KEY, {
+			vaults: ["v1", "v2", "v3"].map((id) => ({ id, label: id, createdAt: 1 })),
+		});
+		meta.set("pref.autoLockMinutes", 0);
+		meta.set("pref.autoLockMinutes:v2", 5);
+		meta.set("pref.autoLockMinutes:v3", -1);
+		await mobileAutofill.autoLockChanged?.();
+		// -1 never ends it, 0 asks every time.
+		expect(bridge.setKeepUnlocked).toHaveBeenCalledExactlyOnceWith({
+			minutes: -1,
+			vaults: { v2: 5, v3: 0 },
+		});
 	});
 });

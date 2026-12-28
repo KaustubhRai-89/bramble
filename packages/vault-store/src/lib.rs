@@ -484,7 +484,8 @@ fn meta_path(root: &Path) -> PathBuf {
     root.join("meta.json")
 }
 
-fn read_meta(root: &Path) -> CmdResult<Map<String, Value>> {
+/// Everything meta.json holds.
+pub fn read_meta(root: &Path) -> CmdResult<Map<String, Value>> {
     let path = meta_path(root);
     if !path.exists() {
         return Ok(Map::new());

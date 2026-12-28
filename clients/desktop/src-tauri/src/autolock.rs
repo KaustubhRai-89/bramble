@@ -1,8 +1,9 @@
 //! Locks a vault after the "Auto-lock timeout" of inactivity and, with "Lock when the screen
 //! locks" on, every vault when the session locks, another user takes the screen, or the computer
-//! slept. Each open vault has a clock of its own, and using one leaves the others' alone. The
-//! clocks run in this process, not the webview, whose timers are throttled while the window is
-//! hidden (see `backup`). The two settings they run on are held here as well (see `LockPrefs`).
+//! slept. Each open vault has a clock of its own, and using one leaves the others' alone; it may
+//! have a timeout of its own too. The clocks run in this process, not the webview, whose timers are
+//! throttled while the window is hidden (see `backup`). The settings they run on are held here as
+//! well (see `LockPrefs`).
 
 use std::{
     collections::BTreeMap,
@@ -12,7 +13,7 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use tauri::{AppHandle, Emitter};
 
 use crate::{
@@ -22,9 +23,10 @@ use crate::{
 pub const LOCKED_EVENT: &str = "vault://auto-locked";
 /// Often enough that a locked screen has locked the vault before anyone could get past it.
 const CHECK_SECONDS: u64 = 2;
+/// The device's timeout. A vault's own is at `<key>:<vaultId>`.
 const PREF: &str = "pref.autoLockMinutes";
 const SCREEN_PREF: &str = "pref.lockOnScreenLock";
-/// The credential-store account the two settings are kept under.
+/// The credential-store account the settings are kept under.
 pub const PREFS_ACCOUNT: &str = "lock.prefs";
 const DEFAULT_MINUTES: i64 = 15;
 /// Where a stored "Immediate" (-1) lands: desktop does not offer it.
@@ -33,54 +35,84 @@ const SHORTEST_MINUTES: i64 = 5;
 /// check, means the computer slept.
 const SLEPT_MS: u64 = 5_000;
 
-/// The timeout in minutes, 0 meaning never.
-fn timeout_minutes(stored: Option<&Value>) -> i64 {
-    match stored.and_then(Value::as_i64) {
-        Some(m) if m < 0 => SHORTEST_MINUTES,
-        Some(m) => m,
-        None => DEFAULT_MINUTES,
+/// A stored timeout in minutes, 0 meaning never.
+fn stored_minutes(stored: Option<&Value>) -> Option<i64> {
+    stored.and_then(Value::as_i64).map(offered)
+}
+
+fn offered(minutes: i64) -> i64 {
+    if minutes < 0 {
+        SHORTEST_MINUTES
+    } else {
+        minutes
     }
+}
+
+/// The vault whose own timeout is kept at `key`.
+fn vault_of(key: &str) -> Option<&str> {
+    key.strip_prefix(PREF)?.strip_prefix(':')
 }
 
 /// The settings the lock runs on. Settings changes them through `storage_set_meta`, which hands
 /// them here and to the credential store as well as to meta.json. Nothing else changes them while
 /// the app runs, and a start reads the credential store, so a process rewriting meta.json changes
 /// neither. Without a credential store, a start reads meta.json as before.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct LockPrefs {
+    /// The device's timeout, for the vaults without their own.
     minutes: i64,
     screen_lock: bool,
+    /// By vault id. Absent from a copy kept before vaults could have one.
+    #[serde(default)]
+    vaults: BTreeMap<String, i64>,
 }
 
 impl LockPrefs {
-    fn from_meta(minutes: Option<&Value>, screen_lock: Option<&Value>) -> Self {
-        Self {
-            minutes: timeout_minutes(minutes),
-            screen_lock: screen_lock.and_then(Value::as_bool).unwrap_or(true),
-        }
+    fn from_meta(meta: &Map<String, Value>) -> Self {
+        meta.iter().fold(Self::default(), |prefs, (key, value)| {
+            prefs.with(key, Some(value)).unwrap_or(prefs)
+        })
     }
 
     /// With one setting changed, or None for a key that isn't one of them.
-    fn with(self, key: &str, value: Option<&Value>) -> Option<Self> {
+    fn with(&self, key: &str, value: Option<&Value>) -> Option<Self> {
+        let mut next = self.clone();
         match key {
-            PREF => Some(Self {
-                minutes: timeout_minutes(value),
-                ..self
-            }),
-            SCREEN_PREF => Some(Self {
-                screen_lock: value.and_then(Value::as_bool).unwrap_or(true),
-                ..self
-            }),
-            _ => None,
+            PREF => next.minutes = stored_minutes(value).unwrap_or(DEFAULT_MINUTES),
+            SCREEN_PREF => next.screen_lock = value.and_then(Value::as_bool).unwrap_or(true),
+            _ => {
+                let vault = vault_of(key)?;
+                match stored_minutes(value) {
+                    Some(minutes) => next.vaults.insert(vault.into(), minutes),
+                    None => next.vaults.remove(vault),
+                };
+            }
+        }
+        Some(next)
+    }
+
+    /// None for a key that isn't one of them; Some(None) for a vault with no timeout of its own.
+    fn get(&self, key: &str) -> Option<Option<Value>> {
+        match key {
+            PREF => Some(Some(self.minutes.into())),
+            SCREEN_PREF => Some(Some(self.screen_lock.into())),
+            _ => vault_of(key).map(|vault| self.vaults.get(vault).copied().map(Value::from)),
         }
     }
 
-    fn get(self, key: &str) -> Option<Value> {
-        match key {
-            PREF => Some(self.minutes.into()),
-            SCREEN_PREF => Some(self.screen_lock.into()),
-            _ => None,
+    fn minutes_for(&self, holder: &Holder) -> i64 {
+        let own = holder.as_ref().and_then(|vault| self.vaults.get(vault));
+        *own.unwrap_or(&self.minutes)
+    }
+}
+
+impl Default for LockPrefs {
+    fn default() -> Self {
+        Self {
+            minutes: DEFAULT_MINUTES,
+            screen_lock: true,
+            vaults: BTreeMap::new(),
         }
     }
 }
@@ -89,56 +121,51 @@ impl LockPrefs {
 static PREFS: Mutex<Option<LockPrefs>> = Mutex::new(None);
 
 fn prefs() -> LockPrefs {
-    PREFS
-        .lock()
-        .unwrap()
-        .unwrap_or(LockPrefs::from_meta(None, None))
+    PREFS.lock().unwrap().clone().unwrap_or_default()
 }
 
 /// The stored copy; without one, meta.json's values, which are then stored. A store that can't be
 /// read leaves meta.json in charge for this run without overwriting what it holds.
 fn load(
-    meta: impl Fn(&str) -> Option<Value>,
+    meta: &Map<String, Value>,
     read: impl Fn() -> Result<Option<String>, String>,
     write: impl Fn(&str) -> Result<(), String>,
 ) -> LockPrefs {
-    let from_meta = || LockPrefs::from_meta(meta(PREF).as_ref(), meta(SCREEN_PREF).as_ref());
     let stored = match read() {
         Ok(stored) => stored,
         Err(e) => {
             log::warn!("auto-lock: settings not read from the credential store: {e}");
-            return from_meta();
+            return LockPrefs::from_meta(meta);
         }
     };
-    if let Some(prefs) = stored.and_then(|raw| serde_json::from_str::<LockPrefs>(&raw).ok()) {
-        return LockPrefs {
-            minutes: timeout_minutes(Some(&prefs.minutes.into())),
-            ..prefs
-        };
+    if let Some(mut prefs) = stored.and_then(|raw| serde_json::from_str::<LockPrefs>(&raw).ok()) {
+        prefs.minutes = offered(prefs.minutes);
+        prefs.vaults.values_mut().for_each(|m| *m = offered(*m));
+        return prefs;
     }
-    let prefs = from_meta();
+    let prefs = LockPrefs::from_meta(meta);
     if let Err(e) = write(&serde_json::to_string(&prefs).unwrap_or_default()) {
         log::warn!("auto-lock: settings not kept in the credential store: {e}");
     }
     prefs
 }
 
-/// What Settings reads for one of the lock's settings: the copy the lock runs on. None for other
-/// keys, or while `start` is still reading it.
-pub fn pref_value(key: &str) -> Option<Value> {
-    PREFS.try_lock().ok().and_then(|p| *p)?.get(key)
+/// What Settings reads for one of the lock's settings: the copy the lock runs on, where a vault may
+/// have none of its own. None for other keys, or while `start` is still reading it.
+pub fn pref_value(key: &str) -> Option<Option<Value>> {
+    PREFS.try_lock().ok()?.as_ref()?.get(key)
 }
 
 /// Settings wrote `key` (None: removed it). One of the lock's settings is taken and kept.
 pub fn pref_written(key: &str, value: Option<&Value>) {
     let mut guard = PREFS.lock().unwrap();
-    let Some(next) = guard
-        .unwrap_or(LockPrefs::from_meta(None, None))
-        .with(key, value)
-    else {
+    let Some(next) = guard.clone().unwrap_or_default().with(key, value) else {
         return;
     };
-    *guard = Some(next);
+    if guard.as_ref() == Some(&next) {
+        return;
+    }
+    *guard = Some(next.clone());
     drop(guard);
     let raw = serde_json::to_string(&next).unwrap_or_default();
     if let Err(e) = secure_store::write(PREFS_ACCOUNT, &raw) {
@@ -206,7 +233,7 @@ struct Due {
 fn check(
     held: &[Holder],
     used: &BTreeMap<Holder, u64>,
-    prefs: LockPrefs,
+    prefs: &LockPrefs,
     now_ms: u64,
     left: Option<Why>,
 ) -> Due {
@@ -218,11 +245,12 @@ fn check(
     if due.lock_all.is_some() {
         return due;
     }
-    let timeout = Duration::from_secs(prefs.minutes.max(0) as u64 * 60);
     for holder in held {
+        let minutes = prefs.minutes_for(holder);
+        let timeout = Duration::from_secs(minutes.max(0) as u64 * 60);
         match used.get(holder) {
             None => due.start.push(holder.clone()),
-            Some(last) if prefs.minutes > 0 && idle(*last, now_ms) >= timeout => {
+            Some(last) if minutes > 0 && idle(*last, now_ms) >= timeout => {
                 due.close.push(holder.clone())
             }
             Some(_) => {}
@@ -393,7 +421,7 @@ fn run(app: &AppHandle, left: Option<Why>) {
     let due = {
         let mut clocks = clocks();
         clocks.used.retain(|holder, _| held.contains(holder));
-        check(&held, &clocks.used, prefs(), now_ms(), left)
+        check(&held, &clocks.used, &prefs(), now_ms(), left)
     };
     if let Some(why) = due.lock_all {
         open_vaults::close_all();
@@ -419,11 +447,9 @@ pub fn start(app: AppHandle) {
         // Here, not on the main thread: a credential store can stop to ask for a password.
         {
             let mut prefs = PREFS.lock().unwrap();
+            let meta = root.as_deref().map(ops::read_meta);
             *prefs = Some(load(
-                |key| {
-                    root.as_deref()
-                        .and_then(|r| ops::get_meta(r, key).ok().flatten())
-                },
+                &meta.and_then(Result::ok).unwrap_or_default(),
                 || secure_store::read(PREFS_ACCOUNT),
                 |raw| secure_store::write(PREFS_ACCOUNT, raw),
             ));
@@ -449,10 +475,12 @@ mod tests {
     const ON: LockPrefs = LockPrefs {
         minutes: 5,
         screen_lock: true,
+        vaults: BTreeMap::new(),
     };
     const OFF: LockPrefs = LockPrefs {
         minutes: 5,
         screen_lock: false,
+        vaults: BTreeMap::new(),
     };
 
     fn at_desk() -> Session {
@@ -464,19 +492,19 @@ mod tests {
 
     #[test]
     fn the_timeout_defaults_to_15_minutes() {
-        assert_eq!(timeout_minutes(None), 15);
-        assert_eq!(timeout_minutes(Some(&json!("5"))), 15);
+        assert_eq!(LockPrefs::default().minutes, 15);
+        assert_eq!(stored_minutes(Some(&json!("5"))), None);
     }
 
     #[test]
     fn the_timeout_is_the_stored_minutes() {
-        assert_eq!(timeout_minutes(Some(&json!(30))), 30);
-        assert_eq!(timeout_minutes(Some(&json!(0))), 0);
+        assert_eq!(stored_minutes(Some(&json!(30))), Some(30));
+        assert_eq!(stored_minutes(Some(&json!(0))), Some(0));
     }
 
     #[test]
     fn a_stored_immediate_counts_as_the_shortest_timeout() {
-        assert_eq!(timeout_minutes(Some(&json!(-1))), 5);
+        assert_eq!(stored_minutes(Some(&json!(-1))), Some(5));
     }
 
     const MINUTE: u64 = 60_000;
@@ -503,7 +531,7 @@ mod tests {
         let held = [vault("family"), vault("personal")];
         let at = |family, personal| {
             let used = used(&[("family", family), ("personal", personal)]);
-            check(&held, &used, ON, NOW, None)
+            check(&held, &used, &ON, NOW, None)
         };
         assert_eq!(at(5 * MINUTE - 1, 0), Due::default());
         assert_eq!(at(5 * MINUTE, 0), closes(&["family"]));
@@ -511,11 +539,37 @@ mod tests {
     }
 
     #[test]
+    fn a_vault_goes_by_its_own_timeout_and_the_rest_by_the_devices() {
+        let prefs = LockPrefs {
+            minutes: 15,
+            ..own_timeouts(&[("personal", 60), ("work", 5), ("notes", 0)])
+        };
+        let held = ["family", "notes", "personal", "work"].map(vault);
+        let at = |ms| {
+            let used = used(&["family", "notes", "personal", "work"].map(|id| (id, ms)));
+            check(&held, &used, &prefs, NOW, None)
+        };
+        assert_eq!(at(5 * MINUTE), closes(&["work"]));
+        assert_eq!(at(15 * MINUTE), closes(&["family", "work"]));
+        assert_eq!(at(60 * MINUTE), closes(&["family", "personal", "work"]));
+        // A joining device's key has no vault, so it goes by the device's.
+        let used = BTreeMap::from([(None, NOW - 15 * MINUTE)]);
+        assert_eq!(check(&[None], &used, &prefs, NOW, None).close, [None]);
+    }
+
+    fn own_timeouts(vaults: &[(&str, i64)]) -> LockPrefs {
+        LockPrefs {
+            vaults: vaults.iter().map(|(id, m)| (id.to_string(), *m)).collect(),
+            ..ON
+        }
+    }
+
+    #[test]
     fn never_locks_under_never() {
         let never = LockPrefs { minutes: 0, ..OFF };
         let used = used(&[("personal", 900 * MINUTE)]);
         assert_eq!(
-            check(&[vault("personal")], &used, never, NOW, None),
+            check(&[vault("personal")], &used, &never, NOW, None),
             Due::default()
         );
     }
@@ -523,7 +577,7 @@ mod tests {
     #[test]
     fn a_vault_opened_since_the_last_check_starts_its_clock_and_touches_no_other() {
         let held = [vault("family"), vault("personal")];
-        let due = check(&held, &used(&[("family", 6 * MINUTE)]), ON, NOW, None);
+        let due = check(&held, &used(&[("family", 6 * MINUTE)]), &ON, NOW, None);
         assert_eq!(due.start, [vault("personal")]);
         assert_eq!(due.close, [vault("family")]);
     }
@@ -531,17 +585,20 @@ mod tests {
     #[test]
     fn a_joining_devices_key_has_a_clock_too() {
         assert_eq!(
-            check(&[None], &BTreeMap::new(), ON, NOW, None).start,
+            check(&[None], &BTreeMap::new(), &ON, NOW, None).start,
             [None]
         );
         let used = BTreeMap::from([(None, NOW - 5 * MINUTE)]);
-        assert_eq!(check(&[None], &used, ON, NOW, None).close, [None]);
+        assert_eq!(check(&[None], &used, &ON, NOW, None).close, [None]);
     }
 
     #[test]
     fn with_nothing_open_there_is_nothing_to_do() {
         let used = used(&[("personal", 900 * MINUTE)]);
-        assert_eq!(check(&[], &used, ON, NOW, Some(Why::Slept)), Due::default());
+        assert_eq!(
+            check(&[], &used, &ON, NOW, Some(Why::Slept)),
+            Due::default()
+        );
     }
 
     #[test]
@@ -550,7 +607,7 @@ mod tests {
         let held = [vault("family"), vault("personal")];
         for why in [Why::ScreenLocked, Why::OtherUser, Why::Slept] {
             // Even with one unlocked in the same few seconds.
-            let due = check(&held, &used(&[("family", 0)]), never, NOW, Some(why));
+            let due = check(&held, &used(&[("family", 0)]), &never, NOW, Some(why));
             assert_eq!(
                 due,
                 Due {
@@ -566,7 +623,7 @@ mod tests {
         let held = [vault("family"), vault("personal")];
         let used = used(&[("family", 0), ("personal", 5 * MINUTE)]);
         assert_eq!(
-            check(&held, &used, OFF, NOW, Some(Why::ScreenLocked)),
+            check(&held, &used, &OFF, NOW, Some(Why::ScreenLocked)),
             closes(&["personal"])
         );
     }
@@ -747,47 +804,39 @@ mod tests {
     #[test]
     fn the_settings_default_to_15_minutes_and_locking_with_the_screen() {
         assert_eq!(
-            LockPrefs::from_meta(None, None),
-            LockPrefs {
-                minutes: 15,
-                screen_lock: true
-            }
+            LockPrefs::from_meta(&Map::new()),
+            LockPrefs { minutes: 15, ..ON }
         );
         assert_eq!(
-            LockPrefs::from_meta(Some(&json!(0)), Some(&json!(false))),
-            LockPrefs {
-                minutes: 0,
-                screen_lock: false
-            }
+            LockPrefs::from_meta(&meta_of(json!(0), json!(false))),
+            LockPrefs { minutes: 0, ..OFF }
         );
     }
 
-    fn meta_of(minutes: Value, screen: Value) -> impl Fn(&str) -> Option<Value> {
-        move |key| match key {
-            PREF => Some(minutes.clone()),
-            SCREEN_PREF => Some(screen.clone()),
-            _ => None,
-        }
+    fn meta_of(minutes: Value, screen: Value) -> Map<String, Value> {
+        Map::from_iter([
+            (PREF.into(), minutes),
+            (SCREEN_PREF.into(), screen),
+            ("pref.clipboardClearSeconds".into(), json!(5)),
+        ])
+    }
+
+    fn own(vault: &str) -> String {
+        format!("{PREF}:{vault}")
     }
 
     #[test]
     fn the_stored_settings_win_over_meta_json() {
         let written = RefCell::new(None::<String>);
         let prefs = load(
-            meta_of(json!(0), json!(false)),
+            &meta_of(json!(0), json!(false)),
             || Ok(Some(r#"{"minutes":30,"screenLock":true}"#.into())),
             |raw| {
                 *written.borrow_mut() = Some(raw.into());
                 Ok(())
             },
         );
-        assert_eq!(
-            prefs,
-            LockPrefs {
-                minutes: 30,
-                screen_lock: true
-            }
-        );
+        assert_eq!(prefs, LockPrefs { minutes: 30, ..ON });
         assert_eq!(*written.borrow(), None);
     }
 
@@ -795,17 +844,14 @@ mod tests {
     fn with_nothing_stored_meta_json_is_taken_once_and_stored() {
         let written = RefCell::new(None::<String>);
         let prefs = load(
-            meta_of(json!(60), json!(false)),
+            &meta_of(json!(60), json!(false)),
             || Ok(None),
             |raw| {
                 *written.borrow_mut() = Some(raw.into());
                 Ok(())
             },
         );
-        let expected = LockPrefs {
-            minutes: 60,
-            screen_lock: false,
-        };
+        let expected = LockPrefs { minutes: 60, ..OFF };
         assert_eq!(prefs, expected);
         let stored: LockPrefs = serde_json::from_str(written.borrow().as_deref().unwrap()).unwrap();
         assert_eq!(stored, expected);
@@ -815,7 +861,7 @@ mod tests {
     fn a_store_that_cannot_be_read_is_not_overwritten() {
         let written = RefCell::new(false);
         let prefs = load(
-            meta_of(json!(60), json!(true)),
+            &meta_of(json!(60), json!(true)),
             || Err("locked".into()),
             |_| {
                 *written.borrow_mut() = true;
@@ -830,7 +876,7 @@ mod tests {
     fn a_stored_copy_that_does_not_parse_is_replaced_from_meta_json() {
         let written = RefCell::new(None::<String>);
         let prefs = load(
-            meta_of(json!(30), json!(true)),
+            &meta_of(json!(30), json!(true)),
             || Ok(Some("{".into())),
             |raw| {
                 *written.borrow_mut() = Some(raw.into());
@@ -842,9 +888,30 @@ mod tests {
     }
 
     #[test]
+    fn a_vaults_own_timeout_is_kept_and_read_with_the_rest() {
+        let mut meta = meta_of(json!(15), json!(true));
+        meta.insert(own("work"), json!(5));
+        meta.insert(own("personal"), json!("60"));
+        let expected = LockPrefs {
+            minutes: 15,
+            ..own_timeouts(&[("work", 5)])
+        };
+        let written = RefCell::new(String::new());
+        let keep = |raw: &str| {
+            *written.borrow_mut() = raw.into();
+            Ok(())
+        };
+        assert_eq!(load(&meta, || Ok(None), keep), expected);
+        // From here on meta.json has no say in it.
+        let kept = || Ok(Some(written.borrow().clone()));
+        assert_eq!(load(&Map::new(), kept, |_| Ok(())), expected);
+        assert_eq!(load(&meta, || Err("locked".into()), |_| Ok(())), expected);
+    }
+
+    #[test]
     fn a_stored_immediate_reads_as_the_shortest_timeout() {
         let prefs = load(
-            meta_of(json!(15), json!(true)),
+            &meta_of(json!(15), json!(true)),
             || Ok(Some(r#"{"minutes":-1,"screenLock":true}"#.into())),
             |_| Ok(()),
         );
@@ -853,29 +920,23 @@ mod tests {
 
     #[test]
     fn settings_change_one_lock_setting_at_a_time_and_nothing_else() {
-        let p = LockPrefs::from_meta(None, None);
+        let p = ON;
         assert_eq!(
             p.with(PREF, Some(&json!(60))),
-            Some(LockPrefs { minutes: 60, ..p })
+            Some(LockPrefs { minutes: 60, ..ON })
         );
-        assert_eq!(
-            p.with(SCREEN_PREF, Some(&json!(false))),
-            Some(LockPrefs {
-                screen_lock: false,
-                ..p
-            })
-        );
+        assert_eq!(p.with(SCREEN_PREF, Some(&json!(false))), Some(OFF));
         // Removed: back to the default.
-        let off = LockPrefs {
-            minutes: 0,
-            screen_lock: false,
-        };
+        let off = LockPrefs { minutes: 0, ..OFF };
         assert_eq!(off.with(PREF, None).map(|p| p.minutes), Some(15));
         assert_eq!(
             off.with(SCREEN_PREF, None).map(|p| p.screen_lock),
             Some(true)
         );
         assert_eq!(p.with("pref.clipboardClearSeconds", Some(&json!(5))), None);
+        let work = own_timeouts(&[("work", 30)]);
+        assert_eq!(p.with(&own("work"), Some(&json!(30))), Some(work.clone()));
+        assert_eq!(work.with(&own("work"), None), Some(ON));
     }
 
     // The only test that touches the process's copy; the store's cache is shared, hence the lock.
@@ -885,36 +946,31 @@ mod tests {
         pref_written(PREF, Some(&json!(30)));
         pref_written(SCREEN_PREF, Some(&json!(false)));
         pref_written("pref.clipboardClearSeconds", Some(&json!(5)));
-        assert_eq!(pref_value(PREF), Some(json!(30)));
-        assert_eq!(pref_value(SCREEN_PREF), Some(json!(false)));
+        assert_eq!(pref_value(PREF), Some(Some(json!(30))));
+        assert_eq!(pref_value(SCREEN_PREF), Some(Some(json!(false))));
         assert_eq!(pref_value("pref.clipboardClearSeconds"), None);
         let kept = secure_store::read(PREFS_ACCOUNT).unwrap().unwrap();
         assert_eq!(
             serde_json::from_str::<LockPrefs>(&kept).unwrap(),
-            LockPrefs {
-                minutes: 30,
-                screen_lock: false
-            }
+            LockPrefs { minutes: 30, ..OFF }
         );
-        assert_eq!(
-            prefs(),
-            LockPrefs {
-                minutes: 30,
-                screen_lock: false
-            }
-        );
+        assert_eq!(prefs(), LockPrefs { minutes: 30, ..OFF });
         pref_written(PREF, None);
-        assert_eq!(pref_value(PREF), Some(json!(15)));
+        assert_eq!(pref_value(PREF), Some(Some(json!(15))));
+
+        pref_written(&own("work"), Some(&json!(5)));
+        assert_eq!(pref_value(&own("work")), Some(Some(json!(5))));
+        // Answered from here too, so nothing written to meta.json for it is ever shown.
+        assert_eq!(pref_value(&own("personal")), Some(None));
+        pref_written(&own("work"), None);
+        assert_eq!(pref_value(&own("work")), Some(None));
     }
 
     #[test]
     fn settings_read_the_copy_the_lock_runs_on() {
-        let p = LockPrefs {
-            minutes: 60,
-            screen_lock: false,
-        };
-        assert_eq!(p.get(PREF), Some(json!(60)));
-        assert_eq!(p.get(SCREEN_PREF), Some(json!(false)));
+        let p = LockPrefs { minutes: 60, ..OFF };
+        assert_eq!(p.get(PREF), Some(Some(json!(60))));
+        assert_eq!(p.get(SCREEN_PREF), Some(Some(json!(false))));
         assert_eq!(p.get("pref.clipboardClearSeconds"), None);
     }
 }

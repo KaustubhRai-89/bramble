@@ -90,7 +90,9 @@ test("the SSH agent signs for ssh after an unlock, and Cancel refuses", async ({
 
 		// Locked: the unlock screen says who asked; unlocking lets the signature through.
 		fresh();
-		await desk(`await click(/^Settings$/).catch(() => {}); await click(/^Lock vault$/);`);
+		await desk(
+			`await click(/^Settings$/).catch(() => {}); await click(/^Lock (vault|all vaults)$/);`,
+		);
 		const waiting = sign();
 		await desk(`
 			await front();
@@ -114,7 +116,7 @@ test("the SSH agent signs for ssh after an unlock, and Cancel refuses", async ({
 
 		// Locked again: Cancel answers no, and ssh-keygen fails.
 		fresh();
-		await desk(`await front(); await click(/^Lock vault$/);`);
+		await desk(`await front(); await click(/^Lock (vault|all vaults)$/);`);
 		const refused = sign();
 		await desk(`
 			await front();

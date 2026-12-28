@@ -26,7 +26,10 @@ export function VaultPicker() {
 		if (doomed) return;
 		const onKey = (e: KeyboardEvent) => {
 			if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-			const all = [...(rows.current?.querySelectorAll("button") ?? [])].filter((b) => !b.disabled);
+			const all = [
+				...(rows.current?.querySelectorAll<HTMLButtonElement>("button:not([data-row-action])") ??
+					[]),
+			].filter((b) => !b.disabled);
 			if (all.length === 0) return;
 			e.preventDefault();
 			const at = all.indexOf(document.activeElement as HTMLButtonElement);
@@ -60,6 +63,7 @@ export function VaultPicker() {
 						<div ref={rows}>
 							<VaultChoiceList
 								deleting={deleting}
+								lockable
 								onSelect={(id, label) => (deleting ? setDoomed({ id, label }) : void showVault(id))}
 							/>
 							{!deleting && (

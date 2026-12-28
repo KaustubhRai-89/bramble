@@ -111,7 +111,7 @@ async function shareTheAppsKeys(desktop: Desktop): Promise<void> {
 async function desktopLock(): Promise<void> {
 	await desk(`
 		await front();
-		await click(/^Lock vault$/);
+		await click(/^Lock (vault|all vaults)$/);
 		await waitFor(() => find(/^Unlock Vault$/));
 	`);
 }

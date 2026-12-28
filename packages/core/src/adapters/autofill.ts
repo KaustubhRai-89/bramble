@@ -356,11 +356,11 @@ export interface AutofillAdapter {
 	 */
 	clearProviderData?(): Promise<void>;
 	/**
-	 * Mobile only: how long the OS autofill provider may stay unlocked without
-	 * re-auth (a "keep unlocked" window, 0 = always require auth). Defined only on
-	 * platforms with a native credential provider; absent elsewhere.
+	 * Mobile only: an auto-lock timeout changed, the device's or a vault's own. The phone's
+	 * autofill stays unlocked by the same one (auto-lock-minutes.ts). Absent where the phone
+	 * provides no autofill.
 	 */
-	setKeepUnlocked?(minutes: number): Promise<void>;
+	autoLockChanged?(): Promise<void>;
 
 	/**
 	 * iOS only: the generator settings, so the passwords the AutoFill extension makes (on a

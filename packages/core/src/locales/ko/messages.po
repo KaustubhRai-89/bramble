@@ -2334,6 +2334,10 @@ msgstr "백업을 내보내지 못했습니다: {0}"
 msgid "Couldn't let it in."
 msgstr "들여보낼 수 없었습니다."
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Couldn't lock {label}."
+msgstr "{label}을(를) 잠글 수 없습니다."
+
 #: packages/core/src/app/screens/Auth/OlderVaultFile.tsx
 msgid "Couldn't open it. Try again."
 msgstr "열 수 없습니다. 다시 시도하세요."
@@ -4072,6 +4076,14 @@ msgstr "자물쇠"
 msgctxt "lock the vault"
 msgid "Lock"
 msgstr "잠금"
+
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Lock {label}"
+msgstr "{label} 잠금"
+
+#: packages/core/src/app/layouts/AppLayout.tsx
+msgid "Lock all vaults"
+msgstr "모든 보관함 잠금"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Lock the vault and require autofill auth after inactivity"

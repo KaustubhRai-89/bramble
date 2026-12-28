@@ -3,14 +3,14 @@
 import { api } from "../platform-api";
 import { sendToOffscreen } from "./offscreen-client";
 import { getAutoLockMinutes } from "./prefs";
-import { anyVaultOpen, clearSession, sessionHydration } from "./session";
+import { clearSession, closeVault, sessionHydration, unlockedVaultIds } from "./session";
 import { CLOSE_DEBOUNCE_MS } from "./view-lock-windows";
 
-// "Immediate" auto-lock (pref.autoLockMinutes < 0): the vault is only unlocked while an
-// extension view is open. Each view (popup, pop-out window, options page) holds a runtime
-// port for its lifetime; when the last one disconnects we lock the vault. The extension has
-// no "app backgrounded" signal like mobile, so a closed view is the analog. Timed modes
-// (> 0) use the alarm in session.ts; "Never" (0) does neither.
+// "Immediate" auto-lock (a timeout < 0): a vault set to it is only unlocked while an extension
+// view is open. Each view (popup, pop-out window, options page) holds a runtime port for its
+// lifetime; when the last one disconnects we lock those vaults. The extension has no "app
+// backgrounded" signal like mobile, so a closed view is the analog. Timed modes (> 0) use the
+// alarm in session.ts; "Never" (0) does neither.
 //
 // A pop-out hands off popup -> detached window, briefly leaving zero views open; the popup's
 // port disconnects a beat before the new window connects. armViewGrace() (called when a
@@ -35,7 +35,7 @@ let graceUntil = 0;
 const reloadingTabs = new Map<number, number>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-async function lockVault(): Promise<void> {
+async function lockEveryVault(): Promise<void> {
 	try {
 		await clearSession();
 	} catch (error) {
@@ -57,12 +57,15 @@ async function runCheck(): Promise<void> {
 	if (openViews.size > 0) return; // a view (re)opened before the timer fired
 	if (Date.now() < graceUntil) return scheduleCheck(); // still inside a pop-out handoff window
 	await sessionHydration;
-	if (!anyVaultOpen()) return; // already locked: don't spin the offscreen back up
-	if ((await getAutoLockMinutes()) >= 0) return; // only "Immediate" (< 0) locks on close
+	// Only "Immediate" (< 0) locks on close. None open: don't spin the offscreen back up.
+	const due: string[] = [];
+	for (const id of unlockedVaultIds()) if ((await getAutoLockMinutes(id)) < 0) due.push(id);
+	if (due.length === 0) return;
 	if (await aTabIsReloading()) return scheduleCheck();
 	if (openViews.size > 0) return; // it connected while we looked
 	reloadingTabs.clear();
-	await lockVault();
+	if (unlockedVaultIds().every((id) => due.includes(id))) await lockEveryVault();
+	else for (const id of due) await closeVault(id);
 }
 
 async function aTabIsReloading(): Promise<boolean> {

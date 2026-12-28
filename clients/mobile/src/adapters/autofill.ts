@@ -4,6 +4,7 @@ import { flagValue, subscribeFlags } from "@core/dev-flags";
 import { PREF_AUTOFILL_QUICKTYPE } from "@core/hooks/usePrefs";
 import type { AutofillAdapter, IndexEntry } from "@core/index";
 import type { GeneratorSettings } from "@core/util/password-gen";
+import { ownAutoLockKey, readAutoLockMinutes } from "@core/vault/auto-lock-minutes";
 import {
 	buildProviderMirror,
 	type OneTimeCodeIdentity,
@@ -17,7 +18,7 @@ import { parseRegistry, providerVault, VAULT_REGISTRY_KEY } from "@core/vault/va
 import { decodeVaultBlob } from "@core/vault-format";
 import { cryptoFor } from "./crypto";
 import { mobileStorage } from "./storage";
-import { onVaultStateChange } from "./vault-session";
+import { onVaultClosed, onVaultStateChange } from "./vault-session";
 
 // System autofill on mobile is the native iOS Credential Provider extension, not the
 // webview. This adapter is the main-app side of that bridge. To keep Bramble's "nothing
@@ -69,9 +70,10 @@ interface AutofillBridgePlugin {
 	}): Promise<void>;
 	/** Erase `vaultId`'s copy, or with none every copy. */
 	clear(o: { vaultId?: string }): Promise<void>;
-	setKeepUnlocked(o: { minutes: number }): Promise<void>;
-	/** Ends every keep-unlocked session, so the next fill asks for auth. */
-	lock(): Promise<void>;
+	/** The device's keep-unlocked window, and those of the vaults with their own. */
+	setKeepUnlocked(o: { minutes: number; vaults: Record<string, number> }): Promise<void>;
+	/** Ends `vaultId`'s keep-unlocked session, or with none every one, so its next fill asks for auth. */
+	lock(o?: { vaultId: string }): Promise<void>;
 	/** Android: the vault the app has open, where the autofill screens start. */
 	opened(o: { vaultId: string }): Promise<void>;
 	/** Whether the autofill screens may have several vaults open at once. */
@@ -116,7 +118,7 @@ function mobileAutofillFor(vaultId?: string): AutofillAdapter {
 			// identities are otherwise an openable copy of a vault the user deleted. Android keeps no
 			// copy (its service reads the vault file), only the keep-unlocked session.
 			if (!isIos) {
-				await Bridge.lock();
+				await endSession(vaultId);
 				return;
 			}
 			await Bridge.clear({ vaultId });
@@ -159,6 +161,11 @@ async function syncBundle(entries: IndexEntry[], vaultId: string): Promise<void>
 	});
 }
 
+/** The AutoFill extension's window for an auto-lock timeout: "Immediately" is 0, no window and auth
+ * on every fill; "Never" is -1, which never ends. */
+const keepUnlockedWindow = (minutes: number): number =>
+	minutes < 0 ? 0 : minutes > 0 ? minutes : -1;
+
 /** What every view of the adapter shares; `mobileAutofillFor` adds what depends on the vault. */
 type SharedAdapter = Omit<AutofillAdapter, "setIndex" | "clearProviderData" | "withVault">;
 
@@ -168,11 +175,18 @@ const mobileAutofillShared: SharedAdapter = {
 		// and must survive app lock so the provider can still unlock + fill on its own.
 		// setIndex overwrites it when entries change.
 	},
-	async setKeepUnlocked(minutes) {
-		// How long the autofill extension may stay unlocked without re-auth. minutes=0
-		// disables it and clears any live session. iOS-only.
+	async autoLockChanged() {
+		// Android's autofill reads the settings itself.
 		if (!isIos) return;
-		await Bridge.setKeepUnlocked({ minutes });
+		const vaults: Record<string, number> = {};
+		for (const { id } of parseRegistry(await mobileStorage.getMeta(VAULT_REGISTRY_KEY)).vaults) {
+			const own = await mobileStorage.getMeta<number>(ownAutoLockKey(id));
+			if (own !== undefined) vaults[id] = keepUnlockedWindow(own);
+		}
+		await Bridge.setKeepUnlocked({
+			minutes: keepUnlockedWindow(await readAutoLockMinutes(mobileStorage)),
+			vaults,
+		});
 	},
 	async setGenerator(settings) {
 		if (!isIos) return;
@@ -203,14 +217,26 @@ const mobileAutofillShared: SharedAdapter = {
 
 export const mobileAutofill: AutofillAdapter = mobileAutofillFor();
 
-/** Lock the provider when the app's last vault locks, except on an auto-lock timeout. Returns an
- * unsubscribe.
+/** End `vaultId`'s session in the provider, or every one. */
+const endSession = (vaultId?: string): Promise<void> =>
+	vaultId ? Bridge.lock({ vaultId }) : Bridge.lock();
+
+/** Lock the provider when the user locks the app, and for one vault when only that is locked: it may
+ * have others open, with an unlock of its own. Not on an auto-lock timeout. Returns an unsubscribe.
  * The provider times out on its own after the same setting, counting fills as activity, which the
  * app's timer can't see: ending it here logged autofill out mid-use whenever the app was opened. */
 export function startAutofillLockSync(): () => void {
-	return onVaultStateChange((locked, cause) => {
-		if (locked && cause !== "auto") void Bridge.lock().catch(() => {});
-	});
+	const stops = [
+		onVaultStateChange((locked, cause, vaultId) => {
+			if (locked && cause !== "auto") void endSession(vaultId).catch(() => {});
+		}),
+		onVaultClosed((vaultId, cause) => {
+			if (cause !== "auto") void endSession(vaultId).catch(() => {});
+		}),
+	];
+	return () => {
+		for (const stop of stops) stop();
+	};
 }
 
 /** Tell the phone's autofill screens, which read no flags, whether several vaults may be open. Until

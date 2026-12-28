@@ -175,10 +175,12 @@ ground truth of what exists.
     keep-unlocked window. Immediately = lock on app-leave + ask for the master password every fill; 5/15/30/60
     min = that window; Never = stay unlocked. The old separate "keep autofill unlocked" toggle was removed.
     Mapping to the extension (a device-unlock-gated, time-stamped Keychain session): Immediately -> 0 (off),
-    N -> N, Never -> -1 (never expire). "Immediately" is mobile-gated (the browser extension is untouched).
+    N -> N, Never -> -1 (never expire). A vault may have a timeout of its own
+    ([What locks](multiple-vaults.md#what-locks)). "Immediately" is mobile-gated (the browser extension is untouched).
     Every app lock except an auto-lock timeout (the Lock button, a delete) also ends the provider's session
-    (`AutofillBridge.lock`, from `startAutofillLockSync`): iOS deletes the session Keychain items; Android
-    deletes the Keystore key that wraps `KeepUnlockedStore`'s sessions, which works across the `:autofill` process
+    (`AutofillBridge.lock`, from `startAutofillLockSync`; for one vault when only that is locked): iOS deletes the
+    session Keychain items; Android deletes the Keystore keys, one per vault, that wrap `KeepUnlockedStore`'s
+    sessions, which works across the `:autofill` process
     boundary where a prefs write from the app process would not. An auto-lock (`lockForLifecycle`, cause
     `"auto"`) leaves it: the provider's window runs on the same timeout and each fill slides it, which the
     app's timer can't see, so ending it there logged autofill out mid-use whenever the app was opened.

@@ -151,7 +151,7 @@ pub fn storage_delete_vault(app: AppHandle, vault_id: String) -> CmdResult<()> {
 pub fn storage_get_meta(app: AppHandle, key: String) -> CmdResult<Option<Value>> {
     // The lock's own settings come from the copy it runs on, so Settings shows what is enforced.
     if let Some(value) = crate::autolock::pref_value(&key) {
-        return Ok(Some(value));
+        return Ok(value);
     }
     ops::get_meta(&data_dir(&app)?, &key)
 }

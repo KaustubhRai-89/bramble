@@ -10,8 +10,8 @@ function setup() {
 	const session = createVaultSession();
 	const heard: string[] = [];
 	const say = (what: string) => () => heard.push(what);
-	session.onVaultStateChange((locked, cause) =>
-		heard.push(locked ? `none open (${cause})` : "opened"),
+	session.onVaultStateChange((locked, cause, id = "all") =>
+		heard.push(locked ? `none open (${cause}, ${id})` : "opened"),
 	);
 	session.onVaultClosed((id) => heard.push(`closed ${id}`));
 	session.onExternalUnlock((id) => heard.push(`elsewhere ${id}`));
@@ -37,20 +37,20 @@ describe("an app's vault session", () => {
 			"B locks",
 		]);
 		expect(since(() => session.closed({ vaultId: A, othersOpen: false }))).toEqual([
-			"none open (user)",
+			`none open (user, ${A})`,
 			"A locks",
 		]);
 	});
 
 	it("locks every vault's window when all of them close at once", () => {
 		const { session, since } = setup();
-		expect(since(() => session.closed())).toEqual(["none open (user)", "A locks", "B locks"]);
+		expect(since(() => session.closed())).toEqual(["none open (user, all)", "A locks", "B locks"]);
 	});
 
 	it("passes on why an auto-lock closed a vault", () => {
 		const { session, since } = setup();
 		expect(since(() => session.closed({ vaultId: A, cause: "auto", external: "away" }))).toEqual([
-			"none open (auto)",
+			`none open (auto, ${A})`,
 			"A locks (away)",
 		]);
 	});
@@ -122,10 +122,10 @@ describe("opening a vault with several open ones turned off", () => {
 		const locked: string[] = [];
 		session.onExternalLock(() => locked.push(A), A);
 		session.onExternalLock(() => locked.push(B), B);
-		session.onVaultClosed((id) => locked.push(`closed ${id}`));
+		session.onVaultClosed((id, cause) => locked.push(`closed ${id} ${cause}`));
 		keepOneOpen(session, { openVaults: async () => [A, B], closeVault: async () => {} });
 		session.opened(B);
-		await vi.waitFor(() => expect(locked).toEqual([`closed ${A}`, A]));
+		await vi.waitFor(() => expect(locked).toEqual([`closed ${A} auto`, A]));
 	});
 
 	it("keeps the last of two opened in quick succession", async () => {

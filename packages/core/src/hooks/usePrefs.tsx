@@ -18,6 +18,7 @@ import { DEFAULT_SEARCH, isSortKey, type SortKey } from "../app/screens/VaultHom
 import { normalizeSupportAskState, type SupportAskState } from "../app/support-ask";
 import { normalizeWhatsNewState, PREF_WHATS_NEW, type WhatsNewState } from "../app/whats-new";
 import { usePlatform } from "../context/PlatformContext";
+import { flagValue } from "../dev-flags";
 import { PREF_ICON_FETCH } from "../entry-icons/fetch-queue";
 import {
 	MAILBOX_ACCOUNT_PREF_KEY,
@@ -43,12 +44,17 @@ import {
 	type GeneratorSettings,
 	normalizeGeneratorSettings,
 } from "../util/password-gen";
+import {
+	DEFAULT_AUTOLOCK_MINUTES,
+	ownAutoLockKey,
+	PREF_AUTOLOCK_MINUTES,
+	readAutoLockMinutes,
+} from "../vault/auto-lock-minutes";
 import { useSyncedSettings } from "./synced-settings";
 import { useVaultRegistry } from "./useVaultRegistry";
 
 // Preference keys persisted via StorageAdapter.getMeta/setMeta. Mirrored in
-// background.ts for the auto-lock + clipboard TTL values the SW reads itself.
-export const PREF_AUTOLOCK_MINUTES = "pref.autoLockMinutes";
+// background.ts for the clipboard TTL value the SW reads itself.
 const PREF_BREACH_CHECK = "pref.breachCheckEnabled";
 export const PREF_CLIPBOARD_SECONDS = "pref.clipboardClearSeconds";
 export const PREF_OFFER_TO_SAVE = "pref.offerToSave";
@@ -144,7 +150,6 @@ export const PREF_SCREEN_CAPTURE_BLOCKED = "pref.screenCaptureBlocked";
 // the vault. See docs/attachment-metadata-scrubbing.md.
 export const PREF_SCRUB_FILE_METADATA = "pref.scrubFileMetadata";
 
-export const DEFAULT_AUTOLOCK_MINUTES = 15;
 // Off by default: the breach check reaches a service (k-anonymous SHA-1 prefix to HIBP), so we
 // don't opt users in silently.
 const DEFAULT_BREACH_CHECK = false;
@@ -292,6 +297,9 @@ const META_KEYS: Record<keyof Prefs, string> = {
  * data is "vault": the two biometric prefs shipped flat, and a second vault then opened with
  * passcode fallback already on, having never been given it.
  *
+ * "vault or device" is a vault's own value at that key where it has one, else the device's. Only
+ * the auto-lock timeout: see auto-lock-minutes.ts, and `setAutoLockMinutes` for who writes which.
+ *
  * "synced" describes the vault itself, wherever it is opened, and rides in the vault's encrypted
  * payload so it reaches the user's other devices (docs/synced-settings.md). One rule decides
  * eligibility, and it is a constraint rather than a preference:
@@ -300,14 +308,14 @@ const META_KEYS: Record<keyof Prefs, string> = {
  *
  * A synced value lives behind the vault key, so it cannot be read before unlock. The extension
  * background reads autoLockMinutes, lockOnScreenLock and autofillEnabled from storage precisely
- * because it must answer while locked, which is why those are device-scoped and must stay so.
+ * because it must answer while locked, which is why those are kept on the device and must stay so.
  *
  * Exhaustive over `Prefs`, so a new pref cannot be added without deciding - a compile error
  * rather than a silent device-wide default, which is the direction that leaks a permission.
  */
-type PrefScope = "device" | "vault" | "synced";
+type PrefScope = "device" | "vault" | "vault or device" | "synced";
 const PREF_SCOPE: Record<keyof Prefs, PrefScope> = {
-	autoLockMinutes: "device",
+	autoLockMinutes: "vault or device",
 	breachCheckEnabled: "device",
 	iconFetchEnabled: "device",
 	clipboardClearSeconds: "device",
@@ -395,7 +403,9 @@ function normalizeSynced<K extends keyof Prefs>(key: K, raw: unknown): Prefs[K] 
 }
 
 /** Their storage keys, for whoever has to clean up after a vault. Pairs with PER_VAULT_SYNC_KEYS. */
-export const PER_VAULT_PREF_KEYS = VAULT_SCOPED.map((k) => META_KEYS[k]);
+export const PER_VAULT_PREF_KEYS = [...VAULT_SCOPED, "autoLockMinutes" as const].map(
+	(k) => META_KEYS[k],
+);
 
 const DEFAULT_PREFS: Prefs = {
 	autoLockMinutes: DEFAULT_AUTOLOCK_MINUTES,
@@ -564,7 +574,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 				ic,
 				ac,
 			] = await Promise.all([
-				storage.getMeta<number>(PREF_AUTOLOCK_MINUTES),
+				readAutoLockMinutes(storage, vaultId),
 				storage.getMeta<boolean>(PREF_BREACH_CHECK),
 				storage.getMeta<number>(PREF_CLIPBOARD_SECONDS),
 				storage.getMeta<boolean>(PREF_OFFER_TO_SAVE),
@@ -619,7 +629,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 			// whatever the synced overlay had already resolved.
 			setPrefs((prev) => ({
 				...prev,
-				autoLockMinutes: typeof a === "number" ? a : DEFAULT_AUTOLOCK_MINUTES,
+				autoLockMinutes: a,
 				breachCheckEnabled: typeof b === "boolean" ? b : DEFAULT_BREACH_CHECK,
 				iconFetchEnabled: ic === true,
 				clipboardClearSeconds: typeof c === "number" ? c : DEFAULT_CLIPBOARD_SECONDS,
@@ -663,7 +673,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 		};
 		// keyFor changes with the active vault, which is what re-reads the per-vault prefs on a
 		// switch. Without it the second vault kept showing the first one's gate settings.
-	}, [storage, keyFor, ready, vaults.length]);
+	}, [storage, keyFor, vaultId, ready, vaults.length]);
 
 	// Synced prefs are not read with the others: they come from the vault's payload, arrive only
 	// once it is unlocked, and change again when a peer's merge lands one. Overlaid on top of
@@ -683,6 +693,22 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 		});
 	}, [syncedSettings.settings]);
 
+	// The open vault's own, or with one vault open at a time every vault's.
+	const setAutoLockMinutes = useCallback(
+		async (minutes: number) => {
+			if (vaultId && flagValue("severalVaults")) {
+				await storage.setMeta(ownAutoLockKey(vaultId), minutes);
+				return;
+			}
+			await storage.setMeta(PREF_AUTOLOCK_MINUTES, minutes);
+			for (const { id } of vaults) {
+				const own = ownAutoLockKey(id);
+				if ((await storage.getMeta(own)) !== undefined) await storage.removeMeta(own);
+			}
+		},
+		[storage, vaultId, vaults],
+	);
+
 	const update = useCallback(
 		async <K extends keyof Prefs>(key: K, value: Prefs[K]) => {
 			setPrefs((p) => ({ ...p, [key]: value }));
@@ -692,9 +718,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 				await syncedSettings.set(META_KEYS[key], value);
 				return;
 			}
+			if (key === "autoLockMinutes") return setAutoLockMinutes(value as number);
 			await storage.setMeta(keyFor(key), value);
 		},
-		[storage, keyFor, syncedSettings],
+		[storage, keyFor, syncedSettings, setAutoLockMinutes],
 	);
 
 	const value = useMemo<UsePrefs>(() => ({ prefs, loaded, update }), [prefs, loaded, update]);

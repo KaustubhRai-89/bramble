@@ -254,3 +254,32 @@ it("Lock closes the vaults behind the one on screen too", async () => {
 	expect(open.size).toBe(0);
 	await waitFor(() => expect(seen.state?.isLocked).toBe(true));
 });
+
+it("locks the vault on screen alone, which stays there on its unlock screen", async () => {
+	setOverride("severalVaults", true);
+	const open = new Set(["vault-1", "vault-2"]);
+	const p = makePlatform({ open });
+	const seen = mount(p.platform);
+	await waitFor(() => expect(seen.state?.isLocked).toBe(false));
+
+	await seen.actions?.lockVault("vault-1");
+	await waitFor(() => expect(seen.state?.isLocked).toBe(true));
+	expect([...open]).toEqual(["vault-2"]);
+	expect(p.lock).not.toHaveBeenCalled();
+	expect(seen.registry?.activeId).toBe("vault-1");
+	// By hand, so "Unlock on open" leaves it be.
+	expect(seen.state?.lockedByUser).toBe(true);
+});
+
+it("locks a vault behind the one on screen, which stays open", async () => {
+	setOverride("severalVaults", true);
+	const open = new Set(["vault-1", "vault-2"]);
+	const p = makePlatform({ open });
+	const seen = mount(p.platform);
+	await waitFor(() => expect(seen.state?.isLocked).toBe(false));
+
+	await seen.actions?.lockVault("vault-2");
+	expect([...open]).toEqual(["vault-1"]);
+	expect(seen.state?.isLocked).toBe(false);
+	expect(seen.state?.lockedByUser).toBe(false);
+});

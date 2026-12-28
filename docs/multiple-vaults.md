@@ -115,7 +115,8 @@ device setting stays global.
 | `pref.biometricPasscodeFallback` | `pref.biometricPasscodeFallback:<id>` | per vault |
 | `pref.biometricAutoPrompt` | `pref.biometricAutoPrompt:<id>` | per vault |
 | `sync.relay` / `sync.iceUrl` | unchanged | device (signaling endpoints) |
-| `pref.autoLockMinutes`, theme, locale | unchanged | device |
+| `pref.autoLockMinutes` | unchanged, and `pref.autoLockMinutes:<id>` over it for a vault with its own ([What locks](#what-locks)) | device, or per vault |
+| theme, locale | unchanged | device |
 | `pref.securityKeyLabels` | unchanged (keyed by globally-unique slotId) | device |
 | `vault.vek` (session VEK) | unchanged (one active vault) | device |
 
@@ -241,9 +242,9 @@ A new `VaultRegistryProvider` sits above `VaultProvider` and owns the vault list
   All of it is best-effort (`.catch`): once the blob is erased the delete has to finish,
   so a failing native call can't strand a half-deleted vault. `primaryId` no longer exists.
 
-  On Android `clearProviderData` calls `AutofillBridge.lock`, which deletes the Keystore key
-  wrapping every session in `KeepUnlockedStore`, so none can outlive its vault. The other
-  vaults ask again.
+  On Android `clearProviderData` calls `AutofillBridge.lock` for that vault, which deletes the
+  Keystore key wrapping its session in `KeepUnlockedStore`, so it can't outlive the vault. The
+  others' sessions stay.
 
 ## Switching from the header
 
@@ -1616,12 +1617,14 @@ This section describes the flag on. Off, the apps work as they did before it:
   one's key in the background until the next lock, as it always has.
 - **Desktop:** the panel, a linked browser, the SSH agent and the macOS sheet go by the vaults open, so with
   one open they need no check of their own. The agent's card says the open vault will lock.
+- **Settings** saves one auto-lock timeout for every vault, and drops any a vault had of its own. No list has
+  a button to lock one vault.
 - **iOS and Android autofill** open one vault at a time, and the vault's name is the menu that changes it.
   Neither can read the flag, so the app tells them (`setSeveralVaults` on the autofill bridge), and they take
   it as off until told.
 
 The rest is there either way: a key per vault in the Rust core and named in every call, a timer and an
-autofill index per vault, and a save that finishes late staying with its own vault.
+autofill index per vault, a vault's own timeout where it has one, and a save that finishes late staying with its own vault.
 
 **Turning it on** is reverting the commit that added the flag. That brings back the help articles and
 release notes with it; `pnpm docs:gates` says which commits the articles' gates must name by then.
@@ -1630,25 +1633,39 @@ Switching vaults locked the one you left, so going back and forth meant typing p
 autofill only offers the vault on screen. Now a vault stays open when you switch away from it, until its
 own auto-lock timer runs out, and autofill suggests from every open vault.
 
-Nothing new is stored and there is no new secret. One vault is on screen at a time, as now.
+The one new thing stored is a vault's own timeout, and there is no new secret. One vault is on screen at a
+time, as now.
 
 ### What locks
 
-Each open vault has its own timer, all of the length set in Settings ("Auto-lock timeout").
+Each open vault has its own timer, and its own length for it: "Auto-lock timeout" in that vault's Settings,
+under "This vault".
+
+- **A vault without its own** uses the device's, `pref.autoLockMinutes`: what the setting was before vaults
+  had one, or the default. Setting it in one vault changes no other. Every app reads it the same way
+  (`vault/auto-lock-minutes.ts`, `autolock.rs`, `KeepUnlockedStore.kt`, `CredentialProviderViewController.swift`),
+  with the flag on or off; only what Settings writes depends on it.
+- **It is this device's**, not synced: the lock needs it while the vault is shut.
+- **The key a joining device was sent** has no vault yet, so it goes by the device's.
 
 - Switching away from a vault doesn't lock it, and coming back to it doesn't ask for anything.
 - **A vault's timer** starts when it's opened, starts again whenever that vault is used, and locks that
   vault only. Using one vault doesn't keep another open. Used means what it does today (opened, saved to,
   or filled from), and a fill counts for the vault it came from.
-- **Lock** locks every vault.
-- So does everything that locks because you left: screen lock and sleep where they lock the vault, the
-  extension's `lock-vault` command, and with "Immediately" its last window closing or leaving the app on a
-  phone. With several vaults open these ask whether any is, not just the one on screen.
+- **Lock** locks every vault, and is named "Lock all vaults" when more than one is open.
+- So do screen lock and sleep where they lock the vault, and the extension's `lock-vault` command. With
+  several vaults open these ask whether any is, not just the one on screen.
+- **"Immediately"** locks the vaults set to it when the extension's last window closes or you leave the app
+  on a phone, and leaves the rest on their timers.
+- **One vault by hand:** each open vault has a lock button beside it in the header's menu, and in the list of
+  vaults, which is the only screen with one once the vault on screen has locked. Locking the vault on screen
+  shows its unlock screen. Its logins leave autofill at once, on phones too. With one vault open the menu has
+  no such button, as Lock does the same.
 - Deleting a vault closes that vault, and the others stay on their timers. So does folding it into
   another when linking the desktop app. Remote erase ([remote-erase.md](remote-erase.md)) will lock every
   vault once it's built.
 
-There is no setting for this, and no exception for a vault several people open or a device several people
+There is no setting to have a switch lock, and no exception for a vault several people open or a device several people
 use (2026-12-27): the timer is the one rule. On a shared tablet that means Sam's own vault stays open for
 whoever picks it up next, until its timer runs out or somebody presses Lock.
 
@@ -1701,8 +1718,11 @@ vault (`packages/core-rust/src/keys.rs`). Every call that uses a key says which 
   (`setActiveVault`), as no unlock follows to do it.
 - **Each vault has its own timer**: `autolock.rs` on desktop, `auto-lock.ts` on phones. The app says which
   vault is on its screen (`shell.setVaultOnScreen`), and touching or typing counts for that one only. A fill
-  or a copy counts for the vault the entry came from. Leaving with "Immediately", sleep and screen lock
-  close them all, and quitting the app loses every key with the process.
+  or a copy counts for the vault the entry came from. Sleep and screen lock close them all, and quitting the
+  app loses every key with the process.
+- **The desktop keeps the timeouts itself**, each vault's with the device's, in the credential store
+  (`LockPrefs`). Another program rewriting `meta.json` changes neither when a vault locks nor what Settings
+  shows.
 - **What's decrypted on disk goes with its vault.** An opened attachment's copy is in a folder named for
   the vault, deleted when that vault closes.
 - **Backups** use each vault's own key, so on phones, where a run needs the vault open, every open vault's
@@ -1712,8 +1732,11 @@ On desktop, closing a vault is one place in Rust (`open_vaults.rs`): the key, it
 `index_store`, its SSH keys and its clock go together. The window takes the size of the vault it shows and
 the lock screen's without one, so a switch to a locked vault shrinks it even while another is open.
 
-On phones a switch isn't a lock, so the autofill sessions are left alone (`startAutofillLockSync` acts when
-the last vault locks). New installs auto-lock Immediately (`clients/mobile/src/main.tsx`), which locks on
+On phones a switch isn't a lock, so the autofill sessions are left alone. `startAutofillLockSync` ends them
+all when the user locks the app, and one vault's when only that is locked or deleted, even if it was the last
+one open in the app: autofill has an unlock of its own, so another may be open there. iOS deletes that vault's
+session from the Keychain; Android deletes the Keystore key that wraps it, which each vault has its own of.
+New installs auto-lock Immediately (`clients/mobile/src/main.tsx`), which locks on
 leaving the app, so on a phone this only helps someone who set a timeout.
 
 ### What stays with the vault on screen
@@ -1880,5 +1903,5 @@ Each step ships on its own.
 Rust unit tests cover the keys (a call for a vault that isn't open fails, closing one leaves the others, a
 lock leaves none) and the desktop's clocks, index, SSH keys and opened files per vault. Chromium e2e turns the
 flag on (`enableSeveralVaults`) and covers a switch that doesn't ask again, Lock closing every vault, a
-timer closing one, two windows on two vaults, the grouped rows, and the corner card's menu and starting
+timer closing one, one locked by hand, a timeout of its own, two windows on two vaults, the grouped rows, and the corner card's menu and starting
 vault. The vault specs without it hold what ships: a switch asks for the other vault's password. The Mac, iPhone and Pixel are checked by hand.

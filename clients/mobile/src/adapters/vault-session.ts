@@ -42,6 +42,9 @@ export const startKeepingOneOpen = (): (() => void) =>
 		closeVault: async (vaultId) => (await load()).close_vault(vaultId),
 	});
 
+/** Close the key a joining device was sent, which has no vault yet. */
+export const dropJoiningKey = async (): Promise<void> => (await load()).close_vault();
+
 /** Auto-lock: close `vaultId`, or every vault without one, and tell the UI and sync. Distinct from
  * the UI-driven crypto adapter's own. `away` is a lock from leaving the app, whose unlock returns
  * to the screen the user left. */

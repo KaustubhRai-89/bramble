@@ -16,7 +16,7 @@ import { extensionTarget } from "../target";
 import { getAutoLockMinutes } from "./prefs";
 import { type MessageEnvelope, on } from "./router";
 import { splitRowId } from "./vault-rows";
-import { openVaultIds, resolveActiveVaultId } from "./vek-store";
+import { getActiveVaultId, openVaultIds, resolveActiveVaultId } from "./vek-store";
 import { armViewGrace } from "./view-lock";
 
 // In-memory only: a draft can hold a plaintext password, never persist to local.
@@ -233,7 +233,7 @@ export async function closeUnlockPopout(sessionCurrent: () => boolean): Promise<
 		const id = stored[POPOUT_UNLOCK_WINDOW_KEY];
 		if (typeof id !== "number") return;
 		await api.storage.session.remove([POPOUT_UNLOCK_WINDOW_KEY]);
-		if ((await getAutoLockMinutes()) < 0) return;
+		if ((await getAutoLockMinutes(getActiveVaultId())) < 0) return;
 		if (!sessionCurrent()) return;
 		const parked = await api.storage.session.get(CORNER_HANDOFF_KEY);
 		if (!sessionCurrent()) return;

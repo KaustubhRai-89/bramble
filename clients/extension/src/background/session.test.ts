@@ -631,6 +631,28 @@ describe("several vaults open", () => {
 		expect(bg.state.alarms[TIMER2]).toBeUndefined();
 	});
 
+	it("a vault's own timeout times that vault, and starts no other's again", async () => {
+		const bg = await bothOpen();
+		const own = "pref.autoLockMinutes:v2";
+		delete bg.state.alarms[AUTOLOCK];
+		await bg.chrome.storage.local.set({ [own]: 5 });
+		await bg.flush();
+		expect(bg.state.alarms[TIMER2]).toEqual({ delayInMinutes: 5 });
+		expect(bg.state.alarms[AUTOLOCK]).toBeUndefined();
+
+		// Using each starts it with its own again.
+		const session = await import("./session");
+		await session.scheduleAutoLock("v1");
+		await session.scheduleAutoLock("v2");
+		expect(bg.state.alarms[AUTOLOCK]).toEqual({ delayInMinutes: 15 });
+		expect(bg.state.alarms[TIMER2]).toEqual({ delayInMinutes: 5 });
+
+		await bg.chrome.storage.local.set({ [own]: 0 });
+		await bg.flush();
+		expect(bg.state.alarms[TIMER2]).toBeUndefined();
+		expect(bg.state.alarms[AUTOLOCK]).toEqual({ delayInMinutes: 15 });
+	});
+
 	/** An unlock of `vaultId` held at the crypto host while v2's timer runs out. */
 	async function timerDuringUnlock(vaultId: string) {
 		let hold = false;

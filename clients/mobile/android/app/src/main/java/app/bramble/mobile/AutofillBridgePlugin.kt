@@ -72,7 +72,7 @@ class AutofillBridgePlugin : Plugin() {
     @PluginMethod
     fun lock(call: PluginCall) {
         try {
-            KeepUnlockedStore.lock()
+            KeepUnlockedStore.lock(call.getString("vaultId"))
             call.resolve()
         } catch (e: Exception) {
             call.reject(e.message ?: e.toString())

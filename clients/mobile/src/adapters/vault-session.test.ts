@@ -6,7 +6,7 @@ const { core, open } = vi.hoisted(() => {
 		open,
 		core: {
 			lock: vi.fn(async () => open.clear()),
-			close_vault: vi.fn(async (id: string) => void open.delete(id)),
+			close_vault: vi.fn(async (id?: string) => void (id && open.delete(id))),
 			open_vaults: async () => [...open],
 		},
 	};
@@ -16,8 +16,14 @@ vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => true } 
 vi.mock("../native-crypto", () => ({ loadNativeCrypto: async () => core }));
 vi.mock("../wasm-loader", () => ({ loadWasm: async () => core }));
 
-const { closed, lockForLifecycle, onExternalLock, onVaultClosed, onVaultStateChange } =
-	await import("./vault-session");
+const {
+	closed,
+	dropJoiningKey,
+	lockForLifecycle,
+	onExternalLock,
+	onVaultClosed,
+	onVaultStateChange,
+} = await import("./vault-session");
 
 beforeEach(() => {
 	open.clear();
@@ -49,6 +55,20 @@ describe("lock cause", () => {
 		stop();
 		expect(seen).toEqual(["away", "idle"]);
 	});
+});
+
+it("lets go of a joining device's key without a word, as no vault closed", async () => {
+	const seen: unknown[] = [];
+	const stops = [
+		onVaultStateChange((locked) => seen.push(locked)),
+		onVaultClosed((id) => seen.push(id)),
+		onExternalLock(() => seen.push("window")),
+	];
+	await dropJoiningKey();
+	for (const stop of stops) stop();
+	expect(core.close_vault).toHaveBeenCalledExactlyOnceWith();
+	expect(seen).toEqual([]);
+	expect(open.size).toBe(2);
 });
 
 describe("one vault's auto-lock", () => {

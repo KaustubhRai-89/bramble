@@ -1976,6 +1976,10 @@ msgstr "无法导出备份：{0}"
 msgid "Couldn't let it in."
 msgstr "无法允许其加入。"
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Couldn't lock {label}."
+msgstr "无法锁定 {label}。"
+
 #: packages/core/src/app/screens/Auth/OlderVaultFile.tsx
 msgid "Couldn't open it. Try again."
 msgstr "无法打开。请重试。"
@@ -3513,6 +3517,14 @@ msgstr "锁"
 msgctxt "lock the vault"
 msgid "Lock"
 msgstr "锁定"
+
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Lock {label}"
+msgstr "锁定 {label}"
+
+#: packages/core/src/app/layouts/AppLayout.tsx
+msgid "Lock all vaults"
+msgstr "锁定所有保险库"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Lock the vault and require autofill auth after inactivity"

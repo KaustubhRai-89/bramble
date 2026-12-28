@@ -26,7 +26,7 @@ test("an export's vaults each become a vault in the desktop app, files included"
 	// the file is set on it as a pick would set it.
 	const listed = await desk<string>(`
 		await front();
-		await click(/^Lock vault$/);
+		await click(/^Lock (vault|all vaults)$/);
 		const create = /^Create (another|new) vault$/;
 		await waitFor(() => find(create) || find(/choose a different vault$/i));
 		if (!find(create)) await click(/choose a different vault$/i);
@@ -86,7 +86,7 @@ test("an export's vaults each become a vault in the desktop app, files included"
 
 	// Work was never made; 家族 is on the picker by its own name.
 	const picker = await desk<string[]>(`
-		await click(/^Lock vault$/);
+		await click(/^Lock (vault|all vaults)$/);
 		await waitFor(() => find(/choose a different vault$/i) || find(/Choose a vault/i, "h1,h2"));
 		if (find(/choose a different vault$/i)) await click(/choose a different vault$/i);
 		await waitFor(() => find(/家族/));

@@ -44,6 +44,26 @@ describe("view-lock: Immediate mode locks when the last view closes", () => {
 		expect(bg.state.session["vault.vek:v2"]).toBeUndefined();
 	});
 
+	it("locks the vaults set to Immediate and leaves the rest", async () => {
+		const bg = await unlocked(15);
+		await bg.send({ type: "CRYPTO_UNLOCK_WITH_VEK", vaultId: "v2", payload: { vekB64: "TWO" } });
+		await bg.chrome.storage.local.set({ [`${AUTOLOCK_PREF}:v2`]: -1 });
+		bg.fireConnect().disconnect();
+		await vi.advanceTimersByTimeAsync(300);
+		expect(bg.state.session["vault.vek:v2"]).toBeUndefined();
+		expect(bg.state.session[VEK_KEY]).toBe("VEK_GENERATED");
+	});
+
+	it("leaves a vault with a timeout of its own where the device's is Immediate", async () => {
+		const bg = await unlocked(-1);
+		await bg.send({ type: "CRYPTO_UNLOCK_WITH_VEK", vaultId: "v2", payload: { vekB64: "TWO" } });
+		await bg.chrome.storage.local.set({ [`${AUTOLOCK_PREF}:v2`]: 60 });
+		bg.fireConnect().disconnect();
+		await vi.advanceTimersByTimeAsync(300);
+		expect(bg.state.session[VEK_KEY]).toBeUndefined();
+		expect(bg.state.session["vault.vek:v2"]).toBe("TWO");
+	});
+
 	it("locks when the close itself wakes a worker that hasn't read what is open", async () => {
 		const before = await unlocked(-1);
 		let read!: () => void;

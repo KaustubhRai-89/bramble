@@ -87,7 +87,7 @@ test("a save goes up by itself, and one the app was locked over goes up locked, 
 		await click(/^Attach a file$/);
 		await waitFor(() => document.querySelector("[data-attachment-row]"));
 		await click(/^(Back|Go back)/).catch(() => {});
-		await click(/^Lock vault$/);
+		await click(/^Lock (vault|all vaults)$/);
 		await waitFor(() => find(/^Unlock Vault$/));
 	`);
 	expect(s3Keys(folder)).toHaveLength(2);

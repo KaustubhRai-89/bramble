@@ -4,6 +4,7 @@ import {
 	backgroundWorker,
 	createVault as createAnotherVault,
 	enableSeveralVaults,
+	lockButton as headerLock,
 	lockToPicker,
 	pickVault,
 	popupUrl,
@@ -169,7 +170,7 @@ async function openAlongside(
 	// What the user sees: reopen the popup and open the second vault with its correct password.
 	const popup = await ext.context.newPage();
 	await popup.goto(popupUrl(ext.extensionId));
-	const lockButton = popup.getByRole("button", { name: "Lock vault", exact: true });
+	const lockButton = headerLock(popup);
 	const password = popup.locator('input[type="password"]').first();
 	await expect(lockButton.or(password)).toBeVisible();
 	if (!(await lockButton.isVisible())) {

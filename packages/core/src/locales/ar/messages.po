@@ -1976,6 +1976,10 @@ msgstr "تعذّر تصدير النسخة الاحتياطية: {0}"
 msgid "Couldn't let it in."
 msgstr "تعذّر السماح له بالدخول."
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Couldn't lock {label}."
+msgstr "تعذّر قفل {label}."
+
 #: packages/core/src/app/screens/Auth/OlderVaultFile.tsx
 msgid "Couldn't open it. Try again."
 msgstr "تعذّر فتحه. حاول مرة أخرى."
@@ -3513,6 +3517,14 @@ msgstr "قفل"
 msgctxt "lock the vault"
 msgid "Lock"
 msgstr "قفل"
+
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Lock {label}"
+msgstr "قفل {label}"
+
+#: packages/core/src/app/layouts/AppLayout.tsx
+msgid "Lock all vaults"
+msgstr "قفل كل الخزائن"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Lock the vault and require autofill auth after inactivity"

@@ -313,6 +313,16 @@ describe("the unlock pop-out closes itself once the vault opens", () => {
 		expect(bg.state.windowsRemoved).toEqual([]);
 	});
 
+	it("goes by the timeout of the vault it was opened to unlock", async () => {
+		const own = "pref.autoLockMinutes:v1";
+		const stays = await loadBackground({ localSeed: { [own]: -1 } });
+		await unlockViaPopout(stays);
+		expect(stays.state.windowsRemoved).toEqual([]);
+		const closes = await loadBackground({ localSeed: { "pref.autoLockMinutes": -1, [own]: 5 } });
+		await unlockViaPopout(closes);
+		expect(closes.state.windowsRemoved).toHaveLength(1);
+	});
+
 	it("stays open while a corner capture is parked, so the view can still flush it", async () => {
 		const bg = await loadBackground({
 			sessionSeed: { [CORNER_HANDOFF_KEY]: { vaultId: "v1" } },

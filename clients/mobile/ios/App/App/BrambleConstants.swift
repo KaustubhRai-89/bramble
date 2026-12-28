@@ -29,6 +29,8 @@ enum BrambleVault {
 	// vault (`<key>:<vaultId>`). The ACL is what actually enforces the latter; the extension reads
 	// the flag only to label its unlock button honestly.
 	static let keepUnlockedKey = "autofill.keepUnlockedMinutes"
+	// Each vault's own window, {vaultId: minutes}; one not in it goes by the key above.
+	static let keepUnlockedVaultsKey = "autofill.keepUnlockedMinutesByVault"
 	static let biometricPasscodeFallbackKey = "autofill.biometricPasscodeFallback"
 	// Each vault's copy is a file, autofill/<vaultId>.json (AutofillCopies). Builds before kept one
 	// vault's in these App Group keys, which the extension reads until the app writes a copy, and

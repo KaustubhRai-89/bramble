@@ -9,11 +9,17 @@ import {
 	expectUnlocked,
 	holdBreachChecks,
 	lock,
+	lockButton,
+	lockOne,
 	lockToPicker,
 	openPopup,
+	openVaultCount,
 	pickVault,
+	timeoutSetting,
+	toVaultList,
 	twoVaults,
 	unlock,
+	vaultItem,
 	vaultName,
 } from "./helpers";
 
@@ -34,8 +40,8 @@ test("switches vaults from the header, landing on the other vault's unlock scree
 
 	// The one left is locked, and going back asks again.
 	await vaultName(popup).click();
-	await expect(popup.getByRole("menuitem", { name: /Vault 2/ })).not.toContainText("Unlocked");
-	await popup.getByRole("menuitem", { name: /Vault 2/ }).click();
+	await expect(vaultItem(popup, /Vault 2/)).not.toContainText("Unlocked");
+	await vaultItem(popup, /Vault 2/).click();
 	await expect(unlockScreen(popup)).toBeVisible();
 });
 
@@ -55,7 +61,7 @@ test("switching vaults straight after saving keeps the entry", async ({ context,
 	await popup.getByLabel("Password", { exact: true }).fill("s3cr3t-pw-01");
 	await popup.getByRole("button", { name: "Save Login" }).click();
 	await vault.click();
-	await popup.getByRole("menuitem", { name: /Vault 1/ }).click();
+	await vaultItem(popup, /Vault 1/).click();
 	answer();
 	// Before unlocking: until the switch, the form has a password field of its own.
 	await expect(unlockScreen(popup)).toBeVisible();
@@ -63,7 +69,7 @@ test("switching vaults straight after saving keeps the entry", async ({ context,
 	await expect(vault).toHaveText("Vault 1");
 
 	await vault.click();
-	await popup.getByRole("menuitem", { name: /Vault 2/ }).click();
+	await vaultItem(popup, /Vault 2/).click();
 	await unlock(popup);
 	await expect(vault).toHaveText("Vault 2");
 	await expect(entryRow(popup, "Example Login")).toBeVisible();
@@ -122,8 +128,8 @@ test.describe("with several vaults open (#356)", () => {
 		await unlock(popup);
 
 		await vaultName(popup).click();
-		await expect(popup.getByRole("menuitem", { name: /Vault 1/ })).not.toContainText("Unlocked");
-		await popup.getByRole("menuitem", { name: /Vault 1/ }).click();
+		await expect(vaultItem(popup, /Vault 1/)).not.toContainText("Unlocked");
+		await vaultItem(popup, /Vault 1/).click();
 		await expect(unlockScreen(popup)).toBeVisible();
 		await expect(popup.getByRole("heading", { name: /Choose a vault/i })).toHaveCount(0);
 		await unlock(popup);
@@ -131,8 +137,8 @@ test.describe("with several vaults open (#356)", () => {
 
 		// Left open, so going back asks for nothing.
 		await vaultName(popup).click();
-		await expect(popup.getByRole("menuitem", { name: /Vault 2/ })).toContainText("Unlocked");
-		await popup.getByRole("menuitem", { name: /Vault 2/ }).click();
+		await expect(vaultItem(popup, /Vault 2/)).toContainText("Unlocked");
+		await vaultItem(popup, /Vault 2/).click();
 		await expect(vaultName(popup)).toHaveText("Vault 2");
 		await expectUnlocked(popup);
 	});
@@ -154,6 +160,58 @@ test.describe("with several vaults open (#356)", () => {
 
 		await lockToPicker(popup);
 		await expect(popup.getByTestId("vault-row").filter({ hasText: "Unlocked" })).toHaveCount(0);
+	});
+
+	test("one vault locks by hand, and the other stays open", async ({ context, extensionId }) => {
+		const popup = await twoVaults(context, extensionId);
+		await expect(lockButton(popup)).toHaveAccessibleName("Lock all vaults");
+		await lockOne(popup, "Vault 1");
+
+		// Closed behind the vault on screen, which is now the only one the menu could lock.
+		await expect(vaultItem(popup, /Vault 1/)).not.toContainText("Unlocked");
+		await expect(popup.getByRole("menuitem", { name: /^Lock/ })).toHaveCount(0);
+		await expect(lockButton(popup)).toHaveAccessibleName("Lock vault");
+		await vaultItem(popup, /Vault 1/).click();
+		await unlock(popup);
+		await expect(vaultName(popup)).toHaveText("Vault 1");
+
+		// The one on screen goes to its unlock screen, and the picker still has the other open.
+		await lockOne(popup, "Vault 1");
+		await expect(unlockScreen(popup)).toBeVisible();
+		await popup.getByRole("button", { name: /Choose a different vault/i }).click();
+		const row = (vault: string) => popup.getByTestId("vault-row").filter({ hasText: vault });
+		await expect(row("Vault 2")).toContainText("Unlocked");
+		await expect(row("Vault 1")).not.toContainText("Unlocked");
+		await popup.getByRole("button", { name: "Lock Vault 2", exact: true }).click();
+		await expect(row("Vault 2")).not.toContainText("Unlocked");
+		await row("Vault 2").click();
+		await expect(unlockScreen(popup)).toBeVisible();
+	});
+
+	test("each vault has an auto-lock timeout of its own", async ({ context, extensionId }) => {
+		const popup = await twoVaults(context, extensionId);
+		const setting = await timeoutSetting(popup);
+		await expect(setting).toHaveValue("15");
+		await setting.selectOption("-1");
+
+		await popup.getByRole("button", { name: "Go to vault" }).click();
+		await pickVault(popup, /Vault 1/);
+		await expect(vaultName(popup)).toHaveText("Vault 1");
+		await expect(await timeoutSetting(popup)).toHaveValue("15");
+
+		// Vault 2 locks as soon as Bramble closes, and Vault 1 has a quarter of an hour.
+		for (const page of context.pages()) if (page !== popup) await page.close();
+		const next = await context.newPage();
+		await popup.close();
+		await expect.poll(() => openVaultCount(context)).toBe(1);
+		await openPopup(next, extensionId);
+		// It comes back to Settings, where the popup left off.
+		await toVaultList(next);
+		await expect(vaultName(next)).toHaveText("Vault 1");
+		await pickVault(next, /Vault 2/);
+		await expect(unlockScreen(next)).toBeVisible();
+		await unlock(next);
+		await expect(await timeoutSetting(next)).toHaveValue("-1");
 	});
 
 	test("two windows show two vaults, and each saves into its own", async ({
@@ -208,12 +266,12 @@ test.describe("with several vaults open (#356)", () => {
 		await popup.getByLabel("Password", { exact: true }).fill("s3cr3t-pw-01");
 		await popup.getByRole("button", { name: "Save Login" }).click();
 		await vault.click();
-		await popup.getByRole("menuitem", { name: /Vault 1/ }).click();
+		await vaultItem(popup, /Vault 1/).click();
 		answer();
 		await expect(vault).toHaveText("Vault 1");
 
 		await vault.click();
-		await popup.getByRole("menuitem", { name: /Vault 2/ }).click();
+		await vaultItem(popup, /Vault 2/).click();
 		await expect(vault).toHaveText("Vault 2");
 		await expect(entryRow(popup, "Example Login")).toBeVisible();
 	});

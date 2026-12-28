@@ -102,7 +102,7 @@ test("a second vault opens beside the first, and both are searched and shown", a
 test("Lock closes every vault, and one password opens one of them", async ({ desktop }) => {
 	void desktop;
 	await bothOpen();
-	await desk("await click(/^Lock vault$/);");
+	await desk("await click(/^Lock (vault|all vaults)$/);");
 	await expect.poll(desktopOpenVaults).toEqual([]);
 	expect((await search(BOTH)).matches).toEqual([]);
 
@@ -147,7 +147,7 @@ test("a vault closes by its own clock, and the one on screen stays", async ({ de
 test("with the flag off, one vault is open at a time", async ({ desktop }) => {
 	void desktop;
 	await bothOpen();
-	await desk("await click(/^Lock vault$/);");
+	await desk("await click(/^Lock (vault|all vaults)$/);");
 	await setSeveralVaults(false);
 	try {
 		await unlock();

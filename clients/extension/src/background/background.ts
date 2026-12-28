@@ -34,7 +34,7 @@ import { isSyncGroupKey } from "../sync/sync-config";
 import { CLIPBOARD_ALARM, runClipboardClear } from "./clipboard";
 import { dropOrphanedSyncKeys, installVekWithSyncKeys } from "./device-keys";
 import { ensureOffscreen, sendToOffscreen, setVekInstaller } from "./offscreen-client";
-import { getLockOnScreenLock, PREF_AUTOLOCK_MINUTES } from "./prefs";
+import { getLockOnScreenLock } from "./prefs";
 import { setReady } from "./router";
 import "./desktop-link";
 import { openDesktopLink } from "./desktop-link";
@@ -191,7 +191,7 @@ api.idle?.onStateChanged.addListener((state) => {
 // Reschedule the auto-lock timers live when the timeout pref changes.
 api.storage.onChanged.addListener((changes, area) => {
 	if (area !== "local") return;
-	if (changes[PREF_AUTOLOCK_MINUTES]) void rescheduleAutoLocks();
+	void rescheduleAutoLocks(Object.keys(changes));
 	// A vault-blob change (a local edit, or a remote merge that actually changed state — the merge
 	// skips the write otherwise, so this can't echo) pushes to peers now instead of waiting for the
 	// rebroadcast tick. Matters most on Firefox, whose event page suspends between ticks; the write

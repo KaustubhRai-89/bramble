@@ -1976,6 +1976,10 @@ msgstr "Не удалось экспортировать резервную ко
 msgid "Couldn't let it in."
 msgstr "Не удалось открыть ему доступ."
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Couldn't lock {label}."
+msgstr "Не удалось заблокировать {label}."
+
 #: packages/core/src/app/screens/Auth/OlderVaultFile.tsx
 msgid "Couldn't open it. Try again."
 msgstr "Не удалось открыть. Повторите попытку."
@@ -3513,6 +3517,14 @@ msgstr "Замок"
 msgctxt "lock the vault"
 msgid "Lock"
 msgstr "Заблокировать"
+
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Lock {label}"
+msgstr "Заблокировать {label}"
+
+#: packages/core/src/app/layouts/AppLayout.tsx
+msgid "Lock all vaults"
+msgstr "Заблокировать все хранилища"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Lock the vault and require autofill auth after inactivity"

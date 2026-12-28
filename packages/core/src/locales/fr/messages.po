@@ -2450,6 +2450,10 @@ msgstr "Impossible d’exporter la sauvegarde : {0}"
 msgid "Couldn't let it in."
 msgstr "Impossible de l'autoriser."
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Couldn't lock {label}."
+msgstr "Impossible de verrouiller {label}."
+
 #: packages/core/src/app/screens/Auth/OlderVaultFile.tsx
 msgid "Couldn't open it. Try again."
 msgstr "Impossible de l’ouvrir. Réessayez."
@@ -4293,6 +4297,14 @@ msgstr "Cadenas"
 msgctxt "lock the vault"
 msgid "Lock"
 msgstr "Verrouiller"
+
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Lock {label}"
+msgstr "Verrouiller {label}"
+
+#: packages/core/src/app/layouts/AppLayout.tsx
+msgid "Lock all vaults"
+msgstr "Verrouiller tous les coffres-forts"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Lock the vault and require autofill auth after inactivity"

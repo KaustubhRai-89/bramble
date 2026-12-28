@@ -1976,6 +1976,10 @@ msgstr "לא ניתן היה לייצא את הגיבוי: {0}"
 msgid "Couldn't let it in."
 msgstr "לא ניתן היה לאשר את הכניסה."
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Couldn't lock {label}."
+msgstr "נעילת {label} לא צלחה."
+
 #: packages/core/src/app/screens/Auth/OlderVaultFile.tsx
 msgid "Couldn't open it. Try again."
 msgstr "לא ניתן היה לפתוח. יש לנסות שוב."
@@ -3513,6 +3517,14 @@ msgstr "מנעול"
 msgctxt "lock the vault"
 msgid "Lock"
 msgstr "נעילה"
+
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Lock {label}"
+msgstr "נעילת {label}"
+
+#: packages/core/src/app/layouts/AppLayout.tsx
+msgid "Lock all vaults"
+msgstr "נעילת כל הכספות"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Lock the vault and require autofill auth after inactivity"

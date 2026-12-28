@@ -2,7 +2,8 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Platform, PlatformProvider } from "../context/PlatformContext";
-import { PrefsProvider, usePrefs } from "./usePrefs";
+import { clearOverrides, setOverride } from "../dev-flags";
+import { PER_VAULT_PREF_KEYS, PrefsProvider, usePrefs } from "./usePrefs";
 
 // The active vault drives which keys the per-vault prefs resolve to; mocked so a test can
 // switch vaults without standing up the whole registry.
@@ -20,6 +21,7 @@ afterEach(() => {
 	reg.vaults = [];
 	reg.ready = true;
 	cleanup();
+	clearOverrides();
 });
 
 // Backing meta store so getMeta returns whatever setMeta wrote; getMeta calls are counted
@@ -405,5 +407,64 @@ describe("adopting the pre-scoping flat value", () => {
 		mount(platform);
 		await act(async () => {});
 		expect(screen.getByTestId("v").textContent).toBe("false");
+	});
+});
+
+describe("the auto-lock timeout", () => {
+	/** Settings in `vaultId`: what it shows, and picking another. */
+	async function settingsIn(platform: Platform, vaultId: string) {
+		cleanup();
+		reg.activeId = vaultId;
+		reg.vaults = [{ id: "personal" }, { id: "work" }];
+		let pick = async (_minutes: number) => {};
+		function Reader() {
+			const { prefs, update } = usePrefs();
+			pick = (minutes) => update("autoLockMinutes", minutes);
+			return <div data-testid="v">{prefs.autoLockMinutes}</div>;
+		}
+		render(
+			<PlatformProvider platform={platform}>
+				<PrefsProvider>
+					<Reader />
+				</PrefsProvider>
+			</PlatformProvider>,
+		);
+		await act(async () => {});
+		return {
+			shown: () => screen.getByTestId("v").textContent,
+			pick: (minutes: number) => act(() => pick(minutes)),
+		};
+	}
+
+	it("is each vault's own with several open, and the device's until it is picked", async () => {
+		setOverride("severalVaults", true);
+		const { platform, store } = makePlatform();
+		store.set("pref.autoLockMinutes", 30);
+		const work = await settingsIn(platform, "work");
+		expect(work.shown()).toBe("30");
+		await work.pick(5);
+		expect(work.shown()).toBe("5");
+
+		expect((await settingsIn(platform, "personal")).shown()).toBe("30");
+		expect((await settingsIn(platform, "work")).shown()).toBe("5");
+		expect(store.get("pref.autoLockMinutes")).toBe(30);
+	});
+
+	it("is one for every vault with one open at a time, whatever they had of their own", async () => {
+		const { platform, store, storage } = makePlatform();
+		store.set("pref.autoLockMinutes", 30);
+		store.set("pref.autoLockMinutes:work", 5);
+		// Until a new one is picked, the lock goes by it, so it's what Settings shows.
+		expect((await settingsIn(platform, "work")).shown()).toBe("5");
+
+		await (await settingsIn(platform, "personal")).pick(60);
+		expect((await settingsIn(platform, "work")).shown()).toBe("60");
+		expect(storage.removeMeta).toHaveBeenCalledWith("pref.autoLockMinutes:work");
+		// Personal had none, so there's no write for it.
+		expect(storage.removeMeta).not.toHaveBeenCalledWith("pref.autoLockMinutes:personal");
+	});
+
+	it("goes with the vault when it is deleted", () => {
+		expect(PER_VAULT_PREF_KEYS).toContain("pref.autoLockMinutes");
 	});
 });

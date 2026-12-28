@@ -2474,8 +2474,11 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 
 	// --- keep-unlocked session (device-unlock-gated VEK cache, time-limited) ---
 
-	private func keepUnlockedMinutes() -> Int {
-		UserDefaults(suiteName: BrambleVault.appGroup)?.integer(forKey: BrambleVault.keepUnlockedKey) ?? 0
+	/// 0 = off; positive = minute window; negative = never expire. The vault's own, or the device's.
+	private func keepUnlockedMinutes(_ vaultId: String?) -> Int {
+		let defaults = UserDefaults(suiteName: BrambleVault.appGroup)
+		let own = defaults?.dictionary(forKey: BrambleVault.keepUnlockedVaultsKey)?[vaultId ?? ""] as? Int
+		return own ?? defaults?.integer(forKey: BrambleVault.keepUnlockedKey) ?? 0
 	}
 
 	// Keyed by vault like the cached VEK above: a keep-unlocked window is permission to open ONE
@@ -2498,8 +2501,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 		UserDefaults(suiteName: BrambleVault.appGroup)?.set(
 			["vaultId": vaultId ?? "", "at": (Date().timeIntervalSince1970 * 1000).rounded()],
 			forKey: BrambleVault.openedVaultKey)
-		// 0 = off; positive = minute window; negative = never expire.
-		guard keepUnlockedMinutes() != 0,
+		guard keepUnlockedMinutes(vaultId) != 0,
 			let data = try? JSONSerialization.data(withJSONObject: [
 				"vek": vek, "at": Date().timeIntervalSince1970,
 			])
@@ -2512,7 +2514,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 	}
 
 	private func loadSession(_ vaultId: String?) -> (vek: String, at: Double)? {
-		let minutes = keepUnlockedMinutes()
+		let minutes = keepUnlockedMinutes(vaultId)
 		guard minutes != 0 else { return nil }  // 0 = off
 		guard var q = sessionBaseQuery(vaultId) else { return nil }
 		q[kSecReturnData as String] = true

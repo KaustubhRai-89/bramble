@@ -15,54 +15,51 @@ import javax.crypto.spec.GCMParameterSpec
 // cache per vault, so fills within the window skip re-auth. Each VEK is wrapped by a hardware-backed
 // Keystore key that needs NO biometric (so the window is genuinely re-auth-free) but is
 // gated on the device being unlocked, and stored in app-private prefs with a timestamp.
-// The window mirrors the app's auto-lock pref via keepUnlockedWindow (GeneralSection.tsx):
-// "Immediately" (auto-lock -1) -> 0 = auth every fill; N minutes -> N; "Never" (0) -> never
-// expire. The autofill service is short-lived per request, so the cache lives on disk, not
-// in process memory. See docs/mobile-port.md.
+// The window is the vault's auto-lock timeout (auto-lock-minutes.ts): "Immediately" (-1) = auth
+// every fill; N minutes; "Never" (0) = never expires. The autofill service is short-lived per
+// request, so the cache lives on disk, not in process memory. See docs/mobile-port.md.
 object KeepUnlockedStore {
     private const val GCM_TAG_BITS = 128
 
-    /** Minutes the cache may live: <=0 means never expire; positive is a real window; null = off. */
-    private fun windowMinutes(context: Context): Int? {
-        val autoLock = readAutoLockMinutes(context)
-        // keepUnlockedWindow: Immediately(-1)->0 off; N>0 -> N; Never(0) -> -1 never expire.
-        val window = if (autoLock < 0) 0 else if (autoLock > 0) autoLock else -1
-        return if (window == 0) null else window
+    /** `vaultId`'s auto-lock timeout: its own, or the device's. */
+    private fun autoLockMinutes(context: Context, vaultId: String?): Int {
+        val prefs = BrambleAutofill.appPrefs(context, BrambleAutofill.CAPACITOR_PREFS)
+        val device = BrambleAutofill.PREF_AUTOLOCK_MINUTES
+        return autoLockMinutes(vaultId?.let { prefs.getString("$device:$it", null) }, prefs.getString(device, null))
     }
 
-    private fun readAutoLockMinutes(context: Context): Int {
-        val prefs = BrambleAutofill.appPrefs(context, BrambleAutofill.CAPACITOR_PREFS)
-        val raw = prefs.getString(BrambleAutofill.PREF_AUTOLOCK_MINUTES, null)
-        return raw?.trim()?.toIntOrNull() ?: BrambleAutofill.DEFAULT_AUTOLOCK_MINUTES
-    }
+    /** From the two as stored, which is as JSON. */
+    internal fun autoLockMinutes(own: String?, device: String?): Int =
+        own?.trim()?.toIntOrNull() ?: device?.trim()?.toIntOrNull() ?: BrambleAutofill.DEFAULT_AUTOLOCK_MINUTES
 
     /** `vaultId` was unlocked here, or used: its own window starts again, and no other vault's. When
-     * several can't be open, every other vault's session ends. No-op when keep-unlocked is off. */
+     * several can't be open, every other vault's session ends. Under "Immediately" it keeps none. */
     fun save(context: Context, vekB64: String, vaultId: String?) {
-        if (windowMinutes(context) == null) return
-        write(context, session(vaultId), vekB64)
+        if (autoLockMinutes(context, vaultId) >= 0) write(context, SESSION, vaultId, vekB64)
         if (BrambleAutofill.severalVaults(context)) return
         val edit = prefs(context).edit()
-        prefs(context).all.keys.filter { it.startsWith(SESSION) && it != session(vaultId) }.forEach { edit.remove(it) }
+        prefs(context).all.keys.filter { it.startsWith(SESSION) && it != SESSION + vaultId.orEmpty() }.forEach { edit.remove(it) }
         edit.apply()
     }
 
     /** `vaultId` while its session is live; null when off, absent, or the window has elapsed. */
     fun load(context: Context, vaultId: String?): LiveVault? {
-        val window = windowMinutes(context)
-        if (window == null) { // off, or turned off since
-            erase(context, session(vaultId))
+        val minutes = autoLockMinutes(context, vaultId)
+        if (minutes < 0) { // off, or turned off since
+            erase(context, SESSION + vaultId.orEmpty())
             return null
         }
-        return read(context, session(vaultId), if (window > 0) window * 60_000L else null)
+        return read(context, SESSION, vaultId, if (minutes > 0) minutes * 60_000L else null)
             ?.let { (vek, at) -> LiveVault(vaultId, vek, at) }
     }
 
-    /** Ends every session in every process: the cached VEKs are unreadable without their key. Leaves
-     * the prefs file alone (the app process's copy may be stale). Voids a ceremony handoff too. */
-    fun lock() {
-        KeyStore.getInstance(BrambleAutofill.BIOMETRIC_KEYSTORE).apply { load(null) }
-            .deleteEntry(BrambleAutofill.SESSION_KEY_ALIAS)
+    /** Ends `vaultId`'s session, or with none every one, in every process: a cached VEK is unreadable
+     * without its key. Leaves the prefs file alone (the app process's copy may be stale). Voids a
+     * ceremony handoff too. */
+    fun lock(vaultId: String? = null) {
+        val keys = keyStore()
+        if (vaultId != null) keys.deleteEntry(alias(vaultId))
+        else keys.aliases().toList().filter { it.startsWith(BrambleAutofill.SESSION_KEY_ALIAS) }.forEach(keys::deleteEntry)
     }
 
     // --- one-shot credential-ceremony VEK handoff (MODE_GET unlock -> MODE_ASSERT sign) ---
@@ -75,10 +72,10 @@ object KeepUnlockedStore {
     // the ceremony's user verification.
     private const val CEREMONY_TTL_MS = 120_000L
 
-    fun saveCeremony(context: Context, vekB64: String, vaultId: String?) = write(context, ceremony(vaultId), vekB64)
+    fun saveCeremony(context: Context, vekB64: String, vaultId: String?) = write(context, CEREMONY, vaultId, vekB64)
 
     fun loadCeremony(context: Context, vaultId: String?): String? =
-        read(context, ceremony(vaultId), CEREMONY_TTL_MS)?.first
+        read(context, CEREMONY, vaultId, CEREMONY_TTL_MS)?.first
 
     fun clearCeremonies(context: Context) {
         val prefs = prefs(context)
@@ -87,19 +84,16 @@ object KeepUnlockedStore {
         edit.apply()
     }
 
-    // --- slots: a wrapped VEK and when it was put there, as "at|iv|ciphertext" ---
+    // --- slots, `<kind><vaultId>`: a wrapped VEK and when it was put there, as "at|iv|ciphertext" ---
 
     private const val SESSION = "session:"
     private const val CEREMONY = "ceremony:"
 
-    private fun session(vaultId: String?) = SESSION + vaultId.orEmpty()
-
-    private fun ceremony(vaultId: String?) = CEREMONY + vaultId.orEmpty()
-
-    private fun write(context: Context, slot: String, vekB64: String) {
+    private fun write(context: Context, kind: String, vaultId: String?, vekB64: String) {
+        val slot = kind + vaultId.orEmpty()
         try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, sessionKey())
+            cipher.init(Cipher.ENCRYPT_MODE, loadKey(vaultId) ?: generateKey(vaultId))
             val ct = cipher.doFinal(vekB64.toByteArray(Charsets.UTF_8))
             val sealed = listOf(cipher.iv, ct).joinToString("|") { Base64.encodeToString(it, Base64.NO_WRAP) }
             val prefs = prefs(context)
@@ -113,7 +107,8 @@ object KeepUnlockedStore {
     }
 
     /** The slot's VEK and when it was put there; null, and gone, once older than `ttlMs`. */
-    private fun read(context: Context, slot: String, ttlMs: Long?): Pair<String, Long>? {
+    private fun read(context: Context, kind: String, vaultId: String?, ttlMs: Long?): Pair<String, Long>? {
+        val slot = kind + vaultId.orEmpty()
         val parts = prefs(context).getString(slot, null)?.split("|") ?: return null
         return try {
             val at = parts[0].toLong()
@@ -121,7 +116,7 @@ object KeepUnlockedStore {
                 erase(context, slot)
                 return null
             }
-            val key = loadSessionKey() ?: return null
+            val key = loadKey(vaultId) ?: return null
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, Base64.decode(parts[1], Base64.NO_WRAP)))
             String(cipher.doFinal(Base64.decode(parts[2], Base64.NO_WRAP)), Charsets.UTF_8) to at
@@ -136,17 +131,16 @@ object KeepUnlockedStore {
     private fun prefs(context: Context) =
         context.getSharedPreferences(BrambleAutofill.SESSION_PREFS, Context.MODE_PRIVATE)
 
-    private fun sessionKey(): SecretKey = loadSessionKey() ?: generateSessionKey()
+    private fun alias(vaultId: String?) = "${BrambleAutofill.SESSION_KEY_ALIAS}:${vaultId.orEmpty()}"
 
-    private fun loadSessionKey(): SecretKey? {
-        val ks = KeyStore.getInstance(BrambleAutofill.BIOMETRIC_KEYSTORE).apply { load(null) }
-        return ks.getKey(BrambleAutofill.SESSION_KEY_ALIAS, null) as? SecretKey
-    }
+    private fun keyStore() = KeyStore.getInstance(BrambleAutofill.BIOMETRIC_KEYSTORE).apply { load(null) }
 
-    private fun generateSessionKey(): SecretKey {
+    private fun loadKey(vaultId: String?): SecretKey? = keyStore().getKey(alias(vaultId), null) as? SecretKey
+
+    private fun generateKey(vaultId: String?): SecretKey {
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, BrambleAutofill.BIOMETRIC_KEYSTORE)
         val spec = KeyGenParameterSpec.Builder(
-            BrambleAutofill.SESSION_KEY_ALIAS,
+            alias(vaultId),
             KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
         )
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)

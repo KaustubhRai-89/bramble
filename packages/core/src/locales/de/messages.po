@@ -2450,6 +2450,10 @@ msgstr "Sicherung konnte nicht exportiert werden: {0}"
 msgid "Couldn't let it in."
 msgstr "Konnte nicht zugelassen werden."
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Couldn't lock {label}."
+msgstr "{label} konnte nicht gesperrt werden."
+
 #: packages/core/src/app/screens/Auth/OlderVaultFile.tsx
 msgid "Couldn't open it. Try again."
 msgstr "Es konnte nicht geöffnet werden. Versuchen Sie es erneut."
@@ -4293,6 +4297,14 @@ msgstr "Schloss"
 msgctxt "lock the vault"
 msgid "Lock"
 msgstr "Sperren"
+
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Lock {label}"
+msgstr "{label} sperren"
+
+#: packages/core/src/app/layouts/AppLayout.tsx
+msgid "Lock all vaults"
+msgstr "Alle Tresore sperren"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Lock the vault and require autofill auth after inactivity"

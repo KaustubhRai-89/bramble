@@ -3,6 +3,7 @@ import { expect, test } from "./fixtures";
 import {
 	createVault,
 	enableSeveralVaults,
+	lockButton,
 	lockToPicker,
 	openPopup,
 	STRONG_PW,
@@ -91,7 +92,7 @@ test("deleting one of two vaults from the picker unlocks the one left", async ({
 	await expect(pw).toBeVisible();
 	await pw.fill(STRONG_PW);
 	await popup.getByRole("button", { name: "Unlock Vault" }).click();
-	await expect(popup.getByRole("button", { name: "Lock vault", exact: true })).toBeVisible();
+	await expect(lockButton(popup)).toBeVisible();
 });
 
 test("with several vaults open, deleting one shows another (#356)", async ({
@@ -108,5 +109,5 @@ test("with several vaults open, deleting one shows another (#356)", async ({
 	await popup.getByRole("button", { name: "Delete this vault" }).click();
 
 	await expect(popup.getByTestId("active-vault-label")).toHaveText("Vault 1");
-	await expect(popup.getByRole("button", { name: "Lock vault", exact: true })).toBeVisible();
+	await expect(lockButton(popup)).toBeVisible();
 });

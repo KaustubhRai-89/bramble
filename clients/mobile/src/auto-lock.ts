@@ -1,21 +1,22 @@
 import { App as CapacitorApp } from "@capacitor/app";
-import { DEFAULT_AUTOLOCK_MINUTES, PREF_AUTOLOCK_MINUTES } from "@core/hooks/usePrefs";
+import { readAutoLockMinutes } from "@core/vault/auto-lock-minutes";
 import { mobileCrypto } from "./adapters/crypto";
 import { mobileStorage } from "./adapters/storage";
 import {
+	dropJoiningKey,
 	lockForLifecycle,
 	onVaultOpened,
 	openVaults,
 	setVaultOnScreen,
 	vaultOnScreen,
 } from "./adapters/vault-session";
-import { decideLock, type LockReason } from "./auto-lock-decision";
+import { decideLock, type LockDecision, type LockReason } from "./auto-lock-decision";
 
-// Auto-lock honoring the user's "Auto-lock timeout" setting. For a positive timeout each open
-// vault has a timer of its own, which only using it restarts: background time, and time spent in
-// another vault, count as inactivity. "Never" (0) never locks; "Immediately" (-1) locks every
-// vault the moment the app leaves the foreground (and on return). Foreground idle is caught by an
-// interval.
+// Auto-lock honoring the user's "Auto-lock timeout" setting, which each vault may have its own of.
+// For a positive one the vault has a timer, which only using it restarts: background time, and
+// time spent in another vault, count as inactivity. "Never" (0) never locks; "Immediately" (-1)
+// locks the vault the moment the app leaves the foreground (and on return). Foreground idle is
+// caught by an interval.
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "touchstart"] as const;
 const CHECK_INTERVAL_MS = 15_000;
 // OS UI shown over the app (file picker, share sheet, camera permission prompt) takes it out
@@ -52,28 +53,28 @@ export function showVaultOnScreen(vaultId: string | null): void {
 	bump();
 }
 
-async function autoLockMinutes(): Promise<number> {
-	const m = await mobileStorage.getMeta<number>(PREF_AUTOLOCK_MINUTES);
-	return typeof m === "number" ? m : DEFAULT_AUTOLOCK_MINUTES;
-}
-
 // `reason` distinguishes a foreground idle tick from leaving/returning to the app,
 // which is what "Immediately" (-1) keys off.
 async function maybeLock(reason: LockReason): Promise<void> {
 	if (await mobileCrypto.isLocked()) return;
-	const minutes = await autoLockMinutes();
 	const now = Date.now();
 	const graceActive = now < graceUntil;
-	const decide = (idleMs: number) => decideLock(reason, minutes, idleMs, graceActive);
 	const why = reason === "idle" ? "idle" : "away";
-	const atOnce = decide(0);
-	if (atOnce.bumpActivity) bump();
-	if (atOnce.consumeGrace) graceUntil = 0;
-	if (atOnce.lock) return lockForLifecycle(why);
+	const decide = async (idleMs: number, vaultId?: string) =>
+		decideLock(reason, await readAutoLockMinutes(mobileStorage, vaultId), idleMs, graceActive);
+	// The key a joining device was sent has no vault yet, and no timer: only "Immediately" ends it.
+	const joining = await decide(0);
+	const vaults: [id: string, decision: LockDecision][] = [];
 	for (const id of await openVaults()) {
 		if (!lastUsed.has(id)) lastUsed.set(id, now);
-		if (decide(now - (lastUsed.get(id) ?? now)).lock) await lockForLifecycle(why, id);
+		vaults.push([id, await decide(now - (lastUsed.get(id) ?? now), id)]);
 	}
+	const all = [joining, ...vaults.map(([, decision]) => decision)];
+	if (all.some((d) => d.bumpActivity)) bump();
+	if (all.some((d) => d.consumeGrace)) graceUntil = 0;
+	if (all.every((d) => d.lock)) return lockForLifecycle(why);
+	if (joining.lock) await dropJoiningKey();
+	for (const [id, { lock }] of vaults) if (lock) await lockForLifecycle(why, id);
 }
 
 /** Start inactivity tracking + auto-lock. Returns a cleanup function. */

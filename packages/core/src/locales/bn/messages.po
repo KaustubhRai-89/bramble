@@ -2446,6 +2446,10 @@ msgstr "ব্যাকআপ এক্সপোর্ট করা যায়ন
 msgid "Couldn't let it in."
 msgstr "এটিকে প্রবেশ করানো যায়নি।"
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Couldn't lock {label}."
+msgstr "{label} লক করা যায়নি।"
+
 #: packages/core/src/app/screens/Auth/OlderVaultFile.tsx
 msgid "Couldn't open it. Try again."
 msgstr "এটি খোলা যায়নি। আবার চেষ্টা করুন।"
@@ -4289,6 +4293,14 @@ msgstr "তালা"
 msgctxt "lock the vault"
 msgid "Lock"
 msgstr "লক করুন"
+
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Lock {label}"
+msgstr "{label} লক করুন"
+
+#: packages/core/src/app/layouts/AppLayout.tsx
+msgid "Lock all vaults"
+msgstr "সব ভল্ট লক করুন"
 
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Lock the vault and require autofill auth after inactivity"
