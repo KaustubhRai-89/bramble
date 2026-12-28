@@ -83,6 +83,10 @@ test("a vault whose timer runs out leaves the menu, and the other still fills", 
 }) => {
 	const popup = await setUp(context, extensionId);
 	const page = await signIn(context);
+	// The page has both vaults' rows, and nobody is in a field to ask again for when one goes.
+	await expect((await openMenu(page)).locator("[data-entry-id]")).toHaveCount(2);
+	await page.keyboard.press("Escape");
+	await page.locator("#user").blur();
 	await popup.bringToFront();
 	await autoLock(context, popup);
 

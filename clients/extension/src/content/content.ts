@@ -2338,9 +2338,9 @@ try {
 			// storage.session. Keep the cached flag honest and refresh whatever is open so a
 			// stale "Vault locked" row clears on unlock (and stale matches hide on lock).
 			const locked = (message.payload as { locked?: boolean } | undefined)?.locked === true;
-			if (cachedResult) cachedResult.locked = locked;
 			const focused = focusedCandidate() ?? focusedAliasBox();
 			if (locked) {
+				if (cachedResult) cachedResult.locked = true;
 				// Lock only matters when a picker is open: swap to the "Vault locked" row on the focused
 				// field (or keep the strong-password suggestion, which needs no vault), or hide stale
 				// matches when focus has left. A fresh lock invalidates any pending unlock.
@@ -2352,6 +2352,9 @@ try {
 				refreshMarks();
 				pendingUnlockField = null;
 			} else {
+				// A vault opened, or closed with others still open: the answer held is of neither. Kept, it
+				// would be drawn from the next time the user is in a field, if nothing asks before that.
+				cachedResult = null;
 				// Unlock: re-surface matches on the focused field, the open picker's anchor (toolbar/pop-out
 				// unlock leaves the locked row up but moves focus off the page (issue #20), or the field the
 				// user clicked "unlock" from (that click dismissed the picker, so there's no active host).

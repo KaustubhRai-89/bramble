@@ -511,6 +511,35 @@ describe("content: refresh the picker on unlock (issue #20)", () => {
 		expect(showMatches.mock.calls.at(-1)?.[1]).toBe(user);
 	});
 
+	it("draws no row of a vault that closed while the user was in no field", () => {
+		const user = document.getElementById("user") as HTMLInputElement;
+		const sam = { id: "f1", name: "Example", secondary: "sam@example.com" };
+		user.focus();
+		send({ type: "VAULT_LOCK_STATE", payload: { locked: false } });
+		send({
+			type: "AUTOFILL_MATCHES",
+			payload: result({
+				logins: [
+					{ id: "v1/p1", name: "Example", secondary: "ama@example.com", vault: 0 },
+					{ ...sam, id: "v2/f1", vault: 1 },
+				],
+				vaults: [{ name: "Personal" }, { name: "Family" }],
+			}),
+		});
+		user.blur();
+		pickerState.host = null;
+		pickerState.anchor = null;
+		pendingQueryResponses.length = 0;
+
+		// One vault's timer runs out; the other is still open.
+		send({ type: "VAULT_LOCK_STATE", payload: { locked: false } });
+		showMatches.mockClear();
+		user.focus();
+		expect(showMatches).not.toHaveBeenCalled();
+		send({ type: "AUTOFILL_MATCHES", payload: result({ logins: [sam] }) });
+		expect(showMatches.mock.calls.at(-1)?.[0]).toEqual([sam]);
+	});
+
 	it("does not resurrect matches on lock when the field is unfocused (hides stale UI)", () => {
 		const user = document.getElementById("user") as HTMLInputElement;
 
@@ -3185,6 +3214,22 @@ describe("content: icon mode marks every field with something to offer", () => {
 		third.value = "1";
 		dispatchTrustedInteraction("input", third);
 		expect(third.hasAttribute("aria-haspopup")).toBe(false);
+	});
+
+	it("keeps the marks while it asks again after a vault closed, and opens on the answer", () => {
+		answer({ logins });
+		send({ type: "VAULT_LOCK_STATE", payload: { locked: false } });
+		const user = field("user");
+		user.focus();
+		showMatches.mockClear();
+		dispatchTrustedInteraction("keydown", user, { key: "ArrowDown", altKey: true });
+		expect(user.getAttribute("aria-haspopup")).toBe("listbox");
+		expect(showMatches).not.toHaveBeenCalled();
+		pendingQueryResponses.pop()?.({
+			ok: true,
+			data: result({ trigger: "icon", logins: [logins[1]] }),
+		});
+		expect(showMatches.mock.calls.at(-1)?.[0]).toEqual([logins[1]]);
 	});
 
 	it("takes every mark down when the mode changes", () => {

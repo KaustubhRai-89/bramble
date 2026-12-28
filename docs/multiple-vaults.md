@@ -42,9 +42,9 @@ this document only describes the deltas.
   UI, then per-vault sync, then mobile autofill / biometric, then per-vault
   backups. Each phase ships on its own.
 - **Keeping several vaults open ([#356](https://github.com/bramble-sh/bramble/issues/356)).** A vault
-  stays unlocked after a switch until its own auto-lock timer runs out: built on the extension
-  (2026-12-27), planned on desktop and phones. Autofill suggesting from every open vault, grouped by
-  vault, is next. See [Keeping several vaults open](#keeping-several-vaults-open).
+  stays unlocked after a switch until its own auto-lock timer runs out, and autofill suggests from every
+  open vault, grouped by vault. Built on the extension (2026-12-27), planned on desktop and phones. See
+  [Keeping several vaults open](#keeping-several-vaults-open).
 
 ## What single-vault looks like today
 
@@ -1734,7 +1734,8 @@ they were last used. Inside a group the order is today's. With one vault open no
   fills. The query's answer lists the vaults it drew on and each row says which it is in
   (`QueryResult.vaults`, `MatchSummary.vault`). A vault folded into another is left out. A fill restarts
   only its own vault's timer. When a vault closes, its rows go, and so does what it was remembered for
-  (**Used here**, the shortcut's last login). A long list shares its room between the vaults. The page
+  (**Used here**, the shortcut's last login). Pages are told (`VAULT_LOCK_STATE`) and drop the answer they
+  hold, in a field or not. A long list shares its room between the vaults. The page
   draws the groups in the picker's iframe and in the shadow menu alike, with the vault's name in
   `data-tp-text`.
 - **Desktop.** `index_store` keeps one index per open vault, and a switch keeps the index of the
