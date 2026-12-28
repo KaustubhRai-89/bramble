@@ -50,6 +50,12 @@ it("opens it when sync stopped too: the log says why", () => {
 	expect(open).toHaveBeenCalledOnce();
 });
 
+it("says the whole sync line in its tooltip, as a narrow list cuts it short", () => {
+	mount({ kind: "synced", devices: 2, at: Date.now() - 2 * 60_000 });
+	const line = screen.getByRole("button", { name: /^Synced/ });
+	expect(line.title).toBe(`${line.textContent}\nShow the sync log`);
+});
+
 it("leaves a vault on this device only as text: it has no sync log", () => {
 	mount({ kind: "local" });
 	expect(screen.getByText("This device only")).toBeTruthy();
