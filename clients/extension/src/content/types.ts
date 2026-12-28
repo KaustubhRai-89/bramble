@@ -34,6 +34,9 @@ export interface QueryResult {
 	// The login last filled on this site, shown first and marked. Always an id `logins` already
 	// carries; absent from an older background or when there is no carry.
 	carriedLoginId?: string;
+	// The login the fill shortcut last filled in this tab, for a sign-in's next step. Always an id
+	// this response already carries; absent from an older background.
+	shortcutLoginId?: string;
 	// Hostname-matched logins with a TOTP key (offered on a one-time-code field).
 	otps: MatchSummary[];
 	// Every identity, the one last used on this site first, when the page asked and the vault is

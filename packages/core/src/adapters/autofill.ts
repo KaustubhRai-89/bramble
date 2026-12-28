@@ -137,6 +137,9 @@ export interface QueryResult {
 	 * moves it to the head of the list and marks it; it is always an id the same response already
 	 * carries, so ordering never widens what a page is offered. Extension only. */
 	carriedLoginId?: string;
+	/** The login the fill shortcut last filled in this tab, when the same response carries it.
+	 * Extension only. */
+	shortcutLoginId?: string;
 	/** Hostname-matched logins carrying a TOTP key, offered when the page has a one-time-code field. */
 	otps: MatchSummary[];
 	/** Every identity, by name, when the page asked (it has an identity section) and the vault is

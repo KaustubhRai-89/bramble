@@ -163,10 +163,15 @@ const fillTextField = vi.fn(() => true);
 // alias path's decision to refresh a capture the suggestion already stashed.
 let lastFilledPassword: string | null = null;
 const fillPasswordFields = vi.fn(() => true);
-const fillForm = vi.fn((): { filled: boolean; passwordField: HTMLInputElement | null } => ({
-	filled: true,
-	passwordField: null,
-}));
+const fillForm = vi.fn(
+	(
+		_username?: string,
+		_password?: string,
+	): { filled: boolean; passwordField: HTMLInputElement | null } => ({
+		filled: true,
+		passwordField: null,
+	}),
+);
 const submitFromField = vi.fn();
 vi.mock("./fill", () => ({
 	fillCard: vi.fn(),
@@ -2515,6 +2520,221 @@ describe("content: the fill shortcut", () => {
 		expect(
 			safeRequest.mock.calls.some(([m]) => (m as { type?: string }).type === "AUTOFILL_SELECT"),
 		).toBe(false);
+	});
+});
+
+describe("content: the fill shortcut, pressed again (#426)", () => {
+	const ALICE = { id: "a", name: "Alice", secondary: "alice@example.com" };
+	const BOB = { id: "b", name: "Bob", secondary: "bob@example.com" };
+	const CAROL = { id: "c", name: "Carol", secondary: "carol@example.com" };
+	const LOGINS = [ALICE, BOB, CAROL];
+	const USER = `<input id="user" type="email" name="email" autocomplete="username" />`;
+	const PASS = `<input id="pass" type="password" name="password" autocomplete="current-password" />`;
+
+	const box = (id: string) => document.getElementById(id) as HTMLInputElement | null;
+	const SOON = { interval: 1 };
+	const passwordOf = (id: string) => `pw-${id}`;
+
+	function show(html: string): void {
+		document.body.innerHTML = `<form>${html}</form>`;
+		invalidatePageFields();
+	}
+
+	const answerSelect = (login: { id: string; secondary: string }, otpOnly = false) =>
+		replySelect({
+			ok: true,
+			data: {
+				payload: { kind: "login", username: login.secondary, password: passwordOf(login.id) },
+				isAuto: false,
+				otpOnly,
+				sessionGeneration: 0,
+			},
+		});
+
+	/** The fills the page has asked for since the last press. */
+	const asked = () =>
+		safeRequest.mock.calls
+			.map(([m]) => m as { type?: string; payload: { entryId: string; otpOnly?: boolean } })
+			.filter((m) => m.type === "AUTOFILL_SELECT");
+
+	/** Presses the shortcut and answers as the background does. Returns the login it filled. */
+	async function press(
+		logins: Array<{ id: string; name: string; secondary: string; autofillEnabled?: boolean }>,
+		over: { otps?: (typeof ALICE)[]; carriedLoginId?: string; shortcutLoginId?: string } = {},
+	): Promise<string | undefined> {
+		pendingQueryResponses.length = 0;
+		safeRequest.mockClear();
+		send({ type: "AUTOFILL_SHORTCUT" });
+		await vi.waitFor(() => expect(pendingQueryResponses).toHaveLength(1), SOON);
+		send({ type: "AUTOFILL_MATCHES", payload: result({ logins, ...over }) });
+		await vi.waitFor(() => expect(pendingSelectResponses).toHaveLength(1), SOON);
+		const select = asked().at(-1);
+		const login = [...logins, ...(over.otps ?? [])].find((l) => l.id === select?.payload.entryId);
+		if (login) answerSelect(login, select?.payload.otpOnly);
+		return login?.id;
+	}
+
+	beforeEach(() => {
+		pendingQueryResponses.length = 0;
+		pendingSelectResponses.length = 0;
+		lastFilledPassword = null;
+		vi.spyOn(document, "hasFocus").mockReturnValue(true);
+		vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
+			DOMRect.fromRect({ width: 200, height: 24 }),
+		);
+		fillForm.mockImplementation((username = "", password = "") => {
+			const [user, pass] = [box("user"), box("pass")];
+			if (user) user.value = username;
+			if (pass) {
+				pass.value = password;
+				lastFilledPassword = password;
+			}
+			return { filled: true, passwordField: pass };
+		});
+		show(USER + PASS);
+	});
+
+	afterEach(() => {
+		fillForm.mockReset();
+		fillForm.mockReturnValue({ filled: true, passwordField: null });
+		lastFilledPassword = null;
+		vi.restoreAllMocks();
+	});
+
+	it("fills each login in turn and comes round to the first", async () => {
+		const filled: Array<string | undefined> = [];
+		// The background names the login last used here, as it does after every fill.
+		for (let i = 0; i < 5; i++) {
+			filled.push(await press(LOGINS, filled.length ? { carriedLoginId: filled.at(-1) } : {}));
+		}
+		expect(filled).toEqual(["a", "b", "c", "a", "b"]);
+	});
+
+	it("takes a quick second press as the next login, though the first fill is still out", async () => {
+		pendingQueryResponses.length = 0;
+		safeRequest.mockClear();
+		send({ type: "AUTOFILL_SHORTCUT" });
+		send({ type: "AUTOFILL_SHORTCUT" });
+		await vi.waitFor(() => expect(pendingQueryResponses).toHaveLength(2), SOON);
+		for (const answer of pendingQueryResponses.splice(0)) {
+			answer({ ok: true, data: result({ logins: LOGINS }) });
+		}
+		await vi.waitFor(() => expect(pendingSelectResponses).toHaveLength(2), SOON);
+		expect(asked().map((m) => m.payload.entryId)).toEqual(["a", "b"]);
+		// Only the later one is still wanted.
+		answerSelect(BOB);
+		answerSelect(ALICE);
+		expect(box("user")?.value).toBe(BOB.secondary);
+		expect(await press(LOGINS)).toBe("c");
+	});
+
+	it("goes on from the login the typed username chose", async () => {
+		box("user")!.value = "bo";
+		expect(await press(LOGINS)).toBe("b");
+		expect(await press(LOGINS)).toBe("c");
+		expect(await press(LOGINS)).toBe("a");
+	});
+
+	it("goes by what is typed again once either field was changed", async () => {
+		expect(await press(LOGINS)).toBe("a");
+		box("user")!.value = "car";
+		expect(await press(LOGINS)).toBe("c");
+		box("pass")!.value = "typed over";
+		expect(await press(LOGINS)).toBe("c");
+	});
+
+	it("starts over on a form the page emptied", async () => {
+		await press(LOGINS);
+		expect(await press(LOGINS)).toBe("b");
+		show(USER + PASS);
+		expect(await press(LOGINS)).toBe("a");
+	});
+
+	it("fills a site's only login again", async () => {
+		expect(await press([ALICE])).toBe("a");
+		expect(await press([ALICE])).toBe("a");
+	});
+
+	it("passes over a login whose own autofill is off", async () => {
+		const logins = [ALICE, { ...BOB, autofillEnabled: false }, CAROL];
+		expect(await press(logins)).toBe("a");
+		expect(await press(logins)).toBe("c");
+		expect(await press(logins)).toBe("a");
+	});
+
+	it("reaches both logins that share a username", async () => {
+		const logins = [ALICE, { ...BOB, secondary: ALICE.secondary }, CAROL];
+		expect(await press(logins)).toBe("a");
+		expect(await press(logins)).toBe("b");
+		expect(await press(logins)).toBe("c");
+	});
+
+	it("starts over when the login it filled is gone", async () => {
+		expect(await press(LOGINS)).toBe("a");
+		expect(await press([BOB, CAROL])).toBe("b");
+	});
+
+	it("starts over after a pick from the list", async () => {
+		const twin = { ...BOB, secondary: ALICE.secondary };
+		const logins = [ALICE, twin, CAROL];
+		expect(await press(logins)).toBe("a");
+		pickerState.anchor = box("user");
+		pickCb?.("b", false);
+		answerSelect(twin);
+		expect(box("pass")?.value).toBe(passwordOf("b"));
+		expect(await press(logins)).toBe("a");
+	});
+
+	it("starts over after a fill from the desktop app", async () => {
+		expect(await press(LOGINS)).toBe("a");
+		send({ type: "DESKTOP_FILL", payload: { username: ALICE.secondary, password: "desktop" } });
+		expect(await press(LOGINS)).toBe("a");
+	});
+
+	it("takes turns on a page that asks only for the username", async () => {
+		show(USER);
+		expect(await press(LOGINS)).toBe("a");
+		expect(await press(LOGINS)).toBe("b");
+		expect(await press(LOGINS)).toBe("c");
+	});
+
+	it("takes turns on a page that asks only for the password", async () => {
+		show(PASS);
+		expect(await press(LOGINS)).toBe("a");
+		expect(await press(LOGINS)).toBe("b");
+	});
+
+	it("keeps to the login of the username step on a password step", async () => {
+		show(PASS);
+		expect(await press(LOGINS, { shortcutLoginId: "b" })).toBe("b");
+		expect(await press(LOGINS, { shortcutLoginId: "b" })).toBe("c");
+	});
+
+	it("keeps to the account a password step names in a username it hides", async () => {
+		show(USER + PASS);
+		expect(await press(LOGINS)).toBe("a");
+		expect(await press(LOGINS)).toBe("b");
+		box("user")!.style.display = "none";
+		expect(await press(LOGINS, { shortcutLoginId: "b" })).toBe("b");
+	});
+
+	it("takes no account from an empty box a password step hides", async () => {
+		show(`<input id="trap" type="text" name="website" style="display: none" />${PASS}`);
+		expect(await press(LOGINS, { shortcutLoginId: "b" })).toBe("b");
+	});
+
+	it("goes by the username field, not the last fill, on a new form that has one", async () => {
+		expect(await press(LOGINS, { shortcutLoginId: "b" })).toBe("a");
+	});
+
+	it("fills the code of the login it signed in with, and that one again", async () => {
+		show(`<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" />`);
+		box("code")?.focus();
+		expect(await press([], { otps: LOGINS })).toBe("a");
+		expect(await press([], { otps: LOGINS, shortcutLoginId: "b" })).toBe("b");
+		expect(await press([], { otps: LOGINS, shortcutLoginId: "b" })).toBe("b");
+		// The login it signed in with has no code here: the first that has one, as before.
+		expect(await press([], { otps: [CAROL], shortcutLoginId: "b" })).toBe("c");
 	});
 });
 

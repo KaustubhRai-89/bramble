@@ -32,6 +32,23 @@ export function spendShortcutGrant(tabId: number | undefined): void {
 	if (tabId !== undefined) grants.delete(tabId);
 }
 
+const filled = new Map<number, { owner: AutofillSessionOwner; entryId: string }>();
+
+/** Remember the login the shortcut just filled in a tab, for the sign-in's next step (#426). Any
+ * other fill (`entryId` null) ends it. */
+export function noteShortcutLogin(tabId: number | undefined, entryId: string | null): void {
+	if (tabId === undefined) return;
+	const owner = entryId ? autofillSessionOwner() : null;
+	if (owner && entryId) filled.set(tabId, { owner, entryId });
+	else filled.delete(tabId);
+}
+
+/** The login the shortcut last filled in this tab, in the session that is still unlocked. */
+export function shortcutLogin(tabId: number | undefined): string | null {
+	const last = tabId === undefined ? undefined : filled.get(tabId);
+	return last && autofillSessionOwnerIsCurrent(last.owner) ? last.entryId : null;
+}
+
 async function fillFromShortcut(tab: chrome.tabs.Tab | undefined): Promise<void> {
 	const tabId = tab?.id ?? (await api.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.id;
 	if (tabId === undefined) return;
@@ -51,4 +68,5 @@ api.commands?.onCommand.addListener((command, tab) => {
 
 api.tabs.onRemoved?.addListener((tabId) => {
 	grants.delete(tabId);
+	filled.delete(tabId);
 });

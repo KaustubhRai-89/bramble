@@ -52,7 +52,12 @@ import {
 	onDesktopFillRequest,
 	reportActiveTab,
 } from "./desktop-link";
-import { shortcutGrantLive, spendShortcutGrant } from "./fill-shortcut";
+import {
+	noteShortcutLogin,
+	shortcutGrantLive,
+	shortcutLogin,
+	spendShortcutGrant,
+} from "./fill-shortcut";
 import {
 	armLaunchGrant,
 	LAUNCH_VIEW_GRACE_MS,
@@ -1000,6 +1005,11 @@ async function autofillQuery(
 				result.carriedLoginId = carried;
 			}
 		}
+		// The login the shortcut last filled in this tab, by the same rule.
+		const last = shortcutLogin(sender.tab?.id);
+		if (last && [...result.logins, ...result.otps].some((l) => l.id === last)) {
+			result.shortcutLoginId = last;
+		}
 		// Ride along on the query the page already makes: the signup suggestion is drawn the
 		// moment this response lands, so a separate request for it would race the paint and lose.
 		// Offered locked as well as unlocked, since generating needs no vault.
@@ -1086,8 +1096,9 @@ async function autofillSelect(
 		rememberCardCarry(payload.kind, message.payload.entryId, sender.tab?.id);
 		if (payload.kind === "login") loginCarry.remember(message.payload.entryId, page.hostname);
 		spendShortcutGrant(sender.tab?.id);
-		// The user chose for this tab, so a launch must not fill over it later.
 		if (payload.kind === "login" && !message.payload.otpOnly && sender.tab?.id !== undefined) {
+			noteShortcutLogin(sender.tab.id, shortcut ? message.payload.entryId : null);
+			// The user chose for this tab, so a launch must not fill over it later.
 			spendLaunchGrant(sender.tab.id);
 		}
 		return {

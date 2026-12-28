@@ -26,6 +26,7 @@ import {
 	type KindOptions,
 	kindOf,
 	labelText,
+	loginFieldsFor,
 	type PageFieldModel,
 	pageUsesShadowDom,
 	sectionOf,
@@ -175,9 +176,13 @@ type ActiveFill = {
 	/** An identity pick: the entry, its name and the page's languages, for the follow-up a
 	 *  re-render asks and the chip. */
 	identity?: { entryId: string; slots: IdentitySlot[]; langs: string[]; name: string };
+	/** The entry the fill shortcut chose. */
+	shortcut?: string;
 };
 
 let activeFill: ActiveFill | null = null;
+/** The login the fill shortcut filled in this page, until something else fills one (#426). */
+let shortcutFilled: string | null = null;
 /** This tab holds a launch grant the user hasn't taken over from yet. */
 let launchWatch = false;
 
@@ -834,6 +839,7 @@ function applySelectResponse(
 		data.isAuto,
 		intent.target,
 	);
+	shortcutFilled = intent.shortcut ?? null;
 	fillCustomFields(data.payload.customFields, data.isAuto);
 	fillOtp(data.payload.totp);
 	// The pick ends the typed-filter session. The field now holds the chosen username, so a second
@@ -1158,6 +1164,7 @@ function selectMatch(
 		targetKind,
 		refresh: true,
 		...(identity ? { identity: { entryId, slots, langs, name: entryName(entryId) ?? "" } } : {}),
+		...(shortcut ? { shortcut: entryId } : {}),
 	};
 	cancelFill();
 	activeFill = intent;
@@ -1304,6 +1311,29 @@ function shortcutPick(logins: MatchSummary[], typed: string): MatchSummary | und
 	return logins[0];
 }
 
+/** The login after the one the shortcut filled, first after last, while the form still holds that
+ * one (#426). Changed since, by the user or the page, it answers to what it holds now. */
+function nextLogin(logins: MatchSummary[], into: HTMLInputElement): MatchSummary | undefined {
+	// A quick second press can come before the first one's fill has landed.
+	const underway = activeFill?.shortcut;
+	const at = logins.findIndex((l) => l.id === (underway ?? shortcutFilled));
+	const filled = logins[at];
+	if (!filled || !(underway || formHolds(filled, into))) return undefined;
+	return logins[(at + 1) % logins.length];
+}
+
+/** Whether the login form `into` belongs to still reads as `login`, just as the shortcut left it. */
+function formHolds(login: MatchSummary, into: HTMLInputElement): boolean {
+	const { username, password } = loginFieldsFor(getPageFields(), into);
+	if (username) {
+		// Hidden by the page, it names the account a password step is for.
+		if (!isRendered(username)) return false;
+		const plain = (text: string) => text.trim().toLowerCase();
+		if (plain(username.value) !== plain(login.secondary)) return false;
+	}
+	return !password || password.value === getLastFilledPassword();
+}
+
 /** The login field a fill goes into: the focused one, else the form's username, else its password. */
 function loginTarget(): HTMLInputElement | undefined {
 	invalidatePageFields();
@@ -1314,9 +1344,15 @@ function loginTarget(): HTMLInputElement | undefined {
 	);
 }
 
-/** This page's logins, or the ones with a 2FA key, asked fresh: with "Autofill on web pages" off
- * this frame holds nothing, and the background answers only inside a one-fill grant. */
-async function freshMatches(otp: boolean): Promise<MatchSummary[] | null> {
+/** The shortcut chooses for the user, so it passes over a login whose own autofill is off. */
+const shortcutMayChoose = (match: MatchSummary): boolean => match.autofillEnabled !== false;
+
+/** The logins the shortcut may choose from here, or the ones with a 2FA key, and the one it last
+ * filled in this tab. Asked fresh: with "Autofill on web pages" off this frame holds nothing, and
+ * the background answers only inside a one-fill grant. */
+async function shortcutMatches(
+	otp: boolean,
+): Promise<{ matches: MatchSummary[]; last?: MatchSummary } | null> {
 	const response = await safeRequest<AutofillQueryResponse>({
 		type: "AUTOFILL_QUERY",
 		hasLogin: !otp,
@@ -1326,17 +1362,16 @@ async function freshMatches(otp: boolean): Promise<MatchSummary[] | null> {
 	if (!response?.ok || !isQueryResult(response.data)) return null;
 	const { logins, otps, locked, disabled } = response.data;
 	if (locked || disabled) return null;
-	return otp ? (otps ?? []) : logins;
+	const matches = (otp ? (otps ?? []) : logins).filter(shortcutMayChoose);
+	return { matches, last: matches.find((l) => l.id === response.data.shortcutLoginId) };
 }
 
-/** The shortcut chooses for the user, so it passes over a login whose own autofill is off. */
-const shortcutMayChoose = (match: MatchSummary): boolean => match.autofillEnabled !== false;
-
 /**
- * The fill shortcut (#215): fill this page's login, the one `shortcutPick` chooses, or on a 2FA
- * field the code of the site's first login that has one. Every frame of the tab gets it; only the
- * one holding focus answers. The background answers its query only because the shortcut was just
- * pressed in this tab (fill-shortcut.ts).
+ * The fill shortcut (#215): fill this page's login, the one `shortcutPick` chooses, and pressed
+ * again the next one (#426). On a 2FA field it fills a code. Without a username to go by, a code or
+ * a password step takes the login the shortcut last filled in this tab, else the site's first.
+ * Every frame of the tab gets it; only the one holding focus answers. The background answers its
+ * query only because the shortcut was just pressed in this tab (fill-shortcut.ts).
  */
 async function fillFromShortcut(): Promise<void> {
 	if (!document.hasFocus() || deepActiveElement() instanceof HTMLIFrameElement) return;
@@ -1348,14 +1383,21 @@ async function fillFromShortcut(): Promise<void> {
 		return;
 	}
 	if (focused && currentTargetKind(focused) === "otp" && isOnScreen(focused)) {
-		const [first] = ((await freshMatches(true)) ?? []).filter(shortcutMayChoose);
-		if (first) fillAndReport(focused, first.id, first.name, { otpOnly: true, shortcut: true });
+		const codes = await shortcutMatches(true);
+		const pick = codes?.last ?? codes?.matches[0];
+		if (pick) fillAndReport(focused, pick.id, pick.name, { otpOnly: true, shortcut: true });
 		return;
 	}
 	const into = loginTarget();
 	if (!into) return;
-	const logins = (await freshMatches(false))?.filter(shortcutMayChoose);
-	const pick = logins && shortcutPick(logins, getPageFields().login.username?.value ?? "");
+	const answer = await shortcutMatches(false);
+	if (!answer) return;
+	const { matches, last } = answer;
+	const { username } = getPageFields().login;
+	const goByUsername = username && (username.value !== "" || isRendered(username));
+	const pick =
+		nextLogin(matches, into) ??
+		(goByUsername ? shortcutPick(matches, username.value) : (last ?? matches[0]));
 	if (pick) fillAndReport(into, pick.id, pick.name, { shortcut: true });
 }
 
@@ -2236,6 +2278,7 @@ try {
 			picker.remove();
 			dropRelayed();
 			fillForm(fill.username ?? "", fill.password, false, into);
+			shortcutFilled = null;
 			if (fill.totp) fillOtp(fill.totp);
 			sendResponse({ ok: true });
 			return false;

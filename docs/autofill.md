@@ -645,6 +645,44 @@ the tab, so this command also fills while **Autofill on web pages** is off; the 
 the fill, expires after 30 seconds, and dies with the session. Locked, the command opens the
 unlock-only pop-out instead of asking the page for anything.
 
+#### Pressed again
+
+Pressed again while the form still holds what it filled, the command fills the site's next login,
+and after the last one the first (#426). "Still holds" is read off the form at each press: the
+username field shows that login's username and the password field the password filled last.
+Anything else (typed over, emptied by the page, a pick from the menu since, a new page) is a first
+press, so a typed prefix still chooses. The content script keeps only the filled entry's id, in
+memory, and compares against the query's answer and the last filled password it already holds for
+the save card.
+
+- The order is the query's own, the page's own host first and then vault order. "Used here" moves
+  rows in the menu only: a cycle over a list led by the login just used would go back and forth
+  between two of them.
+- A second press that comes before the first one's fill has landed goes on from the login on its
+  way. With **Autofill on web pages** off, that fill can be refused, because both presses share the
+  tab's one grant.
+- With one login it fills that one again.
+- A login's **Auto-submit after fill** still submits, so the next press finds the form only if the
+  sign-in left it there.
+
+Sign-ins in steps:
+
+- A page with only a username field takes turns like any other.
+- A password page with no username to go by takes the login the command last filled in this tab,
+  else the site's first, so it matches the username page before it. Pressed again, it takes the next.
+- A password page that keeps the username in a hidden field has named its account: the command goes
+  by that username at every press and doesn't take turns.
+- A 2FA field takes the code of the login the command last filled in this tab, if it has one, else
+  the site's first that does. Pressed again it fills that login's current code: the last one may
+  have run out.
+
+The background remembers that last login per tab (`fill-shortcut.ts`): an entry id, in memory,
+bound to the unlocked session, dropped when the tab closes or a login is picked from the menu. It
+goes back as `shortcutLoginId` only when the same response already carries that login, so another
+site in the tab never hears of it. It is a preference, not a permission: each press still opens at
+most one fill, and `AUTOFILL_SELECT` checks each one as before. A page can't press the command, and
+changing its own fields only makes the next press a first one.
+
 ## The master switch
 
 Settings -> General -> **Autofill on web pages** (extension only; mobile's autofill is
