@@ -83,7 +83,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
             val loaded = try { VaultReader.readLogins(this, vaultId) } catch (e: Exception) { null }
             runOnUiThread {
                 if (loaded == null) {
-                    setError(getString(R.string.af_err_load_logins))
+                    showUnlockError(getString(R.string.af_err_load_logins))
                 } else {
                     logins = sortedByTitle(loaded) { it.displayTitle(this) }
                     matches = logins

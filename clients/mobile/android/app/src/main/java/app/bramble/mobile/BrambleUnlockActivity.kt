@@ -51,7 +51,6 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
         private set
 
     private lateinit var root: FrameLayout
-    private var passwordField: EditText? = null
     private var errorView: TextView? = null
     private var busy = false
 
@@ -116,7 +115,6 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
             try { CoreSession.withLock { lock() } } catch (e: Exception) { /* ignore */ }
         }
         setVault(id)
-        passwordField = null
         errorView = null
         open()
     }
@@ -143,7 +141,13 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
 
     // --- unlock screen ---
 
-    private fun showUnlock() {
+    /** Back from the spinner to the unlock screen, saying why. */
+    protected fun showUnlockError(message: String) {
+        showUnlock(promptBiometric = false)
+        setError(message)
+    }
+
+    private fun showUnlock(promptBiometric: Boolean = true) {
         val outer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         outer.addView(
             LinearLayout(this).apply {
@@ -188,7 +192,6 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
             setPadding(dp(16), dp(13), dp(16), dp(13))
             setOnEditorActionListener { _, _, _ -> doPassword(text.toString()); true }
         }
-        passwordField = pw
         col.addView(if (textLarge) labelled(R.string.af_master_password, pw) else pw)
         col.addView(spacer(dp(12)))
         errorView = TextView(this).apply {
@@ -210,7 +213,7 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
         setContent(outer)
 
         // Cached biometric present: pop the prompt right away; password is the fallback.
-        if (biometric) doBiometric()
+        if (biometric && promptBiometric) doBiometric()
     }
 
     private fun doBiometric() {
@@ -230,7 +233,12 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
     // Master-password unlock: Argon2id via the shared core against the vault's password slot.
     private fun doPassword(password: String) {
         if (busy || password.isEmpty()) return
-        val slot = try { VaultReader.decode(this, vaultId).passwordSlot } catch (e: Exception) { null }
+        val slot = try {
+            VaultReader.decode(this, vaultId).passwordSlot
+        } catch (e: Exception) {
+            setError(getString(R.string.af_err_unlock_failed))
+            return
+        }
         if (slot == null) {
             setError(getString(R.string.af_err_no_password))
             return
@@ -262,7 +270,7 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
                         else -> setError(getString(R.string.af_err_incorrect_password))
                     }
                 }
-                outcome.onFailure { setError(it.message ?: getString(R.string.af_err_unlock_failed)) }
+                outcome.onFailure { setError(getString(R.string.af_err_unlock_failed)) }
             }
         }.start()
     }
@@ -285,8 +293,7 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
                 if (ok) {
                     onVekReady(vekB64)
                 } else {
-                    setError(getString(R.string.af_err_unlock_failed))
-                    if (passwordField == null) showUnlock()
+                    showUnlockError(getString(R.string.af_err_unlock_failed))
                 }
             }
         }.start()
