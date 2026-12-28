@@ -2,8 +2,10 @@
 version: 0.31.0
 ---
 
-La hora de la última sincronización es correcta cuando usa el buzón.
+Mantenga varias cajas fuertes abiertas y autorrellene desde todas ellas.
 
+- Cambiar de caja fuerte ya no bloquea la que deja atrás. Cada una permanece desbloqueada hasta que se agota su propio temporizador de bloqueo automático, y «Bloquear» sigue bloqueándolas todas.
+- El Acceso rápido y el Autorrelleno en Mac listan los inicios de sesión de todas las cajas fuertes desbloqueadas, agrupados por el nombre y el color de la caja fuerte.
 - La hora de la última sincronización ahora tiene en cuenta el buzón, no solo las sincronizaciones directas entre dispositivos.
 - Desactivar el buzón y volver a activarlo ya no omite los cambios realizados en ese intervalo.
 - Arrastre los sitios web de un inicio de sesión al orden que desee.

@@ -2,8 +2,10 @@
 version: 0.44.0
 ---
 
-Öffnen Sie eine App direkt aus ihrem Login.
+Mehrere Tresore geöffnet lassen und aus allen automatisch ausfüllen.
 
+- Beim Tresorwechsel wird der bisherige Tresor nicht mehr gesperrt. Jeder bleibt entsperrt, bis sein eigener Timer für die automatische Sperre abläuft, und „Sperren“ sperrt weiterhin alle.
+- Das automatische Ausfüllen listet die Logins aus jedem Tresor auf, den Sie darin entsperrt haben, gruppiert nach dem Namen und der Farbe des Tresors. Tippen Sie auf einen gesperrten Tresor, um seine Logins hinzuzufügen.
 - Verknüpfte Apps haben in einem Login einen eigenen Abschnitt mit dem Symbol und Namen jeder App. Tippen Sie auf eine, um sie zu öffnen.
 - Logins und Passkeys funktionieren jetzt in Firefox Nightly, Titanium und vielen anderen Browsern.
 - Weisen Sie einem Element ein Symbol zu, das ein anderes Element in Ihrem Tresor bereits hat.

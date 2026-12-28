@@ -2,8 +2,10 @@
 version: 1.39.0
 ---
 
-L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
+Tenere aperte più casseforti e compilare automaticamente da tutte.
 
+- Il cambio di cassaforte non blocca più quella che si lascia. Ciascuna resta sbloccata finché non scade il proprio timer di blocco automatico, e "Blocca" le blocca ancora tutte.
+- La compilazione automatica elenca gli accessi di ogni cassaforte che ha sbloccato al suo interno, raggruppati per nome e colore della cassaforte. Tocchi una cassaforte bloccata per aggiungere i suoi accessi.
 - L'ora dell'ultima sincronizzazione tiene ora conto anche della casella, non solo delle sincronizzazioni dirette tra dispositivi.
 - Disattivare e riattivare la casella non fa più perdere le modifiche effettuate nel frattempo.
 - Trascini i siti web di un accesso nell'ordine che desidera.
