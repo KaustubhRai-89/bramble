@@ -378,6 +378,31 @@ describe("receiveBundle — provable password match", () => {
 		}
 	});
 
+	// A key left behind would read as an open vault: the joiner opens the vault by unlocking it.
+	it.each([
+		["a finished join", () => ({ iv: b64(12), ciphertext: b64(16) })],
+		[
+			"one that fails half way",
+			() => {
+				throw new Error("no");
+			},
+		],
+	])("drops the group vek after %s", async (_, encrypt_with_vek) => {
+		const order: string[] = [];
+		const wasm = mockWasm({
+			unlock_with_vek: () => void order.push("load"),
+			forget_vek: () => void order.push("forget"),
+			encrypt_with_vek,
+		});
+		await receiveBundle(
+			joinerOpts(wasm, { onJoined: () => void order.push("joined") }),
+			joinerPeer(bundleJson({ primaryPasswordCheck: CHECK })),
+			sess,
+		).catch(() => {});
+		expect(order.filter((o) => o === "forget")).toHaveLength(1);
+		expect(order.lastIndexOf("load")).toBeLessThan(order.indexOf("forget"));
+	});
+
 	it("keeps nothing from a vault that carries no password check", async () => {
 		const onJoined = vi.fn();
 		const onJoinError = vi.fn();

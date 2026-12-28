@@ -1579,6 +1579,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		if (!isLocked && activeId) void shell.setActiveVault?.(activeId);
 	}, [isLocked, activeId, shell]);
 
+	// Not while a vault opens from behind another: its lock screen isn't shown.
+	useEffect(() => {
+		if (ready && !opening) shell.setVaultOnScreen?.(isLocked ? null : (activeId ?? null));
+	}, [ready, opening, isLocked, activeId, shell]);
+
 	// Any unlock clears the lock marks, rather than each of the four unlock paths doing it.
 	useEffect(() => {
 		if (isLocked) return;

@@ -311,17 +311,19 @@ export interface ShellAdapter {
 	 * Mobile only: drain passkeys the native credential provider minted during a sign-in
 	 * registration and return them decrypted, so the app can persist them into the vault (the
 	 * sandboxed extension can't write it). Cleared on read; resolves [] when none. Absent where
-	 * there's no native provider. See docs/passkey-provider.md.
+	 * there's no native provider. See docs/passkey-provider.md. Only `vaultId`'s: another's stay.
 	 */
-	consumePendingPasskeys?(): Promise<PasskeyCredential[]>;
+	consumePendingPasskeys?(vaultId: string): Promise<PasskeyCredential[]>;
+	/** Queue drained passkeys again: `vaultId` left the screen before they were saved in it. */
+	returnPendingPasskeys?(vaultId: string, passkeys: PasskeyCredential[]): Promise<void>;
 	/** Mobile only: drain the confirmed "fill and save" associations (cleared on read). */
-	consumePendingAssociations?(): Promise<PendingAssociation[]>;
+	consumePendingAssociations?(vaultId: string): Promise<PendingAssociation[]>;
 	/**
 	 * Mobile only: logins created in the autofill picker. Not cleared on read: the picker already
 	 * filled the password into a sign-up form, so each stays queued until `removePendingLogins`
 	 * confirms it is in the vault.
 	 */
-	peekPendingLogins?(): Promise<PendingNewLogin[]>;
+	peekPendingLogins?(vaultId: string): Promise<PendingNewLogin[]>;
 	removePendingLogins?(keys: string[]): Promise<void>;
 	/**
 	 * Capture the active page and decode a single QR code, returning the decoded text (typically `otpauth://`) or null.
@@ -457,6 +459,9 @@ export interface ShellAdapter {
 	 * background sees it before it kicks off sync on unlock. Optional: single-context hosts (mobile)
 	 * read the active vault directly and can omit it. See docs/multiple-vaults.md (Sync). */
 	setActiveVault?(vaultId: string | null): void | Promise<void>;
+	/** Which open vault the user is looking at, or null for a locked screen: only its auto-lock timer
+	 * restarts as they use the app. */
+	setVaultOnScreen?(vaultId: string | null): void;
 	/** This vault's entries loaded after an unlock. Hosts start sync here, not at unwrap. */
 	notifyVaultOpened?(vaultId: string): void | Promise<void>;
 	/** Read back the active/unlocked vault id (whatever setActiveVault stored), so a reopened UI

@@ -3,12 +3,15 @@
 // on screen, with its key still working. Neither vault may show, publish or save the other's
 // entries. See docs/multiple-vaults.md "Keeping several vaults open".
 import { act, cleanup, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import { ToastProvider } from "../app/components/ui/toast";
 import type { Platform } from "../context/PlatformContext";
 import type { EntriesPayload } from "../sync";
 import { mountVault } from "../test/vault-harness";
 import { VAULT_REGISTRY_KEY } from "../vault/vault-registry";
-import type { LoginEntryData } from "./useVault";
+import { usePendingHandoffs } from "./usePendingHandoffs";
+import type { LoginEntryData, PasskeyCredential } from "./useVault";
 
 afterEach(cleanup);
 
@@ -130,6 +133,9 @@ function makePlatform({ conflict = false } = {}) {
 		},
 	});
 	let onProviderEnabled: (() => void) | undefined;
+	/** Passkeys the credential provider left, by the vault they were made in. */
+	const queued = new Map<string, PasskeyCredential[]>();
+	const onScreen: (string | null)[] = [];
 	const platform = {
 		target: "chromium",
 		storage: {
@@ -160,6 +166,10 @@ function makePlatform({ conflict = false } = {}) {
 			getActiveVault: async () => "vault-1",
 			onSyncStatus: () => () => {},
 			flushPendingCornerCapture: async () => false,
+			setVaultOnScreen: (id: string | null) => onScreen.push(id),
+			consumePendingPasskeys: async (id: string) => queued.get(id)?.splice(0) ?? [],
+			returnPendingPasskeys: async (id: string, back: PasskeyCredential[]) =>
+				void queued.set(id, [...back, ...(queued.get(id) ?? [])]),
 		},
 		clipboard: {},
 	} as unknown as Platform;
@@ -168,12 +178,20 @@ function makePlatform({ conflict = false } = {}) {
 		const { entries } = JSON.parse(unseal(id, sealed)) as EntriesPayload;
 		return entries.map((e) => JSON.parse(unseal(id, e.ciphertext)).name).sort();
 	};
-	return { platform, hold, namesOnDisk, published, providerEnabled: () => onProviderEnabled?.() };
+	return {
+		platform,
+		hold,
+		namesOnDisk,
+		published,
+		queued,
+		onScreen,
+		providerEnabled: () => onProviderEnabled?.(),
+	};
 }
 
-async function onVault1(opts?: Parameters<typeof makePlatform>[0]) {
+async function onVault1(opts?: Parameters<typeof makePlatform>[0], beside?: ReactNode) {
 	const p = makePlatform(opts);
-	const m = mountVault(p.platform);
+	const m = mountVault(p.platform, beside);
 	const shows = (...names: string[]) =>
 		waitFor(() => {
 			expect(m.state().vaultOpen).toBe(true);
@@ -252,4 +270,57 @@ it("never publishes one vault's logins as another's suggestions", async () => {
 
 	expect(v.published.get("vault-1")?.join()).not.toContain("Theirs");
 	expect(v.published.get("vault-2")?.join()).toContain("Theirs");
+});
+
+const passkey = (site: string): PasskeyCredential => ({
+	credentialId: btoa(site),
+	rpId: site,
+	rpName: site,
+	userHandle: btoa("user"),
+	userName: "ama@example.com",
+	alg: -7,
+	publicKeyCose: btoa("public"),
+	privateKey: btoa("private"),
+	signCount: 0,
+	createdAt: 1,
+});
+
+function Handoffs() {
+	usePendingHandoffs();
+	return null;
+}
+const handoffs = (
+	<ToastProvider>
+		<Handoffs />
+	</ToastProvider>
+);
+
+it("a passkey waiting for one vault is never saved in the one switched to", async () => {
+	const v = await onVault1(undefined, handoffs);
+	const write = v.hold("write vault-1");
+	v.queued.set("vault-1", [passkey("first.example"), passkey("second.example")]);
+	v.queued.set("vault-2", [passkey("theirs.example")]);
+	act(() => void document.dispatchEvent(new Event("visibilitychange")));
+	await write.parked;
+	await act(() => v.actions().switchVault("vault-2"));
+	await v.shows("Theirs");
+
+	await act(async () => write.release());
+	await waitFor(() => expect(v.namesOnDisk("vault-2")).toEqual(["Theirs", "theirs.example"]));
+	expect(v.namesOnDisk("vault-1")).toEqual(["Mine", "first.example"]);
+	expect(v.queued.get("vault-1")?.map((p) => p.rpId)).toEqual(["second.example"]);
+
+	await act(() => v.actions().switchVault("vault-1"));
+	await waitFor(() =>
+		expect(v.namesOnDisk("vault-1")).toEqual(["Mine", "first.example", "second.example"]),
+	);
+});
+
+it("tells the app which vault is on screen, and not of a lock screen a switch never shows", async () => {
+	const v = await onVault1();
+	await act(() => v.actions().switchVault("vault-2"));
+	await v.shows("Theirs");
+	expect(v.onScreen).toEqual(["vault-1", "vault-2"]);
+	await act(() => v.actions().lock());
+	expect(v.onScreen).toEqual(["vault-1", "vault-2", null]);
 });

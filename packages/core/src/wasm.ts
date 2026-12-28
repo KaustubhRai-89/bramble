@@ -23,15 +23,21 @@ import type {
 // CryptoAdapter awaits every call, so one surface serves both transports.
 type Awaitable<T> = T | Promise<T>;
 
+/** The core keeps a key per open vault (core-rust keys.rs). `vault` names whose key a call uses;
+ * without it, that of the one vault of a process that opens one. */
 export interface VaultCrypto {
-	is_locked(): Awaitable<boolean>;
+	is_locked(vault?: string): Awaitable<boolean>;
+	/** Closes every vault. */
 	lock(): Awaitable<void>;
+	close_vault(vault?: string): Awaitable<void>;
+	/** The open vaults that have a name. */
+	open_vaults(): Awaitable<string[]>;
 
 	/** The WASM module returns the new key (the extension's background caches it); native returns nothing. */
-	generate_vek(): Awaitable<unknown>;
-	unlock_with_vek(vekB64: string): Awaitable<void>;
-	export_vek(): Awaitable<string>;
-	rotate_vek(): Awaitable<unknown>;
+	generate_vek(vault?: string): Awaitable<unknown>;
+	unlock_with_vek(vekB64: string, vault?: string): Awaitable<void>;
+	export_vek(vault?: string): Awaitable<string>;
+	rotate_vek(vault?: string): Awaitable<unknown>;
 
 	generate_salt(): Awaitable<string>;
 	generate_slot_id(): Awaitable<string>;
@@ -41,6 +47,7 @@ export interface VaultCrypto {
 		saltB64: string,
 		slotIdB64: string,
 		magicVersion: Uint8Array,
+		vault?: string,
 	): Awaitable<PasswordSlotBlob>;
 	unwrap_vek_password(
 		password: string,
@@ -50,6 +57,7 @@ export interface VaultCrypto {
 		wrapIvB64: string,
 		wrappedVekB64: string,
 		magicVersion: Uint8Array,
+		vault?: string,
 		/** For a host that counts tries; the core takes no notice (adapters/crypto.ts, SameTry). */
 		sameTry?: boolean,
 	): Awaitable<boolean>;
@@ -65,6 +73,7 @@ export interface VaultCrypto {
 		hmacSecretB64: string,
 		slotIdB64: string,
 		magicVersion: Uint8Array,
+		vault?: string,
 	): Awaitable<PasswordSlotBlob>;
 	unwrap_vek_webauthn(
 		hmacSecretB64: string,
@@ -73,6 +82,7 @@ export interface VaultCrypto {
 		wrapIvB64: string,
 		wrappedVekB64: string,
 		magicVersion: Uint8Array,
+		vault?: string,
 	): Awaitable<boolean>;
 	verify_webauthn_slot(
 		hmacSecretB64: string,
@@ -85,36 +95,53 @@ export interface VaultCrypto {
 		password: string,
 		payloadB64: string,
 		secretB64: string,
+		vault?: string,
 		sameTry?: boolean,
 	): Awaitable<boolean>;
 	two_factor_password_matches(
 		password: string,
 		payloadB64: string,
+		vault?: string,
 	): Awaitable<boolean | null | undefined>;
-	two_factor_rekey(password: string, payloadsB64: string[]): Awaitable<(string | null)[]>;
-	two_factor_make(password: string, factors: NewFactor[]): Awaitable<string[]>;
+	two_factor_rekey(
+		password: string,
+		payloadsB64: string[],
+		vault?: string,
+	): Awaitable<(string | null)[]>;
+	two_factor_make(password: string, factors: NewFactor[], vault?: string): Awaitable<string[]>;
 	two_factor_key_file(text: string): Awaitable<KeyFile>;
 
-	encrypt_entry(plaintextJson: string): Awaitable<EncryptedPayload>;
+	encrypt_entry(plaintextJson: string, vault?: string): Awaitable<EncryptedPayload>;
 	decrypt_entry(
 		ciphertext: string,
 		iv: string,
 		wrappedDek: string,
 		dekIv: string,
+		vault?: string,
 	): Awaitable<string>;
 	// Optional batch decrypt: native transports (mobile) loop over the entries
 	// in-process and return them all in one bridge call. Absent on the wasm module,
 	// where buildCryptoAdapter falls back to a per-entry loop.
-	decrypt_entries?(entries: EncryptedPayload[]): Awaitable<(string | null)[]>;
+	decrypt_entries?(entries: EncryptedPayload[], vault?: string): Awaitable<(string | null)[]>;
 	// Optional batch encrypt, the same way round: one bridge call seals a whole vault's entries.
-	encrypt_entries?(plaintextJsons: string[]): Awaitable<EncryptedPayload[]>;
-	encrypt_with_vek(plaintext: string): Awaitable<VekEncrypted>;
-	decrypt_with_vek(iv: string, ciphertext: string): Awaitable<string>;
+	encrypt_entries?(plaintextJsons: string[], vault?: string): Awaitable<EncryptedPayload[]>;
+	encrypt_with_vek(plaintext: string, vault?: string): Awaitable<VekEncrypted>;
+	decrypt_with_vek(iv: string, ciphertext: string, vault?: string): Awaitable<string>;
 	/** The group's mailbox id, from the VEK salted by the group key (core-rust mailbox.rs). */
-	mailbox_id(groupKeyB64: string): Awaitable<string>;
+	mailbox_id(groupKeyB64: string, vault?: string): Awaitable<string>;
 	/** Seal for the group's mailbox, binding `aad`; base64 out. */
-	mailbox_seal(groupKeyB64: string, aad: string, plaintext: string): Awaitable<string>;
-	mailbox_open(groupKeyB64: string, aad: string, sealedB64: string): Awaitable<string>;
+	mailbox_seal(
+		groupKeyB64: string,
+		aad: string,
+		plaintext: string,
+		vault?: string,
+	): Awaitable<string>;
+	mailbox_open(
+		groupKeyB64: string,
+		aad: string,
+		sealedB64: string,
+		vault?: string,
+	): Awaitable<string>;
 
 	passkey_make_credential(rpId: string, userVerified: boolean): Awaitable<PasskeyRegistration>;
 	passkey_import_pkcs8(pkcs8B64: string): Awaitable<PasskeyImportResult>;
@@ -134,12 +161,13 @@ export interface VaultCrypto {
 	/**
 	 * Open a KeePass database: its entries, and its attachments, which the entries name by
 	 * index. WASM returns each as bytes; a native core writes each to a file and returns where,
-	 * with a `release` that deletes them.
+	 * with a `release` that deletes them, among the copies that go when `vault` closes.
 	 */
 	open_kdbx4(
 		file: Uint8Array,
 		password: string,
 		keyfile?: Uint8Array,
+		vault?: string,
 	): Awaitable<{
 		entries: {
 			strings: { key: string; value: string; protected: boolean }[];
@@ -165,13 +193,14 @@ export interface VaultCrypto {
 		magicVersion: Uint8Array,
 	): Awaitable<string | undefined>;
 	/** A full backup opened to merge into the open vault, or null when the password is wrong.
-	 * Uses the session VEK only to rewrap file keys. */
+	 * Uses the open vault's VEK only to rewrap file keys. */
 	open_vault_backup?(
 		password: string,
 		file: PortableVaultBlob,
 		magicVersion: Uint8Array,
 		entries: EncryptedPayload[],
 		files: WrappedFileKey[],
+		vault?: string,
 	): Awaitable<OpenedVaultBackup | null | undefined>;
 }
 
