@@ -39,6 +39,7 @@ import {
 	type EncryptedEntry,
 	encodeVaultBlob,
 	findPasswordSlot,
+	findPasswordSlots,
 	findRecoverySlots,
 	findWebauthnSlots,
 	type PasswordSlot,
@@ -452,7 +453,7 @@ import {
 	withSecondFactor,
 } from "../vault/two-factor";
 import { readBackupSwitch, rekeyTwoFactor, withoutTwoFactor } from "../vault/two-factor-records";
-import { type TwoFactorSlot, twoFactorPayloads } from "../vault/two-factor-slot";
+import { isShared, type TwoFactorSlot, twoFactorPayloads } from "../vault/two-factor-slot";
 import {
 	describeTravel,
 	keysToPublish,
@@ -1620,9 +1621,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				console.error("[vault] failed to read vault blob:", e);
 				throw new Error(t`Couldn't open this vault. The file may be missing or unreadable.`);
 			}
-			const slot = findPasswordSlot(blob);
-			if (!slot && !hasMasterPassword(blob)) throw new Error(t`This vault has no password set.`);
-			if (!slot && !factor) {
+			// More than one where several people's passwords open this file: any of them may be typed.
+			const alone = findPasswordSlots(blob);
+			if (!hasMasterPassword(blob)) throw new Error(t`This vault has no password set.`);
+			if (alone.length === 0 && !factor) {
 				// Turned on since this screen read the file: show what it asks for now.
 				await refreshSlotMetadata();
 				throw refuse("needed");
@@ -1642,8 +1644,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			const target = vaultId ?? activeId ?? null;
 			if (target !== null) await shell.setActiveVault?.(target);
 			let twoFactorSlot: TwoFactorSlot | undefined;
-			if (slot) {
-				const ok = await unwrapPassword({
+			let opened = false;
+			let sameTry = false;
+			for (const slot of alone) {
+				opened = await unwrapPassword({
 					password,
 					saltB64: bytesToBase64(slot.salt),
 					slotIdB64: bytesToBase64(slot.slotId),
@@ -1651,19 +1655,29 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					wrapIvB64: bytesToBase64(slot.wrapIv),
 					wrappedVekB64: bytesToBase64(slot.wrappedVek),
 					magicVersion: verifierPrefix(),
+					...(sameTry ? { sameTry } : {}),
 				});
-				if (!ok) throw new Error(t`Incorrect master password`);
-			} else {
-				const got = await withSecondFactor(crypto, blob, factor!, async (half) =>
-					(await crypto.unwrapVekTwoFactor({ password, ...half }).catch(sayWhenToRetry))
-						? true
-						: null,
-				).catch((e: unknown) => {
+				if (opened) break;
+				sameTry = true;
+			}
+			if (!opened && secondFactorsOf(blob)) {
+				if (!factor) {
+					await refreshSlotMetadata();
+					throw refuse("or-second-factor");
+				}
+				const got = await withSecondFactor(crypto, blob, factor, async (half, again) => {
+					const same = sameTry || again.sameTry;
+					const ok = await crypto
+						.unwrapVekTwoFactor({ password, ...half, ...(same ? { sameTry: same } : {}) })
+						.catch(sayWhenToRetry);
+					return ok ? true : null;
+				}).catch((e: unknown) => {
 					throw secondFactorMessage(e);
 				});
-				if (!got) throw new Error(t`Incorrect master password`);
-				twoFactorSlot = got.slot;
+				opened = got !== null;
+				twoFactorSlot = got?.slot;
 			}
+			if (!opened) throw new Error(t`Incorrect master password`);
 			await openUnlocked(target, twoFactorSlot ? "two-factor" : true, {
 				password,
 				...(twoFactorSlot ? { slot: twoFactorSlot } : {}),
@@ -2765,6 +2779,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			}
 			await reauthorize(auth);
 			const { blob } = await readDecodedBlob();
+			if (isShared(blob)) throw refuse("several-people");
 			// It would open the vault alone.
 			if (!takesLoneKeys(blob)) throw refuse("needs-update");
 			await writeMasterPassword(password, await slotsForNewPassword(crypto, blob, password));
@@ -2786,6 +2801,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		const labels = await readKeyLabels();
 		await withVaultWriteLock(async () => {
 			const { blob } = await readDecodedBlob();
+			if (isShared(blob)) throw refuse("several-people");
 			if (twoFactorPayloads(blob).length > 0) throw refuse("needs-update");
 			// Throws (invariant B) if no security key remains to unlock with.
 			const newBlob = removePasswordSlot(blob);
@@ -2923,10 +2939,13 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		[activeId, storage, biometric, refreshSlotMetadata],
 	);
 
-	/** A new vault key needs new second factors, which this version can't make: refused rather than
-	 * leave the vault opening with its password alone. */
-	const refuseWithTwoFactor = useCallback(async () => {
-		if (secondFactorsOf((await readDecodedBlob()).blob)) throw refuse("needs-update");
+	/** A new vault key needs new second factors, which this version can't make, and the passwords of
+	 * everybody who opens the vault: refused rather than leave it opening with one password alone, or
+	 * for one person only. */
+	const refuseNewKey = useCallback(async () => {
+		const { blob } = await readDecodedBlob();
+		if (isShared(blob)) throw refuse("several-people");
+		if (secondFactorsOf(blob)) throw refuse("needs-update");
 	}, [readDecodedBlob, refuse]);
 
 	/**
@@ -2957,7 +2976,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			if (!(await verifyMasterPassword(password))) {
 				throw new Error(t`That password is incorrect.`);
 			}
-			await refuseWithTwoFactor();
+			await refuseNewKey();
 			const group = await storage.getMeta<{ groupKey?: string }>(syncKey("sync.group"));
 			const leaving = group?.groupKey ? await groupFingerprint(group.groupKey) : null;
 			// Out of the group before the key changes: a key load restarts sync, which must find no group
@@ -3072,7 +3091,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			crypto,
 			t,
 			verifyMasterPassword,
-			refuseWithTwoFactor,
+			refuseNewKey,
 			storage,
 			syncKey,
 			shell,
@@ -3360,7 +3379,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			if (!(await verifyMasterPassword(password))) {
 				throw new Error(t`That password is incorrect.`);
 			}
-			await refuseWithTwoFactor();
+			await refuseNewKey();
 			// Out of the old group while the key changes (see rotateSecret), keeping it to return to.
 			const deviceId = await storage.getMeta(syncKey(DEVICE_ID_KEY));
 			const held = await holdGroup(
@@ -3512,7 +3531,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			storage,
 			syncKey,
 			verifyMasterPassword,
-			refuseWithTwoFactor,
+			refuseNewKey,
 			shell,
 			readDecodedBlob,
 			mutations,

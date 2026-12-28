@@ -3801,6 +3801,10 @@ msgstr "Falsches Master-Passwort"
 msgid "Incorrect master password for this backup."
 msgstr "Falsches Master-Passwort für dieses Backup."
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "Incorrect master password, or it also needs your second factor."
+msgstr "Falsches Master-Passwort, oder es benötigt zusätzlich Ihren zweiten Faktor."
+
 #: packages/core/src/hooks/useVault.tsx
 #~ msgid "Incorrect recovery code"
 #~ msgstr "Falscher Wiederherstellungscode"
@@ -7906,6 +7910,10 @@ msgstr "Der zweite Faktor dieses Tresors funktioniert in dieser App nicht."
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't check this vault's master password. Update Bramble, then try again."
 msgstr "Diese Version von Bramble kann das Master-Passwort dieses Tresors nicht prüfen. Aktualisieren Sie Bramble und versuchen Sie es dann erneut."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Update Bramble, then try again."
+msgstr "Diese Version von Bramble kann dies bei einem Tresor, der mit mehr als einem Master-Passwort geöffnet wird, nicht durchführen. Aktualisieren Sie Bramble und versuchen Sie es dann erneut."
 
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again."

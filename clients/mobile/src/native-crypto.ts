@@ -115,6 +115,7 @@ interface NativeCryptoPlugin {
 		wrapIvB64: string;
 		wrappedVekB64: string;
 		magicVersionB64: string;
+		sameTry?: boolean;
 	}): Promise<{ value: boolean }>;
 	verifyPasswordSlot(o: {
 		password: string;
@@ -163,6 +164,7 @@ interface NativeCryptoPlugin {
 		password: string;
 		payloadB64: string;
 		secretB64: string;
+		sameTry?: boolean;
 	}): Promise<{ value: boolean }>;
 	twoFactorPasswordMatches(o: {
 		password: string;
@@ -345,6 +347,7 @@ const nativeModule: VaultCrypto = {
 		wrapIvB64,
 		wrappedVekB64,
 		magicVersion,
+		sameTry,
 	) =>
 		(
 			await loadingKey(() =>
@@ -356,6 +359,7 @@ const nativeModule: VaultCrypto = {
 					wrapIvB64,
 					wrappedVekB64,
 					magicVersionB64: bytesToBase64(magicVersion),
+					sameTry,
 				}),
 			).catch(orUnlockWait)
 		).value,
@@ -406,11 +410,11 @@ const nativeModule: VaultCrypto = {
 			})
 		).value,
 
-	two_factor_unlock: async (password, payloadB64, secretB64) =>
+	two_factor_unlock: async (password, payloadB64, secretB64, sameTry) =>
 		(
-			await loadingKey(() => Native.twoFactorUnlock({ password, payloadB64, secretB64 })).catch(
-				orUnlockWait,
-			)
+			await loadingKey(() =>
+				Native.twoFactorUnlock({ password, payloadB64, secretB64, sameTry }),
+			).catch(orUnlockWait)
 		).value,
 	two_factor_password_matches: async (password, payloadB64) =>
 		(await Native.twoFactorPasswordMatches({ password, payloadB64 })).value,

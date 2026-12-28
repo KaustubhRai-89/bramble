@@ -50,6 +50,8 @@ export interface VaultCrypto {
 		wrapIvB64: string,
 		wrappedVekB64: string,
 		magicVersion: Uint8Array,
+		/** For a host that counts tries; the core takes no notice (adapters/crypto.ts, SameTry). */
+		sameTry?: boolean,
 	): Awaitable<boolean>;
 	verify_password_slot(
 		password: string,
@@ -79,7 +81,12 @@ export interface VaultCrypto {
 		magicVersion: Uint8Array,
 	): Awaitable<boolean>;
 
-	two_factor_unlock(password: string, payloadB64: string, secretB64: string): Awaitable<boolean>;
+	two_factor_unlock(
+		password: string,
+		payloadB64: string,
+		secretB64: string,
+		sameTry?: boolean,
+	): Awaitable<boolean>;
 	two_factor_password_matches(
 		password: string,
 		payloadB64: string,

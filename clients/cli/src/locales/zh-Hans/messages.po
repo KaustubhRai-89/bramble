@@ -583,6 +583,10 @@ msgstr "紧急代码不正确"
 msgid "Incorrect master password"
 msgstr "主密码不正确"
 
+#: clients/cli/src/session/session.ts
+msgid "Incorrect master password, or it also needs a second factor: pass --key-file <file>, or --emergency-code."
+msgstr "主密码不正确，或者它还需要第二因素：请传入 --key-file <file>，或 --emergency-code。"
+
 #: clients/cli/src/commands/context.ts
 msgid "Incorrect master password. Try again."
 msgstr "主密码不正确。请重试。"
@@ -1365,6 +1369,10 @@ msgstr "此保险库的第二因素在终端中不起作用。它的紧急代码
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't check this vault's master password. Run `bramble update`, then try again."
 msgstr "此版本的 Bramble 无法检查此保险库的主密码。请运行 `bramble update`，然后重试。"
+
+#: clients/cli/src/session/session.ts
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Run `bramble update`, then try again."
+msgstr "此版本的 Bramble 无法对以多个主密码打开的保险库执行此操作。请运行 `bramble update`，然后重试。"
 
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't do that for a vault with two-factor on. Run `bramble update`, then try again."

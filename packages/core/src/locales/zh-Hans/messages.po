@@ -3105,6 +3105,10 @@ msgstr "主密码不正确"
 msgid "Incorrect master password for this backup."
 msgstr "此备份的主密码不正确。"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "Incorrect master password, or it also needs your second factor."
+msgstr "主密码不正确，或者它还需要您的第二因素。"
+
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
 msgid "Increase contrast"
 msgstr "增强对比度"
@@ -6390,6 +6394,10 @@ msgstr "此保险库的第二因素在此应用中无法使用。"
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't check this vault's master password. Update Bramble, then try again."
 msgstr "此版本的 Bramble 无法检查此保险库的主密码。请更新 Bramble，然后重试。"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Update Bramble, then try again."
+msgstr "此版本的 Bramble 无法对使用多个主密码打开的保险库执行此操作。更新 Bramble，然后重试。"
 
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again."

@@ -9,7 +9,7 @@ import {
 	type VaultBlob,
 	type WebauthnSlot,
 } from "../vault-format";
-import { isUsableTwoFactor } from "./two-factor-slot";
+import { isShared, isUsableTwoFactor } from "./two-factor-slot";
 import type { WebauthnKeyKind } from "./webauthn-ceremony";
 
 // Pure slot-mutation policy for unlock methods.
@@ -201,14 +201,21 @@ export function removeWebauthnSlot(blob: VaultBlob, slotId: Uint8Array): VaultBl
 	return { ...blob, slots: filtered };
 }
 
+/** Both of these take every password slot for the same person's. */
+function refuseShared(blob: VaultBlob): void {
+	if (isShared(blob)) throw new Error("This vault opens with more than one master password.");
+}
+
 /** Add or re-wrap the password slot (covers first-time enable and password change). */
 export function upsertPasswordSlot(blob: VaultBlob, slot: PasswordSlot): VaultBlob {
+	refuseShared(blob);
 	const others = blob.slots.filter((s) => s.kind !== SLOT_KIND_PASSWORD);
 	return withSlotLimit({ ...blob, slots: [...others, slot] });
 }
 
 /** Remove the password slot. Refuses if absent or if it would leave no primary unlock method (invariant B). */
 export function removePasswordSlot(blob: VaultBlob): VaultBlob {
+	refuseShared(blob);
 	if (!blob.slots.some((s) => s.kind === SLOT_KIND_PASSWORD)) {
 		throw new Error("This vault has no master password to disable.");
 	}

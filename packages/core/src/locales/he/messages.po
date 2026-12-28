@@ -3105,6 +3105,10 @@ msgstr "סיסמה ראשית שגויה"
 msgid "Incorrect master password for this backup."
 msgstr "סיסמה ראשית שגויה עבור הגיבוי הזה."
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "Incorrect master password, or it also needs your second factor."
+msgstr "סיסמה ראשית שגויה, או שנדרש גם הגורם השני שלך."
+
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
 msgid "Increase contrast"
 msgstr "הגברת ניגודיות"
@@ -6390,6 +6394,10 @@ msgstr "הגורם השני של הכספת הזו לא עובד באפליקצ�
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't check this vault's master password. Update Bramble, then try again."
 msgstr "הגרסה הזו של Bramble לא יכולה לבדוק את הסיסמה הראשית של הכספת הזו. יש לעדכן את Bramble ואז לנסות שוב."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Update Bramble, then try again."
+msgstr "גרסה זו של Bramble לא יכולה לעשות זאת עבור כספת שנפתחת ביותר מסיסמה ראשית אחת. יש לעדכן את Bramble ואז לנסות שוב."
 
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again."

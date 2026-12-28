@@ -30,7 +30,7 @@ export interface VaultKeyInput {
  * emergency code. */
 export function useVaultKey(asks: BackupAsks | null): VaultKeyInput {
 	const factor = useSecondFactor(asks?.secondFactors ?? null);
-	const password = asks?.password === true && (!asks.secondFactors || factor.available);
+	const password = asks?.password === true && !factor.blocked;
 	const code = asks?.emergencyCode === true;
 	const [chosen, setChosen] = useState(false);
 	const byCode = code && (chosen || !password);
@@ -56,9 +56,9 @@ export function useVaultKey(asks: BackupAsks | null): VaultKeyInput {
 			setError(null);
 			if (!secret) return undefined;
 			if (byCode) return { emergencyCode: secret };
-			if (!factor.available) return { password: secret };
 			const given = factor.take();
-			return given && { password: secret, factor: given };
+			if (given === undefined) return undefined;
+			return { password: secret, ...(given ? { factor: given } : {}) };
 		},
 		refuse: setError,
 		takeError(e, fallback) {

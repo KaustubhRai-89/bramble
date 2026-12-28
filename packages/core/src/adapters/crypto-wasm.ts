@@ -73,6 +73,7 @@ export function buildCryptoAdapter(
 				i.wrapIvB64,
 				i.wrappedVekB64,
 				i.magicVersion,
+				i.sameTry,
 			);
 			if (ok) onUnlocked?.();
 			return ok;
@@ -112,7 +113,12 @@ export function buildCryptoAdapter(
 		},
 
 		async unwrapVekTwoFactor(i) {
-			const ok = await (await getWasm()).two_factor_unlock(i.password, i.payloadB64, i.secretB64);
+			const ok = await (await getWasm()).two_factor_unlock(
+				i.password,
+				i.payloadB64,
+				i.secretB64,
+				i.sameTry,
+			);
 			if (ok) onUnlocked?.();
 			return ok;
 		},

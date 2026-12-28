@@ -5,6 +5,7 @@ import type { FileRecord, SyncedSettings } from "../sync";
 import { bytesToBase64 } from "../util/bytes";
 import { emptyVaultEntries, type VaultEntries } from "../vault/entry-mutations";
 import { BACKUP_TWO_FACTOR } from "../vault/two-factor-records";
+import { personSlotPayload } from "../vault/two-factor-slot";
 import {
 	encodeVaultBlob,
 	LEN_IV,
@@ -65,6 +66,15 @@ export const securityKeySlot = (
 			...new TextEncoder().encode(rpId + credential),
 		]),
 	);
+
+/** One person's two-factor slots, in a vault several people open. */
+export const personSlot = (person: number, ...slots: OpaqueSlot[]): OpaqueSlot => ({
+	kind: SLOT_KIND_TWO_FACTOR,
+	payload: personSlotPayload({
+		personId: fill(16, person),
+		payloads: slots.map((s) => s.payload),
+	}),
+});
 
 /** A one-slot vault holding `entriesCiphertext`, empty by default. */
 export function testVaultBlob(entriesCiphertext: Uint8Array = new Uint8Array(0)): VaultBlob {

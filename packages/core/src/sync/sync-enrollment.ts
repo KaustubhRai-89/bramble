@@ -7,6 +7,7 @@ import { base64ToBytes, bytesToBase64 } from "../util/bytes";
 import { defaultDeviceLabel } from "../util/device-label";
 import { withTimeout } from "../util/with-timeout";
 import { masterPasswordId, SecondFactorError, secondFactorsOf } from "../vault/two-factor";
+import { isShared } from "../vault/two-factor-slot";
 import { withVaultWriteLock } from "../vault/write-lock";
 import {
 	findPasswordSlot,
@@ -591,6 +592,7 @@ export function createSyncEnrollment(deps: SyncEnrollmentDeps): SyncEnrollment {
 	): Promise<{ code: string; shortCode: string | null }> => {
 		// Before any sync state is touched: a vault without a master password may not pair.
 		const { blob } = await readDecodedBlob();
+		if (isShared(blob)) throw new SecondFactorError("several-people");
 		// The device that joins would make a vault its password opens alone.
 		if (secondFactorsOf(blob)) throw new SecondFactorError("needs-update");
 		const pwSlot = findPasswordSlot(blob);

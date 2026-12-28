@@ -592,6 +592,10 @@ msgstr "Falscher Notfallcode"
 msgid "Incorrect master password"
 msgstr "Falsches Master-Passwort"
 
+#: clients/cli/src/session/session.ts
+msgid "Incorrect master password, or it also needs a second factor: pass --key-file <file>, or --emergency-code."
+msgstr "Falsches Master-Passwort, oder es ist zusätzlich ein zweiter Faktor erforderlich: übergeben Sie --key-file <file> oder --emergency-code."
+
 #: clients/cli/src/commands/context.ts
 msgid "Incorrect master password. Try again."
 msgstr "Falsches Master-Passwort. Versuchen Sie es erneut."
@@ -1382,6 +1386,10 @@ msgstr "Der zweite Faktor dieses Tresors funktioniert nicht im Terminal. Sein No
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't check this vault's master password. Run `bramble update`, then try again."
 msgstr "Diese Version von Bramble kann das Master-Passwort dieses Tresors nicht prüfen. Führen Sie `bramble update` aus und versuchen Sie es erneut."
+
+#: clients/cli/src/session/session.ts
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Run `bramble update`, then try again."
+msgstr "Diese Version von Bramble kann dies bei einem Tresor, der mit mehr als einem Master-Passwort geöffnet wird, nicht durchführen. Führen Sie `bramble update` aus und versuchen Sie es anschließend erneut."
 
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't do that for a vault with two-factor on. Run `bramble update`, then try again."

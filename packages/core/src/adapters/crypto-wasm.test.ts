@@ -64,7 +64,7 @@ describe("buildCryptoAdapter", () => {
 		const a = buildCryptoAdapter(asWasm(wasm), { onUnlocked });
 		const slot = { password: "pw", payloadB64: "P", secretB64: "S" };
 		expect(await a.unwrapVekTwoFactor(slot)).toBe(true);
-		expect(wasm.two_factor_unlock).toHaveBeenCalledWith("pw", "P", "S");
+		expect(wasm.two_factor_unlock).toHaveBeenCalledWith("pw", "P", "S", undefined);
 		expect(onUnlocked).toHaveBeenCalledTimes(1);
 
 		wasm.two_factor_unlock.mockReturnValueOnce(false);
@@ -136,6 +136,7 @@ describe("buildCryptoAdapter", () => {
 			"wi",
 			"wv",
 			magicVersion,
+			undefined,
 		);
 
 		await a.decryptEntry({ ciphertext: "c", iv: "i", wrappedDek: "wd", dekIv: "di" });

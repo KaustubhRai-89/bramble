@@ -5,14 +5,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	fill,
 	passwordSlot,
+	personSlot,
 	securityKeySlot,
 	testVaultBlob,
 	twoFactorSlot,
 } from "../test/vault-fixtures";
 import { bytesToBase64 } from "../util/bytes";
 import type { Slot, VaultBlob } from "../vault-format";
-import { hasTriedWayIn, removePasswordSlot, takesLoneKeys } from "./slot-policy";
-import { secondFactorsOf, withSecondFactor } from "./two-factor";
+import {
+	hasTriedWayIn,
+	removePasswordSlot,
+	takesLoneKeys,
+	upsertPasswordSlot,
+} from "./slot-policy";
+import { masterPasswordId, secondFactorsOf, withSecondFactor } from "./two-factor";
 import {
 	type BackendGetResult,
 	browserBackend,
@@ -117,7 +123,7 @@ describe("asking for a security key", () => {
 
 describe("a two-factor slot among the other ways in", () => {
 	const keyFile = twoFactorSlot(3, new TextEncoder().encode("K7QM"));
-	const newer = { ...keyFile, payload: Uint8Array.from([2, ...keyFile.payload.slice(1)]) };
+	const newer = { ...keyFile, payload: Uint8Array.from([3, ...keyFile.payload.slice(1)]) };
 
 	it("is one, though not one known to work on this device", () => {
 		expect(removePasswordSlot(vault(passwordSlot(), keyFile)).slots).toEqual([keyFile]);
@@ -128,5 +134,46 @@ describe("a two-factor slot among the other ways in", () => {
 	it("keeps lone keys out", () => {
 		expect(takesLoneKeys(vault(passwordSlot()))).toBe(true);
 		expect(takesLoneKeys(vault(passwordSlot(), keyFile))).toBe(false);
+	});
+});
+
+describe("a vault several people's passwords open", () => {
+	const key = securityKeySlot("aaa");
+	const robin = { ...passwordSlot(), slotId: fill(16, 0x90) };
+
+	it("asks for a key two people have once, and tries it for both", async () => {
+		get.mockResolvedValue(answer("aaa", 1));
+		const theirs = securityKeySlot("aaa");
+		theirs.payload[19] = 0x99;
+		const tries: { sameTry: boolean; payloadB64: string }[] = [];
+		const got = await withSecondFactor(
+			crypto,
+			vault(personSlot(1, key), personSlot(2, theirs)),
+			{ kind: "security-key" },
+			async ({ payloadB64 }, { sameTry }) => {
+				tries.push({ sameTry, payloadB64 });
+				return payloadB64 === bytesToBase64(theirs.payload) ? true : null;
+			},
+		);
+		expect(got!.slot.payload).toEqual(theirs.payload);
+		expect(get).toHaveBeenCalledTimes(1);
+		expect(get.mock.calls[0]![0].allow).toHaveLength(1);
+		expect(tries).toEqual([
+			{ sameTry: false, payloadB64: bytesToBase64(key.payload) },
+			{ sameTry: true, payloadB64: bytesToBase64(theirs.payload) },
+		]);
+	});
+
+	it("has no one password to go by, and keeps every one of them", () => {
+		for (const blob of [vault(passwordSlot(), robin), vault(personSlot(1, key), robin)]) {
+			expect(masterPasswordId(blob)).toBeUndefined();
+			expect(() => upsertPasswordSlot(blob, passwordSlot())).toThrow(/more than one/);
+			expect(() => removePasswordSlot(blob)).toThrow(/more than one/);
+		}
+		expect(masterPasswordId(vault(passwordSlot()))).toBeDefined();
+	});
+
+	it("asks for nothing more where every password opens it alone", () => {
+		expect(secondFactorsOf(vault(passwordSlot(), robin))).toBeNull();
 	});
 });

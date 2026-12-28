@@ -5,7 +5,11 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SecurityKeyError, type SecurityKeyPinAdapter } from "../../../adapters/security-key";
 import { type Platform, PlatformProvider } from "../../../context/PlatformContext";
-import { type SecondFactor, SecondFactorError } from "../../../vault/two-factor";
+import {
+	type SecondFactor,
+	SecondFactorError,
+	type SecondFactors,
+} from "../../../vault/two-factor";
 import { Auth } from "./Auth";
 
 // The unlock screen with a security key plugged in, where Bramble asks for its PIN itself.
@@ -167,7 +171,7 @@ describe("Auth for a vault with a second factor", () => {
 				target: { files: [new File([text], name)] },
 			});
 		});
-	const with2fa = (secondFactors: { keyFile: boolean; securityKey: boolean }, more = {}) => {
+	const with2fa = (secondFactors: SecondFactors, more = {}) => {
 		vault.state = { hasWebauthnSlot: false, secondFactors, ...more };
 	};
 	const KEY_FILE = { keyFile: true, securityKey: false };
@@ -328,6 +332,71 @@ describe("Auth for a vault with a second factor", () => {
 		fireEvent.click(screen.getByText("Use key file instead"));
 		fireEvent.click(screen.getByText("Choose key file"));
 		expect(popup.openWindow).toHaveBeenCalledOnce();
+	});
+
+	describe("that not everyone who opens it needs", () => {
+		const NOT_ALL: SecondFactors = { ...KEY_FILE, notForAll: true };
+		const refuse = () =>
+			h.unlock.mockRejectedValueOnce(
+				new SecondFactorError("or-second-factor", "Or the other half."),
+			);
+
+		it("asks for it once the password alone didn't do", async () => {
+			with2fa(NOT_ALL);
+			await mount(null);
+			expect(screen.queryByText("Choose key file")).toBeNull();
+			type("Master password", "pw");
+			refuse();
+			await submit();
+			expect(h.unlock).toHaveBeenLastCalledWith("pw", undefined, undefined);
+			expect(screen.getByRole("alert").textContent).toBe("Or the other half.");
+			await pick("the file");
+			await submit();
+			expect(h.unlock).toHaveBeenLastCalledWith("pw", undefined, {
+				kind: "key-file",
+				text: "the file",
+			});
+		});
+
+		it("still takes a password alone after a typo", async () => {
+			with2fa({ ...BOTH, notForAll: true });
+			await mount();
+			type("Master password", "wp");
+			refuse();
+			await submit();
+			expect(screen.getByLabelText("Security key PIN")).toBeTruthy();
+			type("Master password", "pw");
+			await submit();
+			expect(h.unlock).toHaveBeenLastCalledWith("pw", undefined, undefined);
+		});
+
+		it("keeps the password in the popup where the second factor needs a window", async () => {
+			with2fa(NOT_ALL);
+			popup.canPopOut = true;
+			await mount(null);
+			expect(screen.queryByText("Unlock in a window")).toBeNull();
+			type("Master password", "wp");
+			refuse();
+			await submit();
+			expect(screen.getByRole("alert").textContent).toBe("Or the other half.");
+			expect(screen.queryByText("Choose key file")).toBeNull();
+			type("Master password", "pw");
+			await submit();
+			expect(h.unlock).toHaveBeenLastCalledWith("pw", undefined, undefined);
+			fireEvent.click(screen.getByText("Unlock in a window"));
+			expect(popup.openWindow).toHaveBeenCalledOnce();
+		});
+
+		it("takes the password where this app can't ask for the rest", async () => {
+			with2fa({ keyFile: false, securityKey: true, notForAll: true });
+			keys.reachable = false;
+			await mount(null);
+			type("Master password", "pw");
+			refuse();
+			await submit();
+			expect(screen.getByText("Or the other half.")).toBeTruthy();
+			expect(screen.queryByText("This vault's second factor doesn't work in this app.")).toBeNull();
+		});
 	});
 
 	it("goes straight to the emergency code when nothing else can be given here", async () => {

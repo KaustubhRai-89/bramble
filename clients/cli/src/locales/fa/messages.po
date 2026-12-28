@@ -583,6 +583,10 @@ msgstr "کد اضطراری نادرست"
 msgid "Incorrect master password"
 msgstr "رمز عبور اصلی نادرست است"
 
+#: clients/cli/src/session/session.ts
+msgid "Incorrect master password, or it also needs a second factor: pass --key-file <file>, or --emergency-code."
+msgstr "رمز عبور اصلی نادرست است، یا به عامل دوم هم نیاز دارد: --key-file <file> را بدهید، یا --emergency-code."
+
 #: clients/cli/src/commands/context.ts
 msgid "Incorrect master password. Try again."
 msgstr "رمز عبور اصلی نادرست است. دوباره تلاش کنید."
@@ -1365,6 +1369,10 @@ msgstr "عامل دوم این گاوصندوق در ترمینال کار نم�
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't check this vault's master password. Run `bramble update`, then try again."
 msgstr "این نسخه از Bramble نمی‌تواند رمز عبور اصلی این گاوصندوق را بررسی کند. `bramble update` را اجرا کنید، سپس دوباره تلاش کنید."
+
+#: clients/cli/src/session/session.ts
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Run `bramble update`, then try again."
+msgstr "این نسخه از Bramble نمی‌تواند این کار را برای گاوصندوقی که با بیش از یک رمز عبور اصلی باز می‌شود انجام دهد. `bramble update` را اجرا کنید، سپس دوباره تلاش کنید."
 
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't do that for a vault with two-factor on. Run `bramble update`, then try again."

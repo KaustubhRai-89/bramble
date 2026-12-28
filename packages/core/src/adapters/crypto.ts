@@ -86,7 +86,12 @@ export interface UnwrapPasswordSlotInput extends WrapPasswordSlotInput {
 	/** The key it opens takes the place of the one loaded now (pairing again), so the unwrap is
 	 * refused if the vault got locked meanwhile. The extension's sync keys move between the two. */
 	replacesKey?: boolean;
+	sameTry?: SameTry;
 }
+
+/** Another slot for the password just tried, whoever's it is: the two count as one try where the
+ * device counts them (Android, UnlockAttempts.kt). Only after a try that was let through. */
+export type SameTry = boolean;
 
 export interface VerifyPasswordSlotInput extends WrapPasswordSlotInput {
 	verifierB64: string;
@@ -117,6 +122,7 @@ export interface UnwrapTwoFactorSlotInput {
 	payloadB64: string;
 	/** The factor's 32 bytes: a security key's, this device's or a key file's. */
 	secretB64: string;
+	sameTry?: SameTry;
 }
 
 /** A second factor to make a slot for: a slot's `params` and the factor's 32 bytes, base64. */

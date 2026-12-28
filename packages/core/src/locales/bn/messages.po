@@ -3801,6 +3801,10 @@ msgstr "ভুল মাস্টার পাসওয়ার্ড"
 msgid "Incorrect master password for this backup."
 msgstr "এই ব্যাকআপের মাস্টার পাসওয়ার্ড ভুল।"
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "Incorrect master password, or it also needs your second factor."
+msgstr "ভুল মাস্টার পাসওয়ার্ড, অথবা এর জন্য আপনার দ্বিতীয় ফ্যাক্টরও প্রয়োজন।"
+
 #: packages/core/src/hooks/useVault.tsx
 #~ msgid "Incorrect recovery code"
 #~ msgstr "ভুল রিকভারি কোড"
@@ -7902,6 +7906,10 @@ msgstr "এই ভল্টটির দ্বিতীয় ফ্যাক্
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't check this vault's master password. Update Bramble, then try again."
 msgstr "Bramble-এর এই সংস্করণ এই ভল্টটির মাস্টার পাসওয়ার্ড পরীক্ষা করতে পারে না। Bramble আপডেট করুন, তারপর আবার চেষ্টা করুন।"
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Update Bramble, then try again."
+msgstr "একটির বেশি মাস্টার পাসওয়ার্ড দিয়ে খোলা ভল্টের জন্য এই Bramble সংস্করণ তা করতে পারে না। Bramble আপডেট করুন, তারপর আবার চেষ্টা করুন।"
 
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again."

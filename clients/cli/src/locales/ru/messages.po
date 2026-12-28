@@ -583,6 +583,10 @@ msgstr "Неверный аварийный код"
 msgid "Incorrect master password"
 msgstr "Неверный мастер-пароль"
 
+#: clients/cli/src/session/session.ts
+msgid "Incorrect master password, or it also needs a second factor: pass --key-file <file>, or --emergency-code."
+msgstr "Неверный мастер-пароль, или также нужен второй фактор: передайте --key-file <file> или --emergency-code."
+
 #: clients/cli/src/commands/context.ts
 msgid "Incorrect master password. Try again."
 msgstr "Неверный мастер-пароль. Повторите попытку."
@@ -1365,6 +1369,10 @@ msgstr "Второй фактор этого хранилища не работ�
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't check this vault's master password. Run `bramble update`, then try again."
 msgstr "Эта версия Bramble не может проверить мастер-пароль этого хранилища. Выполните `bramble update`, затем повторите попытку."
+
+#: clients/cli/src/session/session.ts
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Run `bramble update`, then try again."
+msgstr "Эта версия Bramble не может этого сделать для хранилища, которое открывается более чем одним мастер-паролем. Выполните `bramble update`, затем повторите попытку."
 
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't do that for a vault with two-factor on. Run `bramble update`, then try again."

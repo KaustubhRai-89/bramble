@@ -592,6 +592,10 @@ msgstr "잘못된 비상 코드"
 msgid "Incorrect master password"
 msgstr "마스터 비밀번호가 올바르지 않습니다"
 
+#: clients/cli/src/session/session.ts
+msgid "Incorrect master password, or it also needs a second factor: pass --key-file <file>, or --emergency-code."
+msgstr "마스터 비밀번호가 올바르지 않거나, 두 번째 인증 수단도 필요할 수 있습니다: --key-file <file> 또는 --emergency-code를 지정하세요."
+
 #: clients/cli/src/commands/context.ts
 msgid "Incorrect master password. Try again."
 msgstr "마스터 비밀번호가 올바르지 않습니다. 다시 시도하십시오."
@@ -1382,6 +1386,10 @@ msgstr "이 보관함의 두 번째 인증 수단은 터미널에서 작동하�
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't check this vault's master password. Run `bramble update`, then try again."
 msgstr "이 버전의 Bramble은 이 보관함의 마스터 비밀번호를 확인할 수 없습니다. `bramble update`를 실행한 다음 다시 시도하세요."
+
+#: clients/cli/src/session/session.ts
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Run `bramble update`, then try again."
+msgstr "이 버전의 Bramble은 마스터 비밀번호가 둘 이상인 보관함에서는 그렇게 할 수 없습니다. `bramble update`를 실행한 다음 다시 시도하세요."
 
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't do that for a vault with two-factor on. Run `bramble update`, then try again."

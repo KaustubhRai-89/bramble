@@ -3105,6 +3105,10 @@ msgstr "Неверный мастер-пароль"
 msgid "Incorrect master password for this backup."
 msgstr "Неверный мастер-пароль для этой резервной копии."
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "Incorrect master password, or it also needs your second factor."
+msgstr "Неверный мастер-пароль или также требуется ваш второй фактор."
+
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
 msgid "Increase contrast"
 msgstr "Увеличить контрастность"
@@ -6390,6 +6394,10 @@ msgstr "Второй фактор этого хранилища не работ�
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't check this vault's master password. Update Bramble, then try again."
 msgstr "Эта версия Bramble не может проверить мастер-пароль этого хранилища. Обновите Bramble, затем повторите попытку."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Update Bramble, then try again."
+msgstr "Эта версия Bramble не может этого сделать для хранилища, которое открывается более чем одним мастер-паролем. Обновите Bramble, затем повторите попытку."
 
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again."

@@ -3801,6 +3801,10 @@ msgstr "Senha mestra incorreta"
 msgid "Incorrect master password for this backup."
 msgstr "Senha mestra incorreta para este backup."
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "Incorrect master password, or it also needs your second factor."
+msgstr "Senha mestra incorreta, ou também é necessário o seu segundo fator."
+
 #: packages/core/src/hooks/useVault.tsx
 #~ msgid "Incorrect recovery code"
 #~ msgstr "Código de recuperação incorreto"
@@ -7906,6 +7910,10 @@ msgstr "O segundo fator deste cofre não funciona neste aplicativo."
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't check this vault's master password. Update Bramble, then try again."
 msgstr "Esta versão do Bramble não pode verificar a senha mestra deste cofre. Atualize o Bramble e tente novamente."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Update Bramble, then try again."
+msgstr "Esta versão do Bramble não pode fazer isso para um cofre que abre com mais de uma senha mestra. Atualize o Bramble e tente novamente."
 
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again."

@@ -49,7 +49,7 @@ import { visibleEntries } from "@core/vault/visible";
 import {
 	decodeVaultBlob,
 	encodeVaultBlob,
-	findPasswordSlot,
+	findPasswordSlots,
 	findRecoverySlots,
 	type PasswordSlot,
 	type VaultBlob,
@@ -102,6 +102,7 @@ const wrong = (key: BackupKey) =>
 /** What a second factor was refused for, in words for a terminal. */
 const FACTOR_PROBLEMS: Record<SecondFactorProblem, MessageDescriptor> = {
 	needed: msg`This vault also needs its key file: \`bramble unlock --key-file <file>\`.`,
+	"or-second-factor": msg`Incorrect master password, or it also needs a second factor: pass --key-file <file>, or --emergency-code.`,
 	"not-a-key-file": msg`That isn't a Bramble key file.`,
 	"newer-key-file": msg`That key file needs a newer version of Bramble. Run \`bramble update\`, then try again.`,
 	"other-key-file": msg`That key file doesn't open this vault.`,
@@ -112,6 +113,7 @@ const FACTOR_PROBLEMS: Record<SecondFactorProblem, MessageDescriptor> = {
 	"cannot-check": msg`This version of Bramble can't check this vault's master password. Run \`bramble update\`, then try again.`,
 	"left-behind": msg`This version of Bramble can't do that for a vault with two-factor on. Run \`bramble update\`, then try again.`,
 	"needs-update": msg`This version of Bramble can't do that for a vault with two-factor on. Run \`bramble update\`, then try again.`,
+	"several-people": msg`This version of Bramble can't do that for a vault that opens with more than one master password. Run \`bramble update\`, then try again.`,
 };
 
 /** `e`, worded where it's about a second factor. */
@@ -297,12 +299,15 @@ export class VaultSession {
 			return false;
 		}
 		const { password, factor } = key;
-		const slot = findPasswordSlot(blob);
-		if (slot) return (await alone(slot, password)) && "alone";
-		if (!backupAsks(blob).password) {
-			throw new CliError(msg`This vault has no master password set.`);
+		for (const slot of findPasswordSlots(blob)) {
+			if (await alone(slot, password)) return "alone";
 		}
-		if (!factor) throw new SecondFactorError("needed");
+		const asks = backupAsks(blob);
+		if (!asks.password) throw new CliError(msg`This vault has no master password set.`);
+		if (!asks.secondFactors) return false;
+		if (!factor) {
+			throw new SecondFactorError(asks.secondFactors.notForAll ? "or-second-factor" : "needed");
+		}
 		const got = await withSecondFactor(this.crypto, blob, factor, async (half) =>
 			(await this.crypto.unwrapVekTwoFactor({ password, ...half })) ? true : null,
 		);
@@ -423,7 +428,8 @@ export class VaultSession {
 			),
 		});
 		const bytes = await body.read(0, body.size);
-		return { bytes, twoFactor: secondFactorsOf(decodeVaultBlob(bytes)) !== null };
+		const asks = secondFactorsOf(decodeVaultBlob(bytes));
+		return { bytes, twoFactor: asks !== null && !asks.notForAll };
 	}
 
 	/** Whether `password` is the open vault's master password, as the apps check it again before

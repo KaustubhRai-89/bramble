@@ -20,9 +20,12 @@ import {
 	toNewFactor,
 } from "../vault/two-factor-records";
 import {
+	changeTwoFactorSlots,
 	type Factor,
 	factorIdOf,
 	findTwoFactorSlots,
+	isShared,
+	isTwoFactor,
 	parseTwoFactorSlot,
 } from "../vault/two-factor-slot";
 import {
@@ -220,6 +223,20 @@ function ownSlots(vault: VaultBlob): string[] | null {
 		.map((s) => bytesToBase64(s.payload));
 }
 
+/** The backup of a vault several people open: for each, their own two-factor slots that open it
+ * elsewhere. What this device kept was made for one password, so it stays out. */
+function sharedBackup(
+	vault: VaultBlob,
+	on: boolean,
+): { vault: VaultBlob | null } | { need: "factor" } {
+	if (!on) return { vault: null };
+	const own = vault.slots.filter(isTwoFactor).flatMap(({ payload }) => {
+		const kept = changeTwoFactorSlots(payload, (p) => (opensAnywhere(bytesToBase64(p)) ? p : null));
+		return kept ? [bytesToBase64(kept)] : [];
+	});
+	return own.length > 0 ? { vault: withBackupSlots(vault, own) } : { need: "factor" };
+}
+
 /**
  * What every backup writer hands `planBackup`. Null while the feature is off: then nothing here
  * runs, and a backup is the vault's own bytes.
@@ -231,6 +248,7 @@ export function backupProtection(deps: KeptSlotsDeps, vaultId: string): BackupPr
 		asked: askedOf(deps.crypto),
 		async apply(vault, asked) {
 			const { on, kept, closed } = await store.read();
+			if (isShared(vault)) return sharedBackup(vault, on || asked.on);
 			const own = ownSlots(vault);
 			if (!own && !asked.on && !on) return { vault: null };
 			if (own?.length) return { vault: withBackupSlots(vault, own) };
@@ -267,6 +285,7 @@ export function backupProtectionTyped(
 			return askedOf(deps.crypto)(read);
 		},
 		async apply(vault, asked) {
+			if (isShared(vault)) return sharedBackup(vault, asked.on || (await store.read()).on);
 			const own = ownSlots(vault);
 			if (!own && !asked.on && !(await store.read()).on) return { vault: null };
 			if (own?.length) return { vault: withBackupSlots(vault, own) };

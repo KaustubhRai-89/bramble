@@ -88,6 +88,15 @@ describe("native crypto: two-factor slots", () => {
 		expect(native.twoFactorMake).toHaveBeenCalledWith({ password: "pw", factors });
 	});
 
+	it("says when a slot is another one for the password just tried", async () => {
+		const m = await loadNativeCrypto();
+		await m.two_factor_unlock("pw", "P", "S", true);
+		await m.unwrap_vek_password("pw", "s", "id", "v", "wi", "wv", new Uint8Array([1]), true);
+		for (const call of [native.twoFactorUnlock, native.unwrapVekPassword]) {
+			expect(call).toHaveBeenLastCalledWith(expect.objectContaining({ sameTry: true }));
+		}
+	});
+
 	it("says how long to wait when Android makes the next try wait", async () => {
 		const m = await loadNativeCrypto();
 		native.twoFactorUnlock.mockRejectedValueOnce({ code: "UNLOCK_WAIT", data: { waitMs: 30_000 } });

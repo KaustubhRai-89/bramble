@@ -592,6 +592,10 @@ msgstr "ভুল জরুরি কোড"
 msgid "Incorrect master password"
 msgstr "ভুল মাস্টার পাসওয়ার্ড"
 
+#: clients/cli/src/session/session.ts
+msgid "Incorrect master password, or it also needs a second factor: pass --key-file <file>, or --emergency-code."
+msgstr "ভুল মাস্টার পাসওয়ার্ড, অথবা এর সাথে আরও একটি দ্বিতীয় ফ্যাক্টর লাগে: --key-file <file>, অথবা --emergency-code দিন।"
+
 #: clients/cli/src/commands/context.ts
 msgid "Incorrect master password. Try again."
 msgstr "ভুল মাস্টার পাসওয়ার্ড। আবার চেষ্টা করুন।"
@@ -1382,6 +1386,10 @@ msgstr "এই ভল্টটির দ্বিতীয় ফ্যাক্
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't check this vault's master password. Run `bramble update`, then try again."
 msgstr "Bramble-এর এই সংস্করণ এই ভল্টটির মাস্টার পাসওয়ার্ড পরীক্ষা করতে পারে না। `bramble update` চালান, তারপর আবার চেষ্টা করুন।"
+
+#: clients/cli/src/session/session.ts
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Run `bramble update`, then try again."
+msgstr "Bramble-এর এই সংস্করণ এমন একটি ভল্টের জন্য এটি করতে পারে না যা একাধিক মাস্টার পাসওয়ার্ড দিয়ে খোলে। `bramble update` চালান, তারপর আবার চেষ্টা করুন।"
 
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't do that for a vault with two-factor on. Run `bramble update`, then try again."

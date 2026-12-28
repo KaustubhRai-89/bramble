@@ -583,6 +583,10 @@ msgstr "رمز الطوارئ غير صحيح"
 msgid "Incorrect master password"
 msgstr "كلمة المرور الرئيسية غير صحيحة"
 
+#: clients/cli/src/session/session.ts
+msgid "Incorrect master password, or it also needs a second factor: pass --key-file <file>, or --emergency-code."
+msgstr "كلمة المرور الرئيسية غير صحيحة، أو أنها تحتاج أيضًا إلى عامل ثانٍ: مرّر --key-file <file>، أو --emergency-code."
+
 #: clients/cli/src/commands/context.ts
 msgid "Incorrect master password. Try again."
 msgstr "كلمة المرور الرئيسية غير صحيحة. أعد المحاولة."
@@ -1365,6 +1369,10 @@ msgstr "لا يعمل العامل الثاني لهذه الخزنة في ال�
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't check this vault's master password. Run `bramble update`, then try again."
 msgstr "لا يستطيع هذا الإصدار من Bramble فحص كلمة المرور الرئيسية لهذه الخزنة. شغّل `bramble update`، ثم أعد المحاولة."
+
+#: clients/cli/src/session/session.ts
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Run `bramble update`, then try again."
+msgstr "لا يستطيع هذا الإصدار من Bramble فعل ذلك لخزنة تُفتح بأكثر من كلمة مرور رئيسية واحدة. شغّل `bramble update`، ثم أعد المحاولة."
 
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't do that for a vault with two-factor on. Run `bramble update`, then try again."

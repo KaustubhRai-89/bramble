@@ -5,7 +5,13 @@ import { I18nProvider } from "@lingui/react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { type Platform, PlatformProvider } from "../../../context/PlatformContext";
-import { fill, passwordSlot, testVaultBlob, twoFactorSlot } from "../../../test/vault-fixtures";
+import {
+	fill,
+	passwordSlot,
+	personSlot,
+	testVaultBlob,
+	twoFactorSlot,
+} from "../../../test/vault-fixtures";
 import { SecondFactorError } from "../../../vault/two-factor";
 import { encodeVaultBlob, SLOT_KIND_RECOVERY, type VaultBlob } from "../../../vault-format";
 import { ImportShell } from "./ImportShell";
@@ -114,6 +120,26 @@ it("asks for a backup's second factor, and says when it's the wrong one", async 
 		factor: { kind: "key-file", text: "7K2M" },
 	});
 	expect(screen.getByText("Not it.")).toBeTruthy();
+});
+
+it("asks for a second factor only after the password, where not everyone needs one", async () => {
+	const robin = { ...passwordSlot(), slotId: fill(16, 0x90) };
+	await pickBramble(withSlots([personSlot(1, keyFile), robin]));
+	type("Backup's master password", "pw");
+	expect(screen.queryByText("Choose key file")).toBeNull();
+	vault.openBrambleFile.mockRejectedValueOnce(
+		new SecondFactorError("or-second-factor", "Or both."),
+	);
+	await press("Open file");
+	expect(vault.openBrambleFile.mock.calls[0]?.[1]).toEqual({ password: "pw" });
+	expect(screen.getByText("Or both.")).toBeTruthy();
+	await press("Type its code instead");
+	type("Key file code", "7K2M");
+	await press("Open file");
+	expect(vault.openBrambleFile.mock.calls[1]?.[1]).toEqual({
+		password: "pw",
+		factor: { kind: "key-file", text: "7K2M" },
+	});
 });
 
 it("says at once when the file isn't one it can open", async () => {

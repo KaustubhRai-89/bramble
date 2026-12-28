@@ -3,7 +3,7 @@
 
 import type { CryptoAdapter } from "../adapters/crypto";
 import type { SyncedSettings } from "../sync/entries-payload";
-import { masterPasswordId, secondFactorsOf } from "../vault/two-factor";
+import { masterPasswordId, SecondFactorError, secondFactorsOf } from "../vault/two-factor";
 import {
 	BACKUP_TWO_FACTOR,
 	type FactorRecord,
@@ -13,6 +13,7 @@ import {
 	sealFactorRemoval,
 	type TwoFactorRecord,
 } from "../vault/two-factor-records";
+import { isShared } from "../vault/two-factor-slot";
 import { type VaultBlob, verifierPrefix } from "../vault-format";
 import type { BackupBlocked } from "./archive";
 import { openBackupWith } from "./open-with";
@@ -57,7 +58,7 @@ export async function readBackupTwoFactor(
 	const waiting = "need" in to ? to.need : null;
 	if (waiting === "unlock") return null;
 	return {
-		vaultHasIt: secondFactorsOf(vault) !== null,
+		vaultHasIt: !isShared(vault) && secondFactorsOf(vault) !== null,
 		on: waiting !== null || ("vault" in to && to.vault !== null),
 		waiting,
 		factors,
@@ -93,6 +94,7 @@ export async function turnOnBackupTwoFactor(
 	deps: TurnOnDeps,
 	settings: SyncedSettings | undefined,
 ): Promise<void> {
+	if (isShared(deps.vault)) throw new SecondFactorError("several-people");
 	const factors = await backupFactors(deps.crypto, settings);
 	if (factors.length === 0) throw new FactorNotProvenError();
 	await switchOn(deps, await makeBackupSlots(deps.crypto, deps.password, factors));
@@ -110,6 +112,7 @@ export async function addBackupFactor(
 	given?: string,
 ): Promise<void> {
 	const { crypto, password, vault } = deps;
+	if (isShared(vault)) throw new SecondFactorError("several-people");
 	const before = await backupFactors(crypto, settings);
 	// Last, so its slot is the last one made.
 	const slots = await makeBackupSlots(crypto, password, [...before, { record }]);

@@ -3105,6 +3105,10 @@ msgstr "رمز عبور اصلی نادرست است"
 msgid "Incorrect master password for this backup."
 msgstr "رمز عبور اصلی برای این نسخه پشتیبان نادرست است."
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "Incorrect master password, or it also needs your second factor."
+msgstr "رمز عبور اصلی نادرست است، یا به عامل دوم شما هم نیاز دارد."
+
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
 msgid "Increase contrast"
 msgstr "افزایش کنتراست"
@@ -6390,6 +6394,10 @@ msgstr "عامل دوم این گاوصندوق در این برنامه کار 
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't check this vault's master password. Update Bramble, then try again."
 msgstr "این نسخه از Bramble نمی‌تواند رمز عبور اصلی این گاوصندوق را بررسی کند. Bramble را به‌روزرسانی کنید، سپس دوباره تلاش کنید."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Update Bramble, then try again."
+msgstr "این نسخه از Bramble نمی‌تواند این کار را برای گاوصندوقی که با بیش از یک رمز عبور اصلی باز می‌شود انجام دهد. Bramble را به‌روزرسانی کنید، سپس دوباره تلاش کنید."
 
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again."

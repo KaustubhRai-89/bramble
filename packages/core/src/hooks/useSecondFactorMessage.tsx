@@ -10,6 +10,8 @@ export function useSecondFactorMessage(): (e: unknown) => unknown {
 			switch (reason) {
 				case "needed":
 					return t`This vault also needs your second factor.`;
+				case "or-second-factor":
+					return t`Incorrect master password, or it also needs your second factor.`;
 				case "not-a-key-file":
 					return t`That isn't a Bramble key file, or its code has a typo.`;
 				case "newer-key-file":
@@ -30,6 +32,8 @@ export function useSecondFactorMessage(): (e: unknown) => unknown {
 					return t`One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again.`;
 				case "needs-update":
 					return t`This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again.`;
+				case "several-people":
+					return t`This version of Bramble can't do that for a vault that opens with more than one master password. Update Bramble, then try again.`;
 			}
 		},
 		[t],

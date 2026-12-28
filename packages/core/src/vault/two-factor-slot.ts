@@ -3,11 +3,25 @@
 // refuses exactly the payloads the core does.
 //
 //   layout(1) kdf(1) factor(1) slotId(16) salt(16) n(2, BE) params(n) then 152 sealed bytes
+//
+// Where more than one person's password opens the file, each person's slots sit together in one, so
+// that nobody's is taken for a leftover of somebody else's:
+//
+//   layout(1) = 2, personId(16) count(1) then count times: length(2, BE) and a whole slot as above
 
 import { base64ToBytes, bytesToBase64, bytesToHex } from "../util/bytes";
-import { type OpaqueSlot, SLOT_KIND_TWO_FACTOR, type Slot, type VaultBlob } from "../vault-format";
+import {
+	findPasswordSlots,
+	type OpaqueSlot,
+	SLOT_KIND_TWO_FACTOR,
+	type Slot,
+	type VaultBlob,
+} from "../vault-format";
 
 const LAYOUT = 1;
+const LAYOUT_PERSON = 2;
+const PERSON_ID_LEN = 16;
+const PERSON_HEAD_LEN = 1 + PERSON_ID_LEN + 1;
 const KDF_ARGON2ID = 1;
 export const FACTOR_SECURITY_KEY = 1;
 const FACTOR_DEVICE = 2;
@@ -118,14 +132,73 @@ export function parseTwoFactorSlot(payload: Uint8Array): TwoFactorSlot | null {
 	return factor && { payload, salt: payload.slice(SALT_AT, PARAMS_LEN_AT), factor };
 }
 
+/** One person's two-factor slots, in a file more than one person's password opens. */
+export interface PersonSlot {
+	personId: Uint8Array;
+	/** Each as it would be in a slot of its own. */
+	payloads: Uint8Array[];
+}
+
+const isPersonSlot = (payload: Uint8Array): boolean => payload[0] === LAYOUT_PERSON;
+
+/** Null for one this build can't take apart, which stays in the file as it is. */
+function readPersonSlot(payload: Uint8Array): PersonSlot | null {
+	if (!isPersonSlot(payload) || payload.length < PERSON_HEAD_LEN) return null;
+	const payloads: Uint8Array[] = [];
+	let at = PERSON_HEAD_LEN;
+	for (let left = payload[PERSON_HEAD_LEN - 1]!; left > 0; left--) {
+		if (at + 2 > payload.length) return null;
+		const end = at + 2 + ((payload[at]! << 8) | payload[at + 1]!);
+		if (end > payload.length) return null;
+		payloads.push(payload.slice(at + 2, end));
+		at = end;
+	}
+	if (at !== payload.length || payloads.length === 0) return null;
+	return { personId: payload.slice(1, 1 + PERSON_ID_LEN), payloads };
+}
+
+export function personSlotPayload({ personId, payloads }: PersonSlot): Uint8Array {
+	return Uint8Array.from([
+		LAYOUT_PERSON,
+		...personId,
+		payloads.length,
+		...payloads.flatMap((p) => [p.length >> 8, p.length & 0xff, ...p]),
+	]);
+}
+
 export const isTwoFactor = (slot: Slot): slot is OpaqueSlot => slot.kind === SLOT_KIND_TWO_FACTOR;
 
+/** The two-factor slots in one slot of the file. */
+const payloadsIn = (payload: Uint8Array): Uint8Array[] =>
+	readPersonSlot(payload)?.payloads ?? [payload];
+
+/** `payload` with each two-factor slot in it as `change` returns it, or left out where that's null.
+ * Null when none is left. */
+export function changeTwoFactorSlots(
+	payload: Uint8Array,
+	change: (payload: Uint8Array) => Uint8Array | null,
+): Uint8Array | null {
+	const person = readPersonSlot(payload);
+	if (!person) return change(payload);
+	const payloads = person.payloads.flatMap((p) => change(p) ?? []);
+	return payloads.length > 0 ? personSlotPayload({ ...person, payloads }) : null;
+}
+
+/** Whether more than one person's master password may open this file. Then no slot says whose
+ * password was just typed until it opens, and one that doesn't open is no leftover. */
+export function isShared(blob: VaultBlob): boolean {
+	return (
+		findPasswordSlots(blob).length > 1 ||
+		blob.slots.some((slot) => isTwoFactor(slot) && isPersonSlot(slot.payload))
+	);
+}
+
 export const isUsableTwoFactor = (slot: Slot): boolean =>
-	isTwoFactor(slot) && parseTwoFactorSlot(slot.payload) !== null;
+	isTwoFactor(slot) && payloadsIn(slot.payload).some((p) => parseTwoFactorSlot(p) !== null);
 
 /** Every two-factor slot's payload, whether or not this build can use it. */
 export function twoFactorPayloads(blob: VaultBlob): Uint8Array[] {
-	return blob.slots.filter(isTwoFactor).map((slot) => slot.payload);
+	return blob.slots.filter(isTwoFactor).flatMap((slot) => payloadsIn(slot.payload));
 }
 
 /** The two-factor slots this build can use. */

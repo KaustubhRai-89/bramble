@@ -149,9 +149,11 @@ class NativeCryptoPlugin : Plugin() {
         }
     }
 
-    // Counted with the providers' tries.
+    // Counted with the providers' tries. `sameTry`: another person's slot, for the password the last
+    // call counted.
     private fun tryUnlock(call: PluginCall, unlock: () -> Boolean) {
-        when (val tried = UnlockAttempts.attempt(context, unlock)) {
+        val sameTry = call.getBoolean("sameTry", false) == true
+        when (val tried = UnlockAttempts.attempt(context, sameTry, unlock)) {
             is UnlockAttempts.Try.Wait ->
                 call.reject("Too many tries", "UNLOCK_WAIT", JSObject().put("waitMs", tried.ms))
             is UnlockAttempts.Try.Done -> call.resolve(JSObject().put("value", tried.ok))

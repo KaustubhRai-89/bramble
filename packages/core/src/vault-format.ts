@@ -362,6 +362,11 @@ export function findPasswordSlot(blob: VaultBlob): PasswordSlot | null {
 	return null;
 }
 
+/** Every master-password slot: more than one where several people's passwords open this file. */
+export function findPasswordSlots(blob: VaultBlob): PasswordSlot[] {
+	return blob.slots.filter((slot): slot is PasswordSlot => slot.kind === SLOT_KIND_PASSWORD);
+}
+
 /** All security-key slots on the vault. */
 export function findWebauthnSlots(blob: VaultBlob): WebauthnSlot[] {
 	const out: WebauthnSlot[] = [];

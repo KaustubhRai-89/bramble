@@ -95,6 +95,9 @@ export async function secondFactorFor(
 		);
 	}
 	if (!asks.secondFactors) return undefined;
+	// The password may be one that needs nothing more, which only trying it tells.
+	const { notForAll } = asks.secondFactors;
+	if (notForAll && (keyFile === undefined || !asks.secondFactors.keyFile)) return undefined;
 	if (!asks.secondFactors.keyFile) {
 		throw new CliError(
 			vault

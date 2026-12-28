@@ -7,7 +7,13 @@ import { act, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UnlockWaitError } from "../adapters/crypto";
 import type { Platform } from "../context/PlatformContext";
-import { fill, passwordSlot, testVaultBlob, twoFactorSlot } from "../test/vault-fixtures";
+import {
+	fill,
+	passwordSlot,
+	personSlot,
+	testVaultBlob,
+	twoFactorSlot,
+} from "../test/vault-fixtures";
 import { mountVault } from "../test/vault-harness";
 import { bytesToBase64 } from "../util/bytes";
 import { SLOT_CHANGES_KEY } from "../vault/erase-vault";
@@ -297,6 +303,89 @@ describe("what this version can't do to a two-factor vault", () => {
 			() => actions().disableMasterPassword(),
 		]) {
 			expect(await refusal(run())).toMatch(/for a vault with two-factor on/);
+		}
+		expect(d.crypto.rotateVek).not.toHaveBeenCalled();
+		expect(d.files.live).toEqual(d.file);
+	});
+});
+
+describe("a vault several people's passwords open", () => {
+	const SAM = keyFileSlot("AAAA", 0x31);
+	const ALEX = keyFileSlot("AAAA", 0x51);
+	const robin: Slot = { ...passwordSlot(), slotId: fill(16, 0x91) };
+	const kim: Slot = { ...passwordSlot(), slotId: fill(16, 0xb1) };
+	const slots = [recovery, personSlot(1, SAM), personSlot(2, ALEX), robin, kim];
+	const family = (inFile: Slot[] = slots) => {
+		const d = platform(inFile, [
+			[SAM, { password: "sam", vek: VEK }],
+			[ALEX, { password: "alex", vek: VEK }],
+		]);
+		const opens = async (i: { password: string; slotIdB64: string }) =>
+			i.password === (i.slotIdB64 === bytesToBase64(fill(16, 0x91)) ? "robin" : "kim");
+		const load = d.crypto.unwrapVekPassword.getMockImplementation()!;
+		d.crypto.unwrapVekPassword.mockImplementation(
+			(async (i: never) => (await opens(i)) && load()) as never,
+		);
+		(d.crypto as unknown as Record<string, unknown>).verifyPasswordSlot = opens;
+		return d;
+	};
+	const sameTries = (d: ReturnType<typeof platform>) =>
+		[d.crypto.unwrapVekPassword, d.crypto.unwrapVekTwoFactor].map((f) =>
+			(f.mock.calls as unknown as [{ sameTry?: boolean }][]).map(([i]) => i.sameTry ?? false),
+		);
+
+	it.each([
+		["robin", undefined],
+		["kim", undefined],
+		["sam", factor("AAAA")],
+		["alex", factor("AAAA")],
+	])("opens for %s, and leaves everyone's way in", async (password, given) => {
+		const d = family();
+		const { actions, state } = await mount(d);
+		expect(state().secondFactors).toMatchObject({ keyFile: true, notForAll: true });
+		await act(() => actions().unlock(password, undefined, given));
+		expect(state().isLocked).toBe(false);
+		expect(state().slotChanges).toBeNull();
+		expect(d.files.live).toEqual(d.file);
+		expect(await actions().verifyMasterPassword(password)).toBe(true);
+		expect(await actions().verifyMasterPassword("no")).toBe(false);
+	});
+
+	it("counts a password as one try, however many slots it's tried on", async () => {
+		const d = family();
+		const { actions } = await mount(d);
+		expect(await refusal(actions().unlock("no", undefined, factor("AAAA")))).toBe(
+			"Incorrect master password",
+		);
+		expect(sameTries(d)).toEqual([
+			[false, true],
+			[true, true],
+		]);
+	});
+
+	it("says a second factor may be what's missing", async () => {
+		const { actions, state } = await mount(family());
+		expect(await refusal(actions().unlock("sam"))).toBe(
+			"Incorrect master password, or it also needs your second factor.",
+		);
+		expect(state().isLocked).toBe(true);
+	});
+
+	it.each([
+		["with a second factor among them", slots],
+		["each alone", [recovery, robin, kim]],
+	])("isn't given a new password or secret by this version, %s", async (_, inFile) => {
+		const d = family(inFile);
+		const { actions } = await mount(d);
+		await act(() => actions().unlock("robin"));
+		const auth = { password: "robin" };
+		for (const run of [
+			() => actions().changeMasterPassword(NEW_PW, "robin"),
+			() => actions().setMasterPassword(NEW_PW, auth),
+			() => actions().disableMasterPassword(),
+			() => actions().rotateSecret("robin"),
+		]) {
+			expect(await refusal(run())).toMatch(/opens with more than one master password/);
 		}
 		expect(d.crypto.rotateVek).not.toHaveBeenCalled();
 		expect(d.files.live).toEqual(d.file);

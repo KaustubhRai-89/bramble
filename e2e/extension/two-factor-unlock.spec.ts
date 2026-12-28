@@ -1,6 +1,15 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { BrowserContext, Page } from "@playwright/test";
+import {
+	personSlotPayload,
+	twoFactorPayloads,
+} from "../../packages/core/src/vault/two-factor-slot";
+import {
+	decodeVaultBlob,
+	encodeVaultBlob,
+	SLOT_KIND_TWO_FACTOR,
+} from "../../packages/core/src/vault-format";
 import { expect, test } from "./fixtures";
 import {
 	entryRow,
@@ -18,6 +27,7 @@ import {
 const FIXTURES = path.join(import.meta.dirname, "../../clients/extension/src/fixtures/two-factor");
 const made = JSON.parse(readFileSync(path.join(FIXTURES, "vault.json"), "utf8")) as {
 	password: string;
+	oldPassword: string;
 	emergencyCode: string;
 	login: { name: string };
 	keyFile: string;
@@ -138,4 +148,52 @@ test("a two-factor backup restored with its emergency code takes a new password 
 	await giveKeyFile(popup);
 	await pressUnlock(popup);
 	await expectUnlocked(popup);
+});
+
+// Two people's passwords open the one vault: Sam's needs a key file beside it, and Robin's doesn't.
+test("a vault two people open asks for a second factor only once a password alone didn't do", async ({
+	context,
+	extensionId,
+}) => {
+	const blob = decodeVaultBlob(readFileSync(path.join(FIXTURES, "old-password.bramble")));
+	const sams = personSlotPayload({
+		personId: new Uint8Array(16).fill(1),
+		payloads: twoFactorPayloads(blob),
+	});
+	const slots = blob.slots.filter((s) => s.kind !== SLOT_KIND_TWO_FACTOR);
+	slots.push({ kind: SLOT_KIND_TWO_FACTOR, payload: sams });
+	const file = test.info().outputPath("family.bramble");
+	writeFileSync(file, encodeVaultBlob({ ...blob, slots }));
+	const SAM = made.oldPassword;
+	const ROBIN = made.password;
+	const alsoNeeds = /Incorrect master password, or it also needs your second factor/;
+
+	const setup = await context.newPage();
+	await setup.goto(`${optionsUrl(extensionId)}?screen=restore`);
+	await pickBackup(setup, file);
+	await setup.getByLabel("Backup's master password").fill(SAM);
+	await setup.getByRole("button", { name: "Restore vault", exact: true }).click();
+	await expect(setup.getByText(alsoNeeds)).toBeVisible();
+	await useKeyFile(setup);
+	await giveKeyFile(setup);
+	await setup.getByRole("button", { name: "Restore vault", exact: true }).click();
+	await expect(setup.getByRole("heading", { name: /Vault unlocked/i })).toBeVisible();
+
+	const popup = await context.newPage();
+	await openPopup(popup, extensionId, { detached: true });
+	await expect(entryRow(popup, made.login.name)).toBeVisible();
+	await lock(popup);
+	await expect(popup.getByRole("button", { name: "Use key file instead" })).toBeHidden();
+	await unlock(popup, ROBIN);
+	await expect(entryRow(popup, made.login.name)).toBeVisible();
+	await lock(popup);
+
+	// Robin's unlock left Sam's way in as it was.
+	await popup.getByLabel("Master password", { exact: true }).fill(SAM);
+	await pressUnlock(popup);
+	await expect(popup.getByText(alsoNeeds)).toBeVisible();
+	await useKeyFile(popup);
+	await giveKeyFile(popup);
+	await pressUnlock(popup);
+	await expect(entryRow(popup, made.login.name)).toBeVisible();
 });

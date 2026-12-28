@@ -10,7 +10,7 @@ import type { SyncedSettings } from "../sync/entries-payload";
 import { type VaultBuildCrypto, wrapPasswordSlot } from "../vault/build-vault";
 import { checkMasterPassword } from "../vault/two-factor";
 import { readBackupSwitch, UNLOCK_TWO_FACTOR } from "../vault/two-factor-records";
-import { factorIdOf, isTwoFactor, twoFactorPayloads } from "../vault/two-factor-slot";
+import { factorIdOf, isShared, isTwoFactor, twoFactorPayloads } from "../vault/two-factor-slot";
 import type { VaultBlob } from "../vault-format";
 
 /** Where the note is: `backup.restored:<vaultId>`, naming the factors of the slots it wrote. */
@@ -51,6 +51,8 @@ export async function ownSlotsAgain(
 	if (noted === undefined || noted === null) return null;
 	const settled = () => deps.meta.removeMeta(key);
 	const onlyBackupsAsk =
+		// Where several people open it, a second factor is that person's own.
+		!isShared(vault) &&
 		noted === factorsIn(vault) &&
 		!settings?.[UNLOCK_TWO_FACTOR]?.value &&
 		(await readBackupSwitch(deps.crypto, settings)) === true;

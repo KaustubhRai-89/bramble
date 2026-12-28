@@ -6,6 +6,7 @@ import type { CryptoAdapter } from "../adapters/crypto";
 import { base64ToBytes, bytesToBase64, sameBytes } from "../util/bytes";
 import {
 	findPasswordSlot,
+	findPasswordSlots,
 	type PasswordSlot,
 	SLOT_KIND_TWO_FACTOR,
 	type Slot,
@@ -15,9 +16,12 @@ import {
 import { type VaultBuildCrypto, wrapPasswordSlot } from "./build-vault";
 import { isLoneKey, upsertPasswordSlot } from "./slot-policy";
 import {
+	changeTwoFactorSlots,
 	type Factor,
 	findTwoFactorSlots,
+	isShared,
 	isTwoFactor,
+	isUsableTwoFactor,
 	type TwoFactorSlot,
 	twoFactorPayloads,
 } from "./two-factor-slot";
@@ -38,11 +42,15 @@ export type SecondFactor =
 export interface SecondFactors {
 	keyFile: boolean;
 	securityKey: boolean;
+	/** Several people open this vault, and some of them with their master password only. */
+	notForAll?: true;
 }
 
 export type SecondFactorProblem =
 	/** The vault asks for one, and none was given. */
 	| "needed"
+	/** No password opened it without one. It may be wrong, or be one that needs its second factor. */
+	| "or-second-factor"
 	| "not-a-key-file"
 	| "newer-key-file"
 	| "other-key-file"
@@ -58,7 +66,9 @@ export type SecondFactorProblem =
 	/** A slot can't be made again for a new password. Nothing was changed. */
 	| "left-behind"
 	/** This version doesn't do that to a two-factor vault. Nothing was changed. */
-	| "needs-update";
+	| "needs-update"
+	/** Nor to a vault that several people open. */
+	| "several-people";
 
 /** Why a second factor, or something asked of a two-factor vault, was turned down. Never a wrong
  * password: that is a plain "no". `useSecondFactorMessage` words it. */
@@ -85,11 +95,13 @@ function askableKeys(slots: TwoFactorSlot[]): KeySlot[] {
 /** What the vault asks for beside its master password. Null when it asks for nothing: it has no
  * two-factor slot, or an older Bramble put a password back that opens it alone. */
 export function secondFactorsOf(blob: VaultBlob): SecondFactors | null {
-	if (findPasswordSlot(blob) || twoFactorPayloads(blob).length === 0) return null;
+	const alone = findPasswordSlots(blob).length > 0;
+	if ((alone && !isShared(blob)) || twoFactorPayloads(blob).length === 0) return null;
 	const slots = findTwoFactorSlots(blob);
 	return {
 		keyFile: slots.some((s) => s.factor.kind === "key-file"),
 		securityKey: askableKeys(slots).length > 0,
+		...(alone ? { notForAll: true } : {}),
 	};
 }
 
@@ -99,11 +111,18 @@ export function hasMasterPassword(blob: VaultBlob): boolean {
 }
 
 /** What names the vault's password and key together: new when either is. The password slot's id, or
- * the salt every two-factor slot of one password shares. */
+ * the salt every two-factor slot of one password shares. None where several people have one each. */
 export function masterPasswordId(blob: VaultBlob): string | undefined {
+	if (isShared(blob)) return undefined;
 	const id = findPasswordSlot(blob)?.slotId ?? findTwoFactorSlots(blob)[0]?.salt;
 	return id && bytesToBase64(id);
 }
+
+/** Whether one tap answers for both slots. */
+const sameKey = (a: KeySlot, b: KeySlot): boolean =>
+	sameBytes(a.factor.credentialId, b.factor.credentialId) &&
+	sameBytes(a.factor.prfSalt, b.factor.prfSalt) &&
+	a.factor.pin === b.factor.pin;
 
 /** One prompt for every key, asked the way they were added: a key's secret differs with its PIN. */
 async function tapKey(slots: KeySlot[], pin: string | undefined) {
@@ -115,7 +134,10 @@ async function tapKey(slots: KeySlot[], pin: string | undefined) {
 				: "discouraged";
 	const ask = (keys: KeySlot[], rpIds: (string | undefined)[]) =>
 		getPrfSecretAcrossRpIds(
-			keys.map((s) => ({ credentialId: s.factor.credentialId, salt: s.factor.prfSalt })),
+			// Two people can have the same key. It's asked for once.
+			keys
+				.filter((s, i) => keys.findIndex((other) => sameKey(other, s)) === i)
+				.map((s) => ({ credentialId: s.factor.credentialId, salt: s.factor.prfSalt })),
 			keys[0]!.factor.prfSalt,
 			rpIds,
 			verify(keys),
@@ -144,28 +166,37 @@ async function tapKey(slots: KeySlot[], pin: string | undefined) {
 
 /**
  * Get the second factor and hand it to `open` with the slot it belongs to. `open` answers null when
- * the two halves don't open the slot, and so does this: which half was wrong can't be told.
+ * the two halves don't open the slot, and so does this: which half was wrong can't be told. It is
+ * called once for each person who has that key or key file, all but the first time with `sameTry`.
  */
 export async function withSecondFactor<T>(
 	crypto: Pick<CryptoAdapter, "readKeyFile">,
 	blob: VaultBlob,
 	factor: SecondFactor,
-	open: (slot: { payloadB64: string; secretB64: string }) => Promise<T | null>,
+	open: (
+		slot: { payloadB64: string; secretB64: string },
+		opts: { sameTry: boolean },
+	) => Promise<T | null>,
 ): Promise<{ slot: TwoFactorSlot; opened: T; held: SecondFactor } | null> {
 	const slots = findTwoFactorSlots(blob);
-	const attempt = async (slot: TwoFactorSlot, secretB64: string) => {
-		const half = { payloadB64: bytesToBase64(slot.payload), secretB64 };
-		const opened = await open(half).catch((e: unknown) => {
-			if (/slot is damaged/.test(String(e))) throw new SecondFactorError("damaged-slot");
-			throw e;
-		});
-		return opened === null ? null : { slot, opened, held: { kind: "held" as const, ...half } };
+	let sameTry = false;
+	const attempt = async (theirs: TwoFactorSlot[], secretB64: string) => {
+		for (const slot of theirs) {
+			const half = { payloadB64: bytesToBase64(slot.payload), secretB64 };
+			const opened = await open(half, { sameTry }).catch((e: unknown) => {
+				if (/slot is damaged/.test(String(e))) throw new SecondFactorError("damaged-slot");
+				throw e;
+			});
+			if (opened !== null) return { slot, opened, held: { kind: "held" as const, ...half } };
+			sameTry = true;
+		}
+		return null;
 	};
 
 	if (factor.kind === "held") {
 		const slot = slots.find((s) => bytesToBase64(s.payload) === factor.payloadB64);
 		if (!slot) throw new SecondFactorError("needed");
-		return attempt(slot, factor.secretB64);
+		return attempt([slot], factor.secretB64);
 	}
 
 	if (factor.kind === "key-file") {
@@ -173,18 +204,21 @@ export async function withSecondFactor<T>(
 		if (file.found !== "ok") {
 			throw new SecondFactorError(file.found === "newer" ? "newer-key-file" : "not-a-key-file");
 		}
-		const slot = slots.find((s) => s.factor.kind === "key-file" && s.factor.keyId === file.keyId);
+		const theirs = slots.filter(
+			(s) => s.factor.kind === "key-file" && s.factor.keyId === file.keyId,
+		);
 		// Said before the password is tried, or a mixed-up file would read as a wrong password.
-		if (!slot) throw new SecondFactorError("other-key-file");
-		return attempt(slot, file.secret);
+		if (theirs.length === 0) throw new SecondFactorError("other-key-file");
+		return attempt(theirs, file.secret);
 	}
 
 	const keys = askableKeys(slots);
 	if (keys.length === 0) throw new SecondFactorError("other-key");
 	const tapped = await tapKey(keys, factor.pin);
-	const first = await attempt(tapped.slot, bytesToBase64(tapped.secret));
+	const theirs = keys.filter((s) => sameKey(s, tapped.slot));
+	const first = await attempt(theirs, bytesToBase64(tapped.secret));
 	if (first || !tapped.alone) return first;
-	return attempt(tapped.slot, bytesToBase64((await tapped.alone()).secret));
+	return attempt(theirs, bytesToBase64((await tapped.alone()).secret));
 }
 
 function verifyAlone(
@@ -201,20 +235,29 @@ function verifyAlone(
 	});
 }
 
-/** Whether `password` is the vault's, or null when nothing here can tell. The vault has to be open
- * for a password that only works with a second factor. */
+/** Whether `password` is the vault's, or one of them where several people open it. Null when nothing
+ * here can tell. The vault has to be open for a password that only works with a second factor. */
 export async function checkMasterPassword(
 	crypto: Pick<Core, "verifyPasswordSlot" | "verifyTwoFactorPassword">,
 	blob: VaultBlob,
 	password: string,
 ): Promise<boolean | null> {
-	const alone = findPasswordSlot(blob);
-	if (alone) return verifyAlone(crypto, alone, password);
-	for (const { payload } of findTwoFactorSlots(blob)) {
-		const matches = await crypto.verifyTwoFactorPassword(password, bytesToBase64(payload));
-		if (matches !== null) return matches;
+	const shared = isShared(blob);
+	for (const slot of findPasswordSlots(blob)) {
+		const matches = await verifyAlone(crypto, slot, password);
+		if (matches || !shared) return matches;
 	}
-	return null;
+	// By salt, which every slot of one password shares: one answer is enough for each.
+	const answers = new Map<string, boolean | null>();
+	for (const { salt, payload } of findTwoFactorSlots(blob)) {
+		const id = bytesToBase64(salt);
+		if (answers.get(id) === false) continue;
+		const matches = await crypto.verifyTwoFactorPassword(password, bytesToBase64(payload));
+		if (matches || (matches === false && !shared)) return matches;
+		answers.set(id, matches);
+	}
+	const unread = blob.slots.some((slot) => isTwoFactor(slot) && !isUsableTwoFactor(slot));
+	return !shared || unread || [...answers.values()].includes(null) ? null : false;
 }
 
 /** Whether every slot that takes a password takes this one. For a file just written. */
@@ -238,9 +281,13 @@ export async function everySlotTakes(
 /** `blob` with some of its two-factor slots replaced, or dropped where the replacement is null. */
 function replaceTwoFactor(blob: VaultBlob, next: Map<string, string | null>): VaultBlob {
 	const slots = blob.slots.flatMap((slot): Slot[] => {
-		const to = isTwoFactor(slot) ? next.get(bytesToBase64(slot.payload)) : undefined;
-		if (to === undefined) return [slot];
-		return to === null ? [] : [{ kind: SLOT_KIND_TWO_FACTOR, payload: base64ToBytes(to) }];
+		if (!isTwoFactor(slot)) return [slot];
+		const payload = changeTwoFactorSlots(slot.payload, (p) => {
+			const to = next.get(bytesToBase64(p));
+			if (to === undefined) return p;
+			return to === null ? null : base64ToBytes(to);
+		});
+		return payload ? [{ kind: SLOT_KIND_TWO_FACTOR, payload }] : [];
 	});
 	return { ...blob, slots };
 }
@@ -261,6 +308,7 @@ export async function slotsForNewPassword(
 	before: VaultBlob,
 	password: string,
 ): Promise<NewPasswordSlots> {
+	if (isShared(before)) throw new SecondFactorError("several-people");
 	const payloads = twoFactorPayloads(before).map(bytesToBase64);
 	const alone =
 		payloads.length === 0 || findPasswordSlot(before)
@@ -326,7 +374,9 @@ export async function tidySlots(
 	}
 	if (next.size > 0) changes.push("out-of-date-removed");
 
-	if (password !== undefined) {
+	// Another salt, or a password slot, is a leftover only where one person's password opens the file.
+	const shared = isShared(blob);
+	if (password !== undefined && !shared) {
 		const bySalt = new Map<string, string[]>();
 		for (const { salt, payload } of findTwoFactorSlots(blob)) {
 			const p = bytesToBase64(payload);
@@ -350,7 +400,7 @@ export async function tidySlots(
 		}
 	}
 
-	const dropAlone = openedBy !== undefined && blob.slots.some(isLoneKey);
+	const dropAlone = !shared && openedBy !== undefined && blob.slots.some(isLoneKey);
 	if (dropAlone) changes.push("lone-removed");
 
 	if (changes.length === 0) return null;

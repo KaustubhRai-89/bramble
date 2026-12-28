@@ -16,8 +16,12 @@ type Kind = "security-key" | "key-file";
 const MAX_KEY_FILE = 4096;
 
 export interface SecondFactorInput {
-	/** Whether this app can take any of what the vault asks for. */
-	available: boolean;
+	/** The vault asks for one, and for nothing this app can take. */
+	blocked: boolean;
+	/** Several people open the vault, and not all of them need one: the password is tried without. */
+	optional: boolean;
+	/** Whether it's asked for. Where it's optional, only once a master password didn't do. */
+	shown: boolean;
 	kind: Kind | null;
 	/** Both can be used, so the user can turn one into the other. */
 	choice: boolean;
@@ -36,8 +40,8 @@ export interface SecondFactorInput {
 	error: string | null;
 	/** Give up on a key that is still waited for. */
 	giveUp(): void;
-	/** What was given, or undefined after saying what's missing. */
-	take(): SecondFactor | undefined;
+	/** What was given, null to go on without one, or undefined after saying what's missing. */
+	take(): SecondFactor | null | undefined;
 	/** Shows `e` here if it's about the second factor; false when it's about something else. */
 	takeError(e: unknown): boolean;
 }
@@ -56,6 +60,9 @@ export function useSecondFactor(asks: SecondFactors | null): SecondFactorInput {
 	const [code, setCode] = useState("");
 	const [pin, setPin] = useState("");
 	const [error, setError] = useState<string | null>(null);
+	const optional = asks?.notForAll === true;
+	const [wanted, setWanted] = useState(false);
+	const shown = kind !== null && (!optional || wanted);
 	// Giving up fails the request, which is the user's choice rather than something to report.
 	const gaveUp = useRef(false);
 	const giveUp = useCallback(() => {
@@ -72,7 +79,9 @@ export function useSecondFactor(asks: SecondFactors | null): SecondFactorInput {
 		};
 
 	return {
-		available: kind !== null,
+		blocked: asks !== null && !optional && kind === null,
+		optional,
+		shown,
 		kind,
 		choice: keys && files,
 		setKind: and(setChosen),
@@ -110,8 +119,10 @@ export function useSecondFactor(asks: SecondFactors | null): SecondFactorInput {
 		take() {
 			gaveUp.current = false;
 			setError(null);
+			if (!shown) return null;
 			if (kind === "security-key") {
 				if (securityKeyPin && !pin && !securityKeyPin.pinOptional) {
+					if (optional) return null;
 					setError(t`Enter your security key's PIN.`);
 					return undefined;
 				}
@@ -119,6 +130,7 @@ export function useSecondFactor(asks: SecondFactors | null): SecondFactorInput {
 			}
 			const text = typing ? code.trim() : file?.text;
 			if (text === undefined || (typing && !text)) {
+				if (optional) return null;
 				setError(typing ? t`Enter your key file's code.` : t`Choose your key file.`);
 				return undefined;
 			}
@@ -133,6 +145,11 @@ export function useSecondFactor(asks: SecondFactors | null): SecondFactorInput {
 				return true;
 			}
 			if (!(e instanceof SecondFactorError)) return false;
+			if (e.reason === "or-second-factor") {
+				// Nothing to show here, so it's about the password.
+				if (kind === null) return false;
+				setWanted(true);
+			}
 			setError(e.message);
 			return true;
 		},
@@ -155,7 +172,7 @@ export function SecondFactorFields({
 	const keyStatus = useKeyStatus(securityKeyPin);
 	const camera = useCan("cameraScan");
 	const picker = useRef<HTMLInputElement>(null);
-	const { kind, file, typing, error, giveUp } = input;
+	const { kind, shown, file, typing, error, giveUp } = input;
 	const waiting = busy && kind === "security-key" && keyStatus !== null;
 	useEffect(() => {
 		if (!waiting) return;
@@ -165,7 +182,7 @@ export function SecondFactorFields({
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
 	}, [waiting, giveUp]);
-	if (!kind) return null;
+	if (!shown) return null;
 	const link = (label: string, onClick: () => void) => (
 		<Button
 			variant="text"

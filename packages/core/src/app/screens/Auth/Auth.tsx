@@ -29,6 +29,7 @@ import { SshAgentRequestLine } from "../../components/SshAgentRequests";
 import { Button } from "../../components/ui/button";
 import { KeyHint, KeyHints } from "../../components/ui/kbd";
 import { PasswordField } from "../../components/ui/password-field";
+import { cn } from "../../components/ui/utils";
 import { VaultColorPicker } from "../../components/VaultColorPicker";
 import { pendingFirstColor, setPendingFirstColor } from "../../first-vault-color";
 import { usePopOut } from "../../hooks/usePopOut";
@@ -156,11 +157,12 @@ export function Auth() {
 
 	const onSubmit = async ({ masterPassword }: FormValues) => {
 		if (keyMode) return unlockWithPin(masterPassword);
-		const given = secondFactors ? factor.take() : undefined;
-		if (secondFactors && !given) return;
+		const taken = factor.take();
+		if (taken === undefined) return;
+		const given = unlockInWindow ? null : taken;
 		setBusy(true);
 		try {
-			await unlock(masterPassword, undefined, given);
+			await unlock(masterPassword, undefined, given ?? undefined);
 			rearm();
 		} catch (e) {
 			if (factor.takeError(e)) return;
@@ -223,7 +225,7 @@ export function Auth() {
 	// so it grants file access, reads, and unlocks in one go. We can't know which
 	// methods the vault has until it's read, so offer both password and security key.
 	// The vault asks for more than its password, and nothing this app can ask for.
-	const factorUnusable = hasVault && !olderFile && secondFactors !== null && !factor.available;
+	const factorUnusable = hasVault && !olderFile && factor.blocked;
 	const passwordWorks = hasPasswordSlot && !factorUnusable;
 	const canTypePassword = hasVault && !olderFile && (passwordWorks || couldNotRead);
 	// Hidden where it can't work (mobile): no PRF, so offering it would be a dead end even for
@@ -248,9 +250,10 @@ export function Auth() {
 	// The attached popup closes under a file picker, and in some browsers under a key's prompt.
 	const unlockInWindow =
 		canTypePassword &&
-		factor.available &&
+		factor.shown &&
 		(mustHandOff || (canPopOut && factor.kind === "key-file" && !factor.choice));
-	const showPasswordForm = canTypePassword && !unlockInWindow;
+	// Whoever needs no second factor can go on right here.
+	const showPasswordForm = canTypePassword && (!unlockInWindow || factor.optional);
 
 	// The desktop on macOS and Linux takes the key's PIN in the same field as the master password:
 	// "Unlock with security key" turns one into the other, and a plugged-in key turns it on its own.
@@ -694,7 +697,12 @@ export function Auth() {
 											<KeyStatusLine state={busy ? keyStatus : keyPresent ? null : "insert"} />
 										)}
 									</div>
-									{!keyMode && (
+									{unlockInWindow && factor.error && (
+										<p role="alert" className="text-xs text-destructive">
+											{factor.error}
+										</p>
+									)}
+									{!keyMode && !unlockInWindow && (
 										<SecondFactorFields
 											input={factor}
 											busy={busy}
@@ -718,11 +726,11 @@ export function Auth() {
 
 							{unlockInWindow && (
 								<Button
-									variant="primary"
+									variant={showPasswordForm ? "secondary" : "primary"}
 									size="none"
 									fullWidth
 									onClick={openWindow}
-									className="py-2 text-sm font-semibold"
+									className={cn("py-2 text-sm font-semibold", showPasswordForm && "mt-2.5")}
 								>
 									<ExternalLink className="w-4 h-4" />
 									<Trans>Unlock in a window</Trans>

@@ -583,6 +583,10 @@ msgstr "קוד חירום שגוי"
 msgid "Incorrect master password"
 msgstr "סיסמה ראשית שגויה"
 
+#: clients/cli/src/session/session.ts
+msgid "Incorrect master password, or it also needs a second factor: pass --key-file <file>, or --emergency-code."
+msgstr "סיסמה ראשית שגויה, או שנדרש גם הגורם השני: יש להעביר את ‎--key-file <file> או את ‎--emergency-code."
+
 #: clients/cli/src/commands/context.ts
 msgid "Incorrect master password. Try again."
 msgstr "סיסמה ראשית שגויה. יש לנסות שוב."
@@ -1365,6 +1369,10 @@ msgstr "הגורם השני של הכספת הזו לא עובד בטרמינל.
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't check this vault's master password. Run `bramble update`, then try again."
 msgstr "Bramble בגרסה הזו לא יכול לבדוק את הסיסמה הראשית של הכספת הזו. יש להריץ `bramble update` ואז לנסות שוב."
+
+#: clients/cli/src/session/session.ts
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Run `bramble update`, then try again."
+msgstr "הגרסה הזו של Bramble לא יכולה לעשות זאת עבור כספת שנפתחת ביותר מסיסמה ראשית אחת. יש להריץ את `bramble update`, ואז לנסות שוב."
 
 #: clients/cli/src/session/session.ts
 msgid "This version of Bramble can't do that for a vault with two-factor on. Run `bramble update`, then try again."

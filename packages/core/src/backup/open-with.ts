@@ -12,7 +12,7 @@ import {
 	secondFactorsOf,
 	withSecondFactor,
 } from "../vault/two-factor";
-import { findPasswordSlot, findRecoverySlots, type VaultBlob } from "../vault-format";
+import { findPasswordSlots, findRecoverySlots, type VaultBlob } from "../vault-format";
 import type { PortableVaultBlob } from "../wasm";
 
 export type BackupKey = { password: string; factor?: SecondFactor } | { emergencyCode: string };
@@ -61,13 +61,17 @@ export async function openBackupWith<T>(
 		return null;
 	}
 	const { password, factor } = key;
-	const slot = findPasswordSlot(vault);
-	if (slot) {
+	for (const slot of findPasswordSlots(vault)) {
 		const file = portableVaultFile(vault, slot);
 		const opened = await open(file, password);
-		return opened === null ? null : { opened, file, password };
+		if (opened !== null) return { opened, file, password };
 	}
-	if (!factor) return null;
+	const asks = secondFactorsOf(vault);
+	if (!asks) return null;
+	if (!factor) {
+		if (asks.notForAll) throw new SecondFactorError("or-second-factor");
+		return null;
+	}
 	const got = await withSecondFactor(crypto, vault, factor, async (half) => {
 		const file = portableVaultFile(vault, null, half);
 		const opened = await open(file, password).catch((e: unknown) => {

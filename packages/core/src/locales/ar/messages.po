@@ -3105,6 +3105,10 @@ msgstr "كلمة المرور الرئيسية غير صحيحة"
 msgid "Incorrect master password for this backup."
 msgstr "كلمة المرور الرئيسية لهذه النسخة الاحتياطية غير صحيحة."
 
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "Incorrect master password, or it also needs your second factor."
+msgstr "كلمة المرور الرئيسية غير صحيحة، أو أنها تحتاج أيضًا إلى العامل الثاني."
+
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
 msgid "Increase contrast"
 msgstr "زيادة التباين"
@@ -6390,6 +6394,10 @@ msgstr "العامل الثاني لهذه الخزنة لا يعمل في هذ�
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't check this vault's master password. Update Bramble, then try again."
 msgstr "لا يستطيع هذا الإصدار من Bramble التحقق من كلمة المرور الرئيسية لهذه الخزنة. حدّث Bramble، ثم أعد المحاولة."
+
+#: packages/core/src/hooks/useSecondFactorMessage.tsx
+msgid "This version of Bramble can't do that for a vault that opens with more than one master password. Update Bramble, then try again."
+msgstr "لا يمكن لهذا الإصدار من Bramble فعل ذلك لخزنة تُفتح بأكثر من كلمة مرور رئيسية واحدة. حدّث Bramble، ثم أعد المحاولة."
 
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This version of Bramble can't do that for a vault with two-factor on. Update Bramble, then try again."
