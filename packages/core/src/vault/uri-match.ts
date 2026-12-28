@@ -33,6 +33,8 @@ const REGEX_MAX_QUANTIFIERS = 10;
 const REGEX_MAX_RANGE_QUANTIFIERS = 1;
 const REGEX_MAX_OPTIONAL_QUANTIFIERS = 4;
 const REGEX_MAX_FINITE_BOUND = 100;
+/** Ways through the pattern times its length: what each start in the page address can cost. */
+const REGEX_MAX_STEPS = 1000;
 
 export interface UriMatchOptions {
 	registrableDomain: (hostname: string) => string | null;
@@ -53,6 +55,10 @@ interface ParsedUri {
 interface GroupBody {
 	quantified: boolean;
 	alternated: boolean;
+	/** How many ways its alternation can go. */
+	alternatives: number;
+	/** Atoms before it. */
+	start: number;
 }
 
 const APP_URI_SCHEMES: ReadonlySet<string> = new Set([
@@ -310,6 +316,8 @@ function unsafeRepeatReason(pattern: string): RegexRejectionReason | null {
 	let rangeQuantifiers = 0;
 	let optionalQuantifiers = 0;
 	let atomsSinceVariable = Number.POSITIVE_INFINITY;
+	let atoms = 0;
+	let paths = 1;
 	for (let index = 0; index < pattern.length; index++) {
 		const char = pattern[index];
 		if (char === "\\") {
@@ -323,7 +331,10 @@ function unsafeRepeatReason(pattern: string): RegexRejectionReason | null {
 			index++;
 			closed = null;
 			afterQuantifier = false;
-			if (escaped !== "b" && escaped !== "B") atomsSinceVariable++;
+			if (escaped !== "b" && escaped !== "B") {
+				atomsSinceVariable++;
+				atoms++;
+			}
 			continue;
 		}
 		if (char === "[") {
@@ -331,10 +342,11 @@ function unsafeRepeatReason(pattern: string): RegexRejectionReason | null {
 			closed = null;
 			afterQuantifier = false;
 			atomsSinceVariable++;
+			atoms++;
 			continue;
 		}
 		if (char === "(") {
-			open.push({ quantified: false, alternated: false });
+			open.push({ quantified: false, alternated: false, alternatives: 1, start: atoms });
 			index = groupPrefixEnd(pattern, index);
 			closed = null;
 			afterQuantifier = false;
@@ -342,11 +354,14 @@ function unsafeRepeatReason(pattern: string): RegexRejectionReason | null {
 		}
 		if (char === ")") {
 			closed = open.pop() ?? null;
+			paths *= closed?.alternatives ?? 1;
 			afterQuantifier = false;
 			continue;
 		}
 		if (char === "|") {
 			for (const group of open) group.alternated = true;
+			const inner = open.at(-1);
+			if (inner) inner.alternatives++;
 			closed = null;
 			afterQuantifier = false;
 			atomsSinceVariable = Number.POSITIVE_INFINITY;
@@ -364,7 +379,9 @@ function unsafeRepeatReason(pattern: string): RegexRejectionReason | null {
 					rangeQuantifiers++;
 					if (rangeQuantifiers > REGEX_MAX_RANGE_QUANTIFIERS) return "nested-quantifier";
 				}
+				atoms += (quantifier.fixed - 1) * (closed ? atoms - closed.start : 1);
 				if (quantifier.optional) {
+					paths *= 2;
 					optionalQuantifiers++;
 					if (optionalQuantifiers > REGEX_MAX_OPTIONAL_QUANTIFIERS) return "nested-quantifier";
 				}
@@ -381,7 +398,13 @@ function unsafeRepeatReason(pattern: string): RegexRejectionReason | null {
 		}
 		closed = null;
 		afterQuantifier = false;
-		if (char !== "^" && char !== "$") atomsSinceVariable++;
+		if (char !== "^" && char !== "$") {
+			atomsSinceVariable++;
+			atoms++;
+		}
+	}
+	if (paths * atoms > REGEX_MAX_STEPS) {
+		return paths > 2 ** optionalQuantifiers ? "repeated-alternation" : "nested-quantifier";
 	}
 	return null;
 }
@@ -393,15 +416,24 @@ function readQuantifier(
 	length: number;
 	range: boolean;
 	optional: boolean;
+	/** How many times it always repeats, 1 when that varies. */
+	fixed: number;
 	repeatable: boolean;
 	overflow: boolean;
 } | null {
 	const char = pattern[index];
 	if (char === "+" || char === "*") {
-		return { length: 1, range: true, optional: false, repeatable: true, overflow: false };
+		return { length: 1, range: true, optional: false, fixed: 1, repeatable: true, overflow: false };
 	}
 	if (char === "?") {
-		return { length: 1, range: false, optional: true, repeatable: false, overflow: false };
+		return {
+			length: 1,
+			range: false,
+			optional: true,
+			fixed: 1,
+			repeatable: false,
+			overflow: false,
+		};
 	}
 	if (char !== "{") return null;
 	const match = BOUNDED_QUANTIFIER.exec(pattern.slice(index));
@@ -413,6 +445,7 @@ function readQuantifier(
 			length: match[0].length,
 			range: false,
 			optional: false,
+			fixed: min,
 			repeatable: min > 1,
 			overflow: min > REGEX_MAX_FINITE_BOUND,
 		};
@@ -422,6 +455,7 @@ function readQuantifier(
 			length: match[0].length,
 			range: true,
 			optional: false,
+			fixed: 1,
 			repeatable: true,
 			overflow: min > REGEX_MAX_FINITE_BOUND,
 		};
@@ -431,6 +465,7 @@ function readQuantifier(
 		length: match[0].length,
 		range: max > min,
 		optional: false,
+		fixed: max > min ? 1 : max,
 		repeatable: max > 1,
 		overflow: max > REGEX_MAX_FINITE_BOUND,
 	};

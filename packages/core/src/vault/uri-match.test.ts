@@ -583,6 +583,28 @@ describe("validateRegex", () => {
 			false,
 		);
 	});
+
+	// Each choice multiplies the ways through a pattern, and every way pays for what follows it.
+	it.each([
+		"(1|1)".repeat(30) + "!",
+		"(1|(1|1))".repeat(10) + "!",
+		`\\w*${"(1|1)".repeat(4)}\\w{100}!`,
+		"\\w*1?\\w1?\\w1?\\w1?\\w\\w{100}!",
+		"\\w*(1|1)(abcdefghij){51}!",
+	])("rejects choices that multiply: %s", (pattern) => {
+		expect(validateRegex(pattern)).not.toBeNull();
+		expect(matchesUri(pattern, "regex", `https://example.com/${"1".repeat(480)}`, options)).toBe(
+			false,
+		);
+	});
+
+	it.each([
+		"^https?://(www\\.|app\\.)?example\\.(com|org|net)/",
+		"^https://(www|app|admin|login|auth)\\.example\\.com/.*",
+		["a", "b", "c", "d", "e"].map((h) => `^https://${h}\\.example\\.com/login`).join("|"),
+	])("still accepts a list of names: %s", (pattern) => {
+		expect(validateRegex(pattern)).toBeNull();
+	});
 });
 
 describe("legacy subdomainMatch policies", () => {
