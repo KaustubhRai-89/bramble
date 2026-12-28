@@ -4282,7 +4282,7 @@ msgstr "Löwe"
 
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Lock"
-msgstr "Sperren"
+msgstr "Schloss"
 
 #: packages/core/src/app/components/VaultFileCards.tsx
 #: packages/core/src/app/components/VaultKeyHints.tsx

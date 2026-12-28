@@ -104,9 +104,12 @@ function names(text, id) {
  * about the app (release notes, the store's text) then calls a setting what the app calls it.
  */
 export function labelsIn(code, text, { quoted = true } = {}) {
-	const pairs = [...translationsIn(PO_CATALOG(code))]
-		.filter(([id, str]) => id !== str && names(text, id))
-		.map(([id, str]) => `"${id.replace(/[.!?]$/, "")}" is "${str.replace(/[.!?]$/, "")}"`);
+	const pairs = labelsOf(PO_CATALOG(code))
+		.filter(({ id, str }) => id !== str && names(text, id))
+		.map(({ id, str, context }) => {
+			const about = context ? ` (${context})` : "";
+			return `"${id.replace(/[.!?]$/, "")}"${about} is "${str.replace(/[.!?]$/, "")}"`;
+		});
 	return pairs.length
 		? `The app's own labels this text names are, in this language: ${pairs.join("; ")}. ` +
 				(quoted
@@ -115,18 +118,25 @@ export function labelsIn(code, text, { quoted = true } = {}) {
 		: "";
 }
 
-/** Each context-free msgid's translation in another catalog of the same locale; empty when it has
- * none. */
-function translationsIn(path) {
+/** Every translated string in a catalog, with its context: one word can be two labels ("Lock", the
+ * button and the emoji's name). Empty when there is no catalog. */
+function labelsOf(path) {
 	try {
-		return new Map(
-			parsePo(readFileSync(path, "utf8"))
-				.filter((b) => b.msgid && b.msgstr && !b.context)
-				.map((b) => [b.msgid, b.msgstr]),
-		);
+		return parsePo(readFileSync(path, "utf8"))
+			.filter((b) => b.msgid && b.msgstr)
+			.map((b) => ({ id: b.msgid, str: b.msgstr, context: b.context }));
 	} catch {
-		return new Map();
+		return [];
 	}
+}
+
+/** Each context-free msgid's translation in another catalog of the same locale. */
+function translationsIn(path) {
+	return new Map(
+		labelsOf(path)
+			.filter((l) => !l.context)
+			.map((l) => [l.id, l.str]),
+	);
 }
 
 export async function run() {

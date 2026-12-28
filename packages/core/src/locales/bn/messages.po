@@ -4278,7 +4278,7 @@ msgstr "সিংহ"
 
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Lock"
-msgstr "লক"
+msgstr "তালা"
 
 #: packages/core/src/app/components/VaultFileCards.tsx
 #: packages/core/src/app/components/VaultKeyHints.tsx

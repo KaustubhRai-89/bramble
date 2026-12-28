@@ -4282,7 +4282,7 @@ msgstr "Lion"
 
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Lock"
-msgstr "Verrouiller"
+msgstr "Cadenas"
 
 #: packages/core/src/app/components/VaultFileCards.tsx
 #: packages/core/src/app/components/VaultKeyHints.tsx
