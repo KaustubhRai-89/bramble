@@ -39,11 +39,7 @@
 		{
 			"name": "bare, too short for one byte",
 			"key": "A",
-			"codes": ["812658", "743009", "712049", "543824", "373122"],
-			"except": {
-				"ios": null,
-				"android": null
-			}
+			"codes": ["812658", "743009", "712049", "543824", "373122"]
 		},
 		{
 			"name": "RFC 6238 SHA-1",
@@ -198,19 +194,14 @@
 		{
 			"name": "algorithm SHA224",
 			"key": "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&algorithm=SHA224&digits=8",
-			"codes": ["65984076", "51274389", "08026864", "02714828", "04392996"],
-			"except": {
-				"ios": null
-			}
+			"codes": ["65984076", "51274389", "08026864", "02714828", "04392996"]
 		},
 		{
 			"name": "algorithm SHA3-256",
 			"key": "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&algorithm=SHA3-256&digits=8",
 			"codes": ["58061432", "01745321", "41181351", "53116210", "03106884"],
 			"except": {
-				"desktop": null,
-				"ios": null,
-				"android": null
+				"native": null
 			}
 		},
 		{
@@ -218,9 +209,7 @@
 			"key": "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&algorithm=SHA3-512&digits=8",
 			"codes": ["41683604", "08289562", "96874372", "97456034", "74082391"],
 			"except": {
-				"desktop": null,
-				"ios": null,
-				"android": null
+				"native": null
 			}
 		},
 		{
@@ -363,9 +352,7 @@
 			"key": "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=1e20",
 			"codes": ["282760", "282760", "282760", "282760", "282760"],
 			"except": {
-				"desktop": null,
-				"ios": null,
-				"android": null
+				"native": null
 			}
 		},
 		{
@@ -373,9 +360,7 @@
 			"key": "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=0x1e",
 			"codes": ["996554", "071271", "742275", "890699", "752434"],
 			"except": {
-				"desktop": null,
-				"ios": null,
-				"android": null
+				"native": null
 			}
 		},
 		{
@@ -388,9 +373,7 @@
 			"key": "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=0b11",
 			"codes": ["336413", "752386", "676816", "752434", "398938"],
 			"except": {
-				"desktop": null,
-				"ios": null,
-				"android": null
+				"native": null
 			}
 		},
 		{

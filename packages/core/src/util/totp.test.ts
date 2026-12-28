@@ -14,8 +14,8 @@ const RFC_VECTORS: ReadonlyArray<readonly [number, string]> = [
 	[2000000000, "69279037"],
 ];
 
-// Every app that makes a code runs these same cases: the desktop's totp.rs, iOS's Totp.swift and
-// Android's Totp.kt. An `except` entry there is a key that app reads differently from this file.
+// core-rust's totp.rs, which makes the codes in the apps' native code, runs these same cases. A
+// `native` entry under `except` is a key it reads differently from this file.
 describe("totp.vectors.json", () => {
 	it.each(vectors.cases)("$name", ({ key, codes }) => {
 		const p = parseTotp(key);
@@ -44,8 +44,8 @@ describe("parseTotp", () => {
 		expect(p?.totp.digits).toBe(8);
 	});
 
-	// Android and iOS AutoFill (Totp.kt, Totp.swift) and the desktop panel (totp.rs) read a key
-	// the same way, so the code they fill is the one shown here.
+	// Autofill and the desktop panel (core-rust's totp.rs) read a key the same way, so the code
+	// they fill is the one shown here.
 	it("takes a repeated parameter's last value, whatever its case", () => {
 		const code = (uri: string) => totpAt(parseTotp(uri)!.totp, 1_111_111_109_000).code;
 		expect(code("otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=60&PERIOD=30")).toBe("071271");

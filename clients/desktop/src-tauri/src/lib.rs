@@ -49,7 +49,6 @@ mod ssh_agent;
 mod storage;
 mod stream;
 mod sync_crypto;
-mod totp;
 #[cfg(desktop)]
 mod update_log;
 #[cfg(desktop)]
@@ -62,6 +61,7 @@ mod window_permissions;
 use tauri::{Manager, RunEvent, WindowEvent};
 use tauri_plugin_global_shortcut::ShortcutState;
 use tauri_plugin_log::{Target, TargetKind};
+use vault_crypto::totp;
 
 /// Whether this install can replace itself, which is not the same question as "is there an
 /// updater compiled in".

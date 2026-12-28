@@ -544,9 +544,9 @@ deferred with passkey hosting. Lifecycle:
   path gets its own `prepareOneTimeCodeCredentialList(for:)`. All three set `pendingOneTimeCode`,
   so the shared post-unlock path completes with `ASOneTimeCodeCredential(code:)` instead of the
   password, and narrows the list to logins whose key actually generates a code. The seed rides the
-  existing VEK-encrypted bundle (`Cred.totp`) and never leaves it: `Totp.swift` derives the digits
-  in-process, mirroring `android/.../Totp.kt` and `util/totp.ts` (RFC 6238, SHA1/256/512, verified
-  against the appendix-B vectors). `ASOneTimeCodeCredentialIdentity` entries are published in the
+  existing VEK-encrypted bundle (`Cred.totp`) and never leaves it: the Rust core derives the
+  digits in-process, as it does on Android (core-rust's `totp.rs`, see [totp.md](totp.md)).
+  `ASOneTimeCodeCredentialIdentity` entries are published in the
   SAME `replaceCredentialIdentities` call as passwords and passkeys (it clears the whole store, so
   they must go together) and behind the SAME "Keyboard suggestions" opt-in as QuickType, since a
   code identity's cleartext domain reveals which sites have 2FA.

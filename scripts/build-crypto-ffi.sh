@@ -10,6 +10,7 @@
 # Subcommands:
 #   bindings   Generate Swift + Kotlin sources only (host build; no device toolchain).
 #   kotlin     The Kotlin sources alone, installed: what the Android unit tests compile against.
+#   swift      The AutoFill extensions' Swift sources, with a host library: what test:appex links.
 #   ios        + cross-compile the iOS XCFramework (needs Xcode + rustup iOS targets).
 #   android    + cross-compile the Android jniLibs (needs the NDK + cargo-ndk).
 #   macos      slim Swift glue + a universal staticlib for the macOS AutoFill extension.
@@ -183,9 +184,10 @@ build_android() {
 case "$cmd" in
   bindings) gen_bindings ;;
   kotlin)   gen_lang kotlin "$ffi_android"; install_kotlin ;;
+  swift)    gen_lang swift "$ffi" "$out/swift-autofill" ;;
   ios)      gen_bindings; build_ios ;;
   android)  gen_bindings; build_android ;;
   macos)    gen_lang swift "$ffi" "$out/swift-autofill"; build_macos ;;
   all)      gen_bindings; build_ios; build_android; build_macos ;;
-  *) echo "usage: $0 {bindings|kotlin|ios|android|macos|all}"; exit 1 ;;
+  *) echo "usage: $0 {bindings|kotlin|swift|ios|android|macos|all}"; exit 1 ;;
 esac

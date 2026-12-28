@@ -627,7 +627,7 @@ jobs:
         working-directory: clients/mobile/android
         run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew :app:testDebugUnitTest --console=plain
 
-  # The Swift the iOS and macOS AutoFill extensions run. Its script needs Node and swiftc alone.
+  # The Swift the iOS and macOS AutoFill extensions run, some of it against the Rust core.
   autofill-swift:
     name: AutoFill (Swift tests)
     if: *not-a-version-bump
@@ -640,6 +640,14 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v2.0.2
+
+      - name: Cache Rust deps
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/core-rust
 
       - name: Test
         run: node clients/desktop/scripts/test-appex.mjs

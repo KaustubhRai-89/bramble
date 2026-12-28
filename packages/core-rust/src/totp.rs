@@ -1,9 +1,9 @@
-//! 2FA codes for the quick-access panel. The panel never holds a key, so its copy makes the code
-//! here from the index, as it copies a password.
+//! One-time codes from a stored key, for the apps' native code: the iOS, macOS and Android autofill
+//! and the desktop's quick-access panel. Only the code leaves here.
 //!
 //! Reads a stored key the way `@core`'s util/totp.ts does: an `otpauth://` URI read loosely
 //! (#204), a Steam Guard key, or a bare base32 secret. The tests run that file's cases.
-//! SHA-3 keys get no code here; nothing else in this process needs SHA-3.
+//! SHA-3 keys get no code here; nothing else in this crate needs SHA-3.
 
 use std::collections::HashMap;
 
@@ -18,8 +18,8 @@ const STEAM_ALPHABET: &[u8; 26] = b"23456789BCDFGHJKMNPQRTVWXY";
 /// A macro rather than a generic function: the bounds `Hmac<D>` needs name `digest` internals.
 macro_rules! hmac {
     ($digest:ty, $key:expr, $message:expr) => {{
-        let mut mac =
-            <Hmac<$digest> as KeyInit>::new_from_slice($key).expect("HMAC takes a key of any length");
+        let mut mac = <Hmac<$digest> as KeyInit>::new_from_slice($key)
+            .expect("HMAC takes a key of any length");
         mac.update($message);
         Zeroizing::new(mac.finalize().into_bytes().to_vec())
     }};
@@ -101,6 +101,13 @@ impl Totp {
         }
         code
     }
+}
+
+/// The code `key` makes at `unix_secs`, or None when it isn't a TOTP key.
+#[cfg_attr(feature = "ffi", uniffi::export)]
+pub fn totp_code(key: String, unix_secs: u64) -> Option<String> {
+    let key = Zeroizing::new(key);
+    Totp::parse(&key).map(|t| t.code_at(unix_secs))
 }
 
 fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
@@ -244,9 +251,9 @@ fn secret_from_base32(value: &str) -> Option<Zeroizing<Vec<u8>>> {
 mod tests {
     use super::*;
 
-    /// The cases every app runs, made by @core's util/totp.ts. Where a case names `desktop` under
-    /// `except`, that is what this file does instead.
-    const VECTORS: &str = include_str!("../../../../packages/core/src/util/totp.vectors.json");
+    /// The cases @core's util/totp.ts made. Where a case has `native` under `except`, that is what
+    /// this file does instead.
+    const VECTORS: &str = include_str!("../../core/src/util/totp.vectors.json");
 
     #[test]
     fn matches_the_shared_cases() {
@@ -257,13 +264,41 @@ mod tests {
         let wrong: Vec<String> = cases
             .iter()
             .filter_map(|case| {
-                let want = case["except"].get("desktop").unwrap_or(&case["codes"]);
+                let want = case["except"].get("native").unwrap_or(&case["codes"]);
                 let want: Option<Vec<String>> = serde_json::from_value(want.clone()).unwrap();
-                let got = Totp::parse(case["key"].as_str().unwrap())
-                    .map(|t| times.iter().map(|at| t.code_at(*at)).collect::<Vec<_>>());
+                let key = case["key"].as_str().unwrap();
+                let got = times
+                    .iter()
+                    .map(|at| totp_code(key.into(), *at))
+                    .collect::<Option<Vec<_>>>();
                 (got != want).then(|| format!("{}: {got:?}, not {want:?}", case["name"]))
             })
             .collect();
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// A key is whatever the person stored, and a panic here takes an autofill extension down.
+    #[test]
+    fn no_key_or_clock_panics() {
+        let secret = "secret=JBSWY3DPEHPK3PXP";
+        let keys = [
+            "é".into(),
+            "otpauth:/é".into(),
+            "steam://é%".into(),
+            "otpauth://".into(),
+            "otpauth://totp".into(),
+            "otpauth://totp/?&&=&%=%&secret".into(),
+            "otpauth://totp/X?secret=%F0%9F".into(),
+            "7".repeat(100_000),
+            format!("otpauth://totp/X?{secret}&digits=10&period=18446744073709551615"),
+            format!("otpauth://totp/X?{secret}&digits=1e400&period=nan"),
+            format!("otpauth://totp/X?{secret}&digits=6&period=inf"),
+            format!("otpauth://totp/X?{secret}&algorithm=é"),
+        ];
+        for key in keys {
+            for at in [0, 59, u64::MAX] {
+                totp_code(key.clone(), at);
+            }
+        }
     }
 }

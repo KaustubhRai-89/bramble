@@ -17,5 +17,3 @@ object Vectors {
 }
 
 fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
-
-fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }

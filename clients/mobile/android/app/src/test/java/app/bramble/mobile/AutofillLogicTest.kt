@@ -498,30 +498,13 @@ class AutofillLogicTest {
         assertArrayEquals(byteArrayOf(0x56, 0x4c, 0x54, 0x31, 0x02), verifierPrefix())
     }
 
-    // RFC 6238 Appendix B reference vectors for SHA1, 6 digits (the seed "12345678901234567890").
-    private val rfcSecretB32 = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
-
-    @Test
-    fun totpMatchesRfc6238() {
-        assertEquals("287082", Totp.generate(rfcSecretB32, 59_000L))
-        assertEquals("081804", Totp.generate(rfcSecretB32, 1_111_111_109_000L))
-        assertEquals("005924", Totp.generate(rfcSecretB32, 1_234_567_890_000L))
-    }
-
-    @Test
-    fun totpToleratesLowercaseSpacesAndPadding() {
-        // The generator uppercases, strips separators, and ignores base32 padding.
-        assertEquals("287082", Totp.generate("gezd gnbv gy3t qojq gezd gnbv gy3t qojq", 59_000L))
-    }
-
     @Test
     fun aCodeOnlyFormIsFilledOnlyFromALoginWithAKey() {
         // #47: Dataset.Builder.build() throws on a dataset with no value, so a login with nothing
-        // for the form's fields must be skipped rather than built.
-        val withKey = AutofillLogin("a", "otto", "me@example.com", "pw", rfcSecretB32, listOf("otto.de"))
+        // for the form's fields must be skipped rather than built. One with a key makes its code in
+        // the Rust core, so TotpInstrumentedTest has that half.
         val withoutKey = AutofillLogin("b", "otto", "me@example.com", "pw", null, listOf("otto.de"))
         val noUsername = AutofillLogin("c", "otto", "", "pw", null, listOf("otto.de"))
-        assertTrue(Datasets.canFill(withKey, hasUsername = false, hasPassword = false, hasOtp = true, nowMillis = 59_000L))
         assertFalse(Datasets.canFill(withoutKey, hasUsername = false, hasPassword = false, hasOtp = true, nowMillis = 59_000L))
         assertTrue(Datasets.canFill(withoutKey, hasUsername = false, hasPassword = true, hasOtp = true, nowMillis = 59_000L))
         assertFalse(Datasets.canFill(noUsername, hasUsername = true, hasPassword = false, hasOtp = false, nowMillis = 59_000L))
@@ -537,9 +520,8 @@ class AutofillLogicTest {
     }
 
     @Test
-    fun totpRejectsGarbageAndBlanks() {
+    fun aLoginWithoutAKeyMakesNoCode() {
         assertEquals(null, Totp.generate(null, 59_000L))
         assertEquals(null, Totp.generate("", 59_000L))
-        assertEquals(null, Totp.generate("not!base32!", 59_000L))
     }
 }
