@@ -16,4 +16,5 @@ Open an app straight from its login.
 - Choose where Bramble offers a login, for each of its websites: anywhere on the site, on one host only, or never. Tap the gear next to the website.
 - A login saved for accounts.example.com now also shows on shop.example.com and the rest of example.com.
 - A new item now opens after you save it, so you can copy from it right away.
+- After you lock Bramble, autofill always asks you to unlock again.
 - Various fixes and UI improvements.

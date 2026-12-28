@@ -16,4 +16,5 @@ version: 0.44.0
 - Legen Sie für jede Website eines Logins fest, wo Bramble es anbietet: überall auf der Website, nur auf einem Host oder nie. Tippen Sie auf das Zahnrad neben der Website.
 - Ein Login, der für accounts.example.com gespeichert ist, erscheint jetzt auch auf shop.example.com und dem Rest von example.com.
 - Ein neues Element wird jetzt nach dem Speichern geöffnet, sodass Sie sofort daraus kopieren können.
+- Nachdem Sie Bramble gesperrt haben, fordert Autofill Sie immer zur erneuten Entsperrung auf.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

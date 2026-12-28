@@ -10,4 +10,5 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - Escolha onde o Bramble oferece um login, para cada um dos seus sites: em qualquer lugar do site, em apenas um host ou nunca. Toque na engrenagem ao lado do website.
 - Um login salvo para accounts.example.com agora também aparece em shop.example.com e no restante de example.com.
 - Um novo item agora abre depois de ser salvo, para que você possa copiar os dados dele na hora.
+- Depois que você bloquear o Bramble, o preenchimento automático sempre pedirá para você desbloqueá-lo novamente.
 - Várias correções e melhorias na interface.

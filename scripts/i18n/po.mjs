@@ -64,6 +64,7 @@ const TERMS = [
 	"Security key",
 	"Key file (optional)",
 	"Passkeys",
+	"Autofill",
 	"Username",
 	"Password",
 	"2FA code",
