@@ -54,6 +54,8 @@ keywords:
   - 2FA shortcut
   - Ctrl+Shift+L
   - Cmd+Shift+L
+  - several logins for one site
+  - fill the next login
   - New login
   - Bramble icon
   - icon in the field
@@ -74,7 +76,7 @@ The Bramble browser extension fills logins, 2FA codes and payment cards on web p
 
 ## Fill with a keyboard shortcut
 
-Click in a sign-in field and press **Ctrl+Shift+L** (**Cmd+Shift+L** on a Mac). Bramble fills the first login saved for this site, or the first whose username starts with what you've typed.
+Click in a sign-in field and press **Ctrl+Shift+L** (**Cmd+Shift+L** on a Mac). Bramble fills the first login saved for this site, or the first whose username starts with what you've typed.<Since commit="24156f8e" on="chromium firefox"> Press it again to fill the next login saved for this site. After the last one, it starts over. If the site asks for the password or a 2FA code on a later page, press it there too, and Bramble uses the login it just filled.</Since>
 
 - It works even with **Autofill on web pages** off.
 - In a 2FA code field, it fills the current code instead.
