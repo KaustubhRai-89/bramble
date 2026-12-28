@@ -2,8 +2,11 @@
 version: 1.50.0
 ---
 
-« Toucher pour déverrouiller » fonctionne dès le premier clic.
+Gardez plusieurs coffres-forts ouverts et remplissez automatiquement à partir de tous.
 
+- Le changement de coffre-fort ne verrouille plus celui que vous quittez. Chacun reste déverrouillé jusqu'à l'expiration de son propre minuteur de verrouillage automatique, et « Verrouiller » les verrouille toujours tous.
+- Le remplissage automatique répertorie les identifiants de chaque coffre-fort déverrouillé, regroupés sous le nom et la couleur du coffre-fort.
+- Avec plusieurs coffres-forts, la carte qui enregistre un identifiant ou une clé de passe indique dans quel coffre-fort il sera enregistré, et vous pouvez en choisir un autre.
 - Avec « Déverrouiller à l’ouverture » activé, « Toucher pour déverrouiller » n’échoue plus la première fois.
 - Le déplacement ou la copie d’entrées vers un autre coffre-fort s’exécute désormais dans sa propre fenêtre, il n’est donc plus perdu à la fermeture de la fenêtre contextuelle.
 - L'heure de la dernière synchronisation prend désormais en compte la boîte aux lettres, et non seulement les synchronisations directes entre appareils.

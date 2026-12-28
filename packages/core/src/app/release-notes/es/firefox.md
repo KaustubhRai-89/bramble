@@ -2,8 +2,11 @@
 version: 1.50.0
 ---
 
-«Tocar para desbloquear» funciona al primer clic.
+Mantenga varias cajas fuertes abiertas y autorrellene desde todas ellas.
 
+- Cambiar de caja fuerte ya no bloquea la que deja atrás. Cada una permanece desbloqueada hasta que se agota su propio temporizador de bloqueo automático, y «Bloquear» sigue bloqueándolas todas.
+- El autorrelleno lista los inicios de sesión de cada caja fuerte desbloqueada, agrupados bajo el nombre y el color de la caja fuerte.
+- Con más de una caja fuerte, la tarjeta que guarda un inicio de sesión o una clave de acceso indica en qué caja fuerte se guardará y puede elegir otra.
 - Con «Desbloquear al abrir» activado, «Tocar para desbloquear» ya no falla la primera vez.
 - Mover o copiar entradas a otra caja fuerte ahora se realiza en su propia ventana, por lo que no se pierde al cerrar la ventana emergente.
 - La hora de la última sincronización ahora tiene en cuenta el buzón, no solo las sincronizaciones directas entre dispositivos.

@@ -2,8 +2,11 @@
 version: 1.50.0
 ---
 
-«Toccare per sbloccare» funziona al primo clic.
+Tenere aperte più casseforti e compilare automaticamente da tutte.
 
+- Il cambio di cassaforte non blocca più quella che si lascia. Ciascuna resta sbloccata finché non scade il proprio timer di blocco automatico, e "Blocca" le blocca ancora tutte.
+- La compilazione automatica elenca gli accessi di ogni cassaforte sbloccata, raggruppati per nome e colore della cassaforte.
+- Con più di una cassaforte, il riquadro che salva un accesso o una chiave di accesso indica in quale cassaforte va, e si può sceglierne un'altra.
 - Con «Sblocco all'apertura» attivato, «Toccare per sbloccare» non fallisce più la prima volta.
 - Lo spostamento o la copia di voci in un'altra cassaforte ora avviene in una finestra propria, quindi non si perde quando il popup si chiude.
 - L'ora dell'ultima sincronizzazione tiene ora conto anche della casella, non solo delle sincronizzazioni dirette tra dispositivi.

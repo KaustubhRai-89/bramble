@@ -2,8 +2,11 @@
 version: 1.50.0
 ---
 
-„Zum Entsperren tippen“ funktioniert beim ersten Klick.
+Mehrere Tresore geöffnet lassen und aus allen automatisch ausfüllen.
 
+- Beim Tresorwechsel wird der bisherige Tresor nicht mehr gesperrt. Jeder bleibt entsperrt, bis sein eigener Timer für die automatische Sperre abläuft, und „Sperren“ sperrt weiterhin alle.
+- Das automatische Ausfüllen listet Logins aus jedem entsperrten Tresor auf, gruppiert nach dem Namen und der Farbe des Tresors.
+- Bei mehr als einem Tresor zeigt die Karte, die einen Login oder Passkey speichert, an, in welchen Tresor er kommt, und Sie können einen anderen wählen.
 - Mit aktiviertem „Beim Öffnen entsperren“ schlägt „Zum Entsperren tippen“ beim ersten Mal nicht mehr fehl.
 - Das Verschieben oder Kopieren von Einträgen in einen anderen Tresor läuft jetzt in einem eigenen Fenster ab und geht nicht verloren, wenn das Popup geschlossen wird.
 - Der Zeitpunkt der letzten Synchronisierung berücksichtigt jetzt auch das Postfach, nicht nur direkte Synchronisierungen zwischen Geräten.
