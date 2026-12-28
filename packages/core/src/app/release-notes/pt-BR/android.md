@@ -7,6 +7,7 @@ Abra um app direto do seu login.
 - Os apps vinculados têm uma seção própria no login, com o ícone e o nome de cada app. Toque em um deles para abrir.
 - Logins e chaves de acesso agora funcionam no Firefox Nightly, no Titanium e em muitos outros navegadores.
 - Dê a um item um ícone que outro item do seu cofre já tem.
+- Um novo login salvo a partir de um app agora também funciona no website do app e em suas outras versões, se o website as listar.
 - Os novos backups do Fastmail não falham mais com um erro 409. Se o seu falhar, altere a URL do servidor para https://myfiles.fastmail.com.
 - Em tamanhos de texto maiores, a barra de status não cobre mais um menu aberto.
 - O horário da última sincronização agora considera a caixa de correio, e não apenas as sincronizações diretas entre dispositivos.

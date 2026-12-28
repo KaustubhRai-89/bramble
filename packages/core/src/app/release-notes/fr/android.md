@@ -7,6 +7,7 @@ Ouvrir une application directement depuis sa connexion.
 - Les applications liées ont leur propre section dans une connexion, avec l'icône et le nom de chaque application. Touchez-en une pour l'ouvrir.
 - Les connexions et les clés de passe fonctionnent désormais dans Firefox Nightly, Titanium et de nombreux autres navigateurs.
 - Donner à un élément l'icône qu'un autre élément de votre coffre-fort utilise déjà.
+- Un nouvel identifiant enregistré depuis une application fonctionne désormais aussi sur le site web de cette application et dans ses autres versions, si le site web les répertorie.
 - Les nouvelles sauvegardes Fastmail n'échouent plus avec une erreur 409. Si c'est le cas pour la vôtre, modifiez son URL du serveur en https://myfiles.fastmail.com.
 - Avec des tailles de texte plus grandes, la barre d'état ne couvre plus un menu ouvert.
 - L'heure de la dernière synchronisation prend désormais en compte la boîte aux lettres, et non seulement les synchronisations directes entre appareils.

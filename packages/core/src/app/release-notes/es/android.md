@@ -7,6 +7,7 @@ Abra una aplicación directamente desde su inicio de sesión.
 - Las aplicaciones vinculadas tienen su propia sección en un inicio de sesión, con el icono y el nombre de cada aplicación. Toque una para abrirla.
 - Los inicios de sesión y las claves de acceso ahora funcionan en Firefox Nightly, Titanium y muchos otros navegadores.
 - Asigne a un elemento un icono que otro elemento de su caja fuerte ya tiene.
+- Un nuevo inicio de sesión guardado desde una aplicación ahora también funciona en el sitio web de la aplicación y en sus otras versiones, si el sitio web las enumera.
 - Las nuevas copias de seguridad de Fastmail ya no fallan con un error 409. Si la suya sí falla, cambie su URL del servidor a https://myfiles.fastmail.com.
 - Con tamaños de texto más grandes, la barra de estado ya no cubre un menú abierto.
 - La hora de la última sincronización ahora tiene en cuenta el buzón, no solo las sincronizaciones directas entre dispositivos.

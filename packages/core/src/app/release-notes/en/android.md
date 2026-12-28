@@ -7,6 +7,7 @@ Open an app straight from its login.
 - Linked apps have their own section in a login, with each app's icon and name. Tap one to open it.
 - Logins and passkeys now work in Firefox Nightly, Titanium and many other browsers.
 - Give an item an icon that another item in your vault already has.
+- A new login saved from an app now also works on the app's website and in its other versions, if the website lists them.
 - New Fastmail backups no longer fail with a 409 error. If yours does, change its Server URL to https://myfiles.fastmail.com.
 - At larger text sizes, the status bar no longer covers an open menu.
 - The last sync time now counts the mailbox, not only direct syncs between devices.
