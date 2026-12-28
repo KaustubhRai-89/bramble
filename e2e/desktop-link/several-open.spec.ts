@@ -10,12 +10,12 @@ import {
 // Several vaults open at once (#356, docs/multiple-vaults.md): changing vault asks for nothing
 // while the other is open, the quick-access panel searches them all, each closes by its own clock,
 // and Lock closes every one.
-test.use({ ownApp: true });
+test.use({ ownApp: "several-open" });
 
 const FIRST = "Vault 1";
 const SECOND = "Family";
 const SECOND_ENTRY = "Digital library";
-/** In both logins' names, and in none that another spec leaves in this app. */
+/** In both logins' names. */
 const BOTH = "git";
 
 interface Match {
@@ -34,16 +34,16 @@ const search = (query: string) =>
 		`return await window.__TAURI_INTERNALS__.invoke("spotlight_search", { query: ${JSON.stringify(query)}, limit: 10 });`,
 	);
 
-/** These two vaults open and no other, the second with its login, whichever specs ran before in
- * this app. The first is on screen. */
+/** These two vaults open and no other, the second with its login, whichever of these tests ran
+ * before. The first is on screen. */
 async function bothOpen(): Promise<void> {
-	await desktopOpenVault(FIRST);
 	const known = await desk<boolean>(`
 		const { desktopStorage } = await import("/src/adapters/storage.ts");
 		const { vaults } = await desktopStorage.getMeta("vault.registry");
 		return vaults.some((v) => v.label === ${JSON.stringify(SECOND)});
 	`);
-	if (!known) {
+	if (known) await desktopOpenVault(FIRST);
+	else {
 		await desktopAddVaultBeside(SECOND);
 		await desktopAddLogin(SECOND_ENTRY);
 	}

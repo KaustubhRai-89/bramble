@@ -12,7 +12,7 @@ import {
 // key, and the extension fills what it is sent (docs/desktop-port.md, "Filling from the panel").
 
 // Adds a login to the app's vault, which the other specs' counts don't expect.
-test.use({ ownApp: true });
+test.use({ ownApp: "panel-fill" });
 
 const KEY = "JBSWY3DPEHPK3PXP";
 const PAGE = `<!doctype html><html><head><title>sign in</title></head><body><form>

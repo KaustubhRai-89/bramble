@@ -5,7 +5,7 @@ import { DESKTOP_ENTRY, DESKTOP_PW, desk, expect, test } from "./fixtures";
 // The desktop keeps a mark of the vault's unlock methods outside its file (docs/vault-format.md,
 // "Older files"). Put the file from before a password change back, and the app refuses it until
 // the user chooses to open it anyway.
-test.use({ ownApp: true });
+test.use({ ownApp: "older-file" });
 
 const NEW_PW = "Desk-new-4Tq8-Hn2w-Zc6r";
 

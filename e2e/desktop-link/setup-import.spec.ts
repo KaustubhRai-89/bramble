@@ -15,7 +15,7 @@ const EXPORT = path.resolve(
 	"../../clients/extension/src/fixtures/imports/protonpass-vaults.zip",
 );
 // Three more vaults are not what link.spec.ts expects to find.
-test.use({ ownApp: true });
+test.use({ ownApp: "setup-import" });
 
 test("an export's vaults each become a vault in the desktop app, files included", async ({
 	desktop: _,

@@ -348,6 +348,9 @@ its own. Then through the mailbox with nobody online together, both ways. It nee
 build too (`cargo build` in `clients/cli/src-rust`). macOS ties a keychain item to the program that
 made it, so the spec has the app drop its keys and puts new ones in the scratch keychain readable by
 any program (`security add-generic-password -A`), then restarts the app: a real install asks once.
+macOS still asks on screen for the scratch keychain's password (`scratch`) before each program reads
+them, and both wait until someone answers, so the spec skips itself unless
+`BRAMBLE_E2E_KEYCHAIN_PROMPTS=1`.
 
 ```sh
 pnpm test:e2e:desktop-link
@@ -395,13 +398,16 @@ from the window, so the debug build saves exports into `BRAMBLE_E2E_SAVE_DIR` in
   browsers. It takes about a minute and a half.
 - The app's own log (`desktop-app.log`) lives in the scratch HOME and is attached to a failing test,
   since its stdout is cut off when the app is stopped.
+  Its stdout is in `test-results` too, one file per app (`desktop-app-<spec>.log` for a spec with
+  its own).
 - Playwright cannot see the offscreen document, where sync runs. A raw CDP connection watches the
   extension's contexts instead; a failing test gets its lines as `extension.log`, beside the
   desktop's `desktop-sync.log`.
 - The app starts only for a test that asks for `desktop` (or `ext`, which needs it). One that
   drives the app through `desk` alone and asks for neither gets no app, and every call answers 504.
 - Every spec in a worker shares one app. A spec that leaves it with more vaults on the relay sets
-  `test.use({ ownApp: true })` and gets an app of its own, as `bramble-file.spec.ts` does.
+  `ownApp` to its own name, `test.use({ ownApp: "bramble-file" })`, and gets an app of its own. Two
+  specs with the same value share one.
 
 **Not covered:** Firefox, Windows and Linux, and an older build on either side. To try main's
 extension against this app, build it in a worktree and load its `dist-chromium` by hand.

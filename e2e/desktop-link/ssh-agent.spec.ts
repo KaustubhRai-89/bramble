@@ -9,7 +9,7 @@ import { DESKTOP_PW, desk, expect, test } from "./fixtures";
 // the agent switched on in Settings, "Add it for me" writing the scratch home's ~/.ssh/config, a
 // signature while unlocked with no UI, one after an unlock the request brought up, and Cancel.
 // The app runs with a scratch HOME; the real ~/.ssh/config is checked untouched at the end.
-test.use({ ownApp: true });
+test.use({ ownApp: "ssh-agent" });
 
 interface Ran {
 	code: number;

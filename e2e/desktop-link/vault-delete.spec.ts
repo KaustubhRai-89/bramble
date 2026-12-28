@@ -3,7 +3,7 @@ import { desktopAddVaultBeside, desktopCreateAnotherVault, desktopOpenVaults } f
 
 // #261: on the desktop, deleted vaults stayed in the list to unlock. Delete one through Settings,
 // as a person does, and the registry and the picker must both lose it.
-test.use({ ownApp: true });
+test.use({ ownApp: "vault-delete" });
 
 /** The ids and labels the desktop's registry lists, read the way the app reads it. */
 const registry = () =>

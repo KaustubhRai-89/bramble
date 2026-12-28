@@ -5,7 +5,7 @@ import { desk, expect, test } from "./fixtures";
 // The shell keeps the auto-lock's two settings itself (autolock.rs, LockPrefs): Settings changes
 // them, and another program rewriting meta.json on disk changes neither what locks the vault nor
 // what Settings shows.
-test.use({ ownApp: true });
+test.use({ ownApp: "lock-settings" });
 
 const READ = `
 	const { desktopStorage } = await import("/src/adapters/storage.ts");
