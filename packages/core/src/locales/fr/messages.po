@@ -2124,6 +2124,7 @@ msgstr "Confirmer"
 #~ msgstr "Confirmer la déconnexion"
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
+#: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 msgid "Confirm here and approve in the desktop app, only if both show the same symbols."
 msgstr "Confirmez ici et approuvez dans l'application de bureau, uniquement si les deux affichent les mêmes symboles."
 

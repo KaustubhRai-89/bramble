@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Loader2, Monitor } from "lucide-react";
+import { Monitor } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePlatform } from "../../../../context/PlatformContext";
 import type { LinkFrom } from "../../../../sync/link-outcome";
@@ -22,7 +22,7 @@ export function DesktopLinkCard({
 	onLinked,
 }: {
 	from: LinkFrom;
-	/** The setup screen's heading, over the steps that are a form. */
+	/** The setup screen's heading, over the step that is a form. */
 	header?: React.ReactNode;
 	onBack: () => void;
 	/** The desktop's vault has arrived and opened. */
@@ -74,17 +74,15 @@ export function DesktopLinkCard({
 			</StateScreen>
 		);
 	} else if (link.joining && link.joinSas) {
-		body = (
-			<div className="text-center space-y-3">
-				<p className="text-sm">
-					<Trans>Check this matches</Trans>
-				</p>
-				<SasDisplay digits={link.joinSas.digits} emoji={link.joinSas.emoji} large />
-				<p className="text-xs text-muted-foreground">
-					<Trans>Approve in the desktop app, only if it shows the same symbols.</Trans>
-				</p>
-				<Loader2 className="w-6 h-6 inline-block animate-spin text-primary" />
-			</div>
+		message = (
+			<StateScreen
+				title={<Trans>Check this matches</Trans>}
+				content={<SasDisplay digits={link.joinSas.digits} emoji={link.joinSas.emoji} large />}
+				text={<Trans>Approve in the desktop app, only if it shows the same symbols.</Trans>}
+				busy
+			>
+				{failure}
+			</StateScreen>
 		);
 	} else if (allowed === false) {
 		message = (
@@ -102,31 +100,41 @@ export function DesktopLinkCard({
 			</StateScreen>
 		);
 	} else if (link.linking) {
-		body = (
-			<div className="text-center space-y-3">
-				<p className="text-sm">
-					<Trans>Check these match your desktop app</Trans>
-				</p>
-				<SasDisplay digits={link.linking.sas.digits} emoji={link.linking.sas.emoji} large />
-				{link.awaitingApp ? (
-					<p className="text-sm text-muted-foreground">
+		message = (
+			<StateScreen
+				title={<Trans>Check these match your desktop app</Trans>}
+				content={
+					<SasDisplay digits={link.linking.sas.digits} emoji={link.linking.sas.emoji} large />
+				}
+				text={
+					link.awaitingApp ? (
 						<Trans>Waiting for the desktop app…</Trans>
-					</p>
-				) : (
-					<div className="flex justify-center gap-2">
-						<Button
-							variant="secondary"
-							disabled={link.busy}
-							onClick={() => void link.answer(false)}
-						>
-							<Trans>They don't match</Trans>
-						</Button>
-						<Button disabled={link.busy} onClick={() => void link.answer(true)}>
-							<Trans>They match</Trans>
-						</Button>
-					</div>
-				)}
-			</div>
+					) : (
+						<Trans>
+							Confirm here and approve in the desktop app, only if both show the same symbols.
+						</Trans>
+					)
+				}
+				busy={link.awaitingApp}
+				actions={
+					!link.awaitingApp && (
+						<>
+							<Button
+								variant="secondary"
+								disabled={link.busy}
+								onClick={() => void link.answer(false)}
+							>
+								<Trans>They don't match</Trans>
+							</Button>
+							<Button disabled={link.busy} onClick={() => void link.answer(true)}>
+								<Trans>They match</Trans>
+							</Button>
+						</>
+					)
+				}
+			>
+				{failure}
+			</StateScreen>
 		);
 	} else if (link.invite) {
 		body = (

@@ -155,43 +155,8 @@ export function DesktopLinkSection() {
 	const desktopName = link.summary?.name ?? t`the desktop app's vault`;
 	const error = link.error ?? refreshError;
 
-	const emojiConfirm = link.linking && (
-		<div className="space-y-3 text-center">
-			<p className="text-sm">
-				<Trans>Check these match your desktop app</Trans>
-			</p>
-			<SasDisplay digits={link.linking.sas.digits} emoji={link.linking.sas.emoji} large />
-			{link.awaitingApp ? (
-				<p className="text-sm text-muted-foreground">
-					<Trans>Waiting for the desktop app…</Trans>
-				</p>
-			) : (
-				<>
-					<p className="text-xs text-muted-foreground">
-						<Trans>
-							Confirm here and approve in the desktop app, only if both show the same symbols.
-						</Trans>
-					</p>
-					<div className="flex justify-center gap-2">
-						<Button
-							variant="secondary"
-							size="sm"
-							disabled={busy}
-							onClick={() => void link.answer(false)}
-						>
-							<Trans>They don't match</Trans>
-						</Button>
-						<Button size="sm" disabled={busy} onClick={() => void link.answer(true)}>
-							<Trans>They match</Trans>
-						</Button>
-					</div>
-				</>
-			)}
-		</div>
-	);
-
 	const denied = !!status?.paired && status.permitted === false;
-	const centred = denied || (!status?.paired && (canPopOut || allowed === false || !link.linking));
+	const centred = denied || !status?.paired;
 	const failure = (error || link.claimFailed) && (
 		<>
 			{error && <p className="text-xs text-destructive">{error}</p>}
@@ -308,7 +273,36 @@ export function DesktopLinkSection() {
 					<Trans>Your browser asks for permission first.</Trans>,
 				)
 			) : link.linking ? (
-				emojiConfirm
+				<StateScreen
+					title={<Trans>Check these match your desktop app</Trans>}
+					content={
+						<SasDisplay digits={link.linking.sas.digits} emoji={link.linking.sas.emoji} large />
+					}
+					text={
+						link.awaitingApp ? (
+							<Trans>Waiting for the desktop app…</Trans>
+						) : (
+							<Trans>
+								Confirm here and approve in the desktop app, only if both show the same symbols.
+							</Trans>
+						)
+					}
+					busy={link.awaitingApp}
+					actions={
+						!link.awaitingApp && (
+							<>
+								<Button variant="secondary" disabled={busy} onClick={() => void link.answer(false)}>
+									<Trans>They don't match</Trans>
+								</Button>
+								<Button disabled={busy} onClick={() => void link.answer(true)}>
+									<Trans>They match</Trans>
+								</Button>
+							</>
+						)
+					}
+				>
+					{failure}
+				</StateScreen>
 			) : (
 				linkScreen(
 					() => void link.start(),

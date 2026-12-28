@@ -298,7 +298,7 @@ export function BrowserPairingSection() {
 	if (browsers === null) return null;
 
 	const none = !open && browsers.length === 0;
-	const centred = none || (open && !linkPending);
+	const centred = none || open;
 	const failure = error && <p className="text-xs text-destructive">{error}</p>;
 	const connect = (size: "sm" | "md") => (
 		<Button variant="primary" size={size} onClick={begin}>
@@ -383,31 +383,27 @@ export function BrowserPairingSection() {
 					{connect("sm")}
 				</>
 			) : linkPending ? (
-				<div className="space-y-3 text-center">
-					<p className="text-sm">
-						<Trans>Check these match {linkPending.label}</Trans>
-					</p>
-					<SasDisplay digits={linkPending.sas.digits} emoji={linkPending.sas.emoji} large />
-					{approved ? (
-						// The link completes once the browser confirms too, whichever answers last.
-						<p className="text-sm text-muted-foreground">
+				// Once approved, the link completes when the browser confirms too, whichever answers last.
+				<StateScreen
+					title={<Trans>Check these match {linkPending.label}</Trans>}
+					content={
+						<SasDisplay digits={linkPending.sas.digits} emoji={linkPending.sas.emoji} large />
+					}
+					text={
+						approved ? (
 							<Trans>Waiting for {linkPending.label}…</Trans>
-						</p>
-					) : (
-						<>
-							<p className="text-xs text-muted-foreground">
-								<Trans>Approve only if your browser shows the same symbols.</Trans>
-							</p>
-							<div className="flex justify-center gap-2">
-								<Button
-									variant="secondary"
-									size="sm"
-									onClick={() => void pairing.answerLink?.(false)}
-								>
+						) : (
+							<Trans>Approve only if your browser shows the same symbols.</Trans>
+						)
+					}
+					busy={approved}
+					actions={
+						!approved && (
+							<>
+								<Button variant="secondary" onClick={() => void pairing.answerLink?.(false)}>
 									<Trans>They don't match</Trans>
 								</Button>
 								<Button
-									size="sm"
 									onClick={() => {
 										setApproved(true);
 										void pairing.answerLink?.(true);
@@ -415,10 +411,12 @@ export function BrowserPairingSection() {
 								>
 									<Trans>Approve</Trans>
 								</Button>
-							</div>
-						</>
-					)}
-				</div>
+							</>
+						)
+					}
+				>
+					{failure}
+				</StateScreen>
 			) : finishing !== null ? (
 				// Listed once it holds the vault. Cancel abandons the pairing on this side.
 				<StateScreen

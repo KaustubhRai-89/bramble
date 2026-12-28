@@ -6,6 +6,8 @@ interface StateScreenProps {
 	icon?: ComponentType<{ className?: string }>;
 	/** What is going on, in a few words. */
 	title?: ReactNode;
+	/** Between the title and the line, the full width: the symbols to compare. */
+	content?: ReactNode;
 	/** The line under it: what to do, or what happens next. */
 	text?: ReactNode;
 	/** Buttons, the main one first. */
@@ -29,6 +31,7 @@ interface StateScreenProps {
 export function StateScreen({
 	icon: Icon,
 	title,
+	content,
 	text,
 	actions,
 	children,
@@ -59,11 +62,12 @@ export function StateScreen({
 						{title}
 					</h2>
 				)}
+				{content && <div className="mt-5 mb-3.5 w-full">{content}</div>}
 				{text && (
 					<p
 						className={cn(
 							"max-w-[24rem] text-sm text-balance text-muted-foreground @sm:text-base",
-							title && "mt-1.5",
+							title && !content && "mt-1.5",
 						)}
 					>
 						{text}

@@ -25,4 +25,11 @@ describe("StateScreen", () => {
 		expect(screen.queryByRole("heading")).toBeNull();
 		expect(screen.getByText("Nothing is archived.")).toBeTruthy();
 	});
+
+	it("puts what there is to compare between the title and the line about it", () => {
+		const { container } = render(
+			<StateScreen title="Check these match" content="🐧 🍌" text="Approve only if they do." />,
+		);
+		expect(container.textContent).toBe("Check these match🐧 🍌Approve only if they do.");
+	});
 });

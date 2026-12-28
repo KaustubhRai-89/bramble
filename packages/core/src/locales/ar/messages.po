@@ -1691,6 +1691,7 @@ msgid "Confirm"
 msgstr "تأكيد"
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
+#: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 msgid "Confirm here and approve in the desktop app, only if both show the same symbols."
 msgstr "أكِّد هنا ووافق في تطبيق سطح المكتب، فقط إذا كان كلاهما يعرض الرموز نفسها."
 
