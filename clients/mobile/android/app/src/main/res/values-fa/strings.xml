@@ -2,6 +2,7 @@
 <resources>
     <string name="af_unlock_subtitle">برای ادامه، گاوصندوق خود را باز کنید</string>
     <string name="af_vault_switch">%1$s، گاوصندوق دیگری انتخاب کنید</string>
+    <string name="af_unlock_named">باز کردن قفل %1$s</string>
     <string name="af_vault_label">گاوصندوق: %1$s</string>
     <string name="af_unlock_biometrics">باز کردن با بیومتریک</string>
     <string name="af_master_password">رمز عبور اصلی</string>

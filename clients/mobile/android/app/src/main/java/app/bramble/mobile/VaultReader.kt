@@ -27,6 +27,8 @@ class AutofillLogin(
     /** "exact" or "subdomain" narrows which pages the login matches; null is the default. */
     val subdomainMatch: String? = null,
     val hostRules: List<String?> = emptyList(),
+    /** The vault it is in: another may have an entry by the same id. */
+    val vaultId: String? = null,
 )
 
 // One stored passkey (provider role) extracted from a login entry's `passkeys[]`. All base64
@@ -79,8 +81,25 @@ object VaultReader {
         return AutofillVault.choose(listed, activeVaultId(context), app, screen)
     }
 
-    /** A vault these screens just opened, by an unlock or a live session: the next one starts there. */
-    fun recordOpened(context: Context, vaultId: String) {
+    /** The vaults open here, by their live sessions: the one unlocked last first, then the one used last. */
+    fun liveVaults(context: Context): List<LiveVault> {
+        val first = autofillVaultId(context)
+        val ids = (listOf(first) + menu(context).map { it.first }).distinct()
+        return AutofillVault.inOrder(ids.mapNotNull { KeepUnlockedStore.load(context, it) }, first)
+    }
+
+    /** `vaultId` as the lists show it, with its logins and those for the page. */
+    fun openVault(context: Context, vaultId: String?, logins: List<AutofillLogin>, matches: List<AutofillLogin>) =
+        OpenVault(vaultId, vaultName(context, vaultId).orEmpty(), vaultColor(context, vaultId), logins, matches)
+
+    /** `vaultId` was unlocked on these screens, filled from or saved to: its session's window starts
+     * again, and the next screen starts there. */
+    fun used(context: Context, vekB64: String, vaultId: String?) {
+        KeepUnlockedStore.save(context, vekB64, vaultId)
+        vaultId?.let { recordOpened(context, it) }
+    }
+
+    private fun recordOpened(context: Context, vaultId: String) {
         context.getSharedPreferences(BrambleAutofill.SCREEN_OPENED_PREFS, Context.MODE_PRIVATE).edit()
             .putString(BrambleAutofill.OPENED_VAULT, vaultId)
             .putLong(BrambleAutofill.OPENED_AT, System.currentTimeMillis())
@@ -107,7 +126,7 @@ object VaultReader {
         }
     }
 
-    /** The vaults the screens' menu offers, by name: those the app's picker lists and has a file of. */
+    /** The vaults the screens can open, by name: those the app's picker lists and has a file of. */
     fun menu(context: Context): List<Pair<String, String>> {
         val collator = java.text.Collator.getInstance()
         return AutofillVault.listed(registry(context))
@@ -164,13 +183,14 @@ object VaultReader {
         return decodeVaultBlob(f.readBytes())
     }
 
-    /** Every live login with a password, plus the picker's new ones the app hasn't saved yet. VEK must be loaded. */
+    /** `vaultId`'s every live login with a password, plus the picker's new ones the app hasn't saved yet.
+     * The vault must be open. */
     fun readLogins(context: Context, vaultId: String?): List<AutofillLogin> =
-        withPending(readVaultLogins(context, vaultId), readPendingLogins(context))
+        withPending(readVaultLogins(context, vaultId), readPendingLogins(context, vaultId))
 
     /**
-     * Decrypt every live login. The caller MUST have loaded the VEK into the core first
-     * (unlockWithVek or unwrapVekPassword). Returns logins in vault order.
+     * Decrypt every live login. The caller MUST hold the vault open first (CoreSession). Returns
+     * logins in vault order.
      *
      * Archived entries (`archivedAt` present) are skipped. This service reads the vault
      * file itself rather than the index core builds, so it repeats the rule that
@@ -179,7 +199,7 @@ object VaultReader {
     private fun readVaultLogins(context: Context, vaultId: String?): List<AutofillLogin> {
         val blob = decode(context, vaultId)
         if (blob.entriesCiphertext.isEmpty()) return emptyList()
-        val outerJson = decryptWithVek(b64(blob.entriesIv), b64(blob.entriesCiphertext))
+        val outerJson = decryptWithVek(b64(blob.entriesIv), b64(blob.entriesCiphertext), vaultId)
         val entries = JSONObject(outerJson).optJSONArray("entries") ?: JSONArray()
         val out = ArrayList<AutofillLogin>(entries.length())
         for (i in 0 until entries.length()) {
@@ -189,6 +209,7 @@ object VaultReader {
                 enc.getString("iv"),
                 enc.getString("wrappedDek"),
                 enc.getString("dekIv"),
+                vaultId,
             )
             val data = JSONObject(plaintext)
             if (data.optString("type", "login") != "login") continue
@@ -211,6 +232,7 @@ object VaultReader {
                     appCertHashes = appCertHashesOf(offerable),
                     subdomainMatch = data.optString("subdomainMatch", "").ifEmpty { null },
                     hostRules = hostRules,
+                    vaultId = vaultId,
                 )
             )
         }
@@ -218,7 +240,7 @@ object VaultReader {
     }
 
     /**
-     * Decrypt every login's passkeys (provider role). The caller MUST have loaded the VEK
+     * Decrypt every login's passkeys (provider role). The caller MUST hold the vault open
      * first, exactly like readLogins. Reads the `passkeys[]` array off each login entry; all
      * base64 fields stay STANDARD base64 (as stored) - WebauthnJson converts to b64url and the
      * Rust core consumes them verbatim. Returns every stored passkey on a live login (those on
@@ -227,7 +249,7 @@ object VaultReader {
     fun readPasskeys(context: Context, vaultId: String?): List<StoredPasskey> {
         val blob = decode(context, vaultId)
         if (blob.entriesCiphertext.isEmpty()) return emptyList()
-        val outerJson = decryptWithVek(b64(blob.entriesIv), b64(blob.entriesCiphertext))
+        val outerJson = decryptWithVek(b64(blob.entriesIv), b64(blob.entriesCiphertext), vaultId)
         val entries = JSONObject(outerJson).optJSONArray("entries") ?: JSONArray()
         val out = ArrayList<StoredPasskey>()
         for (i in 0 until entries.length()) {
@@ -237,6 +259,7 @@ object VaultReader {
                 enc.getString("iv"),
                 enc.getString("wrappedDek"),
                 enc.getString("dekIv"),
+                vaultId,
             )
             val data = JSONObject(plaintext)
             if (data.optString("type", "login") != "login") continue
@@ -276,10 +299,10 @@ object VaultReader {
     /**
      * Passkeys the credential provider just minted but the main app hasn't drained into the vault
      * yet (PendingPasskey file). Lets a freshly-created passkey be used immediately, before the
-     * app reconciles it - the Android analog of the iOS create-time bridge. VEK must be loaded.
-     * Callers merge with readPasskeys (dedup by credentialId).
+     * app reconciles it - the Android analog of the iOS create-time bridge. `vaultId` must be open;
+     * one another vault sealed is skipped. Callers merge with readPasskeys (dedup by credentialId).
      */
-    fun readPendingPasskeys(context: Context): List<StoredPasskey> {
+    fun readPendingPasskeys(context: Context, vaultId: String?): List<StoredPasskey> {
         // A plain read: EncryptedHandoff writes by rename, so this never sees half a file.
         val file = EncryptedHandoff.file(context, PendingPasskey.FILE)
         if (!file.exists()) return emptyList()
@@ -291,7 +314,7 @@ object VaultReader {
             val ct = e.optString("ciphertext")
             if (iv.isEmpty() || ct.isEmpty()) continue
             try {
-                storedPasskey(JSONObject(decryptWithVek(iv, ct)), "")?.let { out.add(it) }
+                storedPasskey(JSONObject(decryptWithVek(iv, ct, vaultId)), "")?.let { out.add(it) }
             } catch (e: Exception) {
                 // Skip an entry we can't decrypt/parse.
             }
@@ -301,14 +324,14 @@ object VaultReader {
 
     // Logins made with "New login" that the app hasn't saved yet (PendingLogin). One another vault
     // sealed doesn't decrypt and is skipped.
-    private fun readPendingLogins(context: Context): List<AutofillLogin> {
+    private fun readPendingLogins(context: Context, vaultId: String?): List<AutofillLogin> {
         val arr = EncryptedHandoff.peek(context, PendingLogin.FILE)
         val out = ArrayList<AutofillLogin>(arr.length())
         for (i in 0 until arr.length()) {
             val record = arr.optJSONObject(i) ?: continue
             val iv = record.optString("iv")
             try {
-                val data = JSONObject(decryptWithVek(iv, record.optString("ciphertext")))
+                val data = JSONObject(decryptWithVek(iv, record.optString("ciphertext"), vaultId))
                 val password = data.optString("password", "")
                 if (password.isEmpty()) continue
                 val urls = listOf(data.optString("url", ""), data.optString("website", "")).filter { it.isNotEmpty() }
@@ -321,6 +344,7 @@ object VaultReader {
                         totp = null,
                         hostnames = hostnamesOf(urls),
                         apps = appIdsOf(urls),
+                        vaultId = vaultId,
                     )
                 )
             } catch (e: Exception) {

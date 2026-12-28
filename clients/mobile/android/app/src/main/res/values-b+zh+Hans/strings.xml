@@ -2,6 +2,7 @@
 <resources>
     <string name="af_unlock_subtitle">请解锁您的保险库以继续</string>
     <string name="af_vault_switch">%1$s，请选择其他保险库</string>
+    <string name="af_unlock_named">解锁 %1$s</string>
     <string name="af_vault_label">保险库：%1$s</string>
     <string name="af_unlock_biometrics">使用生物识别解锁</string>
     <string name="af_master_password">主密码</string>

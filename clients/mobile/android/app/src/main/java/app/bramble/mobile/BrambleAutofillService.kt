@@ -29,9 +29,10 @@ import java.util.concurrent.atomic.AtomicInteger
 // entry data is revealed. Locked fills surface a single "Unlock to autofill" dataset whose
 // dataset-level authentication launches the unlock Activity; the Activity authenticates,
 // shows a searchable list, and returns the chosen Dataset, which the framework fills
-// directly. When the keep-unlocked window is live, fills skip auth and the matched logins
-// fill straight from the dropdown. Opt-in inline keyboard suggestions and TOTP fill round
-// out the parity with the iOS Credential Provider. See docs/mobile-port.md.
+// directly. While a vault's keep-unlocked window is live, fills skip auth and its matched logins
+// fill straight from the dropdown, beside those of every other vault open. Opt-in inline keyboard
+// suggestions and TOTP fill round out the parity with the iOS Credential Provider. See
+// docs/mobile-port.md.
 @RequiresApi(Build.VERSION_CODES.O)
 class BrambleAutofillService : AutofillService() {
 
@@ -125,18 +126,15 @@ class BrambleAutofillService : AutofillService() {
     ): FillResponse {
         val inline = inlineContext(request)
         val builder = FillResponse.Builder()
-        val vaultId = VaultReader.autofillVaultId(this)
-        val session = KeepUnlockedStore.load(this, vaultId)
-        val filled = session != null &&
-            addDirectDatasets(builder, parsed, hosts, matchPackage, callerCerts, association, vaultId, session, inline)
+        val filled = addDirectDatasets(builder, parsed, hosts, matchPackage, callerCerts, association, inline)
         if (!filled) addLockedDataset(builder, parsed, hosts, matchPackage, callerCerts, association, inline)
         addSaveInfo(builder, parsed)
         return builder.build()
     }
 
-    // Keep-unlocked window live: decrypt and offer the matched logins for a direct fill,
-    // plus a "Show all" entry into the searchable list. No re-auth. Returns false to fall
-    // back to the auth dataset.
+    // The vaults whose keep-unlocked window is live: decrypt and offer the matched logins of each for a
+    // direct fill, plus a "Show all" entry into the searchable list, which can open the others too. No
+    // re-auth. Returns false, for the auth dataset instead, when none is.
     private fun addDirectDatasets(
         builder: FillResponse.Builder,
         parsed: ParsedStructure,
@@ -144,27 +142,26 @@ class BrambleAutofillService : AutofillService() {
         matchPackage: String?,
         callerCerts: Set<String>,
         association: Association?,
-        vaultId: String?,
-        vekB64: String,
         inline: InlineContext?,
     ): Boolean {
         return try {
-            val logins = CoreSession.borrow(vekB64) { VaultReader.readLogins(this, vaultId) }
-            KeepUnlockedStore.save(this, vekB64, vaultId) // slide the window forward
-
             val now = System.currentTimeMillis()
-            // Filtered before the loop so a login with nothing for this form takes no inline slot.
-            val matches = VaultReader.offered(logins, hosts, matchPackage, callerCerts, association?.pageInApp).filter {
-                Datasets.canFill(it, parsed.usernameIds.isNotEmpty(), parsed.passwordIds.isNotEmpty(), parsed.otpIds.isNotEmpty(), now)
-            }
+            val open = openVaults(parsed, hosts, matchPackage, callerCerts, association, now)
+            if (open.isEmpty()) return false
             val copyTotp = TotpCopy.enabled(this)
-            for (login in matches) {
-                val inlinePres = inline?.next(login.displayTitle(this), login.username)
-                if (copyTotp && Totp.generate(login.totp, now) != null) {
-                    builder.addDataset(totpCopyDataset(parsed, login, vaultId, inlinePres))
-                } else {
-                    Datasets.fillDataset(this, login, parsed.usernameIds, parsed.passwordIds, parsed.otpIds, now, inlinePres)
-                        ?.let { builder.addDataset(it) }
+            val inlineRows = inline?.rowsEach(open.map { it.matches.size })
+            for ((i, vault) in open.withIndex()) {
+                val named = vault.takeIf { open.size > 1 }
+                for ((at, login) in vault.matches.withIndex()) {
+                    val inlinePres =
+                        if (inlineRows == null || at >= inlineRows[i]) null
+                        else inline.next(login.displayTitle(this), Datasets.secondLine(login, named))
+                    if (copyTotp && Totp.generate(login.totp, now) != null) {
+                        builder.addDataset(totpCopyDataset(parsed, login, named, inlinePres))
+                    } else {
+                        Datasets.fillDataset(this, login, parsed.usernameIds, parsed.passwordIds, parsed.otpIds, now, inlinePres, named)
+                            ?.let { builder.addDataset(it) }
+                    }
                 }
             }
             builder.addDataset(showAllDataset(parsed, hosts, matchPackage, callerCerts, association, inline))
@@ -172,6 +169,34 @@ class BrambleAutofillService : AutofillService() {
         } catch (e: Exception) {
             Log.e(BrambleAutofill.LOG_TAG, "directFill failed; falling back to auth", e)
             false
+        }
+    }
+
+    // Every vault with a live session, with its logins for this form.
+    private fun openVaults(
+        parsed: ParsedStructure,
+        hosts: List<String>,
+        matchPackage: String?,
+        callerCerts: Set<String>,
+        association: Association?,
+        now: Long,
+    ): List<OpenVault> {
+        val live = VaultReader.liveVaults(this)
+        return live.mapNotNull { vault ->
+            try {
+                val logins = CoreSession.borrow(vault.vekB64, vault.id) { VaultReader.readLogins(this, vault.id) }
+                // Filtered here so a login with nothing for this form takes no inline slot.
+                val matches = VaultReader.offered(logins, hosts, matchPackage, callerCerts, association?.pageInApp).filter {
+                    Datasets.canFill(it, parsed.usernameIds.isNotEmpty(), parsed.passwordIds.isNotEmpty(), parsed.otpIds.isNotEmpty(), now)
+                }
+                // Slide the window forward. Android doesn't say which login gets filled, so with several
+                // vaults open, one of its logins being offered is what counts as using a vault.
+                if (live.size == 1 || matches.isNotEmpty()) KeepUnlockedStore.save(this, vault.vekB64, vault.id)
+                VaultReader.openVault(this, vault.id, logins, matches)
+            } catch (e: Exception) {
+                Log.e(BrambleAutofill.LOG_TAG, "reading an open vault failed; leaving it out", e)
+                null
+            }
         }
     }
 
@@ -197,13 +222,13 @@ class BrambleAutofillService : AutofillService() {
     // A login with an authenticator key while "Copy 2FA codes when filling" is on (#99): filled
     // through TotpCopyActivity, the one step that learns which login was chosen, to copy its code.
     @Suppress("DEPRECATION")
-    private fun totpCopyDataset(parsed: ParsedStructure, login: AutofillLogin, vaultId: String?, inlinePres: InlinePresentation?): Dataset {
-        val pres = Datasets.presentation(this, login.displayTitle(this), login.username)
+    private fun totpCopyDataset(parsed: ParsedStructure, login: AutofillLogin, vault: OpenVault?, inlinePres: InlinePresentation?): Dataset {
+        val pres = Datasets.presentation(this, login, vault)
         val builder = Dataset.Builder(pres)
         for (id in parsed.allIds) setAuthValue(builder, id, pres, inlinePres)
         val intent = Intent(this, TotpCopyActivity::class.java).apply {
             putExtra(TotpCopyActivity.EXTRA_LOGIN_ID, login.id)
-            putExtra(TotpCopyActivity.EXTRA_VAULT_ID, vaultId)
+            putExtra(TotpCopyActivity.EXTRA_VAULT_ID, login.vaultId)
             putParcelableArrayListExtra(AutofillUnlockActivity.EXTRA_USERNAME_IDS, ArrayList(parsed.usernameIds))
             putParcelableArrayListExtra(AutofillUnlockActivity.EXTRA_PASSWORD_IDS, ArrayList(parsed.passwordIds))
             putParcelableArrayListExtra(AutofillUnlockActivity.EXTRA_OTP_IDS, ArrayList(parsed.otpIds))
@@ -408,6 +433,10 @@ private class InlineContext(
     private val attribution: PendingIntent,
 ) {
     private var used = 0
+
+    /** How many of each vault's logins get a suggestion, sharing the keyboard's room. */
+    fun rowsEach(counts: List<Int>): List<Int> =
+        uniffi.vault_crypto.rowsEach(counts.map { it.toUInt() }, (max - used).toUInt()).map { it.toInt() }
 
     fun next(title: String, subtitle: String): InlinePresentation? {
         if (used >= max) return null

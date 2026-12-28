@@ -60,8 +60,23 @@ class AutofillLogicTest {
             is PickerRow.Login -> it.login.name
             is PickerRow.Empty -> "!${it.kind}"
             PickerRow.NewLogin -> "+NEW"
+            is PickerRow.VaultName -> "@${it.vault}"
+            is PickerRow.Unlock -> "unlock ${it.name}"
         }
     }
+
+    private fun open(name: String, logins: List<AutofillLogin>, matches: List<AutofillLogin> = emptyList()) =
+        OpenVault("id-$name", name, null, logins, matches)
+
+    /** The rows with one vault open and no other. */
+    private fun pickerRows(
+        logins: List<AutofillLogin>,
+        matches: List<AutofillLogin>,
+        showAll: Boolean,
+        hasLabel: Boolean,
+        tokens: List<String>,
+        canCreate: Boolean = false,
+    ) = pickerRows(listOf(open("Personal", logins, matches)), emptyList(), showAll, hasLabel, tokens, canCreate)
 
     private val github = login("GitHub", "me", "github.com")
     private val gitlab = login("GitLab", "me", "gitlab.com")
@@ -126,6 +141,99 @@ class AutofillLogicTest {
             listOf("+NEW"),
             describe(pickerRows(emptyList(), emptyList(), showAll = false, hasLabel = true, tokens = emptyList(), canCreate = true)),
         )
+    }
+
+    // --- several vaults ---
+
+    private val shop = login("Shop", "home@example.com", "shop.example.com")
+    private val bank = login("Bank", "home@example.com", "bank.example.com")
+    private val both = listOf(open("Personal", vault, listOf(github)), open("Family", listOf(bank, shop), listOf(shop)))
+    private val work = listOf("id-Work" to "Work")
+
+    @Test
+    fun `each open vault's logins are under its name, matches and the rest alike`() {
+        assertEquals(
+            listOf("#MATCHES", "@0", "GitHub", "@1", "Shop", "#OTHER_LOGINS", "@0", "GitLab", "Netflix", "@1", "Bank"),
+            describe(pickerRows(both, emptyList(), showAll = false, hasLabel = true, tokens = emptyList())),
+        )
+        assertEquals(
+            listOf("#ALL_LOGINS", "@0", "GitHub", "GitLab", "Netflix", "@1", "Bank", "Shop"),
+            describe(pickerRows(both, emptyList(), showAll = true, hasLabel = true, tokens = emptyList())),
+        )
+    }
+
+    @Test
+    fun `a vault is named even when it is the only one with a match, and left out with none`() {
+        val vaults = listOf(open("Personal", vault), open("Family", listOf(bank, shop), listOf(shop)))
+        assertEquals(
+            listOf("#MATCHES", "@1", "Shop", "#OTHER_LOGINS", "@0", "GitHub", "GitLab", "Netflix", "@1", "Bank"),
+            describe(pickerRows(vaults, emptyList(), showAll = false, hasLabel = true, tokens = emptyList())),
+        )
+        assertEquals(
+            listOf("@1", "Bank"),
+            describe(pickerRows(vaults, emptyList(), showAll = false, hasLabel = true, tokens = searchTokens("bank"))),
+        )
+    }
+
+    @Test
+    fun `the row that ends a vault's group says so`() {
+        val rows = pickerRows(both, emptyList(), showAll = true, hasLabel = true, tokens = emptyList())
+        assertEquals(
+            listOf("GitHub" to false, "GitLab" to false, "Netflix" to true, "Bank" to false, "Shop" to true),
+            rows.filterIsInstance<PickerRow.Login>().map { it.login.name to it.last },
+        )
+        val alone = pickerRows(vault, emptyList(), showAll = true, hasLabel = true, tokens = emptyList())
+        assertTrue(alone.filterIsInstance<PickerRow.Login>().all { it.vault == null })
+    }
+
+    @Test
+    fun `two vaults with an entry by the same id keep their own`() {
+        // A vault restored from a backup of another has the same ids.
+        val vaults = listOf(open("Personal", vault, listOf(github)), open("Restored", vault))
+        assertEquals(
+            listOf("#MATCHES", "@0", "GitHub", "#OTHER_LOGINS", "@0", "GitLab", "Netflix", "@1", "GitHub", "GitLab", "Netflix"),
+            describe(pickerRows(vaults, emptyList(), showAll = false, hasLabel = true, tokens = emptyList())),
+        )
+    }
+
+    @Test
+    fun `a closed vault is a row, after the page's logins or before the rest`() {
+        assertEquals(
+            listOf("#MATCHES", "GitHub", "unlock Work", "#OTHER_LOGINS", "GitLab", "Netflix"),
+            describe(pickerRows(both.take(1), work, showAll = false, hasLabel = true, tokens = emptyList())),
+        )
+        assertEquals(
+            listOf("+NEW", "#NO_MATCHES", "unlock Work", "GitHub", "GitLab", "Netflix"),
+            describe(pickerRows(listOf(open("Personal", vault)), work, showAll = false, hasLabel = true, tokens = emptyList(), canCreate = true)),
+        )
+        // Over the heading, which counts the logins below it.
+        assertEquals(
+            listOf("unlock Work", "#ALL_LOGINS", "GitHub", "GitLab", "Netflix"),
+            describe(pickerRows(both.take(1), work, showAll = true, hasLabel = true, tokens = emptyList())),
+        )
+        assertEquals(
+            listOf("!NO_RESULTS", "unlock Work"),
+            describe(pickerRows(both, work, showAll = false, hasLabel = true, tokens = searchTokens("zzz"))),
+        )
+        assertEquals(
+            listOf("unlock Work"),
+            describe(pickerRows(listOf(open("Personal", emptyList())), work, showAll = false, hasLabel = true, tokens = emptyList())),
+        )
+    }
+
+    @Test
+    fun `a new login starts in the vault that has one for the page, else the one used last`() {
+        assertEquals("Family", vaultForNew(listOf(open("Personal", vault), both[1]))?.name)
+        assertEquals("Personal", vaultForNew(both)?.name)
+        assertEquals("Personal", vaultForNew(listOf(open("Personal", vault), open("Family", listOf(shop))))?.name)
+        assertNull(vaultForNew(emptyList()))
+    }
+
+    @Test
+    fun `a suggestion names its vault before the username once several are open`() {
+        assertEquals("me", Datasets.secondLine(github, null))
+        assertEquals("Family · home@example.com", Datasets.secondLine(shop, both[1]))
+        assertEquals("Family", Datasets.secondLine(login("Wi-Fi", ""), both[1]))
     }
 
     // --- logins made in the picker, before the app saves them ---

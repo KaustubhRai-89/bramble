@@ -6,18 +6,26 @@ import org.json.JSONObject
 // A login made with "New login" in the autofill picker, VEK-encrypted for the app to save; the
 // provider never writes the vault. Its password is already on the sign-up form, so the app only
 // removes a record once the login is in the vault, and the picker offers it until then
-// (VaultReader.readLogins). The caller MUST have the VEK loaded. See EncryptedHandoff.
+// (VaultReader.readLogins). The caller MUST have its vault open. See EncryptedHandoff.
 object PendingLogin {
     const val FILE = "autofill_pending_logins.json"
 
-    fun write(context: Context, name: String, url: String, website: String?, username: String, password: String) {
+    fun write(
+        context: Context,
+        vaultId: String?,
+        name: String,
+        url: String,
+        website: String?,
+        username: String,
+        password: String,
+    ) {
         val json = JSONObject()
             .put("name", name)
             .put("url", url)
             .put("website", website) // null: left out
             .put("username", username)
             .put("password", password)
-        EncryptedHandoff.append(context, FILE, json.toString())
+        EncryptedHandoff.append(context, FILE, json.toString(), vaultId)
     }
 }
 

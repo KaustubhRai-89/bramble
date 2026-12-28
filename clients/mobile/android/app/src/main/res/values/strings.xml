@@ -8,6 +8,7 @@
     <!-- Autofill unlock + credential list (AutofillUnlockActivity) -->
     <string name="af_unlock_subtitle">Unlock your vault to proceed</string>
     <string name="af_vault_switch">%1$s, choose a different vault</string>
+    <string name="af_unlock_named">Unlock %1$s</string>
     <string name="af_vault_label">Vault: %1$s</string>
     <string name="af_unlock_biometrics">Unlock with biometrics</string>
     <string name="af_master_password">Master password</string>

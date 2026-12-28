@@ -178,7 +178,7 @@ ground truth of what exists.
     N -> N, Never -> -1 (never expire). "Immediately" is mobile-gated (the browser extension is untouched).
     Every app lock except an auto-lock timeout (the Lock button, a delete) also ends the provider's session
     (`AutofillBridge.lock`, from `startAutofillLockSync`): iOS deletes the session Keychain items; Android
-    deletes the Keystore key that wraps `KeepUnlockedStore`'s copy, which works across the `:autofill` process
+    deletes the Keystore key that wraps `KeepUnlockedStore`'s sessions, which works across the `:autofill` process
     boundary where a prefs write from the app process would not. An auto-lock (`lockForLifecycle`, cause
     `"auto"`) leaves it: the provider's window runs on the same timeout and each fill slides it, which the
     app's timer can't see, so ending it there logged autofill out mid-use whenever the app was opened.
@@ -242,7 +242,7 @@ ground truth of what exists.
   `AutofillService` (`BrambleAutofillService` + `Datasets`/`InlineHelper`/`AutofillCaps`, registered via
   `res/xml/autofill_service.xml` + the manifest) runs in its own `:autofill` process, reads the real vault
   via the uniffi core (`VaultReader`), and fills with dataset-level auth through an `AutofillUnlockActivity`
-  unlock screen (`setAuthentication`), plus a `KeepUnlockedStore` keep-unlocked window, inline (IME)
+  unlock screen (`setAuthentication`), plus a `KeepUnlockedStore` keep-unlocked window per vault, inline (IME)
   suggestions, and TOTP. The auth-first + encrypted-bundle design carries over from iOS (same-package
   storage + Keystore, no App Group). **Confirmed working on an Android device by the user**, so **both
   platforms now have native crypto + system autofill**.

@@ -11,8 +11,8 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-// The Android equivalent of the iOS keep-unlocked Keychain session: a time-limited VEK
-// cache so fills within the window skip re-auth. The VEK is wrapped by a hardware-backed
+// The Android equivalent of the iOS keep-unlocked Keychain sessions: a time-limited VEK
+// cache per vault, so fills within the window skip re-auth. Each VEK is wrapped by a hardware-backed
 // Keystore key that needs NO biometric (so the window is genuinely re-auth-free) but is
 // gated on the device being unlocked, and stored in app-private prefs with a timestamp.
 // The window mirrors the app's auto-lock pref via keepUnlockedWindow (GeneralSection.tsx):
@@ -36,117 +36,96 @@ object KeepUnlockedStore {
         return raw?.trim()?.toIntOrNull() ?: BrambleAutofill.DEFAULT_AUTOLOCK_MINUTES
     }
 
-    /** Cache `vaultId`'s VEK and stamp the window start. No-op when keep-unlocked is off. One vault's
-     * session at a time: opening another on these screens ends the first's. */
+    /** `vaultId` was unlocked here, or used: its own window starts again, and no other vault's. No-op
+     * when keep-unlocked is off. */
     fun save(context: Context, vekB64: String, vaultId: String?) {
-        if (windowMinutes(context) == null) return
-        try {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, sessionKey())
-            val ct = cipher.doFinal(vekB64.toByteArray(Charsets.UTF_8))
-            prefs(context).edit()
-                .putString(BrambleAutofill.SESSION_PREF_CT, Base64.encodeToString(ct, Base64.NO_WRAP))
-                .putString(BrambleAutofill.SESSION_PREF_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
-                .putLong(BrambleAutofill.SESSION_PREF_AT, System.currentTimeMillis())
-                .putString(BrambleAutofill.SESSION_PREF_VAULT, vaultId)
-                .apply()
-        } catch (e: Exception) {
-            clear(context)
-        }
+        if (windowMinutes(context) != null) write(context, session(vaultId), vekB64)
     }
 
-    /** `vaultId`'s cached VEK, or null when off, absent, another vault's, or the window has elapsed. */
-    fun load(context: Context, vaultId: String?): String? {
-        val window = windowMinutes(context) ?: return null // off
-        val p = prefs(context)
-        if (p.getString(BrambleAutofill.SESSION_PREF_VAULT, null) != vaultId) return null
-        val ctB64 = p.getString(BrambleAutofill.SESSION_PREF_CT, null) ?: return null
-        val ivB64 = p.getString(BrambleAutofill.SESSION_PREF_IV, null) ?: return null
-        val at = p.getLong(BrambleAutofill.SESSION_PREF_AT, 0L)
-        if (window > 0 && System.currentTimeMillis() - at > window * 60_000L) {
-            clear(context)
+    /** `vaultId` while its session is live; null when off, absent, or the window has elapsed. */
+    fun load(context: Context, vaultId: String?): LiveVault? {
+        val window = windowMinutes(context)
+        if (window == null) { // off, or turned off since
+            erase(context, session(vaultId))
             return null
         }
-        return try {
-            val key = loadSessionKey() ?: return null
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, Base64.decode(ivB64, Base64.NO_WRAP)))
-            String(cipher.doFinal(Base64.decode(ctB64, Base64.NO_WRAP)), Charsets.UTF_8)
-        } catch (e: Exception) {
-            clear(context)
-            null
-        }
+        return read(context, session(vaultId), if (window > 0) window * 60_000L else null)
+            ?.let { (vek, at) -> LiveVault(vaultId, vek, at) }
     }
 
-    /** Ends the session in every process: the cached VEK is unreadable without its key. Leaves the
-     * prefs file alone (the app process's copy may be stale). Voids a ceremony handoff too. */
+    /** Ends every session in every process: the cached VEKs are unreadable without their key. Leaves
+     * the prefs file alone (the app process's copy may be stale). Voids a ceremony handoff too. */
     fun lock() {
         KeyStore.getInstance(BrambleAutofill.BIOMETRIC_KEYSTORE).apply { load(null) }
             .deleteEntry(BrambleAutofill.SESSION_KEY_ALIAS)
     }
 
-    fun clear(context: Context) {
-        prefs(context).edit()
-            .remove(BrambleAutofill.SESSION_PREF_CT)
-            .remove(BrambleAutofill.SESSION_PREF_IV)
-            .remove(BrambleAutofill.SESSION_PREF_AT)
-            .remove(BrambleAutofill.SESSION_PREF_VAULT)
-            .apply()
-    }
-
     // --- one-shot credential-ceremony VEK handoff (MODE_GET unlock -> MODE_ASSERT sign) ---
-    // The Credential Manager passkey GET is two activities: the first unlocks to LIST passkeys,
-    // the second unlocks to SIGN the picked one. To avoid asking twice, the first hands the VEK to
-    // the second through this short-lived, Keystore-wrapped slot - INDEPENDENT of the keep-unlocked
-    // window, so it bridges even with "Immediately" auto-lock - cleared once the sign hop consumes
-    // it. Same hardware key + unlocked-device gating as the session above; just a tight fixed TTL.
-    private const val CEREMONY_CT = "ceremony.ct"
-    private const val CEREMONY_IV = "ceremony.iv"
-    private const val CEREMONY_AT = "ceremony.at"
-    private const val CEREMONY_UV = "ceremony.uv"
+    // The Credential Manager passkey GET is two activities: the first LISTS passkeys, the second
+    // SIGNS with the picked one. A vault unlocked to be listed isn't asked for twice: the first hands
+    // its VEK to the second through this short-lived, Keystore-wrapped slot - INDEPENDENT of the
+    // keep-unlocked window, so it bridges even with "Immediately" auto-lock - cleared once the sign hop
+    // consumes it. Same hardware key + unlocked-device gating as the sessions above; just a tight
+    // fixed TTL. Only an unlock the user performed goes in here, never a session, so it counts as
+    // the ceremony's user verification.
     private const val CEREMONY_TTL_MS = 120_000L
 
-    /** A bridged VEK, and whether the hop that unlocked it verified the user (not a keep-unlocked session). */
-    class Ceremony(val vekB64: String, val verified: Boolean)
+    fun saveCeremony(context: Context, vekB64: String, vaultId: String?) = write(context, ceremony(vaultId), vekB64)
 
-    fun saveCeremony(context: Context, vekB64: String, verified: Boolean) {
+    fun loadCeremony(context: Context, vaultId: String?): String? =
+        read(context, ceremony(vaultId), CEREMONY_TTL_MS)?.first
+
+    fun clearCeremonies(context: Context) {
+        val prefs = prefs(context)
+        val edit = prefs.edit()
+        prefs.all.keys.filter { it.startsWith(CEREMONY) }.forEach { edit.remove(it) }
+        edit.apply()
+    }
+
+    // --- slots: a wrapped VEK and when it was put there, as "at|iv|ciphertext" ---
+
+    private const val CEREMONY = "ceremony:"
+
+    private fun session(vaultId: String?) = "session:${vaultId.orEmpty()}"
+
+    private fun ceremony(vaultId: String?) = CEREMONY + vaultId.orEmpty()
+
+    private fun write(context: Context, slot: String, vekB64: String) {
         try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, sessionKey())
             val ct = cipher.doFinal(vekB64.toByteArray(Charsets.UTF_8))
-            prefs(context).edit()
-                .putString(CEREMONY_CT, Base64.encodeToString(ct, Base64.NO_WRAP))
-                .putString(CEREMONY_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
-                .putLong(CEREMONY_AT, System.currentTimeMillis())
-                .putBoolean(CEREMONY_UV, verified)
-                .apply()
+            val sealed = listOf(cipher.iv, ct).joinToString("|") { Base64.encodeToString(it, Base64.NO_WRAP) }
+            val prefs = prefs(context)
+            val edit = prefs.edit()
+            // What a version with a single session left: nothing would end it.
+            prefs.all.keys.filter { ':' !in it }.forEach { edit.remove(it) }
+            edit.putString(slot, "${System.currentTimeMillis()}|$sealed").apply()
         } catch (e: Exception) {
-            clearCeremony(context)
+            erase(context, slot)
         }
     }
 
-    fun loadCeremony(context: Context): Ceremony? {
-        val p = prefs(context)
-        val ctB64 = p.getString(CEREMONY_CT, null) ?: return null
-        val ivB64 = p.getString(CEREMONY_IV, null) ?: return null
-        if (System.currentTimeMillis() - p.getLong(CEREMONY_AT, 0L) > CEREMONY_TTL_MS) {
-            clearCeremony(context)
-            return null
-        }
+    /** The slot's VEK and when it was put there; null, and gone, once older than `ttlMs`. */
+    private fun read(context: Context, slot: String, ttlMs: Long?): Pair<String, Long>? {
+        val parts = prefs(context).getString(slot, null)?.split("|") ?: return null
         return try {
+            val at = parts[0].toLong()
+            if (ttlMs != null && System.currentTimeMillis() - at > ttlMs) {
+                erase(context, slot)
+                return null
+            }
             val key = loadSessionKey() ?: return null
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, Base64.decode(ivB64, Base64.NO_WRAP)))
-            Ceremony(String(cipher.doFinal(Base64.decode(ctB64, Base64.NO_WRAP)), Charsets.UTF_8), p.getBoolean(CEREMONY_UV, false))
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, Base64.decode(parts[1], Base64.NO_WRAP)))
+            String(cipher.doFinal(Base64.decode(parts[2], Base64.NO_WRAP)), Charsets.UTF_8) to at
         } catch (e: Exception) {
-            clearCeremony(context)
+            erase(context, slot)
             null
         }
     }
 
-    fun clearCeremony(context: Context) {
-        prefs(context).edit().remove(CEREMONY_CT).remove(CEREMONY_IV).remove(CEREMONY_AT).remove(CEREMONY_UV).apply()
-    }
+    private fun erase(context: Context, slot: String) = prefs(context).edit().remove(slot).apply()
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(BrambleAutofill.SESSION_PREFS, Context.MODE_PRIVATE)

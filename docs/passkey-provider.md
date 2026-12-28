@@ -185,7 +185,7 @@ Apple: developer generates the passkey; the request object carries the options.
 What landed (`BrambleCredentialService` + `CredentialFulfillActivity`, both `:autofill` process,
 all gated API 34+): the provider registers via the manifest + capabilities XML
 (`TYPE_PUBLIC_KEY_CREDENTIAL`); `onBeginGetCredentialRequest` offers an unlock `AuthenticationAction`
-(the vault is encrypted, so passkeys can't be enumerated while locked); after unlock the activity
+(the vault is encrypted, so passkeys can't be enumerated while locked); the activity then
 lists matching passkeys as `PublicKeyCredentialEntry` items (system renders the picker) and on pick
 signs (`passkeyGetAssertion` -> `WebauthnJson.authenticationResponseJson`);
 `onBeginCreateCredentialRequest` offers a "Save passkey in Bramble" `CreateEntry` whose fulfill
@@ -193,7 +193,17 @@ mints ES256 (`passkeyMakeCredential` -> `registrationResponseJson`) and stashes 
 VEK-encrypted via `PendingPasskey` for the app to persist (the core `usePendingHandoffs` drain reads
 the Android file too now). The auth-first unlock is the shared `BrambleUnlockActivity` (extracted
 from `AutofillUnlockActivity`, which is unchanged behaviourally). `VaultReader.readPasskeys` reads
-the real vault directly (same app -> no iOS-style bundle). Verified with
+the real vault directly (same app -> no iOS-style bundle).
+
+**The list hop and the sign hop.** A sign-in is two activities. The list hop reads every vault with a
+keep-unlocked session and asks for nothing, as listing isn't signing; with no session it asks for one
+vault. Each closed vault is an `AuthenticationAction` under its name, and the system adds what it unlocks to
+what is already listed. The sign hop opens only the picked passkey's vault, and asks for it when the site
+wants the user verified. A vault the list hop did ask for isn't asked for twice: its key waits in a
+two-minute slot of its own (`KeepUnlockedStore.saveCeremony`), which only an unlock by the user can fill, so
+it counts as the verification.
+
+Verified with
 `./gradlew :app:compileDebugKotlin` + `:app:testDebugUnitTest`. Remaining: `pnpm ffi:build:android`
 (NDK) for the runtime `.so` + the regenerated Kotlin bindings, an API 34+ device, and the **origin**
 work below.

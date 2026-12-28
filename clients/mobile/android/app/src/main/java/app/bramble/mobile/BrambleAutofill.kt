@@ -17,17 +17,13 @@ object BrambleAutofill {
     const val BIOMETRIC_PREF_CT = "vek_ct"
     const val BIOMETRIC_PREF_IV = "vek_iv"
 
-    // Keep-unlocked session: a device-unlock-gated, time-limited VEK cache so fills within
-    // the window skip re-auth. The Android peer of the iOS Keychain session item.
+    // Keep-unlocked sessions: a device-unlock-gated, time-limited VEK cache per vault so fills
+    // within the window skip re-auth. The Android peer of the iOS Keychain session items.
     const val SESSION_KEY_ALIAS = "bramble.autofill.session"
     const val SESSION_PREFS = "autofill_session"
-    const val SESSION_PREF_CT = "vek_ct"
-    const val SESSION_PREF_IV = "vek_iv"
-    const val SESSION_PREF_AT = "vek_at"
-    const val SESSION_PREF_VAULT = "vek_vault"
 
     // The vault unlocked last and when, in milliseconds: in the app (written by AutofillBridgePlugin in
-    // the app's process) and on the autofill screens (written in :autofill). The screens open the
+    // the app's process) and on the autofill screens (written in :autofill). The screens start on the
     // later of the two (VaultReader.autofillVaultId). Two files, so neither process overwrites the other's.
     const val APP_OPENED_PREFS = "autofill_app_vault"
     const val SCREEN_OPENED_PREFS = "autofill_screen_vault"

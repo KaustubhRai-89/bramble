@@ -242,7 +242,8 @@ A new `VaultRegistryProvider` sits above `VaultProvider` and owns the vault list
   so a failing native call can't strand a half-deleted vault. `primaryId` no longer exists.
 
   On Android `clearProviderData` calls `AutofillBridge.lock`, which deletes the Keystore key
-  wrapping `KeepUnlockedStore`'s VEK cache, so that cache cannot outlive the vault.
+  wrapping every session in `KeepUnlockedStore`, so none can outlive its vault. The other
+  vaults ask again.
 
 ## Switching from the header
 
@@ -696,15 +697,14 @@ rewrites that vault's copy if there is one.
   file, doesn't count.
 - **The screens are the iOS sheets'**: the unlock screen has Cancel, the vault's name (a pill with a
   menu when there are others) and "Unlock your vault to proceed"; the login list puts the name at
-  its top left with the same menu, and "New login" names it without one. The menu lists the
-  vaults the picker lists that have a file, the open one checked.
-- **One vault at a time.** The keep-unlocked session and the biometric read are the open vault's
-  (`KeepUnlockedStore` records whose session it is); opening another on a screen ends the first's
-  session. Suggestions over the keyboard come from that vault alone.
-- **Handoffs follow the key.** New logins, passkeys and "Fill and save" are encrypted with the open
-  vault's key, so the app takes each into the vault it came from (it keeps back what it can't
-  decrypt). A passkey's sign hop keeps to the vault its list hop had open (`EXTRA_VAULT_ID`), as
-  does a 2FA copy to its suggestion's.
+  its top left while one vault is open, and "New login" has it with a menu. The menu lists the
+  vaults the picker lists that have a file, the one in hand checked.
+- **Several can be open**, each with its own keep-unlocked session and biometric secret
+  ([Autofill from every open vault](#autofill-from-every-open-vault)).
+- **Handoffs follow the key.** New logins, passkeys and "Fill and save" are encrypted with the key
+  of the vault they are for, so the app takes each into that vault (it keeps back what it can't
+  decrypt). A passkey's sign hop keeps to the passkey's own vault (`EXTRA_VAULT_ID`), as does a 2FA
+  copy to its suggestion's.
 
 Single-active is a *product* limit, not a shared cache. Every native cache the iOS extension
 keeps is keyed by the vault whose copy the sheet has open: the
@@ -1775,9 +1775,19 @@ they were last used. Inside a group the order is today's. With one vault open no
     and its menu lists every vault. What's typed is kept when another is chosen, unlock included.
   - **A save** looks in every open vault ([ios-generate-save-insert.md](ios-generate-save-insert.md)).
   - Each request starts with no keys (`openCopy` calls `lock()`), as iOS can answer several from one process.
-- **Android.** `KeepUnlockedStore` holds one session on purpose ("opening another on these screens
-  ends the first's"). It becomes one per vault, and the service decrypts each open vault's file and
-  merges the lists, keyboard suggestions included.
+- **Android.** Built 2026-12-27, to the iOS sheet's rules above. `KeepUnlockedStore` holds a session per
+  vault under one Keystore key, so a lock in the app still ends them all.
+  - The service reads each open vault's file and merges the matches, keyboard suggestions included. A file
+    it can't read is left out, and with none open there is the one "Unlock to autofill" row.
+  - The dropdown's rows are tinted and say "Family · sam@example.com". The keyboard draws its own chips, so
+    there the words do it alone.
+  - `pickerRows` (PickerRows.kt) orders the list. Searching keeps its text across an unlock.
+  - **Android doesn't say which suggestion was picked**, so offering a vault's login for the page counts as
+    using that vault, and its window starts again. Any other open vault's runs on.
+  - `CoreSession` counts who holds each vault's key. A request, a screen and a 2FA copy can overlap in the
+    `:autofill` process, and a vault's key goes when the last of them lets go.
+  - **Passkeys** ([passkey-provider.md](passkey-provider.md)): the system's sheet lists those of every open
+    vault with the vault's name, and a row for each closed one.
 
 ### Corner prompts
 
@@ -1844,7 +1854,7 @@ Each step ships on its own.
 4. Desktop: the browser link, the panel and the macOS sheet offer every open vault's entries, grouped.
    **Built 2026-12-27.**
 5. The iOS sheet. **Built 2026-12-27.**
-6. Android's service and screens.
+6. Android's service and screens. **Built 2026-12-27.**
 
 Rust unit tests cover the keys (a call for a vault that isn't open fails, closing one leaves the others, a
 lock leaves none) and the desktop's clocks, index, SSH keys and opened files per vault. Chromium e2e covers a switch that doesn't ask again, Lock closing every
