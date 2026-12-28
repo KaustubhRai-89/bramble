@@ -24,10 +24,11 @@ struct LoginListTests {
 		list.rows(query: query, showAll: all).map { row in
 			switch row {
 			case .label(let label): return "\(label)"
-			case .passkey: return "passkey"
 			case .usePasskey: return "use a passkey"
 			case .vault(let at, _): return "[\(list.vaults[at].name)]"
-			case .login(let cred, _, let last): return cred.name + (last ? " x" : "")
+			case .entry(.passkey, _, let last): return "passkey" + (last ? " x" : "")
+			case .entry(.login(let cred), _, let last): return cred.name + (last ? " x" : "")
+			case .unlock(let vault): return "unlock \(vault.name)"
 			case .showAll(let count): return "\(count) more"
 			}
 		}
@@ -43,17 +44,30 @@ struct LoginListTests {
 			credentialId: "pk", rpId: "shop.example", userName: "sam", userHandle: "", privateKey: "", alg: -7, prf: nil)
 
 		// One vault: no names over it, nothing marked as a group.
-		let one = [VaultLogins(name: "Home", color: nil, matches: [shop], all: [bank, mail, shop])]
+		var one = [VaultLogins(name: "Home", color: nil, matches: [shop], all: [bank, mail, shop])]
 		check(shown(LoginList(vaults: one)), ["page", "Shop", "2 more"], "the page's logins lead")
 		check(shown(LoginList(vaults: one), all: true), ["page", "Shop", "rest", "Bank", "Mail"], "then the rest")
 		check(shown(LoginList(vaults: one), "AMA mail"), ["results(1)", "Mail"], "every word is looked for")
 		check(shown(LoginList(vaults: one), "nowhere"), ["noResults"], "nothing found")
+		one[0].passkeys = [passkey]
 		check(
-			shown(LoginList(vaults: one, passkeys: [passkey], offersPasskey: true)),
+			shown(LoginList(vaults: one, offersPasskey: true)),
 			["page", "passkey", "Shop", "use a passkey", "2 more"], "passkeys above the logins, the way to them below")
-		let none = [VaultLogins(name: "Home", color: nil, matches: [], all: [bank, mail])]
+		var none = [VaultLogins(name: "Home", color: nil, matches: [], all: [bank, mail])]
 		check(shown(LoginList(vaults: none)), ["noMatches", "Bank", "Mail"], "no match shows the vault")
-		check(shown(LoginList(vaults: none, passkeys: [passkey])), ["page", "passkey", "2 more"], "a passkey is a match")
+		let work = ClosedVault(id: "w", name: "Work", color: nil)
+		check(
+			shown(LoginList(vaults: none, closed: [work])), ["noMatches", "unlock Work", "Bank", "Mail"],
+			"a closed vault comes before a long list without a match")
+		none[0].passkeys = [passkey]
+		check(shown(LoginList(vaults: none)), ["page", "passkey", "2 more"], "a passkey is a match")
+		check(
+			shown(LoginList(vaults: one, closed: [work])), ["page", "passkey", "Shop", "unlock Work", "2 more"],
+			"after the page's logins, before the rest")
+		check(shown(LoginList(vaults: one, closed: [work]), "nowhere"), ["noResults", "unlock Work"], "and under a search")
+		let empty = [VaultLogins(name: "Home", color: nil, matches: [], all: [])]
+		check(shown(LoginList(vaults: empty)), [], "an empty vault says nothing of matches")
+		check(shown(LoginList(vaults: empty, closed: [work])), ["unlock Work"], "but offers the closed ones")
 
 		// Several: a group each, in the order given, and none for a vault with nothing to show there.
 		let several = LoginList(vaults: [
@@ -73,6 +87,12 @@ struct LoginListTests {
 			"the rest in groups of their own")
 		check(shown(several, "mail"), ["results(1)", "[Work]", "Mail x"], "a result says whose it is")
 		check(several.count == 5, "every login is counted")
+		var keyed = several.vaults
+		keyed[1].passkeys = [passkey]
+		check(
+			shown(LoginList(vaults: keyed)),
+			["page", "[Home]", "Shop x", "[Work]", "passkey x", "[Copy]", "Shop", "Shop 2 x", "2 more"],
+			"a passkey is in its vault's group")
 		let ids = several.rows(showAll: true).map(\.id)
 		check(Set(ids).count == ids.count, "the same entry in two vaults is two rows, and so is a name shown twice")
 

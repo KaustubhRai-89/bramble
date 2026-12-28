@@ -12,10 +12,13 @@ protocol SaveCandidate: HostCandidate {
 	var recordId: String { get }
 	var username: String { get }
 	var password: String { get }
+	/// The open vault it is in.
+	var vaultId: String? { get }
 }
 
 extension SaveCandidate {
 	var hostRules: [String?]? { nil }
+	var vaultId: String? { nil }
 }
 
 enum SaveEvent {
@@ -36,7 +39,8 @@ enum SaveDecision<C: SaveCandidate> {
 }
 
 enum AutofillSave {
-	/// The table in docs/ios-generate-save-insert.md, against the logins for the requested hosts.
+	/// The table in docs/ios-generate-save-insert.md, against every open vault's logins for the
+	/// requested hosts.
 	static func decide<C: SaveCandidate>(
 		username: String, password: String, hosts: [String], event: SaveEvent, logins: [C]
 	) -> SaveDecision<C> {
@@ -51,10 +55,24 @@ enum AutofillSave {
 		// Filled into a form not sent yet: keep it, decide nothing.
 		if event == .generatedPasswordFilled { return .add }
 		if !user.isEmpty {
-			guard let mine = fitting.first(where: { sameUser($0.login.username, user) }) else { return .add }
+			let same = fitting.filter { sameUser($0.login.username, user) }
+			guard let mine = same.first else { return .add }
+			// In more than one vault: which to change is the person's choice.
+			if Set(same.map(\.login.vaultId)).count > 1 { return .ask(same.map(\.login)) }
 			return event == .userInitiated && !mine.sibling ? .update(mine.login) : .ask([mine.login])
 		}
 		return here.isEmpty ? .add : .ask(here)
+	}
+
+	/// Which vault a new login goes to: the one that took an earlier telling of it, else the first of
+	/// the `open` ones, the one used last first, with a login for the site, else `last`, the vault
+	/// unlocked last, open or not.
+	static func vaultForNew<C: SaveCandidate>(
+		hosts: [String], logins: [C], told: [String?] = [], open: [String?], last: String?
+	) -> String? {
+		if let earlier = told.last { return earlier }
+		let holding = Set(AutofillMatch.closest(logins, hosts).map(\.login.vaultId))
+		return open.first { holding.contains($0) } ?? last
 	}
 
 	static func sameUser(_ a: String, _ b: String) -> Bool {

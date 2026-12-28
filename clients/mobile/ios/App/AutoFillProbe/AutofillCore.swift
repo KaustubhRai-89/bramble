@@ -49,6 +49,8 @@ struct Passkey: Decodable {
 	let alg: Int?
 	/// Absent from older bundles and from passkeys minted before PRF support.
 	let prf: PasskeyPrf?
+	/// The open vault it is in.
+	var vaultId: String? = nil
 }
 
 // A passkey's PRF secrets as the bundle carries them (STANDARD base64). Only credWithUV is ever

@@ -67,8 +67,9 @@ across pages, so Bramble doesn't use it.
 
 ### Deciding, once the vault is open
 
-Against the logins for the requested host (the bundle plus pending logins, matched as filling
-matches them). An app with no website has no host to match by: its login is done if the same
+Against the logins for the requested host in every open vault (each bundle plus its pending logins,
+matched as filling matches them). Once a vault is chosen on the sheet, by its unlock or its menu, only
+that one is looked in: the same login may be wanted in two. An app with no website has no host to match by: its login is done if the same
 username and password are anywhere in the vault, and queued new otherwise.
 
 | Found | generatedPasswordFilled | formDidDisappear | userInitiated |
@@ -77,6 +78,11 @@ username and password are anywhere in the vault, and queued new otherwise.
 | Nothing for this username | queue new | queue new | queue new |
 | This username, other password | queue new (not sent yet) | ask "Update password?" | queue update |
 | No username, other logins here | queue new | ask which login to update | ask which login to update |
+
+With several vaults open, an update goes to the vault its login is in, and a username found in more than
+one is asked about even for `userInitiated`. A new login goes to the vault that took an earlier telling
+of it, else to an open one with a login for the site, the one used last first, else to the vault unlocked
+last. When that one is closed, it is handled as below.
 
 Queued records are VEK-encrypted pending logins, so the app adds them on its next open and the
 extension offers them meanwhile. A new login is named by its site's host, as New login names one,
@@ -130,7 +136,7 @@ before this device's next unlock.
 ## Insert
 
 `prepareInterfaceForUserChoosingTextToInsert()` unlocks (session or sheet, as for filling), then
-lists every login, card and identity in the bundle, searchable. Picking one shows its fields; picking
+lists every login, card and identity in the open vaults, searchable. Picking one shows its fields; picking
 a field inserts its text with `completeRequest(withTextToInsert:)`:
 
 - login: username, password, one-time code (made at the tap), custom fields

@@ -644,7 +644,8 @@ multi-vault-at-once. Designed for open vaults in
 [Keeping several vaults open](#keeping-several-vaults-open).
 
 **The iOS sheets name their vault, and switch it (2026-12-13).** With several vaults it wasn't clear
-which one a save went to, and the sheet could only open the last vault opened in the app. iOS now
+which one a save went to, and the sheet could only open the last vault opened in the app. (Since
+2026-12-27 it opens several at once: [Autofill from every open vault](#autofill-from-every-open-vault).) iOS now
 has the macOS design ([macos-credential-provider.md](macos-credential-provider.md), "Several
 vaults"), sharing its code (`VaultCopies.swift`):
 
@@ -656,7 +657,7 @@ vaults"), sharing its code (`VaultCopies.swift`):
 - **The sheet picks the vault from the request.** A suggestion's record identifier carries its vault
   (`<vaultId>:<id>`), and a passkey sign-in that names credentials goes to the vault holding one.
   Anything else starts on the vault unlocked last: the copy the app wrote last (it writes only
-  while that vault is open), or the vault a sheet opened after it, by its unlock or its session
+  while that vault is open), or the vault a sheet unlocked, filled from or saved to after it
   (`autofill.openedVault`). So the save after a sign-up goes to the vault its sheet was switched
   to, once that was unlocked. A request whose vault has no copy starts there too, rather than
   failing: a passkey made in a sheet is in no copy's list until the app takes it in.
@@ -666,8 +667,9 @@ vaults"), sharing its code (`VaultCopies.swift`):
 - **The unlock sheet is the app's**: the glyph, the vault's name (a pill with a chevron when there
   are other copies, as on the app's unlock screen) and "Unlock your vault to proceed". The pill
   opens a menu of every vault with the open one ticked; choosing another starts the request again
-  in it, from its session or its Face ID, but not while an unlock is running. The lists and Insert put the name at their top left with
-  the same menu, for when a session skips the unlock. "Update password?" and "Saved" name the vault without a menu. A
+  in it, from its session or its Face ID, but not while an unlock is running. With one vault open, the
+  lists and Insert have its name at their top left, and the closed ones are rows. "New login" has the name
+  with the menu. "Update password?" and "Saved" name the vault without one. A
   request that names its vault has no menu. One copy shows no name at the top left.
 - **Suggestions per vault.** On iOS 17.4+ the store reads back, so a write removes that vault's
   tagged suggestions and saves the new ones; below it the store holds the last vault's, as before.
@@ -1757,10 +1759,22 @@ they were last used. Inside a group the order is today's. With one vault open no
     open is in the sheet's vault menu, and unlocks there.
   - A write for a vault that isn't on screen waits until it is, as passkeys made in the macOS sheet
     already do (`restore_pending`).
-- **iOS.** Keep-unlocked sessions are already per vault (`vek:<vaultId>` items). The sheet merges
-  every vault with a live session. A vault that would need Face ID or its password is one row to
-  unlock, instead of a prompt per vault. The app never hands its unlock to the sheet (it only deletes
+- **iOS.** Built 2026-12-27. Keep-unlocked sessions are per vault (`vek:<vaultId>` items), and the sheet
+  opens every vault with a live one. The app never hands its unlock to the sheet (it only deletes
   sessions), so open here means open in the sheet.
+  - The groups are the macOS sheet's (`LoginList.swift`), and Insert's list has them under each kind
+    (`InsertList`). The vault in hand is first, then the ones used last.
+  - **A closed vault is one row, "Unlock Family"**, instead of a prompt per vault: after the page's logins,
+    before the whole vault when nothing matches, and under what a search finds. Its unlock screen's Cancel
+    goes back to the list.
+  - **A request that names its vault opens only that one**: a suggestion, or a passkey the system picked.
+  - **A session's window starts again when its own vault is used** (unlocked, filled from, saved to). Listing
+    a vault's logins doesn't count, or opening the sheet would keep them all open.
+  - **A passkey signs in only after its own vault is unlocked on that sheet**, however many others are open.
+  - **New login** starts on the open vault that already holds a login for the site, else the one used last,
+    and its menu lists every vault. What's typed is kept when another is chosen, unlock included.
+  - **A save** looks in every open vault ([ios-generate-save-insert.md](ios-generate-save-insert.md)).
+  - Each request starts with no keys (`openCopy` calls `lock()`), as iOS can answer several from one process.
 - **Android.** `KeepUnlockedStore` holds one session on purpose ("opening another on these screens
   ends the first's"). It becomes one per vault, and the service decrypts each open vault's file and
   merges the lists, keyboard suggestions included.
@@ -1829,7 +1843,7 @@ Each step ships on its own.
 3. A key per vault in the Rust core, and switching on desktop and phones. **Built 2026-12-27.**
 4. Desktop: the browser link, the panel and the macOS sheet offer every open vault's entries, grouped.
    **Built 2026-12-27.**
-5. The iOS sheet.
+5. The iOS sheet. **Built 2026-12-27.**
 6. Android's service and screens.
 
 Rust unit tests cover the keys (a call for a vault that isn't open fails, closing one leaves the others, a

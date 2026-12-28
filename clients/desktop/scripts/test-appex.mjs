@@ -45,7 +45,7 @@ try {
 		[match, "AutofillMatchTests.swift"],
 		[[join(shared, "PasskeyList.swift"), ...match], "PasskeyListTests.swift"],
 		[
-			[...["LoginList", "AutofillCore", "AutofillInsert", "Totp"].map((f) => join(shared, `${f}.swift`)), ...match],
+			[...["LoginList", "VaultGroups", "AutofillCore", "AutofillInsert", "Totp"].map((f) => join(shared, `${f}.swift`)), ...match],
 			"LoginListTests.swift",
 		],
 		[join(shared, "AutofillTheme.swift"), "AutofillThemeTests.swift"],
@@ -55,7 +55,7 @@ try {
 			[join(shared, "AutofillSave.swift"), ...match, join(app, "BrambleConstants.swift")],
 			"AutofillSaveTests.swift",
 		],
-		[[join(shared, "AutofillInsert.swift"), ...totp], "AutofillInsertTests.swift"],
+		[[join(shared, "AutofillInsert.swift"), join(shared, "VaultGroups.swift"), ...totp], "AutofillInsertTests.swift"],
 		[
 			[join(app, "AppGroupHandoff.swift"), join(app, "BrambleConstants.swift")],
 			"AppGroupHandoffTests.swift",

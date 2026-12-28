@@ -519,7 +519,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 	private func offer(
 		_ vaults: [VaultLogins], hosts: [String], recordId: String?,
 		others: [(id: String, name: String)] = [], onSwitch: @escaping (String) -> Void = { _ in },
-		passkeys: [Passkey] = [], onPasskey: @escaping (Passkey) -> Void = { _ in },
+		onPasskey: @escaping (Passkey) -> Void = { _ in },
 		onUsePasskey: (() -> Void)? = nil, choose: @escaping (Cred) -> Void
 	) {
 		if let id = recordId.map({ untag($0).id }), let cred = vaults.flatMap(\.all).first(where: { $0.recordId == id }) {
@@ -529,7 +529,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 		show(
 			LoginListView(
 				vault: vault,
-				list: LoginList(vaults: vaults, passkeys: passkeys, offersPasskey: onUsePasskey != nil),
+				list: LoginList(vaults: vaults, offersPasskey: onUsePasskey != nil),
 				requestedHost: hosts.first, onSelect: choose,
 				onCancel: { [weak self] in self?.cancel(.userCanceled) }, others: others, onSwitch: onSwitch,
 				onPasskey: onPasskey, onUsePasskey: onUsePasskey ?? {}))
@@ -562,8 +562,10 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 		if req.chosen == nil,
 			PasskeyList.step(passkeys: matches.count, logins: logins.matches.count, unlocked: true) == .list
 		{
+			var listed = logins
+			listed.passkeys = matches
 			return offer(
-				[logins], hosts: hosts, recordId: nil, passkeys: matches,
+				[listed], hosts: hosts, recordId: nil,
 				onPasskey: { [weak self] in self?.assertPasskey($0, req) }
 			) { [weak self] in self?.fill($0) }
 		}

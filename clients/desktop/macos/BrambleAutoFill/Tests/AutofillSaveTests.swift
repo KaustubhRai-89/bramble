@@ -19,6 +19,7 @@ struct AutofillSaveTests {
 		let password: String
 		let services: [String]
 		var subdomainMatch: String? = nil
+		var vaultId: String? = nil
 	}
 
 	static func describe(_ d: SaveDecision<Login>) -> String {
@@ -54,6 +55,26 @@ struct AutofillSaveTests {
 		check(decide("ada@example.com", "pw", ["unknown.net"], .formDidDisappear) == "add", "new site")
 		check(decide("ada@example.com", "pw", [], .userInitiated) == "add", "no site at all (an app)")
 		check(decide("ada@example.com", "old", [], .formDidDisappear) == "done", "an app's login saved anywhere")
+
+		// The same login in two open vaults: which to change is asked, even when the person asked to save.
+		let twice = [
+			Login(recordId: "a", username: "sam", password: "old", services: ["github.com"], vaultId: "home"),
+			Login(recordId: "a", username: "sam", password: "old", services: ["github.com"], vaultId: "work"),
+		]
+		let asked = { (logins: [Login]) in
+			describe(AutofillSave.decide(username: "sam", password: "new", hosts: ["github.com"], event: .userInitiated, logins: logins))
+		}
+		check(asked(twice) == "ask a,a", "in two vaults: \(asked(twice))")
+		check(asked([twice[0]]) == "update a", "in one")
+
+		// A new login's vault: where it was told before, else one with a login for the site, else the last.
+		let goes = { (hosts: [String], told: [String?], open: [String?], last: String?) in
+			AutofillSave.vaultForNew(hosts: hosts, logins: twice.filter { open.contains($0.vaultId) }, told: told, open: open, last: last)
+		}
+		check(goes(["github.com"], [], ["other", "work", "home"], "other") == "work", "the vault used last that knows the site")
+		check(goes(["unknown.net"], [], ["home", "work"], "home") == "home", "none knows it: the last one unlocked")
+		check(goes(["unknown.net"], [], ["home"], "shut") == "shut", "even when that is closed")
+		check(goes(["github.com"], ["other"], ["home", "other"], "home") == "other", "an earlier telling decides")
 
 		// Same username, other password: the person asked, so update; a form going away asks first.
 		check(decide("ada@example.com", "new", ["github.com"], .userInitiated) == "update gh", "asked to save: update")

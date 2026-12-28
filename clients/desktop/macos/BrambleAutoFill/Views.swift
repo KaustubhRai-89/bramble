@@ -445,7 +445,7 @@ struct LoginListView: View {
 			case .label: return height + 28
 			case .vault: return height + 40
 			case .showAll: return height + 26
-			case .passkey, .usePasskey, .login: return height + 54
+			case .entry, .usePasskey, .unlock: return height + 54
 			}
 		}
 		listHeight = min(max(rows, list.count > 3 ? 320 : 0), 460)
@@ -493,8 +493,6 @@ struct LoginListView: View {
 		case .label(let label):
 			Text(words(label)).font(.app(12)).foregroundColor(Theme.muted)
 				.padding(.top, 10).padding(.bottom, list.vaults.count > 1 ? 6 : 2).padding(.leading, 8)
-		case .passkey(let pk):
-			Button { onPasskey(pk) } label: { PasskeyRow(passkey: pk) }.buttonStyle(.plain)
 		case .usePasskey:
 			Button(action: onUsePasskey) {
 				Row(
@@ -509,11 +507,13 @@ struct LoginListView: View {
 				.padding(.horizontal, 8).padding(.top, 5).padding(.bottom, 4)
 				.accessibilityAddTraits(.isHeader)
 				.modifier(VaultWash(color: vault.color, first: true))
-		case .login(let cred, nil, _):
-			login(cred)
-		case .login(let cred, .some(let at), let last):
-			login(cred, tinted: true, divided: !last)
+		case .entry(let item, nil, _):
+			entry(item)
+		case .entry(let item, .some(let at), let last):
+			entry(item, tinted: true, divided: !last)
 				.modifier(VaultWash(color: list.vaults[at].color, last: last))
+		case .unlock:
+			EmptyView()  // The iOS sheet's: here the closed vaults are in the header's menu.
 		case .showAll(let count):
 			Button { showAll = true } label: {
 				Text("Show all items (\(count) more)").font(.app(13, weight: .medium))
@@ -524,14 +524,21 @@ struct LoginListView: View {
 		}
 	}
 
-	private func login(_ cred: Cred, tinted: Bool = false, divided: Bool = true) -> some View {
-		Button { onSelect(cred) } label: {
-			Row(
-				badge: AnyView(Text(initials(cred.name)).font(.app(11, weight: .semibold))),
-				tile: Theme.tile(cred.name),
-				title: cred.name, subtitle: cred.username, tinted: tinted, divided: divided)
+	@ViewBuilder
+	private func entry(_ item: LoginRow.Entry, tinted: Bool = false, divided: Bool = true) -> some View {
+		switch item {
+		case .passkey(let pk):
+			Button { onPasskey(pk) } label: { PasskeyRow(passkey: pk, tinted: tinted, divided: divided) }
+				.buttonStyle(.plain)
+		case .login(let cred):
+			Button { onSelect(cred) } label: {
+				Row(
+					badge: AnyView(Text(initials(cred.name)).font(.app(11, weight: .semibold))),
+					tile: Theme.tile(cred.name),
+					title: cred.name, subtitle: cred.username, tinted: tinted, divided: divided)
+			}
+			.buttonStyle(.plain)
 		}
-		.buttonStyle(.plain)
 	}
 }
 
@@ -582,10 +589,13 @@ private struct SearchField: View {
 /// A passkey as the picker and the login list show it: who it signs in, and where.
 private struct PasskeyRow: View {
 	let passkey: Passkey
+	var tinted = false
+	var divided = true
 	var body: some View {
 		Row(
 			badge: AnyView(Image(systemName: "person.badge.key.fill").font(.app(13))),
-			title: passkey.userName.isEmpty ? passkey.rpId : passkey.userName, subtitle: passkey.rpId)
+			title: passkey.userName.isEmpty ? passkey.rpId : passkey.userName, subtitle: passkey.rpId,
+			tinted: tinted, divided: divided)
 	}
 }
 
