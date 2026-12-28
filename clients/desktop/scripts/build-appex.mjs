@@ -75,6 +75,7 @@ function compile(arch) {
 			join(shared, "AutofillInsert.swift"),
 			join(shared, "AutofillMatch.swift"),
 			join(shared, "PasskeyList.swift"),
+			join(shared, "LoginList.swift"),
 			join(shared, "AutofillStyle.swift"),
 			join(shared, "AutofillTheme.swift"),
 			join(shared, "Totp.swift"),

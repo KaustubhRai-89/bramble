@@ -44,6 +44,10 @@ try {
 		[join(src, "AppSession.swift"), "AppSessionTests.swift"],
 		[match, "AutofillMatchTests.swift"],
 		[[join(shared, "PasskeyList.swift"), ...match], "PasskeyListTests.swift"],
+		[
+			[...["LoginList", "AutofillCore", "AutofillInsert", "Totp"].map((f) => join(shared, `${f}.swift`)), ...match],
+			"LoginListTests.swift",
+		],
 		[join(shared, "AutofillTheme.swift"), "AutofillThemeTests.swift"],
 		[totp, "TotpTests.swift"],
 		[join(shared, "PasswordRules.swift"), "PasswordRulesTests.swift"],

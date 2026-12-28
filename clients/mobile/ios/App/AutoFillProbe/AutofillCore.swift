@@ -7,7 +7,8 @@ import CryptoKit
 import Foundation
 
 struct Cred: Identifiable, Decodable, HostCandidate {
-	var id: String { recordId }
+	/// By vault too: one restored from a backup of another has the same entries.
+	var id: String { vaultId.map { "\($0):\(recordId)" } ?? recordId }
 	let recordId: String
 	let name: String
 	let username: String
@@ -21,6 +22,8 @@ struct Cred: Identifiable, Decodable, HostCandidate {
 	var hostRules: [String?]? = nil
 	/// The login's custom fields, for Insert (iOS). Absent from older bundles.
 	var fields: [ItemField]? = nil
+	/// The open vault it is in, where a list draws on several.
+	var vaultId: String? = nil
 }
 
 struct Slot {

@@ -215,11 +215,11 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 		guard let request, let container = groupContainer() else { return unlockFirst(next, vault: named) }
 		let pinned = request.recordId.flatMap { untag($0).vaultId }
 		DispatchQueue.global(qos: .userInitiated).async {
-			let list = AppSession.list(vaultId: pinned, in: container)
+			let open = AppSession.list(vaultId: pinned, in: container)
 			DispatchQueue.main.async {
-				guard let list else { return self.unlockFirst(next, vault: named) }
+				guard let open else { return self.unlockFirst(next, vault: named) }
 				self.offerFromApp(
-					list, request.hosts, request.recordId, codes: request.codes, passkey: request.passkey, container)
+					open, request.hosts, request.recordId, codes: request.codes, passkey: request.passkey, container)
 			}
 		}
 	}
@@ -227,22 +227,27 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 	/// `passkey`: a page's passkey request, offered the site's logins from the app with a way to its
 	/// passkeys, or unlocked here when the app has no login for the site.
 	private func offerFromApp(
-		_ list: SessionList, _ hosts: [String], _ recordId: String?, codes: Bool, passkey: Bool, _ container: URL
+		_ open: [SessionVault], _ hosts: [String], _ recordId: String?, codes: Bool, passkey: Bool, _ container: URL
 	) {
 		let copies = readGroupCopies()
-		let shown = copies.first { $0.vaultId == list.vaultId }
-		vault = shown?.vaultName
-		sheetTint = shown?.vaultColor
-		// Another vault isn't open in the app, so choosing one unlocks it here.
-		let others = recordId == nil ? copies.filter { $0.vaultId != nil && $0.vaultId != list.vaultId } : []
-		let creds = list.logins.filter { codes ? $0.hasTotp : $0.hasPassword }.map {
-			Cred(
-				recordId: $0.id, name: $0.name, username: $0.username, password: "", services: $0.hostnames,
-				totp: nil, subdomainMatch: $0.subdomainMatch, hostRules: $0.hostRules)
+		// With several open, each has its name over its logins and the sheet is in none's colour.
+		let only = open.count == 1 ? copies.first { $0.vaultId == open[0].vaultId } : nil
+		vault = only?.vaultName
+		sheetTint = only?.vaultColor
+		// The rest aren't open in the app, so choosing one unlocks it here.
+		let ids = Set(open.map(\.vaultId))
+		let others = recordId == nil ? copies.filter { copy in copy.vaultId.map { !ids.contains($0) } ?? false } : []
+		let vaults = open.map { vault in
+			listed(
+				vault.logins.filter { codes ? $0.hasTotp : $0.hasPassword }.map {
+					Cred(
+						recordId: $0.id, name: $0.name, username: $0.username, password: "", services: $0.hostnames,
+						totp: nil, subdomainMatch: $0.subdomainMatch, hostRules: $0.hostRules, vaultId: vault.vaultId)
+				}, hosts, of: copies.first { $0.vaultId == vault.vaultId })
 		}
-		if passkey && matching(creds, hosts).isEmpty { return unlockFirst(pending) }
+		if passkey && vaults.allSatisfy(\.matches.isEmpty) { return unlockFirst(pending) }
 		offer(
-			creds, hosts: hosts, recordId: recordId, others: others.map { (id: $0.vaultId ?? "", name: menuLabel($0)) },
+			vaults, hosts: hosts, recordId: recordId, others: others.map { (id: $0.vaultId ?? "", name: menuLabel($0)) },
 			onSwitch: { [weak self] id in
 				guard let next = others.first(where: { $0.vaultId == id }) else { return }
 				self?.open(next, among: copies.filter { $0.vaultId != nil })
@@ -254,7 +259,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 				} : nil
 		) { [weak self] chosen in
 			DispatchQueue.global(qos: .userInitiated).async {
-				let secret = AppSession.fetch(vaultId: list.vaultId, id: chosen.recordId, in: container)
+				let secret = chosen.vaultId.flatMap { AppSession.fetch(vaultId: $0, id: chosen.recordId, in: container) }
 				DispatchQueue.main.async {
 					guard let self else { return }
 					// Locked since the list came: unlock here instead.
@@ -453,12 +458,20 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 	private func proceed(_ mirror: VaultCopy) {
 		switch pending {
 		case .passwords(let hosts, let recordId):
-			offer(creds(mirror), hosts: hosts, recordId: recordId) { [weak self] in self?.fill($0) }
+			offer([listed(creds(mirror), hosts, of: mirror)], hosts: hosts, recordId: recordId) { [weak self] in
+				self?.fill($0)
+			}
 		case .codes(let hosts, let recordId):
 			let withCodes = creds(mirror).filter { Totp.generate($0.totp) != nil }
-			offer(withCodes, hosts: hosts, recordId: recordId) { [weak self] in self?.fillCode($0) }
+			offer([listed(withCodes, hosts, of: mirror)], hosts: hosts, recordId: recordId) { [weak self] in
+				self?.fillCode($0)
+			}
 		case .passkeyGet(let req, let hosts):
-			if #available(macOS 14.0, *) { signIn(req, passkeys(mirror), creds(mirror), hosts) } else { cancel(.failed) }
+			if #available(macOS 14.0, *) {
+				signIn(req, passkeys(mirror), listed(creds(mirror), hosts, of: mirror), hosts)
+			} else {
+				cancel(.failed)
+			}
 		case .passkeyCreate(let req):
 			if #available(macOS 14.0, *) { register(req) } else { cancel(.failed) }
 		}
@@ -496,24 +509,30 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 		AutofillMatch.closest(creds, hosts).map(\.login)
 	}
 
+	private func listed(_ creds: [Cred], _ hosts: [String], of copy: VaultCopy?) -> VaultLogins {
+		VaultLogins(
+			name: copy.map(menuLabel) ?? String(localized: "Unnamed vault"), color: copy?.vaultColor,
+			matches: matching(creds, hosts),
+			all: creds.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending })
+	}
+
 	private func offer(
-		_ creds: [Cred], hosts: [String], recordId: String?,
+		_ vaults: [VaultLogins], hosts: [String], recordId: String?,
 		others: [(id: String, name: String)] = [], onSwitch: @escaping (String) -> Void = { _ in },
 		passkeys: [Passkey] = [], onPasskey: @escaping (Passkey) -> Void = { _ in },
 		onUsePasskey: (() -> Void)? = nil, choose: @escaping (Cred) -> Void
 	) {
-		if let recordId, let cred = creds.first(where: { $0.recordId == untag(recordId).id }) {
+		if let id = recordId.map({ untag($0).id }), let cred = vaults.flatMap(\.all).first(where: { $0.recordId == id }) {
 			choose(cred)
 			return
 		}
 		show(
 			LoginListView(
 				vault: vault,
-				matches: matching(creds, hosts),
-				all: creds.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending },
+				list: LoginList(vaults: vaults, passkeys: passkeys, offersPasskey: onUsePasskey != nil),
 				requestedHost: hosts.first, onSelect: choose,
 				onCancel: { [weak self] in self?.cancel(.userCanceled) }, others: others, onSwitch: onSwitch,
-				passkeys: passkeys, onPasskey: onPasskey, onUsePasskey: onUsePasskey))
+				onPasskey: onPasskey, onUsePasskey: onUsePasskey ?? {}))
 	}
 
 	private func fill(_ cred: Cred) {
@@ -533,7 +552,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 	/// Reached only after an unlock here, so a passkey's assertion is user-verified. A page's request
 	/// lists the site's logins beside its passkeys (PasskeyList); one the OS chose signs in.
 	@available(macOS 14.0, *)
-	private func signIn(_ req: PasskeyGet, _ all: [Passkey], _ logins: [Cred], _ hosts: [String]) {
+	private func signIn(_ req: PasskeyGet, _ all: [Passkey], _ logins: VaultLogins, _ hosts: [String]) {
 		log.notice(
 			"get rp=\(req.rpId, privacy: .public) prf=\(req.prf == nil ? "no" : "yes", privacy: .public) candidates=\(all.filter { $0.rpId == req.rpId }.count, privacy: .public)"
 		)
@@ -541,10 +560,10 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 			req.chosen.map { id in all.filter { $0.credentialId == id && $0.rpId == req.rpId } }
 			?? all.filter { $0.rpId == req.rpId && (req.allowed.isEmpty || req.allowed.contains($0.credentialId)) }
 		if req.chosen == nil,
-			PasskeyList.step(passkeys: matches.count, logins: matching(logins, hosts).count, unlocked: true) == .list
+			PasskeyList.step(passkeys: matches.count, logins: logins.matches.count, unlocked: true) == .list
 		{
 			return offer(
-				logins, hosts: hosts, recordId: nil, passkeys: matches,
+				[logins], hosts: hosts, recordId: nil, passkeys: matches,
 				onPasskey: { [weak self] in self?.assertPasskey($0, req) }
 			) { [weak self] in self?.fill($0) }
 		}

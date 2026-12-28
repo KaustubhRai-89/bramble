@@ -43,7 +43,8 @@ this document only describes the deltas.
   backups. Each phase ships on its own.
 - **Keeping several vaults open ([#356](https://github.com/bramble-sh/bramble/issues/356)).** A vault
   stays unlocked after a switch until its own auto-lock timer runs out, and autofill suggests from every
-  open vault, grouped by vault. Built on the extension (2026-12-27), planned on desktop and phones. See
+  open vault, grouped by vault. Built on the extension and desktop (2026-12-27); phones keep vaults open,
+  and their autofill is next. See
   [Keeping several vaults open](#keeping-several-vaults-open).
 
 ## What single-vault looks like today
@@ -1724,6 +1725,9 @@ they were last used. Inside a group the order is today's. With one vault open no
   on a tint keeps the contrast the theme already checks ([themes.md](themes.md)), in light and dark. A
   vault set to black and white gets a grey.
 - A field fills by itself only when there is one match across all open vaults.
+- A list with a limit shares its room: the vaults take a row each in turn, so a long one can't push another
+  out, and what one leaves goes to the others (`vault/vault-rows.ts`, and `vault_rows.rs` for the native
+  apps; both run `vault-rows.cases.json`).
 - The fill shortcut goes through the rows in the order they're shown.
 - Where the system draws the suggestion (the keyboard's on iPhone and Android) it may not take a tint. The
   vault's name goes in its second line instead.
@@ -1735,16 +1739,24 @@ they were last used. Inside a group the order is today's. With one vault open no
   (`QueryResult.vaults`, `MatchSummary.vault`). A vault folded into another is left out. A fill restarts
   only its own vault's timer. When a vault closes, its rows go, and so does what it was remembered for
   (**Used here**, the shortcut's last login). Pages are told (`VAULT_LOCK_STATE`) and drop the answer they
-  hold, in a field or not. A long list shares its room between the vaults. The page
+  hold, in a field or not. The page
   draws the groups in the picker's iframe and in the shadow menu alike, with the vault's name in
   `data-tp-text`.
-- **Desktop.** `index_store` keeps one index per open vault, and a switch keeps the index of the
-  vault it leaves. The browser link, the quick-access panel (`spotlight_search`,
-  `spotlight_copy_password`) and the macOS AutoFill socket answer from all of them, by vault and
-  id. The socket already names the vault in `fetch` and `list` (`autofill_session.rs`); it stops
-  refusing every vault but the one on screen, and the sheet's `offerFromApp` merges the lists. A
-  write for a vault that isn't on screen waits until it is, as passkeys made in the macOS sheet
-  already do (`restore_pending`).
+- **Desktop.** Built 2026-12-27. `index_store` keeps one index per open vault, and each surface
+  answers by vault and id.
+  - **Quick-access panel.** `spotlight_search` looks in every open vault and names the vaults it found
+    something in. The vault with the best match leads, because Return acts on the first row; alike, the one
+    used last does.
+  - **Browser link.** A browser is linked to a vault. While that vault is open behind another, the
+    browser can only report the page in front and take a panel fill of one of that vault's logins
+    (`Reach::Behind` in `pairing.rs`). Anything else gets the answer a locked app gives, so it syncs and
+    asks for logins only while its vault is on screen, and an older extension needs no change. Its
+    connection stays up as vaults open, close and change places (`recheck_browsers`).
+  - **macOS sheet.** `list` answers with every open vault, the one used last first
+    (`autofill_session.rs`), and the sheet draws a group for each (`LoginList.swift`). A vault that isn't
+    open is in the sheet's vault menu, and unlocks there.
+  - A write for a vault that isn't on screen waits until it is, as passkeys made in the macOS sheet
+    already do (`restore_pending`).
 - **iOS.** Keep-unlocked sessions are already per vault (`vek:<vaultId>` items). The sheet merges
   every vault with a live session. A vault that would need Face ID or its password is one row to
   unlock, instead of a prompt per vault. The app never hands its unlock to the sheet (it only deletes
@@ -1816,7 +1828,7 @@ Each step ships on its own.
 2. Autofill across open vaults on the extension, corner prompts included. **Built 2026-12-27.**
 3. A key per vault in the Rust core, and switching on desktop and phones. **Built 2026-12-27.**
 4. Desktop: the browser link, the panel and the macOS sheet offer every open vault's entries, grouped.
-   `index_store` keeps them per vault since step 3.
+   **Built 2026-12-27.**
 5. The iOS sheet.
 6. Android's service and screens.
 

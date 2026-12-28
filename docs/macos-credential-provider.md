@@ -396,8 +396,10 @@ The extension asks the running app rather than holding a session of its own
   as before.
 - Answers come from `index_store`, the index the browser link serves, set on unlock and cleared
   on lock and auto-lock. `fetch` hands over one login's username, password and TOTP key, and
-  counts as use of the app. `list` gives the sheet the open vault's
-  logins with no secrets. A locked app, another vault or an unknown id gets `ok: false`.
+  counts as use of the vault it is in. `list` gives the sheet the logins of every vault open in the app,
+  or of the one the request names, with no secrets. A vault that isn't open or an unknown id gets
+  `ok: false`. With several open the sheet lists them grouped, the vault used last first
+  (`LoginList.swift`), and its vault menu holds the ones that aren't.
 - The VEK never leaves the app. A keychain session like iOS's would have kept a copy on disk,
   against the desktop's promise that the key lives only in memory, and would keep filling after
   the app locked.
@@ -406,8 +408,8 @@ The extension asks the running app rather than holding a session of its own
 - The other way round, an unlock in the extension unlocks the app (`unlock`). Without it a two-step
   sign-in asked twice: the email page's fill unlocked only the extension, which exits after each
   request, and the password page found the app still locked. The extension hands over the key it
-  just unwrapped; the app takes it only while locked, only for the vault it has open (never a
-  switch behind the user's back), and only if it opens that vault's AutoFill copy. Then the
+  just unwrapped; the app takes it only for the vault on its screen (never a switch behind the
+  user's back), only while that vault is locked, and only if it opens that vault's AutoFill copy. Then the
   window opens the vault as after its own Touch ID, and auto-lock counts from that moment. The
   key crosses the same signature-checked socket, to the process that owns it anyway.
 
