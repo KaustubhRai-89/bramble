@@ -7,3 +7,4 @@ version: 1.50.0
 - Mit aktiviertem „Beim Öffnen entsperren“ schlägt „Zum Entsperren tippen“ beim ersten Mal nicht mehr fehl.
 - Das Verschieben oder Kopieren von Einträgen in einen anderen Tresor läuft jetzt in einem eigenen Fenster ab und geht nicht verloren, wenn das Popup geschlossen wird.
 - Der Zeitpunkt der letzten Synchronisierung berücksichtigt jetzt auch das Postfach, nicht nur direkte Synchronisierungen zwischen Geräten.
+- Wenn Sie das Postfach ausschalten und wieder einschalten, gehen keine in der Zwischenzeit vorgenommenen Änderungen mehr verloren.

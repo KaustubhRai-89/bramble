@@ -7,3 +7,4 @@ Tocar para desbloquear funciona no primeiro clique.
 - Com Desbloquear ao abrir ativado, Tocar para desbloquear não falha mais na primeira vez.
 - Mover ou copiar entradas para outro cofre agora é feito em uma janela própria, por isso não se perde quando o pop-up fecha.
 - O horário da última sincronização agora considera a caixa de correio, e não apenas as sincronizações diretas entre dispositivos.
+- Desativar e reativar a caixa de correio não perde mais as alterações feitas nesse meio tempo.

@@ -293,7 +293,9 @@ As built (`sync/mailbox/receive.ts`, `sequence.ts`):
   its `covers` reaches. A gap no answer reaches stays open and is asked about once a day, until the
   sender comes back or leaves the roster; a server can't close one by inventing an answer.
 - **Rate limits.** At most one request per sender, and one answer per requester and sender asked
-  about, per hour.
+  about, per hour. A request that comes sooner waits for the hour rather than being dropped. A
+  device that switches the mailbox back on asks at once, and is answered at once if a change went
+  out that some member didn't get.
 - **Who gets an answer.** A snapshot request is answered only for a sender active in the
   answering device's roster.
 

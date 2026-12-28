@@ -6,3 +6,4 @@ Moving entries between vaults is more reliable.
 
 - Moving or copying entries to another vault now runs in its own window, so it isn't lost when the popup closes.
 - The last sync time now counts the mailbox, not only direct syncs between devices.
+- Turning the mailbox off and back on no longer misses changes made in between.

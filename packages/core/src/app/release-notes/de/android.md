@@ -11,4 +11,5 @@ version: 0.44.0
 - Neue Fastmail-Backups schlagen nicht mehr mit einem 409-Fehler fehl. Tritt bei Ihrem dieser Fehler auf, ändern Sie die Server-URL auf https://myfiles.fastmail.com.
 - Bei größeren Textgrößen verdeckt die Statusleiste ein geöffnetes Menü nicht mehr.
 - Der Zeitpunkt der letzten Synchronisierung berücksichtigt jetzt auch das Postfach, nicht nur direkte Synchronisierungen zwischen Geräten.
+- Wenn Sie das Postfach ausschalten und wieder einschalten, gehen keine in der Zwischenzeit vorgenommenen Änderungen mehr verloren.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

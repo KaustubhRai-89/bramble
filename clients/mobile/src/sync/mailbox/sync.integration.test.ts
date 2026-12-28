@@ -125,19 +125,32 @@ describe("mailbox sync end to end", () => {
 		await addLogin(a, "One");
 		expect(await A.sync()).toBe("synced");
 		expect(A.caughtUp()).toBe(false);
+		await B.sync();
+		// Back, but what it missed is still to come.
+		expect(B.caughtUp()).toBe(false);
+		await rounds(1, A, B);
+		expect(await names(b)).toEqual(["One"]);
+		expect([A.caughtUp(), B.caughtUp()]).toEqual([true, true]);
+	});
+
+	it("a device gets what was waiting for it when it left, within the hour", async () => {
+		const [a, b] = (await testGroup(box, ["a", "b"])) as [TestDevice, TestDevice];
+		const [A, B] = [engine(a), engine(b)];
+		await rounds(2, A, B);
+		await addLogin(a, "One");
+		await A.sync();
+		// Sent to b, and dropped by the server as b goes: a can't tell b never had it.
+		await B.switchOff();
+		await rounds(2, B, A);
+		expect(await names(b)).toEqual([]);
 		vi.useFakeTimers({ toFake: ["Date"] });
 		try {
-			// Past the hour between two catch-ups.
-			vi.setSystemTime(Date.now() + 2 * hour);
-			await B.sync();
-			// Back, but what it missed is still to come.
-			expect(B.caughtUp()).toBe(false);
+			vi.setSystemTime(Date.now() + hour);
 			await rounds(1, A, B);
 		} finally {
 			vi.useRealTimers();
 		}
 		expect(await names(b)).toEqual(["One"]);
-		expect([A.caughtUp(), B.caughtUp()]).toEqual([true, true]);
 	});
 
 	it("learns from the day's look at the members that no other device is on the mailbox", async () => {
@@ -215,7 +228,7 @@ describe("mailbox sync end to end", () => {
 		expect(await names(b)).toEqual(["Three"]);
 	});
 
-	it("a catch-up answered within the hour is not sent twice", async () => {
+	it("a member this device learns of and that asks too is sent one snapshot", async () => {
 		const [b, c] = (await activeGroup(box, ["b", "c"])) as [TestDevice, TestDevice];
 		const joined = without(b, "c");
 		b.state.reconciled = { roster: b.sigKey, at: Date.now() };
@@ -226,6 +239,13 @@ describe("mailbox sync end to end", () => {
 		c.state.catchUp = true;
 		await C.sync();
 		await rounds(2, B);
+		vi.useFakeTimers({ toFake: ["Date"] });
+		try {
+			vi.setSystemTime(Date.now() + hour);
+			await rounds(2, B);
+		} finally {
+			vi.useRealTimers();
+		}
 		expect((await inboxKinds(c)).filter((k) => k === "snapshot")).toHaveLength(1);
 	});
 

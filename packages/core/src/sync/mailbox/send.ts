@@ -92,6 +92,14 @@ export const refusal = (err: unknown): PostOutcome | null =>
 		? err.code
 		: null;
 
+/** A member missed a change, so the catch-up it was last sent no longer covers it: its next request
+ * is answered at once. */
+function forgetCatchUps(state: MailboxState): void {
+	for (const key of Object.keys(state.answered)) {
+		if (key.endsWith("|*")) delete state.answered[key];
+	}
+}
+
 export async function postChanges(
 	ctx: MailboxContext,
 	state: MailboxState,
@@ -118,6 +126,7 @@ export async function postChanges(
 				to,
 			);
 			if (recipients === 0) state.alone = true;
+			if (recipients < to.length) forgetCatchUps(state);
 			state.nextSeq = seq + 1;
 		}
 	} catch (err) {
@@ -188,6 +197,8 @@ export async function requestSnapshot(
 	state.requested[key] = ctx.now();
 }
 
+/** Send each requester a snapshot, at most once per requestEveryMs; one that asks sooner waits, since
+ * it may have lost the last answer. */
 export async function answerRequests(
 	ctx: MailboxContext,
 	state: MailboxState,
@@ -198,11 +209,13 @@ export async function answerRequests(
 		// Per request kind: a catch-up answered a minute ago must not block a gap's answer.
 		const key = `${requester}|${of ?? "*"}`;
 		const last = state.answered[key];
-		const due = last === undefined || ctx.now() - last >= limit(ctx, "requestEveryMs");
 		// A requester revoked since it asked is never sent the vault.
-		if (due && members.includes(requester)) {
+		if (members.includes(requester)) {
+			if (last !== undefined && ctx.now() - last < limit(ctx, "requestEveryMs")) continue;
 			await postSnapshot(ctx, state, local, [requester], of);
 			state.answered[key] = ctx.now();
+			// It has every change posted before, so postChanges needn't send it another.
+			if (state.addressed && !state.addressed.includes(requester)) state.addressed.push(requester);
 		}
 		delete state.toAnswer[requester];
 	}

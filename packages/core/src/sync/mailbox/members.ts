@@ -49,6 +49,8 @@ export async function ensureActive(
 	state.active = true;
 	state.alone = true;
 	state.catchUp = true;
+	// Nothing sent while it was off reached it, however lately it last asked.
+	delete state.requested["*"];
 	return "active";
 }
 

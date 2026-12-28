@@ -11,4 +11,5 @@ Abra um app direto do seu login.
 - Os novos backups do Fastmail não falham mais com um erro 409. Se o seu falhar, altere a URL do servidor para https://myfiles.fastmail.com.
 - Em tamanhos de texto maiores, a barra de status não cobre mais um menu aberto.
 - O horário da última sincronização agora considera a caixa de correio, e não apenas as sincronizações diretas entre dispositivos.
+- Desativar e reativar a caixa de correio não perde mais as alterações feitas nesse meio tempo.
 - Várias correções e melhorias na interface.

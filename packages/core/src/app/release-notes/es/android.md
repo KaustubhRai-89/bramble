@@ -11,4 +11,5 @@ Abra una aplicación directamente desde su inicio de sesión.
 - Las nuevas copias de seguridad de Fastmail ya no fallan con un error 409. Si la suya sí falla, cambie su URL del servidor a https://myfiles.fastmail.com.
 - Con tamaños de texto más grandes, la barra de estado ya no cubre un menú abierto.
 - La hora de la última sincronización ahora tiene en cuenta el buzón, no solo las sincronizaciones directas entre dispositivos.
+- Desactivar el buzón y volver a activarlo ya no omite los cambios realizados en ese intervalo.
 - Varias correcciones y mejoras de la interfaz.

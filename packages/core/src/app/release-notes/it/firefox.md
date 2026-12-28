@@ -7,3 +7,4 @@ version: 1.50.0
 - Con «Sblocco all'apertura» attivato, «Toccare per sbloccare» non fallisce più la prima volta.
 - Lo spostamento o la copia di voci in un'altra cassaforte ora avviene in una finestra propria, quindi non si perde quando il popup si chiude.
 - L'ora dell'ultima sincronizzazione tiene ora conto anche della casella, non solo delle sincronizzazioni dirette tra dispositivi.
+- Disattivare e riattivare la casella non fa più perdere le modifiche effettuate nel frattempo.
