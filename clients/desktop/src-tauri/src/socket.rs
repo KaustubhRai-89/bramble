@@ -30,7 +30,7 @@ use tauri::{AppHandle, Emitter};
 
 use vault_crypto::handshake;
 
-use crate::{index_store, ipc, pairing, pairing::NOT_LINKED};
+use crate::{autolock, index_store, ipc, open_vaults, pairing, pairing::NOT_LINKED};
 
 /// Chrome caps a native-messaging frame at 1 MB. Nothing this protocol carries comes near it,
 /// so a larger frame is a bug or an attempt to exhaust memory, not a big credential.
@@ -178,6 +178,15 @@ fn listed_peer(peer_id: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// Whether this connected browser is linked to `vault_id`, which need not be the one on screen.
+fn linked_with(peer_id: &str, vault_id: &str) -> bool {
+    let root = outboxes()
+        .lock()
+        .ok()
+        .and_then(|b| b.get(peer_id).map(|o| o.root.clone()));
+    root.is_some_and(|root| pairing::listed_in(&root, vault_id, peer_id))
+}
+
 /// The capability that carries attachment bytes over the link.
 const CAP_FILES: &str = "files";
 
@@ -303,15 +312,19 @@ pub fn spotlight_active_tab() -> Option<String> {
 /// compromised one could lie about it, which is why it is a second line and not the only one: the
 /// panel names the page before the user commits.
 #[tauri::command]
-pub fn spotlight_request_fill(id: String) -> Result<(), String> {
-    if vault_crypto::is_locked() {
+pub fn spotlight_request_fill(vault_id: String, id: String) -> Result<(), String> {
+    if !open_vaults::is_open(&vault_id) {
         return Err("locked".into());
     }
-    let entry = index_store::secret_for(&id).ok_or("unknown entry")?;
+    let entry = index_store::secret_for(&vault_id, &id).ok_or("unknown entry")?;
     // The browser that last reported a page is the one being filled; with none, nothing is sent.
     let (peer_id, page, link) = fill_target().ok_or("no browser page")?;
     if !listed_peer(&peer_id) {
         return Err(PAIRING_PENDING.into());
+    }
+    // A link is with one vault: another open one's passwords don't go over it.
+    if !linked_with(&peer_id, &vault_id) {
+        return Err("that browser is not linked to the entry's vault".into());
     }
     // Only where the entry belongs. A login with no hostnames at all is not pinned to anywhere,
     // so it is left to the user's choice rather than refused.
@@ -338,6 +351,7 @@ pub fn spotlight_request_fill(id: String) -> Result<(), String> {
     // Only over the connection that reported the page. Another connection under the same key
     // (a copy of the browser's key, connecting after it) never reported anything.
     queue_on(&peer_id, link, frame)?;
+    autolock::touch(&vault_id);
     log::info!("panel fill: asked the browser on {page}");
     Ok(())
 }
@@ -821,7 +835,7 @@ fn read_loop(
                 Ok(false) => Answer::error("no link to complete"),
                 Err(e) => Answer::error(&e),
             },
-            Ok(request) => answer_for(request, peer_id),
+            Ok(request) => answer_for(request, peer_id, root),
             Err(e) => Answer::error(&format!("bad request: {e}")),
         };
         let body = serde_json::to_string(&answer).map_err(|e| format!("encode answer: {e}"))?;
@@ -838,12 +852,14 @@ fn read_loop(
     }
 }
 
-fn answer_for(request: Request, peer_id: &str) -> Answer {
+fn answer_for(request: Request, peer_id: &str, root: &Path) -> Answer {
     // Locked means locked, for metadata as much as for secrets: which sites you hold accounts
-    // for is worth protecting on its own, and so is which sync group this app is in.
-    if vault_crypto::is_locked() {
+    // for is worth protecting on its own, and so is which sync group this app is in. The vault a
+    // browser was admitted for is the active one, so another being open answers nothing.
+    let active = pairing::open_vault_id(root).ok().flatten();
+    let Some(vault) = active.filter(|vault| open_vaults::is_open(vault)) else {
         return Answer::error("locked");
-    }
+    };
     match request {
         Request::SyncIdentity => match sync_identity().lock().ok().and_then(|s| s.clone()) {
             Some(public_key) => Answer {
@@ -869,7 +885,7 @@ fn answer_for(request: Request, peer_id: &str) -> Answer {
             None => Answer::error("no invite"),
         },
         Request::Query { hostname } => Answer {
-            matches: Some(index_store::query(&hostname)),
+            matches: Some(index_store::query(&vault, &hostname)),
             ..Answer::ok()
         },
         // Both handled before this, in read_loop: relayed or recorded, not answered.
@@ -1576,8 +1592,11 @@ mod tests {
     /// State the lock state this test needs. The vault is process-global, so a test that leaves
     /// it unlocked would otherwise decide whether the next one passes.
     fn unlocked() {
-        vault_crypto::unlock_with_vek(vault_crypto::generate_vek().unwrap()).unwrap();
+        open_vaults::testing::open(ACTIVE);
     }
+
+    /// The active vault of an app with no registry yet, as most of these are.
+    const ACTIVE: &str = crate::storage::ops::DEFAULT_VAULT_ID;
 
     #[test]
     fn a_locked_vault_hands_out_no_invite_even_when_one_is_armed() {
@@ -1588,7 +1607,7 @@ mod tests {
         unlocked();
         link_arm_sync_invite("the-invite".into(), 60_000).unwrap();
         let mut link = Linked::open(&dir);
-        vault_crypto::lock();
+        open_vaults::close_all();
 
         link.send(serde_json::json!({ "op": "syncInvite" }));
         assert_eq!(link.recv()["ok"], false);
@@ -1740,8 +1759,66 @@ mod tests {
         assert_eq!(answer["ok"], false, "{answer}");
         assert!(!answer.to_string().contains("octocat"), "{answer}");
         link.await_registered(false);
-        index_store::clear();
-        vault_crypto::lock();
+        open_vaults::close_all();
+        handshake::handshake_close(link.session_id);
+    }
+
+    #[test]
+    fn a_browser_is_answered_from_the_vault_on_screen_and_no_other_open_one() {
+        let _g = pairing::test_lock();
+        let dir = started();
+        vaults(&dir, "vault-a");
+        let mut link = Linked::open(&dir);
+        link.await_registered(true);
+        link_set_sync_identity("device-pub".into());
+
+        // The one it is linked with is locked, and another is open behind it.
+        github_in("vault-b");
+        for op in [
+            serde_json::json!({ "op": "query", "hostname": "github.com" }),
+            serde_json::json!({ "op": "syncIdentity" }),
+        ] {
+            link.send(op);
+            assert_eq!(link.recv()["error"], "locked");
+        }
+
+        open_vaults::testing::open("vault-a");
+        link.send(serde_json::json!({ "op": "query", "hostname": "github.com" }));
+        assert_eq!(link.recv()["matches"], serde_json::json!([]));
+        open_vaults::close_all();
+        handshake::handshake_close(link.session_id);
+    }
+
+    #[test]
+    fn a_panel_fill_from_a_vault_the_browser_is_not_linked_with_is_refused() {
+        let _g = pairing::test_lock();
+        let dir = started();
+        vaults(&dir, "vault-a");
+        let mut link = Linked::open(&dir);
+        link.await_registered(true);
+        link.send(serde_json::json!({ "op": "activeTab", "hostname": "github.com" }));
+        await_reported(Some((&link.public_key, "github.com")));
+        github_in("vault-a");
+        github_in("vault-b");
+        let fill = |vault: &str| spotlight_request_fill(vault.into(), "gh".into());
+
+        assert_eq!(
+            fill("vault-b"),
+            Err("that browser is not linked to the entry's vault".to_string())
+        );
+        assert_eq!(next_after_marker(&mut link, "marker")["sync"], "marker");
+
+        // Linked with both, it takes either's: the app still shows A.
+        vaults(&dir, "vault-b");
+        pairing::finish_link(dir.path(), &link.public_key, "Chrome on Mac").unwrap();
+        assert!(pairing::complete_link(dir.path(), &link.public_key).unwrap());
+        vaults(&dir, "vault-a");
+        fill("vault-b").expect("fill");
+        assert_eq!(link.recv()["fill"]["password"], "hunter2");
+
+        open_vaults::close(Some("vault-b"), false);
+        assert_eq!(fill("vault-b"), Err("locked".to_string()));
+        open_vaults::close_all();
         handshake::handshake_close(link.session_id);
     }
 
@@ -1808,7 +1885,7 @@ mod tests {
         // capability this app has records nothing, so no file frame follows.
         let _g = pairing::test_lock();
         let dir = started();
-        vault_crypto::lock();
+        open_vaults::close_all();
         let mut link = Linked::open(&dir);
         link.await_registered(true);
 
@@ -1826,7 +1903,7 @@ mod tests {
         // reconnecting, which a browser that cannot open its own pipe yet has no way to do.
         let _g = pairing::test_lock();
         let dir = started();
-        vault_crypto::lock();
+        open_vaults::close_all();
         let mut link = Linked::open(&dir);
         link.await_registered(true);
 
@@ -1844,7 +1921,7 @@ mod tests {
         let dir = started();
         let mut link = Linked::connect(&dir, pending_client(&dir));
         link.await_registered(true);
-        vault_crypto::lock();
+        open_vaults::close_all();
         assert!(pairing::paired_peers(dir.path()).unwrap().is_empty());
 
         link.send(serde_json::json!({ "op": "linkComplete" }));
@@ -1935,8 +2012,8 @@ mod tests {
         // frame on the wire that the browser would mis-read as the response to its next request.
         let _g = pairing::test_lock();
         let dir = started();
-        vault_crypto::unlock_with_vek(vault_crypto::generate_vek().unwrap()).unwrap();
-        index_store::set(vec![]);
+        unlocked();
+        index_store::set(ACTIVE, vec![]);
         let mut link = Linked::open(&dir);
         link.await_registered(true);
 
@@ -1986,18 +2063,21 @@ mod tests {
     fn a_query_over_the_link_returns_metadata_and_no_secret() {
         let _g = pairing::test_lock();
         let dir = started();
-        vault_crypto::unlock_with_vek(vault_crypto::generate_vek().unwrap()).unwrap();
-        index_store::set(vec![index_store::IndexEntry {
-            id: "a".into(),
-            kind: "login".into(),
-            name: "GitHub".into(),
-            hostnames: vec!["github.com".into()],
-            username: "octocat".into(),
-            password: "hunter2".into(),
-            totp: None,
-            subdomain_match: None,
-            ..Default::default()
-        }]);
+        unlocked();
+        index_store::set(
+            ACTIVE,
+            vec![index_store::IndexEntry {
+                id: "a".into(),
+                kind: "login".into(),
+                name: "GitHub".into(),
+                hostnames: vec!["github.com".into()],
+                username: "octocat".into(),
+                password: "hunter2".into(),
+                totp: None,
+                subdomain_match: None,
+                ..Default::default()
+            }],
+        );
 
         let answer = ask(
             &dir,
@@ -2011,25 +2091,29 @@ mod tests {
             !answer.to_string().contains("hunter2"),
             "a query put a password on the wire: {answer}"
         );
-        index_store::clear();
-        vault_crypto::lock();
+        open_vaults::close_all();
     }
 
     #[test]
     fn a_query_over_the_link_is_not_activity() {
         let _g = pairing::test_lock();
-        vault_crypto::unlock_with_vek(vault_crypto::generate_vek().unwrap()).unwrap();
-        index_store::set(vec![index_store::IndexEntry {
-            id: "a".into(),
-            kind: "login".into(),
-            name: "GitHub".into(),
-            hostnames: vec!["github.com".into()],
-            username: "octocat".into(),
-            password: "hunter2".into(),
-            totp: None,
-            subdomain_match: None,
-            ..Default::default()
-        }]);
+        let dir = tempfile::tempdir().unwrap();
+        unlocked();
+        autolock::opened(Some(ACTIVE));
+        index_store::set(
+            ACTIVE,
+            vec![index_store::IndexEntry {
+                id: "a".into(),
+                kind: "login".into(),
+                name: "GitHub".into(),
+                hostnames: vec!["github.com".into()],
+                username: "octocat".into(),
+                password: "hunter2".into(),
+                totp: None,
+                subdomain_match: None,
+                ..Default::default()
+            }],
+        );
 
         std::thread::sleep(std::time::Duration::from_millis(2));
         let before = crate::autolock::now_ms();
@@ -2038,29 +2122,34 @@ mod tests {
                 hostname: "github.com".into(),
             },
             "peer",
+            dir.path(),
         );
         // A page can ask on its own, so a query is not the user doing anything.
-        assert!(crate::autolock::last_activity_ms() < before);
-        index_store::clear();
-        vault_crypto::lock();
+        assert!(autolock::last_used(ACTIVE).unwrap() < before);
+        open_vaults::close_all();
     }
 
     #[test]
     fn a_locked_vault_answers_nothing_at_all() {
         let _g = pairing::test_lock();
         let dir = started();
+        unlocked();
+        index_store::set(
+            ACTIVE,
+            vec![index_store::IndexEntry {
+                id: "a".into(),
+                kind: "login".into(),
+                name: "GitHub".into(),
+                hostnames: vec!["github.com".into()],
+                username: "octocat".into(),
+                password: "hunter2".into(),
+                totp: None,
+                subdomain_match: None,
+                ..Default::default()
+            }],
+        );
+        // Only the key, so the answer rests on the lock and not on an index that is gone too.
         vault_crypto::lock();
-        index_store::set(vec![index_store::IndexEntry {
-            id: "a".into(),
-            kind: "login".into(),
-            name: "GitHub".into(),
-            hostnames: vec!["github.com".into()],
-            username: "octocat".into(),
-            password: "hunter2".into(),
-            totp: None,
-            subdomain_match: None,
-            ..Default::default()
-        }]);
 
         let answer = ask(
             &dir,
@@ -2071,7 +2160,7 @@ mod tests {
         // this gate is the biggest single bound on what a stolen pairing key is worth.
         assert_eq!(answer["ok"], false);
         assert_eq!(answer["error"], "locked");
-        index_store::clear();
+        open_vaults::close_all();
     }
 
     #[test]
@@ -2079,15 +2168,15 @@ mod tests {
         let _g = pairing::test_lock();
         let dir = started();
         link_set_sync_identity("device-pub".into());
-        vault_crypto::lock();
+        open_vaults::close_all();
         let locked = ask(&dir, serde_json::json!({ "op": "syncIdentity" }));
         assert_eq!(locked["error"], "locked", "{locked}");
         assert!(!locked.to_string().contains("device-pub"), "{locked}");
 
-        vault_crypto::unlock_with_vek(vault_crypto::generate_vek().unwrap()).unwrap();
+        unlocked();
         let unlocked = ask(&dir, serde_json::json!({ "op": "syncIdentity" }));
         assert_eq!(unlocked["identity"], "device-pub", "{unlocked}");
-        vault_crypto::lock();
+        open_vaults::close_all();
     }
 
     #[test]
@@ -2258,18 +2347,25 @@ mod tests {
     }
 
     fn github_indexed() {
-        unlocked();
-        index_store::set(vec![index_store::IndexEntry {
-            id: "gh".into(),
-            kind: "login".into(),
-            name: "GitHub".into(),
-            hostnames: vec!["github.com".into()],
-            username: "octocat".into(),
-            password: "hunter2".into(),
-            totp: None,
-            subdomain_match: None,
-            ..Default::default()
-        }]);
+        github_in(ACTIVE);
+    }
+
+    fn github_in(vault: &str) {
+        open_vaults::testing::open(vault);
+        index_store::set(
+            vault,
+            vec![index_store::IndexEntry {
+                id: "gh".into(),
+                kind: "login".into(),
+                name: "GitHub".into(),
+                hostnames: vec!["github.com".into()],
+                username: "octocat".into(),
+                password: "hunter2".into(),
+                totp: None,
+                subdomain_match: None,
+                ..Default::default()
+            }],
+        );
     }
 
     /// The next frame this browser gets, proving nothing was queued for it before `marker`.
@@ -2296,8 +2392,7 @@ mod tests {
         link.send(serde_json::json!({ "op": "query", "hostname": "github.com" }));
         let answered = link.recv();
         assert_eq!(answered["matches"][0]["id"], "gh", "{answered}");
-        index_store::clear();
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(link.session_id);
     }
 
@@ -2312,15 +2407,15 @@ mod tests {
         link.send(serde_json::json!({ "op": "linkComplete" }));
         assert_eq!(link.recv()["ok"], true);
 
+        autolock::opened(Some(ACTIVE));
         std::thread::sleep(std::time::Duration::from_millis(2));
         let before = crate::autolock::now_ms();
         link.send(serde_json::json!({ "op": "fetch", "id": "gh" }));
         let answer = link.recv();
         assert_eq!(answer["ok"], false, "{answer}");
         assert!(!answer.to_string().contains("hunter2"), "{answer}");
-        assert!(crate::autolock::last_activity_ms() < before);
-        index_store::clear();
-        vault_crypto::lock();
+        assert!(autolock::last_used(ACTIVE).unwrap() < before);
+        open_vaults::close_all();
         handshake::handshake_close(link.session_id);
     }
 
@@ -2334,10 +2429,9 @@ mod tests {
         link.send(serde_json::json!({ "op": "activeTab", "hostname": "github.com" }));
         await_reported(Some((&link.public_key, "github.com")));
 
-        assert!(spotlight_request_fill("gh".into()).is_err());
+        assert!(spotlight_request_fill(ACTIVE.into(), "gh".into()).is_err());
         assert_eq!(next_after_marker(&mut link, "marker")["sync"], "marker");
-        index_store::clear();
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(link.session_id);
     }
 
@@ -2356,12 +2450,11 @@ mod tests {
         await_reported(Some((&pending.public_key, "github.com")));
 
         assert_eq!(spotlight_active_tab().as_deref(), Some("github.com"));
-        spotlight_request_fill("gh".into()).expect("fill");
+        spotlight_request_fill(ACTIVE.into(), "gh".into()).expect("fill");
 
         assert_eq!(linked.recv()["fill"]["password"], "hunter2");
         assert_eq!(next_after_marker(&mut pending, "marker")["sync"], "marker");
-        index_store::clear();
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(linked.session_id);
         handshake::handshake_close(pending.session_id);
     }
@@ -2377,12 +2470,11 @@ mod tests {
         a.send(serde_json::json!({ "op": "activeTab", "hostname": "github.com" }));
         await_reported(Some((&a.public_key, "github.com")));
 
-        spotlight_request_fill("gh".into()).expect("fill");
+        spotlight_request_fill(ACTIVE.into(), "gh".into()).expect("fill");
 
         assert_eq!(a.recv()["fill"]["password"], "hunter2");
         assert_eq!(next_after_marker(&mut b, "marker")["sync"], "marker");
-        index_store::clear();
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(a.session_id);
         handshake::handshake_close(b.session_id);
     }
@@ -2416,7 +2508,7 @@ mod tests {
         }
 
         assert_eq!(
-            spotlight_request_fill("gh".into()),
+            spotlight_request_fill(ACTIVE.into(), "gh".into()),
             Err("the browser that reported the page has gone".to_string())
         );
         assert_eq!(next_after_marker(&mut copy, "marker")["sync"], "marker");
@@ -2424,14 +2516,13 @@ mod tests {
         // What it reports itself is what the panel names, and where a fill then goes.
         copy.send(serde_json::json!({ "op": "activeTab", "hostname": "github.com" }));
         for _ in 0..200 {
-            if spotlight_request_fill("gh".into()).is_ok() {
+            if spotlight_request_fill(ACTIVE.into(), "gh".into()).is_ok() {
                 break;
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
         assert_eq!(copy.recv()["fill"]["password"], "hunter2");
-        index_store::clear();
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(real.session_id);
         handshake::handshake_close(copy.session_id);
     }
@@ -2442,22 +2533,25 @@ mod tests {
         let _g = pairing::test_lock();
         let dir = started();
         unlocked();
-        index_store::set(vec![index_store::IndexEntry {
-            id: "gh".into(),
-            kind: "login".into(),
-            name: "GitHub".into(),
-            hostnames: vec!["github.com".into()],
-            username: "octocat".into(),
-            password: "hunter2".into(),
-            totp: Some("otpauth://totp/GitHub?secret=JBSWY3DPEHPK3PXP".into()),
-            subdomain_match: None,
-            ..Default::default()
-        }]);
+        index_store::set(
+            ACTIVE,
+            vec![index_store::IndexEntry {
+                id: "gh".into(),
+                kind: "login".into(),
+                name: "GitHub".into(),
+                hostnames: vec!["github.com".into()],
+                username: "octocat".into(),
+                password: "hunter2".into(),
+                totp: Some("otpauth://totp/GitHub?secret=JBSWY3DPEHPK3PXP".into()),
+                subdomain_match: None,
+                ..Default::default()
+            }],
+        );
         let mut link = Linked::open(&dir);
         link.send(serde_json::json!({ "op": "activeTab", "hostname": "github.com" }));
         await_reported(Some((&link.public_key, "github.com")));
 
-        spotlight_request_fill("gh".into()).expect("fill");
+        spotlight_request_fill(ACTIVE.into(), "gh".into()).expect("fill");
 
         let frame = link.recv();
         let code = frame["fill"]["code"].as_str().expect("a code");
@@ -2467,8 +2561,7 @@ mod tests {
         );
         assert!(frame["fill"].get("totp").is_none(), "{frame}");
         assert!(!frame.to_string().contains("JBSWY3DPEHPK3PXP"), "{frame}");
-        index_store::clear();
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(link.session_id);
     }
 
@@ -2483,12 +2576,11 @@ mod tests {
         b.await_registered(true);
         await_reported(None);
 
-        assert!(spotlight_request_fill("gh".into()).is_err());
+        assert!(spotlight_request_fill(ACTIVE.into(), "gh".into()).is_err());
 
         assert_eq!(next_after_marker(&mut a, "ma")["sync"], "ma");
         assert_eq!(next_after_marker(&mut b, "mb")["sync"], "mb");
-        index_store::clear();
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(a.session_id);
         handshake::handshake_close(b.session_id);
     }
@@ -2503,12 +2595,11 @@ mod tests {
         await_reported(Some((&a.public_key, "evil.com")));
 
         assert_eq!(
-            spotlight_request_fill("gh".into()),
+            spotlight_request_fill(ACTIVE.into(), "gh".into()),
             Err("that entry is not for evil.com".to_string())
         );
         assert_eq!(next_after_marker(&mut a, "m")["sync"], "m");
-        index_store::clear();
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(a.session_id);
     }
 
@@ -2530,31 +2621,31 @@ mod tests {
             ]"#,
         )
         .expect("parse index entries");
-        index_store::set(entries);
+        index_store::set(ACTIVE, entries);
 
         let mut a = Linked::open(&dir);
         a.send(serde_json::json!({ "op": "activeTab", "hostname": "github.com" }));
         await_reported(Some((&a.public_key, "github.com")));
 
         assert_eq!(
-            spotlight_request_fill("restricted".into()),
+            spotlight_request_fill(ACTIVE.into(), "restricted".into()),
             Err("that entry is not for github.com".to_string())
         );
         assert_eq!(next_after_marker(&mut a, "m")["sync"], "m");
         assert!(index_store::spotlight_search("github.com".into(), 10).iter().any(|m| m.summary.id == "restricted"));
 
-        spotlight_request_fill("app-only".into()).expect("app-only login stays unpinned");
+        spotlight_request_fill(ACTIVE.into(), "app-only".into())
+            .expect("app-only login stays unpinned");
         assert_eq!(a.recv()["fill"]["password"], "hunter2");
 
         a.send(serde_json::json!({ "op": "activeTab", "hostname": "admin.example.com" }));
         await_reported(Some((&a.public_key, "admin.example.com")));
         assert_eq!(
-            spotlight_request_fill("vetoed".into()),
+            spotlight_request_fill(ACTIVE.into(), "vetoed".into()),
             Err("that entry is not for admin.example.com".to_string())
         );
 
-        index_store::clear();
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(a.session_id);
     }
 
@@ -2563,40 +2654,42 @@ mod tests {
         let _g = pairing::test_lock();
         let dir = started();
         unlocked();
-        index_store::set(vec![
-            index_store::IndexEntry {
-                id: "gh-default".into(),
-                kind: "login".into(),
-                name: "GitHub Default".into(),
-                hostnames: vec!["github.com".into()],
-                username: "octocat".into(),
-                password: "hunter2".into(),
-                ..Default::default()
-            },
-            index_store::IndexEntry {
-                id: "gh-host".into(),
-                kind: "login".into(),
-                name: "GitHub Host".into(),
-                hostnames: vec!["github.com".into()],
-                host_rules: vec![Some("host".into())],
-                username: "octocat".into(),
-                password: "hunter2".into(),
-                ..Default::default()
-            },
-        ]);
+        index_store::set(
+            ACTIVE,
+            vec![
+                index_store::IndexEntry {
+                    id: "gh-default".into(),
+                    kind: "login".into(),
+                    name: "GitHub Default".into(),
+                    hostnames: vec!["github.com".into()],
+                    username: "octocat".into(),
+                    password: "hunter2".into(),
+                    ..Default::default()
+                },
+                index_store::IndexEntry {
+                    id: "gh-host".into(),
+                    kind: "login".into(),
+                    name: "GitHub Host".into(),
+                    hostnames: vec!["github.com".into()],
+                    host_rules: vec![Some("host".into())],
+                    username: "octocat".into(),
+                    password: "hunter2".into(),
+                    ..Default::default()
+                },
+            ],
+        );
         let mut a = Linked::open(&dir);
         a.send(serde_json::json!({ "op": "activeTab", "hostname": "gist.github.com" }));
         await_reported(Some((&a.public_key, "gist.github.com")));
 
-        spotlight_request_fill("gh-default".into()).expect("default subdomain fill");
+        spotlight_request_fill(ACTIVE.into(), "gh-default".into()).expect("default subdomain fill");
         assert_eq!(a.recv()["fill"]["password"], "hunter2");
         assert_eq!(
-            spotlight_request_fill("gh-host".into()),
+            spotlight_request_fill(ACTIVE.into(), "gh-host".into()),
             Err("that entry is not for gist.github.com".to_string())
         );
 
-        index_store::clear();
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(a.session_id);
     }
 
@@ -2633,7 +2726,7 @@ mod tests {
         a.send(serde_json::json!({ "op": "syncInvite" }));
         assert_eq!(a.recv()["error"], "no invite");
         clear_sync_invite(None);
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(a.session_id);
     }
 
@@ -2652,7 +2745,7 @@ mod tests {
         assert_eq!(a.recv()["invite"], "the-invite");
         a.send(serde_json::json!({ "op": "syncInvite" }));
         assert_eq!(a.recv()["error"], "no invite");
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(a.session_id);
         handshake::handshake_close(b.session_id);
     }
@@ -2859,7 +2952,7 @@ mod tests {
         a.send(serde_json::json!({ "op": "linkComplete" }));
         assert_eq!(a.recv()["ok"], true);
         assert!(listed(&dir, &a.public_key));
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(a.session_id);
     }
 
@@ -2889,7 +2982,7 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
         assert!(!pairing::admitted(dir.path(), &key));
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(session);
     }
 
@@ -2971,7 +3064,7 @@ mod tests {
 
         clear_sync_invite(None);
         link_set_vault_summary(None);
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(a.session_id);
         handshake::handshake_close(b.session_id);
     }
@@ -2983,7 +3076,7 @@ mod tests {
         link_set_vault_summary(Some(summary()));
         link_arm_sync_invite("the-invite".into(), 60_000).unwrap();
         let mut a = Linked::open(&dir);
-        vault_crypto::lock();
+        open_vaults::close_all();
 
         a.send(serde_json::json!({ "op": "vaultSummary" }));
         assert_eq!(a.recv()["ok"], false);
@@ -3172,7 +3265,7 @@ mod tests {
         assert_eq!(a.recv()["ok"], false);
         clear_sync_invite(None);
         link_set_vault_summary(None);
-        vault_crypto::lock();
+        open_vaults::close_all();
         handshake::handshake_close(a.session_id);
     }
 }

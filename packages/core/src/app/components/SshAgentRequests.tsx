@@ -4,7 +4,6 @@ import type { SshAgentRequest } from "../../adapters/ssh-agent";
 import { useSshAgentRequests } from "../../hooks/useSshAgentRequests";
 import { useVault, useVaultActions } from "../../hooks/useVault";
 import { useVaultRegistry } from "../../hooks/useVaultRegistry";
-import { displayLabel } from "../../vault/vault-registry";
 import { leaveVault } from "../entry-save";
 import { Button } from "./ui/button";
 import { Modal } from "./ui/modal";
@@ -55,8 +54,8 @@ export function requestLine(r: SshAgentRequest): ReactNode {
 export function SshAgentRequests() {
 	const { current, answer } = useSshAgentRequests();
 	const { isLocked } = useVault();
-	const { lock } = useVaultActions();
-	const { activeId, vaults, selectVault } = useVaultRegistry();
+	const { showVault, switchVault } = useVaultActions();
+	const { activeId, vaults } = useVaultRegistry();
 	const { t } = useLingui();
 
 	// Once per request: picking another vault on the unlock screen is the user's choice.
@@ -66,13 +65,11 @@ export function SshAgentRequests() {
 	useEffect(() => {
 		if (!isLocked || !wanted || !requestId || selectedFor.current === requestId) return;
 		selectedFor.current = requestId;
-		if (wanted !== activeId && vaults.some((v) => v.id === wanted)) selectVault(wanted);
-	}, [isLocked, wanted, requestId, activeId, vaults, selectVault]);
+		if (wanted !== activeId && vaults.some((v) => v.id === wanted)) void showVault(wanted);
+	}, [isLocked, wanted, requestId, activeId, vaults, showVault]);
 
 	if (!current || isLocked) return null;
 
-	const openIndex = vaults.findIndex((v) => v.id === activeId);
-	const openVault = openIndex >= 0 ? displayLabel(vaults[openIndex]!, openIndex) : "";
 	const vaultName = current.vaultName ?? "";
 	const keyName = current.keyName ?? "";
 	const caller = current.caller;
@@ -96,15 +93,12 @@ export function SshAgentRequests() {
 			return card(
 				t`Open ${vaultName}?`,
 				<Trans>
-					{caller} wants to use <Name>{keyName}</Name> from <Name>{vaultName}</Name>.{" "}
-					<Name>{openVault}</Name> will lock.
+					{caller} wants to use <Name>{keyName}</Name> from <Name>{vaultName}</Name>.
 				</Trans>,
 				t`Open ${vaultName}`,
 				() =>
 					void leaveVault(async () => {
-						// Locked first: the app holds one vault's key at a time.
-						await lock();
-						if (current.vaultId) selectVault(current.vaultId);
+						if (current.vaultId) await switchVault(current.vaultId);
 					}),
 				t`Cancel`,
 			);

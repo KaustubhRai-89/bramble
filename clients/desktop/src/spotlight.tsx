@@ -90,6 +90,8 @@ function Hint({
 
 /** Metadata only. A result never carries a secret; acting on one asks for that separately. */
 interface Match {
+	/** The open vault it's in. */
+	vaultId: string;
 	id: string;
 	name: string;
 	secondary: string;
@@ -100,6 +102,8 @@ interface Match {
 	/** A card's network, for the same. */
 	brand?: string;
 }
+
+const entryOf = ({ vaultId, id }: Match) => ({ vaultId, id });
 
 /** The site whose built-in icon a result shows: a login's own, or a card's network's. */
 const resultSite = (match: Match) =>
@@ -136,8 +140,8 @@ function Spotlight() {
 	// Using the panel is using the vault, so it holds off the auto-lock.
 	useEffect(() => reportActivity(), []);
 
-	// Search on every keystroke. The index lives in the Rust process and is metadata only, so
-	// this is a lookup over a few hundred rows rather than anything the vault has to unlock.
+	// Search on every keystroke, in every open vault. The index lives in the Rust process and is
+	// metadata only, so this is a lookup over a few hundred rows rather than an unlock.
 	useEffect(() => {
 		let cancelled = false;
 		void invoke<Match[]>("spotlight_search", { query, limit: MAX_RESULTS })
@@ -183,12 +187,12 @@ function Spotlight() {
 					// there may be no browser at all, so this is what keeps Enter from sometimes
 					// doing nothing. The secret never comes back here; the shell reads it from its
 					// own index and writes the clipboard itself.
-					const copied = await invoke("spotlight_copy_password", { id: match.id })
+					const copied = await invoke("spotlight_copy_password", entryOf(match))
 						.then(() => true)
 						.catch(() => false);
 					// The reason matters here, not just the failure: a mismatched page is a
 					// different thing from no browser at all.
-					const filled = await invoke("spotlight_request_fill", { id: match.id })
+					const filled = await invoke("spotlight_request_fill", entryOf(match))
 						.then(() => true as const)
 						.catch((e) => {
 							const message = typeof e === "string" ? e : String(e);
@@ -220,7 +224,7 @@ function Spotlight() {
 				const match = latest.current[selectedRef.current];
 				if (!match?.hasTotp) return;
 				// Made and copied by the shell, so the key never reaches this window.
-				void invoke("spotlight_copy_totp", { id: match.id })
+				void invoke("spotlight_copy_totp", entryOf(match))
 					.then(() => invoke("spotlight_hide"))
 					.catch(() => setOutcome("Could not copy: is the vault still unlocked?"));
 				return;
@@ -230,7 +234,8 @@ function Spotlight() {
 				const match = latest.current[selectedRef.current];
 				// The same key applied to whatever is in focus: an entry if one is highlighted,
 				// otherwise the app itself.
-				void invoke(match ? "spotlight_open_entry" : "spotlight_open_main", { id: match?.id });
+				if (match) void invoke("spotlight_open_entry", entryOf(match));
+				else void invoke("spotlight_open_main");
 			}
 		};
 		window.addEventListener("keydown", onKey);
@@ -300,7 +305,7 @@ function Spotlight() {
 					) : (
 						<ul className="max-h-80 overflow-y-auto">
 							{results.map((match, i) => (
-								<li key={match.id}>
+								<li key={`${match.vaultId} ${match.id}`}>
 									{/* Hovering highlights, so pointer and keyboard drive the same selection
 									    rather than each having their own idea of what is current. The
 									    highlighted row is the app's open entry: a fill, and a bar in the tint. */}

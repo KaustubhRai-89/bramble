@@ -263,22 +263,15 @@ Picking another vault is `switchVault(id)`. It replaces Lock, "Choose a differen
 picker. Like the Lock button it waits for a running save
 ([Lock-state propagation](auth-and-unlock.md#lock-state-propagation)).
 
-On the extension the vault left stays open until its own timer closes it, and one that's open already
-shows at once ([Keeping several vaults open](#keeping-several-vaults-open)). On desktop and phones it is
-lock, then select, in one step, landing on the target's unlock screen. There two things differ from the
-Lock button:
+The vault left stays open until its own timer closes it, and one that's open already shows at once
+([Keeping several vaults open](#keeping-several-vaults-open)). One that isn't lands on its unlock screen.
+`lockedByUser` ends up false there, so the target's "Unlock on open" Face ID or fingerprint prompt fires:
+the user asked to open it. The select and the reset happen in one synchronous block, so React renders them
+together.
 
-- The open vault is locked first, always: the native core holds one key at a time. Opening the target
-  before closing the current one is what the corruption fixed in issue #27 was made of, so a switch
-  never does it.
-- `lockedByUser` ends up false, so the target's "Unlock on open" Face ID or fingerprint prompt
-  fires: the user asked to open it. It is set true while the lock runs, so the vault being left
-  (whose unlock screen can flash on desktop, where the adapter announces the lock itself) never
-  prompts. The select and the reset happen in one synchronous block, so React renders them
-  together.
-
-Cancelling at the target's unlock screen leaves you there, and where one key is held the vault you left
-needs unlocking again, until the Rust core holds the extra keys.
+A platform whose crypto adapter has no `closeVault` holds one key at a time, and there a switch locks
+first, always: opening the target before closing the current one is what the corruption fixed in issue #27
+was made of. None of the apps is one of these any more.
 
 ## Vault colours
 
@@ -1150,7 +1143,10 @@ ambient `vcrypto`, because unlock screens only render for the selected vault.
 
 ### Mobile hardening (issue #27)
 
-Per-vault VEK shipped on the extension only; mobile's Rust core stays a process-global
+Since 2026-12-27 the Rust core holds a key per vault too
+([Switching on desktop and mobile](#switching-on-desktop-and-mobile)). This is how it was before.
+
+Per-vault VEK shipped on the extension only; mobile's Rust core stayed a process-global
 singleton, so `withVault` is undefined there and the binding at `useVault.createVault` is a
 silent no-op. That left mobile with the original hazard, and it reached a user:
 [#27](https://github.com/bramble-sh/bramble/issues/27) — a synced vault that no longer
@@ -1603,8 +1599,8 @@ one a person could meet.
 ## Keeping several vaults open
 
 Status: designed 2026-12-13, changed 2026-12-27, being built with
-[several passwords for one vault](multiple-passwords.md). The extension has all of it, the other apps
-none yet ([Order](#order)). Asked for in [#356](https://github.com/bramble-sh/bramble/issues/356).
+[several passwords for one vault](multiple-passwords.md). The extension has all of it, and vaults stay open
+on every app ([Order](#order)). Asked for in [#356](https://github.com/bramble-sh/bramble/issues/356).
 
 Switching vaults locked the one you left, so going back and forth meant typing passwords again, and
 autofill only offers the vault on screen. Now a vault stays open when you switch away from it, until its
@@ -1644,7 +1640,7 @@ mailbox, the browser link and the autofill owner follow the active vault wheneve
 (`applyActiveVaultTransition` in `background/session.ts`).
 
 - **`crypto.closeVault`** is on an adapter bound to a vault, and only where several can be open. Having it
-  is how the app knows (`vault/open-vaults.ts`); without it a switch locks, as on desktop and phones.
+  is how the app knows (`vault/open-vaults.ts`); without it a switch locks.
 - **`switchVault`** drops the decrypted state and selects the target, leaving the key in the map. A target
   that's open already is `opening` until its entries are read, which shows no unlock screen.
 - **Each open vault has its own alarm**, `vault:autolock:<id>`. When it fires, `closeVault` drops that
@@ -1664,38 +1660,42 @@ reload and for the autofill index.
 
 ### Switching on desktop and mobile
 
-The Rust core holds one key (`vek_slot()` in `packages/core-rust/src/lib.rs`), and the desktop and
-phone apps call it directly. The core keeps the other open vaults' keys itself, beside the slot:
+Built 2026-12-27. The desktop and the phones call the Rust core directly, and it holds a key for every open
+vault (`packages/core-rust/src/keys.rs`). Every call that uses a key says which vault's.
 
-- `park_vek(vault_id)` moves the loaded key into a map by vault id, zeroized on drop like the slot.
-- `unpark_vek(vault_id)` moves it back into the slot, and says whether there was one.
-- `drop_parked_vek(vault_id)` and `drop_parked_veks()`.
+- **No vault named** is a key of its own: the command-line app's and the AutoFill extension's, which open
+  one vault, and the one a device joining a group is sent before its vault exists. That one is dropped once
+  the vault's file is built (`forget_vek`), and nothing counts as opened until the unlock that follows.
+- **A name has no fallback.** A call for a vault that isn't open fails; it never uses another's key. A
+  "current vault" in the core, with the others set aside, would have left every call that raced a switch to
+  land on the wrong key, which is the shape of [issue #27](#mobile-hardening-issue-27).
+- `close_vault(vault)` drops one key, `lock()` all of them, and `open_vaults()` says which are held. The
+  keys never cross into JS, Swift or Kotlin ([vek-residency-hardening.md](vek-residency-hardening.md)).
+- **The apps hear about it from one place**, core's `vault/vault-session.ts`: a vault opened, one closed
+  while others stay, the last one closed. Sync, the mailbox and an open invite stop when the vault they
+  serve closes, and start again for a vault that was open already when the app switches to it
+  (`setActiveVault`), as no unlock follows to do it.
+- **Each vault has its own timer**: `autolock.rs` on desktop, `auto-lock.ts` on phones. The app says which
+  vault is on its screen (`shell.setVaultOnScreen`), and touching or typing counts for that one only. A fill
+  or a copy counts for the vault the entry came from. Leaving with "Immediately", sleep and screen lock
+  close them all, and quitting the app loses every key with the process.
+- **What's decrypted on disk goes with its vault.** An opened attachment's copy is in a folder named for
+  the vault, deleted when that vault closes.
+- **Backups** use each vault's own key, so on phones, where a run needs the vault open, every open vault's
+  are kept up, not only the one on screen.
 
-The keys never cross into JS, Swift or Kotlin
-([vek-residency-hardening.md](vek-residency-hardening.md)). They go out through uniffi to both
-Capacitor plugins and as Tauri commands, behind optional members on `CryptoAdapter` that the
-extension doesn't implement.
+On desktop, closing a vault is one place in Rust (`open_vaults.rs`): the key, its entries in
+`index_store`, its SSH keys and its clock go together. The window takes the size of the vault it shows and
+the lock screen's without one, so a switch to a locked vault shrinks it even while another is open.
 
-Switching away runs today's lock teardown (sync stopped, the autofill index cleared, decrypted
-state dropped), and parks the key where the lock would wipe it. Coming back unparks it and opens
-the vault the way a biometric unlock does. Keeping the whole teardown on the way out is what keeps
-[issue #27](#mobile-hardening-issue-27) closed. In-flight merges are fenced exactly as for a lock,
-and the slot only ever holds the vault on screen.
-
-On phones the switch isn't a lock, so it gets its own cause and `startAutofillLockSync` leaves the
-autofill sessions alone (it calls `AutofillBridge.lock` on a lock).
-
-Each parked key keeps its vault's timer, and is dropped when that runs out: `autolock.rs` on desktop,
-`auto-lock.ts` on phones. Walk-away locks drop them all along with the slot. Quitting the app loses them
-with the process.
-
-New phone installs auto-lock Immediately (`clients/mobile/src/main.tsx`), which locks on leaving
-the app, so on a phone this only helps someone who set a timeout.
+On phones a switch isn't a lock, so the autofill sessions are left alone (`startAutofillLockSync` acts when
+the last vault locks). New installs auto-lock Immediately (`clients/mobile/src/main.tsx`), which locks on
+leaving the app, so on a phone this only helps someone who set a timeout.
 
 ### What stays with the vault on screen
 
-Sync, the SSH agent and the mailbox follow the vault on screen, as now. A vault open in the
-background doesn't sync until you switch back, so autofill can offer a password another device has
+Sync and the mailbox follow the vault on screen, as now. The SSH agent signs with any open vault's keys
+([ssh-agent.md](ssh-agent.md)). A vault open in the background doesn't sync until you switch back, so autofill can offer a password another device has
 changed since. Syncing every open vault is reasonable once their keys are held anyway (key
 residency was the case against it in [Active-vault-only in v1](#active-vault-only-in-v1)), but it
 is a separate change.
@@ -1814,12 +1814,13 @@ Each step ships on its own.
 
 1. Switching on the extension, with a timer per vault. **Built 2026-12-27.**
 2. Autofill across open vaults on the extension, corner prompts included. **Built 2026-12-27.**
-3. Parked keys in the Rust core, and switching on desktop and phones.
-4. Desktop: `index_store` per vault, the browser link, the panel and the macOS sheet.
+3. A key per vault in the Rust core, and switching on desktop and phones. **Built 2026-12-27.**
+4. Desktop: the browser link, the panel and the macOS sheet offer every open vault's entries, grouped.
+   `index_store` keeps them per vault since step 3.
 5. The iOS sheet.
 6. Android's service and screens.
 
-Rust unit tests cover the parked keys (a walk-away lock leaves none, one timer drops one key, and
-unparking an unknown id fails). Chromium e2e covers a switch that doesn't ask again, Lock closing every
+Rust unit tests cover the keys (a call for a vault that isn't open fails, closing one leaves the others, a
+lock leaves none) and the desktop's clocks, index, SSH keys and opened files per vault. Chromium e2e covers a switch that doesn't ask again, Lock closing every
 vault, a timer closing one, two windows on two vaults, the grouped rows, and the corner card's menu and
 starting vault. The Mac, iPhone and Pixel are checked by hand.

@@ -54,12 +54,12 @@ vi.mock("./adapters/storage", () => ({
 	},
 }));
 vi.mock("./adapters/crypto", () => ({
-	desktopCrypto: {
+	cryptoFor: (vaultId: string) => ({
 		decryptWithVek: async (_iv: string, ct: string) => {
-			if (!h.unlocked) throw new Error("aes decrypt: aead::Error");
+			if (!h.unlocked || vaultId !== "v1") throw new Error("aes decrypt: aead::Error");
 			return new TextDecoder().decode(base64ToBytes(ct));
 		},
-	},
+	}),
 }));
 vi.mock("./adapters/files", () => ({
 	desktopFiles: { forVault: () => ({ blobs: h.blobs }) },
@@ -139,6 +139,18 @@ describe("a scheduled upload on the desktop", () => {
 		const record = await h.deps.upload("v1", target, null, vault);
 		expect(h.records[0]).toMatchObject({ snapshots: ["bramble/old"] });
 		expect(record).toEqual({ snapshots: ["bramble/new"], olderSnapshots: [] });
+	});
+});
+
+// Credentials with no OS store to hold them are sealed under their own vault's key.
+describe("sealed credentials on the desktop", () => {
+	it("open with their vault's key, and wait while it's locked", async () => {
+		await runDueBackups();
+		const creds = { iv: "IV", ciphertext: btoa("secret") };
+		expect(await h.deps?.openCreds("v1", creds)).toEqual({ plaintext: "secret" });
+		expect(await h.deps?.openCreds("v2", creds)).toBeNull();
+		h.unlocked = false;
+		expect(await h.deps?.openCreds("v1", creds)).toBeNull();
 	});
 });
 

@@ -18,9 +18,8 @@ const h = vi.hoisted(() => ({
 vi.mock("../../hooks/useVault", () => ({
 	useVault: () => ({ isLocked: h.isLocked }),
 	useVaultActions: () => ({
-		lock: async () => {
-			h.calls.push("lock");
-		},
+		showVault: async (id: string) => void h.calls.push(`show ${id}`),
+		switchVault: async (id: string) => void h.calls.push(`switch ${id}`),
 	}),
 }));
 vi.mock("../../hooks/useVaultRegistry", () => ({
@@ -30,7 +29,6 @@ vi.mock("../../hooks/useVaultRegistry", () => ({
 			{ id: "P", label: "Personal", createdAt: 1 },
 			{ id: "W", label: "Work", createdAt: 2 },
 		],
-		selectVault: (id: string) => h.calls.push(`select ${id}`),
 	}),
 }));
 
@@ -110,7 +108,7 @@ describe("SSH agent requests", () => {
 		const agent = fakeAgent();
 		mount(agent.adapter);
 		await agent.ask({ ...deploy, vaultId: "W", vaultName: "Work" });
-		await waitFor(() => expect(h.calls).toEqual(["select W"]));
+		await waitFor(() => expect(h.calls).toEqual(["show W"]));
 	});
 
 	it("shows the line on that vault's unlock screen only", async () => {
@@ -136,12 +134,12 @@ describe("SSH agent requests", () => {
 		expect(screen.queryByText("bastion wants to use your SSH keys")).toBeNull();
 	});
 
-	it("the switch card picks out the key and both vaults", async () => {
+	it("the switch card picks out the key and its vault", async () => {
 		h.isLocked = false;
 		const agent = fakeAgent();
 		mount(agent.adapter);
 		await agent.ask({ ...deploy, mode: "switch", vaultId: "W", vaultName: "Work" });
-		expect(names()).toEqual(["Deploy", "Work", "Personal"]);
+		expect(names()).toEqual(["Deploy", "Work"]);
 	});
 
 	it("the unlock screen's line picks out the key", async () => {
@@ -151,17 +149,15 @@ describe("SSH agent requests", () => {
 		expect(names()).toEqual(["Deploy"]);
 	});
 
-	it("the switch card locks, then opens the key's vault", async () => {
+	it("the switch card opens the key's vault", async () => {
 		h.isLocked = false;
 		const agent = fakeAgent();
 		mount(agent.adapter);
 		await agent.ask({ ...deploy, mode: "switch", vaultId: "W", vaultName: "Work" });
 		expect(screen.getByText("Open Work?")).toBeTruthy();
-		expect(
-			screen.getByText(sentence("ssh wants to use Deploy from Work. Personal will lock.")),
-		).toBeTruthy();
+		expect(screen.getByText(sentence("ssh wants to use Deploy from Work."))).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Open Work" }));
-		await waitFor(() => expect(h.calls).toEqual(["lock", "select W"]));
+		await waitFor(() => expect(h.calls).toEqual(["switch W"]));
 		expect(agent.answers).toEqual([]);
 	});
 
@@ -181,7 +177,7 @@ describe("SSH agent requests", () => {
 		const saving = holdLock();
 		fireEvent.click(screen.getByRole("button", { name: "Open Work" }));
 		await act(async () => saving(true));
-		await waitFor(() => expect(h.calls).toEqual(["lock", "select W"]));
+		await waitFor(() => expect(h.calls).toEqual(["switch W"]));
 	});
 
 	it("Cancel answers no and leaves the open vault open", async () => {
@@ -240,13 +236,13 @@ describe("SSH agent requests", () => {
 		const agent = fakeAgent();
 		const { rerender } = mount(agent.adapter);
 		await agent.ask({ ...deploy, vaultId: "W", vaultName: "Work" });
-		await waitFor(() => expect(h.calls).toEqual(["select W"]));
+		await waitFor(() => expect(h.calls).toEqual(["show W"]));
 		h.activeId = "W";
 		rerender(tree(agent.adapter));
 		h.activeId = "P";
 		rerender(tree(agent.adapter));
 		await act(async () => {});
-		expect(h.calls).toEqual(["select W"]);
+		expect(h.calls).toEqual(["show W"]);
 	});
 
 	it("renders nothing without an adapter", () => {

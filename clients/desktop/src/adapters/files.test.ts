@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
 	calls: [] as { cmd: string; args: unknown; options?: { headers?: Record<string, string> } }[],
 	replies: {} as Record<string, unknown>,
 	lockListener: null as ((locked: boolean) => void) | null,
+	closeListener: null as ((vaultId: string) => void) | null,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -20,6 +21,10 @@ vi.mock("@tauri-apps/api/core", () => ({
 vi.mock("./vault-session", () => ({
 	onVaultStateChange: (cb: (locked: boolean) => void) => {
 		h.lockListener = cb;
+		return () => {};
+	},
+	onVaultClosed: (cb: (vaultId: string) => void) => {
+		h.closeListener = cb;
 		return () => {};
 	},
 }));
@@ -175,14 +180,28 @@ describe("desktop open", () => {
 		expect(await desktopFiles.forVault(VAULT).present?.(record)).toBeUndefined();
 	});
 
+	it("reads and writes an attachment's name with its own vault's key", async () => {
+		h.replies.files_open_meta = JSON.stringify({ name: "a.pdf", mime: "" });
+		h.replies.files_reseal_meta = { iv: "i", ciphertext: "c" };
+		const { sealer } = desktopFiles.forVault(VAULT);
+		const meta = await sealer.describe(record);
+		await sealer.resealMeta(record, meta);
+		expect(call("files_open_meta").args).toMatchObject({ vaultId: VAULT });
+		expect(call("files_reseal_meta").args).toMatchObject({ vaultId: VAULT });
+	});
+
 	it("sweeps decrypted copies at start and on every lock, not on unlock", () => {
 		startOpenedCopySweeps();
-		const sweeps = () => h.calls.filter((c) => c.cmd === "files_sweep_opened").length;
-		expect(sweeps()).toBe(1);
+		const sweeps = () => h.calls.filter((c) => c.cmd === "files_sweep_opened").map((c) => c.args);
+		const all = { vaultId: undefined };
+		expect(sweeps()).toEqual([all]);
 		h.lockListener?.(false);
-		expect(sweeps()).toBe(1);
+		expect(sweeps()).toEqual([all]);
+		// One vault closing takes its own copies and leaves another open vault's.
+		h.closeListener?.(VAULT);
+		expect(sweeps()).toEqual([all, { vaultId: VAULT }]);
 		h.lockListener?.(true);
-		expect(sweeps()).toBe(2);
+		expect(sweeps()).toEqual([all, { vaultId: VAULT }, all]);
 	});
 
 	it("deletes a vault's attachments by its id", async () => {

@@ -242,8 +242,12 @@ msgid "{caller} wants to sign in to a server with <0>{keyName}</0>"
 msgstr "{caller}에서 <0>{keyName}</0> 키로 서버에 로그인하려고 합니다."
 
 #: packages/core/src/app/components/SshAgentRequests.tsx
-msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>. <2>{openVault}</2> will lock."
-msgstr "{caller}에서 <0>{keyName}</0> 키를 <1>{vaultName}</1>에서 사용하려고 합니다. <2>{openVault}</2>이(가) 잠깁니다."
+msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>."
+msgstr "{caller}에서 <0>{keyName}</0> 키를 <1>{vaultName}</1>에서 사용하려고 합니다."
+
+#: packages/core/src/app/components/SshAgentRequests.tsx
+#~ msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>. <2>{openVault}</2> will lock."
+#~ msgstr "{caller}에서 <0>{keyName}</0> 키를 <1>{vaultName}</1>에서 사용하려고 합니다. <2>{openVault}</2>이(가) 잠깁니다."
 
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 msgid "{conflicted, plural, one {# entry has a sync conflict. Only the version shown came across.} other {# entries have a sync conflict. Only the version shown came across.}}"

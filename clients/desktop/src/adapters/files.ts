@@ -25,7 +25,7 @@ import {
 import { askBlobStatus } from "@core/sync/blob-status";
 import { mimeFor } from "@core/vault/mime";
 import { invoke } from "@tauri-apps/api/core";
-import { onVaultStateChange } from "./vault-session";
+import { onVaultClosed, onVaultStateChange } from "./vault-session";
 
 /** The shell's command results arrive as raw bytes (an ArrayBuffer), not a number array. */
 export async function rawBytes(
@@ -94,6 +94,7 @@ function createDesktopSealer(vaultId: string): FileSealer {
 		},
 		async resealMeta(record, meta) {
 			const out = await invoke<{ iv: string; ciphertext: string }>("files_reseal_meta", {
+				vaultId,
 				wrappedFek: record.wrappedFek,
 				fekIv: record.fekIv,
 				metaJson: encodeFileMeta(meta),
@@ -103,6 +104,7 @@ function createDesktopSealer(vaultId: string): FileSealer {
 		async describe(record) {
 			return decodeFileMeta(
 				await invoke<string>("files_open_meta", {
+					vaultId,
 					wrappedFek: record.wrappedFek,
 					fekIv: record.fekIv,
 					metaBlob: record.metaBlob,
@@ -166,12 +168,18 @@ export const desktopFiles: FileAdapter = {
 	},
 };
 
-/** Sweep decrypted copies now, and on every lock: none may outlive the session it was opened
- * in. Returns an unsubscribe. */
+/** Sweep decrypted copies now, and a vault's whenever it closes: none may outlive the session it
+ * was opened in. Returns an unsubscribe. */
 export function startOpenedCopySweeps(): () => void {
-	const sweep = () => void invoke<void>("files_sweep_opened").catch(() => {});
+	const sweep = (vaultId?: string) =>
+		void invoke<void>("files_sweep_opened", { vaultId }).catch(() => {});
 	sweep();
-	return onVaultStateChange((locked) => {
+	const offOne = onVaultClosed(sweep);
+	const offAll = onVaultStateChange((locked) => {
 		if (locked) sweep();
 	});
+	return () => {
+		offOne();
+		offAll();
+	};
 }

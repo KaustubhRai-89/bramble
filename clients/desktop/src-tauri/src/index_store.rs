@@ -1,8 +1,8 @@
-//! The autofill index the browser link answers from.
+//! The autofill index the browser link and the quick-access panel answer from, one per open vault.
 //!
-//! Pushed by the main window on unlock and cleared on lock, through `@core`'s existing
-//! `AutofillAdapter.setIndex` / `clearIndex`, which the vault already calls at exactly those
-//! moments. Nothing new had to be invented for the desktop to know what the vault holds.
+//! Pushed by the main window on unlock, through `@core`'s existing `AutofillAdapter.setIndex`, and
+//! dropped when its vault closes (`open_vaults`). Nothing new had to be invented for the desktop
+//! to know what a vault holds.
 //!
 //! The index contains passwords, because that is what autofill needs at fill time; the
 //! extension's background service worker holds the same thing for the same reason. What
@@ -11,6 +11,7 @@
 //! for one entry at the moment it is used. See docs/desktop-port.md.
 
 use std::{
+    collections::BTreeMap,
     sync::{
         atomic::{AtomicU64, Ordering},
         Mutex,
@@ -24,7 +25,7 @@ use tauri::AppHandle;
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use vault_crypto::host_match::{fit_hosts, LoginHosts};
 
-use crate::totp::Totp;
+use crate::{autolock, open_vaults, totp::Totp};
 
 /// One indexed login. Only the fields the link actually answers with are modelled; the rest of
 /// what `@core` pushes is carried through `serde(default)` obscurity rather than mirrored,
@@ -80,6 +81,8 @@ static COPY_GENERATION: AtomicU64 = AtomicU64::new(0);
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MatchSummary {
+    /// The vault it is in. Two vaults can hold an entry with the same id.
+    pub vault_id: String,
     pub id: String,
     pub name: String,
     /// The username for a login. Named to match `@core`'s MatchSummary so the extension can
@@ -118,24 +121,31 @@ fn login_site(e: &IndexEntry) -> Option<String> {
         .map(str::to_string)
 }
 
-static INDEX: Mutex<Vec<IndexEntry>> = Mutex::new(Vec::new());
+static INDEX: Mutex<BTreeMap<String, Vec<IndexEntry>>> = Mutex::new(BTreeMap::new());
 
-pub fn set(entries: Vec<IndexEntry>) {
-    *INDEX.lock().unwrap() = entries;
+pub fn set(vault: &str, entries: Vec<IndexEntry>) {
+    let mut index = INDEX.lock().unwrap();
+    // Checked under the lock `clear` takes: a push that arrives as its vault closes must not
+    // bring the passwords back.
+    if open_vaults::is_open(vault) {
+        index.insert(vault.to_owned(), entries);
+    }
 }
 
-pub fn clear() {
+pub fn clear(vault: &str) {
+    INDEX.lock().unwrap().remove(vault);
+}
+
+pub fn clear_all() {
     INDEX.lock().unwrap().clear();
 }
 
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn snapshot() -> Vec<IndexEntry> {
-    INDEX.lock().unwrap().clone()
-}
-
-#[allow(dead_code)] // Read by tests and useful in a log line; no caller in the app yet.
-pub fn count() -> usize {
-    INDEX.lock().unwrap().len()
+/// What a vault holds; nothing when it is locked.
+pub fn snapshot(vault: &str) -> Vec<IndexEntry> {
+    if !open_vaults::is_open(vault) {
+        return Vec::new();
+    }
+    INDEX.lock().unwrap().get(vault).cloned().unwrap_or_default()
 }
 
 /// Put a result's password on the clipboard and dismiss the panel.
@@ -148,33 +158,36 @@ pub fn count() -> usize {
 /// whether the clipboard is still ours first: reading it back needs a permission this app does
 /// not otherwise want, and wiping something the user copied since would be the worse mistake.
 #[tauri::command]
-pub fn spotlight_copy_password(app: AppHandle, id: String) -> Result<(), String> {
-    if vault_crypto::is_locked() {
+pub fn spotlight_copy_password(app: AppHandle, vault_id: String, id: String) -> Result<(), String> {
+    if !open_vaults::is_open(&vault_id) {
         return Err("locked".into());
     }
-    let entry = secret_for(&id).ok_or("unknown entry")?;
+    let entry = secret_for(&vault_id, &id).ok_or("unknown entry")?;
     if entry.password.is_empty() {
         return Err("no password".into());
     }
+    autolock::touch(&vault_id);
     copy_for_a_while(&app, entry.password)
 }
 
 /// Put a result's current 2FA code on the clipboard, made here from the index for the same reason
 /// as the password copy, and cleared the same way.
 #[tauri::command]
-pub fn spotlight_copy_totp(app: AppHandle, id: String) -> Result<(), String> {
-    if vault_crypto::is_locked() {
+pub fn spotlight_copy_totp(app: AppHandle, vault_id: String, id: String) -> Result<(), String> {
+    if !open_vaults::is_open(&vault_id) {
         return Err("locked".into());
     }
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|e| e.to_string())?
         .as_secs();
-    copy_for_a_while(&app, totp_code(&id, now)?)
+    let code = totp_code(&vault_id, &id, now)?;
+    autolock::touch(&vault_id);
+    copy_for_a_while(&app, code)
 }
 
-fn totp_code(id: &str, unix_secs: u64) -> Result<String, String> {
-    let entry = secret_for(id).ok_or("unknown entry")?;
+fn totp_code(vault: &str, id: &str, unix_secs: u64) -> Result<String, String> {
+    let entry = secret_for(vault, id).ok_or("unknown entry")?;
     let totp = entry
         .totp
         .as_deref()
@@ -200,7 +213,7 @@ fn copy_for_a_while(app: &AppHandle, text: String) -> Result<(), String> {
     Ok(())
 }
 
-/// A free-text search across the index, for the quick-access panel.
+/// A free-text search across every open vault, for the quick-access panel.
 ///
 /// Metadata only, like every other read here: the panel lists what it finds and asks for a
 /// secret only when the user acts on one, so a search never puts a credential in the webview.
@@ -219,26 +232,29 @@ pub fn spotlight_search(query: String, limit: usize) -> Vec<SpotlightMatch> {
     let contains = |hay: &str| hay.to_ascii_lowercase().contains(&needle);
     // Bound to a local so the guard outlives the borrows taken from it.
     let index = INDEX.lock().unwrap();
-    let mut hits: Vec<(u8, &IndexEntry)> = index
+    let mut hits: Vec<(u8, &str, &IndexEntry)> = index
         .iter()
-        .filter_map(|e| {
+        .filter(|(vault, _)| open_vaults::is_open(vault))
+        .flat_map(|(vault, entries)| entries.iter().map(move |e| (vault.as_str(), e)))
+        .filter_map(|(vault, e)| {
             // Lower rank sorts first.
             if contains(&e.name) {
-                Some((0, e))
+                Some((0, vault, e))
             } else if e.hostnames.iter().any(|h| contains(h)) {
-                Some((1, e))
+                Some((1, vault, e))
             } else if contains(&e.username) {
-                Some((2, e))
+                Some((2, vault, e))
             } else {
                 None
             }
         })
         .collect();
-    hits.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.name.cmp(&b.1.name)));
+    hits.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.2.name.cmp(&b.2.name)));
     hits.truncate(limit);
     hits.into_iter()
-        .map(|(_, e)| SpotlightMatch {
+        .map(|(_, vault, e)| SpotlightMatch {
             summary: MatchSummary {
+                vault_id: vault.to_owned(),
                 id: e.id.clone(),
                 name: e.name.clone(),
                 secondary: e.username.clone(),
@@ -288,43 +304,42 @@ fn entry_is_for_host(entry: &IndexEntry, page: &str) -> bool {
     )
 }
 
-/// Logins registered against `hostname`, as metadata only.
+/// A vault's logins registered against `hostname`, as metadata only.
 ///
 /// Matching is exact on the indexed hostname. `@core` owns the real policy (registrable
 /// domain, per-entry subdomain modes) and the desktop deliberately does not reimplement it:
 /// a second matcher that disagreed with the first would be worse than a strict one.
-pub fn query(hostname: &str) -> Vec<MatchSummary> {
+pub fn query(vault: &str, hostname: &str) -> Vec<MatchSummary> {
     let needle = hostname.trim().to_ascii_lowercase();
-    INDEX
-        .lock()
-        .unwrap()
-        .iter()
+    snapshot(vault)
+        .into_iter()
         .filter(|e| e.kind == "login")
         .filter(|e| entry_is_for_host(e, &needle))
         .map(|e| MatchSummary {
-            id: e.id.clone(),
-            name: e.name.clone(),
-            secondary: e.username.clone(),
+            vault_id: vault.to_owned(),
+            id: e.id,
+            name: e.name,
+            secondary: e.username,
         })
         .collect()
 }
 
-/// The secret for one entry. Separate from `query` on purpose: this is the call that hands
-/// over a credential, so it is the one that has to be tied to an explicit use.
-pub fn secret_for(id: &str) -> Option<IndexEntry> {
-    INDEX.lock().unwrap().iter().find(|e| e.id == id).cloned()
+/// The secret for one entry of an open vault. Separate from `query` on purpose: this is the call
+/// that hands over a credential, so it is the one that has to be tied to an explicit use.
+pub fn secret_for(vault: &str, id: &str) -> Option<IndexEntry> {
+    snapshot(vault).into_iter().find(|e| e.id == id)
 }
 
 // ---- commands ----
 
 #[tauri::command]
-pub fn link_set_index(entries: Vec<IndexEntry>) {
-    set(entries);
+pub fn link_set_index(vault_id: String, entries: Vec<IndexEntry>) {
+    set(&vault_id, entries);
 }
 
 #[tauri::command]
-pub fn link_clear_index() {
-    clear();
+pub fn link_clear_index(vault_id: String) {
+    clear(&vault_id);
 }
 
 #[cfg(test)]
@@ -334,6 +349,23 @@ mod tests {
     /// The index is one process-global value, shared with the socket tests that drive it
     /// through a real connection. Without this they overwrite each other's fixtures.
     use crate::pairing::test_lock;
+
+    const VAULT: &str = "personal";
+
+    /// The one vault open, holding `entries`.
+    fn holds(entries: Vec<IndexEntry>) {
+        open_vaults::close_all();
+        open_vaults::testing::open(VAULT);
+        set(VAULT, entries);
+    }
+
+    fn query(hostname: &str) -> Vec<MatchSummary> {
+        super::query(VAULT, hostname)
+    }
+
+    fn secret_for(id: &str) -> Option<IndexEntry> {
+        super::secret_for(VAULT, id)
+    }
 
     fn login(id: &str, host: &str, user: &str) -> IndexEntry {
         IndexEntry {
@@ -351,7 +383,7 @@ mod tests {
     #[test]
     fn search_finds_by_name_hostname_and_username() {
         let _g = crate::pairing::test_lock();
-        set(vec![
+        holds(vec![
             IndexEntry {
                 id: "a".into(),
                 kind: "login".into(),
@@ -397,7 +429,7 @@ mod tests {
         // The panel renders these in a webview. A search must never be the thing that puts a
         // password there; that only happens when the user acts on a result.
         let _g = crate::pairing::test_lock();
-        set(vec![IndexEntry {
+        holds(vec![IndexEntry {
             id: "a".into(),
             kind: "login".into(),
             name: "GitHub".into(),
@@ -425,7 +457,7 @@ mod tests {
             totp: totp.map(str::to_string),
             ..Default::default()
         };
-        set(vec![
+        holds(vec![
             with("a", Some("JBSWY3DPEHPK3PXP")),
             with("b", None),
             with("c", Some("otpauth://hotp/X?secret=JBSWY3DPEHPK3PXP")),
@@ -444,7 +476,7 @@ mod tests {
     #[test]
     fn a_2fa_code_is_made_from_the_index() {
         let _g = test_lock();
-        set(vec![
+        holds(vec![
             IndexEntry {
                 id: "a".into(),
                 totp: Some("JBSWY3DPEHPK3PXP".into()),
@@ -456,15 +488,15 @@ mod tests {
             },
         ]);
 
-        assert_eq!(totp_code("a", 59).as_deref(), Ok("996554"));
-        assert!(totp_code("b", 59).is_err());
-        assert!(totp_code("missing", 59).is_err());
+        assert_eq!(totp_code(VAULT, "a", 59).as_deref(), Ok("996554"));
+        assert!(totp_code(VAULT, "b", 59).is_err());
+        assert!(totp_code(VAULT, "missing", 59).is_err());
     }
 
     #[test]
     fn search_is_bounded_and_empty_for_an_empty_query() {
         let _g = crate::pairing::test_lock();
-        set((0..50)
+        holds((0..50)
             .map(|i| IndexEntry {
                 id: i.to_string(),
                 kind: "login".into(),
@@ -482,7 +514,7 @@ mod tests {
     #[test]
     fn a_query_answers_with_no_secret() {
         let _g = test_lock();
-        set(vec![login("a", "github.com", "octocat")]);
+        holds(vec![login("a", "github.com", "octocat")]);
         let hits = query("github.com");
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].secondary, "octocat");
@@ -498,7 +530,7 @@ mod tests {
     #[test]
     fn matching_is_case_insensitive_on_the_hostname() {
         let _g = test_lock();
-        set(vec![login("a", "GitHub.com", "octocat")]);
+        holds(vec![login("a", "GitHub.com", "octocat")]);
         assert_eq!(query("github.com").len(), 1);
         assert_eq!(query("  GITHUB.COM  ").len(), 1);
     }
@@ -506,7 +538,7 @@ mod tests {
     #[test]
     fn an_unrelated_host_matches_nothing() {
         let _g = test_lock();
-        set(vec![login("a", "github.com", "octocat")]);
+        holds(vec![login("a", "github.com", "octocat")]);
         assert!(query("evil.example").is_empty());
         // Substrings must not match either, or evil-github.com would harvest github logins.
         assert!(query("hub.com").is_empty());
@@ -517,7 +549,7 @@ mod tests {
         let _g = test_lock();
         let mut base = login("b", "example.com", "octocat");
         base.host_rules = vec![Some("baseDomain".into())];
-        set(vec![login("a", "github.com", "octocat"), base]);
+        holds(vec![login("a", "github.com", "octocat"), base]);
 
         assert_eq!(query("github.com").len(), 1);
         assert!(query("sub.github.com").is_empty());
@@ -533,7 +565,7 @@ mod tests {
         vetoed.host_rules = vec![Some("subdomain".into()), Some("never".into())];
         let mut ext_only = login("e", "ext.example", "octocat");
         ext_only.host_rules = vec![Some("extensionOnly".into())];
-        set(vec![vetoed, ext_only]);
+        holds(vec![vetoed, ext_only]);
 
         assert!(query("admin.example.com").is_empty());
         assert_eq!(query("app.example.com").len(), 1);
@@ -550,7 +582,7 @@ mod tests {
         let mut overridden = login("o", "host.example", "octocat");
         overridden.subdomain_match = Some("subdomain".into());
         overridden.host_rules = vec![Some("host".into())];
-        set(vec![by_rule, by_legacy, overridden]);
+        holds(vec![by_rule, by_legacy, overridden]);
 
         assert_eq!(query("rule.example").len(), 1);
         assert_eq!(query("app.rule.example").len(), 1);
@@ -601,16 +633,15 @@ mod tests {
         let _g = test_lock();
         let mut card = login("c", "github.com", "");
         card.kind = "card".into();
-        set(vec![card]);
+        holds(vec![card]);
         assert!(query("github.com").is_empty());
     }
 
     #[test]
     fn clearing_empties_the_index() {
         let _g = test_lock();
-        set(vec![login("a", "github.com", "octocat")]);
-        clear();
-        assert_eq!(count(), 0);
+        holds(vec![login("a", "github.com", "octocat")]);
+        clear(VAULT);
         assert!(query("github.com").is_empty());
         assert!(secret_for("a").is_none());
     }
@@ -618,7 +649,7 @@ mod tests {
     #[test]
     fn the_secret_is_reachable_only_by_id() {
         let _g = test_lock();
-        set(vec![login("a", "github.com", "octocat")]);
+        holds(vec![login("a", "github.com", "octocat")]);
         assert_eq!(secret_for("a").unwrap().password, "hunter2");
         assert!(secret_for("nope").is_none());
     }
@@ -634,7 +665,7 @@ mod tests {
              "privateKey":"PRIVATE-KEY-BYTES"}]},
             {"id":"visa","type":"card","name":"Personal card","brand":"Visa","number":"4111"}
         ]"#;
-        set(serde_json::from_str(raw).expect("the push parses"));
+        holds(serde_json::from_str(raw).expect("the push parses"));
         let hit = |q: &str| spotlight_search(q.into(), 1).remove(0);
 
         let gh = hit("GitHub");
@@ -651,11 +682,49 @@ mod tests {
         );
 
         // Keeping the relying party must not keep the key that came with it.
-        let kept = serde_json::to_string(&snapshot()).unwrap();
+        let kept = serde_json::to_string(&snapshot(VAULT)).unwrap();
         assert!(
             !kept.contains("PRIVATE-KEY-BYTES"),
             "a passkey's key in the index: {kept}"
         );
+    }
+
+    #[test]
+    fn a_search_covers_every_open_vault_and_says_which_one_each_result_is_in() {
+        let _g = test_lock();
+        // The same id in both, as a copied vault has.
+        holds(vec![login("a", "github.com", "ama")]);
+        open_vaults::testing::open("family");
+        set("family", vec![login("a", "github.com", "sam")]);
+
+        let hits = spotlight_search("github".into(), 10);
+        let mut found: Vec<_> = hits
+            .iter()
+            .map(|h| (h.summary.vault_id.as_str(), h.summary.secondary.as_str()))
+            .collect();
+        found.sort();
+        assert_eq!(found, [("family", "sam"), (VAULT, "ama")]);
+        assert_eq!(super::secret_for("family", "a").unwrap().username, "sam");
+        assert_eq!(secret_for("a").unwrap().username, "ama");
+
+        open_vaults::close(Some("family"), false);
+        assert_eq!(spotlight_search("github".into(), 10).len(), 1);
+        open_vaults::close_all();
+    }
+
+    #[test]
+    fn a_push_that_arrives_after_its_vault_closed_is_dropped() {
+        let _g = test_lock();
+        holds(vec![login("a", "github.com", "ama")]);
+        open_vaults::close(Some(VAULT), true);
+        set(VAULT, vec![login("a", "github.com", "ama")]);
+        assert!(INDEX.lock().unwrap().is_empty());
+        // Nor does a vault that locked answer from what is still being cleared.
+        holds(vec![login("a", "github.com", "ama")]);
+        vault_crypto::lock();
+        assert!(secret_for("a").is_none() && query("github.com").is_empty());
+        assert!(spotlight_search("github".into(), 10).is_empty());
+        open_vaults::close_all();
     }
 
     #[test]

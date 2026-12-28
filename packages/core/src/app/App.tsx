@@ -17,6 +17,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { useBreachSweep } from "./hooks/useBreachSweep";
 import { DisplayProvider } from "./hooks/useDisplay";
 import { useIconFetch } from "./hooks/useIconFetch";
+import { useNavigateRequests } from "./hooks/useNavigateRequests";
 import { isEntryForm, type PendingLogin, usePendingLoginRoute } from "./hooks/usePendingLoginRoute";
 import { PopOutProvider } from "./hooks/usePopOut";
 import { concealSecrets } from "./hooks/useRevealState";
@@ -125,14 +126,7 @@ function InnerApp({
 		return router.subscribe("onResolved", persist);
 	}, [router, shell]);
 
-	// Navigation the host asks for while this window is already open, e.g. the desktop panel
-	// opening a highlighted entry. Goes through the router, so the route's own guards still run
-	// and a request made while locked lands on the unlock screen.
-	useEffect(() => {
-		return shell.onNavigateRequest?.((href) => {
-			void router.navigate({ href });
-		});
-	}, [router, shell]);
+	useNavigateRequests((href) => void router.navigate({ href }));
 
 	// The window reopens on this route with its state intact, but not with a password showing.
 	useEffect(() => shell.onHide?.(concealSecrets), [shell]);

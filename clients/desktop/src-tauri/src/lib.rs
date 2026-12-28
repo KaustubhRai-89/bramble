@@ -32,6 +32,7 @@ mod navigation;
 mod native_webrtc;
 mod net;
 mod oauth;
+mod open_vaults;
 mod os_session;
 #[cfg(target_os = "macos")]
 mod otpauth;
@@ -373,6 +374,8 @@ pub fn run() {
             autofill_provider::autofill_restore_pending_passkeys,
             crypto::crypto_is_locked,
             crypto::crypto_lock,
+            crypto::crypto_close_vault,
+            crypto::crypto_open_vaults,
             crypto::crypto_generate_vek,
             crypto::crypto_unlock_with_vek,
             crypto::crypto_export_vek,
@@ -458,6 +461,7 @@ pub fn run() {
             ssh_agent::commands::ssh_agent_answer,
             ssh_agent::commands::ssh_agent_pending,
             autolock::autolock_touch,
+            autolock::autolock_vault_on_screen,
             socket::link_sync_send,
             socket::link_sync_peers,
             socket::link_blob_send,

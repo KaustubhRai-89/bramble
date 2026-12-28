@@ -432,11 +432,14 @@ fn vault_peers(root: &Path, file: &PairingFile, vault_id: &str) -> Res<Vec<Paire
 
 /// The browsers linked to the vault open now. None when no vault is open.
 pub fn paired_peers(root: &Path) -> Res<Vec<PairedPeer>> {
-    let file = read_trusted(root)?;
     match open_vault_id(root)? {
-        Some(vault_id) => vault_peers(root, &file, &vault_id),
+        Some(vault_id) => peers_of(root, &vault_id),
         None => Ok(Vec::new()),
     }
+}
+
+fn peers_of(root: &Path, vault_id: &str) -> Res<Vec<PairedPeer>> {
+    vault_peers(root, &read_trusted(root)?, vault_id)
 }
 
 /// Whether a browser may be served now: it is linked to the vault that is open, or its link to
@@ -450,6 +453,11 @@ pub fn admitted(root: &Path, public_key: &str) -> bool {
 /// claim and the copy only: no credential, no fill.
 pub fn listed(root: &Path, public_key: &str) -> bool {
     paired_peers(root).is_ok_and(|peers| peers.iter().any(|p| p.public_key == public_key))
+}
+
+/// Whether a browser is linked to `vault_id`, which need not be the one the app shows.
+pub fn listed_in(root: &Path, vault_id: &str, public_key: &str) -> bool {
+    peers_of(root, vault_id).is_ok_and(|peers| peers.iter().any(|p| p.public_key == public_key))
 }
 
 /// How long a confirmed link waits for the browser to report its pairing complete.

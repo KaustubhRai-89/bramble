@@ -265,8 +265,12 @@ msgid "{caller} wants to sign in to a server with <0>{keyName}</0>"
 msgstr "{caller} souhaite se connecter à un serveur avec <0>{keyName}</0>"
 
 #: packages/core/src/app/components/SshAgentRequests.tsx
-msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>. <2>{openVault}</2> will lock."
-msgstr "{caller} souhaite utiliser <0>{keyName}</0> depuis le coffre <1>{vaultName}</1>. Le coffre <2>{openVault}</2> se verrouillera."
+msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>."
+msgstr "{caller} souhaite utiliser <0>{keyName}</0> depuis le coffre <1>{vaultName}</1>."
+
+#: packages/core/src/app/components/SshAgentRequests.tsx
+#~ msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>. <2>{openVault}</2> will lock."
+#~ msgstr "{caller} souhaite utiliser <0>{keyName}</0> depuis le coffre <1>{vaultName}</1>. Le coffre <2>{openVault}</2> se verrouillera."
 
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 msgid "{conflicted, plural, one {# entry has a sync conflict. Only the version shown came across.} other {# entries have a sync conflict. Only the version shown came across.}}"

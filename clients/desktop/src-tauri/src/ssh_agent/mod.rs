@@ -141,10 +141,17 @@ pub fn start(app: AppHandle, root: &Path) {
     }
 }
 
-/// Lock: the keys leave memory. Called wherever the vault locks in this process.
+/// Every vault locked: the keys leave memory. Called by `open_vaults`.
 pub fn forget_keys() {
     if let Some(agent) = AGENT.get() {
         agent.store.forget_keys();
+    }
+}
+
+/// One vault locked, and others may be open.
+pub fn forget_keys_of(vault_id: &str) {
+    if let Some(agent) = AGENT.get() {
+        agent.store.forget_keys_of(vault_id);
     }
 }
 
@@ -162,7 +169,7 @@ struct AppHooks {
 
 impl Hooks for AppHooks {
     fn locked(&self) -> bool {
-        vault_crypto::is_locked()
+        crate::open_vaults::none()
     }
 
     fn ask(&self, ask: &Ask) {

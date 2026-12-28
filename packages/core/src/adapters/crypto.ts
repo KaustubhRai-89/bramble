@@ -222,8 +222,8 @@ export type ExternalLockCause = "away" | "idle";
 /** Vault crypto operations (VEK lifecycle, slot wrap/unwrap, entry encryption, KeePass import). */
 export interface CryptoAdapter {
 	// Return an adapter bound to a specific vault id, so every VEK-scoped op it sends targets
-	// that vault's key (the extension holds a per-vault VEK map in the background). Optional so
-	// the mobile native adapter, which is single-active-vault, need not implement it. See
+	// that vault's key: the extension's background and the Rust core each hold one per open vault.
+	// Optional for a host that opens one vault and names none (the command-line app). See
 	// docs/multiple-vaults.md "Per-vault VEK".
 	withVault?(vaultId: string): CryptoAdapter;
 

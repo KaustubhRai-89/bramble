@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
 	replies: {} as Record<string, unknown>,
 	rejects: {} as Record<string, unknown>,
 	onState: null as ((locked: boolean) => void) | null,
+	onClosed: null as ((vaultId: string) => void) | null,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -28,6 +29,11 @@ vi.mock("./vault-session", () => ({
 		h.onState = cb;
 		return () => {};
 	},
+	onVaultClosed: (cb: (vaultId: string) => void) => {
+		h.onClosed = cb;
+		return () => {};
+	},
+	vaultOnScreen: () => "shown",
 }));
 
 const { desktopWebauthnBackend, installSecurityKeys } = await import("./security-key");
@@ -230,6 +236,16 @@ describe("installSecurityKeys", () => {
 		await installSecurityKeys();
 		h.onState?.(true);
 		expect(h.calls.map((c) => c.cmd)).toContain("security_key_cancel");
+	});
+
+	it("cancels one when the vault on the screen closes, and not for another", async () => {
+		h.replies.security_key_support = "inline";
+		await installSecurityKeys();
+		const cancels = () => h.calls.filter((c) => c.cmd === "security_key_cancel").length;
+		h.onClosed?.("behind");
+		expect(cancels()).toBe(0);
+		h.onClosed?.("shown");
+		expect(cancels()).toBe(1);
 	});
 
 	it("installs nothing where this build cannot reach a key", async () => {

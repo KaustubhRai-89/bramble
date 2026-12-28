@@ -14,7 +14,7 @@ import {
 } from "@core/vault/webauthn-ceremony";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { onVaultStateChange } from "./vault-session";
+import { onVaultClosed, onVaultStateChange, vaultOnScreen } from "./vault-session";
 
 // The desktop app's webview has no usable WebAuthn, so core's key ceremonies run through Rust,
 // which reaches the key itself (src-tauri/src/security_key). On macOS and Linux the PIN is typed
@@ -73,8 +73,12 @@ export async function installSecurityKeys(): Promise<SecurityKeyPlatform> {
 	}
 	setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
 	setWebauthnBackend(desktopWebauthnBackend);
+	const cancel = () => void invoke("security_key_cancel").catch(() => {});
 	onVaultStateChange((locked) => {
-		if (locked) void invoke("security_key_cancel").catch(() => {});
+		if (locked) cancel();
+	});
+	onVaultClosed((vaultId) => {
+		if (vaultId === vaultOnScreen()) cancel();
 	});
 	if (support === "inline") return { securityKeyPin: desktopSecurityKeyPin };
 	// "system-once": from webauthn.dll API 8, Windows reads the secret in the dialog that adds the key.

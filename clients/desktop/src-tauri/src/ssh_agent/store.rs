@@ -1,6 +1,6 @@
 //! What the agent knows, and the one decision it makes for every request: sign, ask, or fail.
 //!
-//! The open vault's keys are held decrypted until lock. Every vault's public keys are kept in a
+//! An open vault's keys are held decrypted until it locks. Every vault's public keys are kept in a
 //! list (and on disk, see `write_list`) so they can be offered while locked. A request that needs
 //! the user waits here for an answer, an unlock, or its timeout, and the decision is re-made on
 //! every wake, so a lock while it waits can never sign with keys that are gone.
@@ -67,7 +67,7 @@ pub struct UnusableKey {
 pub enum Mode {
     /// Bramble is locked: the key's vault's unlock screen.
     Unlock,
-    /// Another vault is open: a card offering to open the key's vault.
+    /// Other vaults are open: a card offering to open the key's vault.
     Switch,
     /// Ask before each use is on.
     Confirm,
@@ -129,6 +129,7 @@ pub struct Store {
 struct Open {
     vault_id: String,
     keys: Vec<(PublicEntry, Arc<AgentKey>)>,
+    unusable: Vec<UnusableKey>,
 }
 
 struct Pending {
@@ -146,9 +147,9 @@ type CacheEntry = ([u8; 32], Result<Arc<AgentKey>, Unusable>);
 struct State {
     enabled: bool,
     ask_each_use: bool,
-    open: Option<Open>,
+    /// Every open vault, the last to send its keys first.
+    open: Vec<Open>,
     lists: Vec<PublicList>,
-    unusable: Vec<UnusableKey>,
     cache: HashMap<String, CacheEntry>,
     allowed_servers: HashSet<Vec<u8>>,
     pending: HashMap<String, Pending>,
@@ -292,11 +293,15 @@ impl Store {
         };
         st.lists.retain(|l| l.vault_id != vault_id);
         st.lists.insert(0, list.clone());
-        st.open = Some(Open {
-            vault_id: vault_id.to_string(),
-            keys: open,
-        });
-        st.unusable = unusable;
+        st.open.retain(|o| o.vault_id != vault_id);
+        st.open.insert(
+            0,
+            Open {
+                vault_id: vault_id.to_string(),
+                keys: open,
+                unusable,
+            },
+        );
         drop(st);
         self.changed.notify_all();
         Some(Applied { list, hosted })
@@ -310,13 +315,24 @@ impl Store {
         self.changed.notify_all();
     }
 
+    /// One vault locked and others may be open. The parse cache goes whole, as it doesn't say whose
+    /// key is whose, and so do the servers allowed with `ssh -A`, which are allowed until a lock.
+    pub fn forget_keys_of(&self, vault_id: &str) {
+        let mut st = self.state();
+        // A save of its keys that is on its way counts as done, so it can't put them back.
+        if let Some(seq) = st.claimed.get(vault_id).copied() {
+            st.applied.insert(vault_id.to_string(), seq);
+        }
+        forget_one(&mut st, vault_id);
+        drop(st);
+        self.changed.notify_all();
+    }
+
     /// A vault was deleted or left the picker.
     pub fn forget_vault(&self, vault_id: &str) {
         let mut st = self.state();
         st.lists.retain(|l| l.vault_id != vault_id);
-        if st.open.as_ref().is_some_and(|o| o.vault_id == vault_id) {
-            forget(&mut st);
-        }
+        forget_one(&mut st, vault_id);
         drop(st);
         self.changed.notify_all();
     }
@@ -361,10 +377,11 @@ impl Store {
     }
 
     pub fn unusable(&self) -> Vec<UnusableKey> {
-        self.state().unusable.clone()
+        let st = self.state();
+        st.open.iter().flat_map(|o| o.unusable.clone()).collect()
     }
 
-    /// The keys to offer: the open vault's first, then every other vault's, each once.
+    /// The keys to offer: the open vaults' first, then every other vault's, each once.
     pub fn list(
         &self,
         conn: &Conn,
@@ -444,7 +461,7 @@ impl Store {
             let created = mine.as_ref().is_some_and(|(_, c)| *c);
             if let Some(host_key) = &conn.forwarded_by {
                 // A yes to the server card, or an unlock this request asked for, allows the server.
-                let unlocked_for_it = asked == Some(Mode::Unlock) && !locked && st.open.is_some();
+                let unlocked_for_it = asked == Some(Mode::Unlock) && !locked && !st.open.is_empty();
                 if answer == Some(true) || unlocked_for_it {
                     st.allowed_servers.insert(host_key.clone());
                 }
@@ -573,11 +590,16 @@ fn leave(st: &mut State, id: &str) -> Option<String> {
 }
 
 fn forget(st: &mut State) {
-    st.open = None;
+    st.open.clear();
     st.cache.clear();
-    st.unusable.clear();
     st.allowed_servers.clear();
     st.generation += 1;
+}
+
+fn forget_one(st: &mut State, vault_id: &str) {
+    st.open.retain(|o| o.vault_id != vault_id);
+    st.cache.clear();
+    st.allowed_servers.clear();
 }
 
 /// The one decision, re-made on every wake. `answer` and `approved` are this request's own.
@@ -598,11 +620,12 @@ fn decide(
     };
     let owner = blob.and_then(|b| owner_of(st, b));
     let open_key = blob.and_then(|b| {
-        st.open
-            .as_ref()
-            .and_then(|o| o.keys.iter().find(|(e, _)| e.public_key == b))
+        st.open.iter().find_map(|o| {
+            let (entry, key) = o.keys.iter().find(|(e, _)| e.public_key == b)?;
+            Some((&o.vault_id, entry, key))
+        })
     });
-    let unlocked = !locked && st.open.is_some();
+    let unlocked = !locked && !st.open.is_empty();
     if let Some(host_key) = &conn.forwarded_by {
         if !st.allowed_servers.contains(host_key) {
             let mode = if unlocked {
@@ -620,18 +643,17 @@ fn decide(
     if blob.is_none() {
         return Decision::Proceed(None);
     }
-    if let (Some((entry, key)), false) = (open_key, locked) {
+    if let (Some((vault, entry, key)), false) = (open_key, locked) {
         if st.ask_each_use && !approved {
-            let vault = st.open.as_ref().map(|o| o.vault_id.clone());
             let name = st
                 .lists
                 .iter()
-                .find(|l| Some(&l.vault_id) == vault.as_ref())
+                .find(|l| l.vault_id == *vault)
                 .map(|l| l.vault_name.clone())
                 .unwrap_or_default();
             return Decision::Ask {
                 mode: Mode::Confirm,
-                vault: vault.map(|v| (v, name)),
+                vault: Some((vault.clone(), name)),
                 key_name: Some(entry.name.clone()),
             };
         }
@@ -648,10 +670,16 @@ fn decide(
     }
 }
 
-/// The vault (id, name) and key name a public key belongs to: the open vault if it holds it,
+/// Whether that vault is open here, its keys held.
+fn holds(st: &State, vault_id: &str) -> bool {
+    st.open.iter().any(|o| o.vault_id == vault_id)
+}
+
+/// The vault (id, name) and key name a public key belongs to: an open vault if one holds it,
 /// else the list written last.
 fn owner_of(st: &State, blob: &[u8]) -> Option<((String, String), String)> {
-    st.lists.iter().find_map(|l| {
+    let (open, closed): (Vec<_>, Vec<_>) = st.lists.iter().partition(|l| holds(st, &l.vault_id));
+    open.into_iter().chain(closed).find_map(|l| {
         l.keys
             .iter()
             .find(|e| e.public_key == blob)
@@ -665,7 +693,7 @@ fn identities(st: &State) -> Vec<(Vec<u8>, String)> {
     let rest = st
         .lists
         .iter()
-        .filter(|l| st.open.as_ref().map(|o| &o.vault_id) != Some(&l.vault_id))
+        .filter(|l| !holds(st, &l.vault_id))
         .flat_map(|l| l.keys.iter());
     open.chain(rest)
         .filter(|e| seen.insert(e.public_key.clone()))
@@ -866,6 +894,11 @@ mod tests {
         store.apply(seq, vault, &format!("{vault} vault"), prepared, false)
     }
 
+    fn open_ids(store: &Store) -> Vec<String> {
+        let st = store.state();
+        st.open.iter().map(|o| o.vault_id.clone()).collect()
+    }
+
     fn blob(pem: &str) -> Vec<u8> {
         keys::parse(pem, None).unwrap().public_blob().to_vec()
     }
@@ -1008,6 +1041,126 @@ mod tests {
             applied.hosted,
             vec![("1".to_string(), blob(ED), vec!["github.com".to_string()])]
         );
+    }
+
+    #[test]
+    fn every_open_vaults_keys_sign_without_asking() {
+        let store = Store::new(
+            vec![list_of("C", &[("Shut", b"shut".to_vec())])],
+            true,
+            false,
+        );
+        open(&store, "A", vec![key("a", "Old", ECDSA, None, &[])]).unwrap();
+        open(&store, "B", vec![key("b", "Deploy", ED, None, &[])]).unwrap();
+        let hooks = unlocked();
+        let sign = |pem| store.sign(&blob(pem), b"d", 0, &local(), &*hooks, SHORT);
+        assert!(sign(ECDSA).is_some());
+        assert!(sign(ED).is_some());
+        assert!(hooks.asks().is_empty());
+
+        // Listed before the vault that isn't open.
+        let names: Vec<_> = store
+            .list(&local(), &*hooks, SHORT)
+            .into_iter()
+            .map(|(_, n)| n)
+            .collect();
+        assert_eq!(names, ["Deploy", "Old", "Shut"]);
+
+        // A locks: its key asks to open it, and B's still signs.
+        store.forget_keys_of("A");
+        assert!(sign(ED).is_some());
+        assert!(sign(ECDSA).is_none());
+        let asks = hooks.asks();
+        assert_eq!(asks.len(), 1);
+        assert_eq!(
+            (asks[0].mode, asks[0].vault_id.as_deref()),
+            (Mode::Switch, Some("A"))
+        );
+    }
+
+    #[test]
+    fn a_confirm_names_the_vault_the_key_is_in() {
+        let store = Store::new(vec![], true, true);
+        open(&store, "A", vec![key("a", "Old", ECDSA, None, &[])]).unwrap();
+        open(&store, "B", vec![key("b", "Deploy", ED, None, &[])]).unwrap();
+        let hooks = unlocked();
+        assert!(store
+            .sign(&blob(ECDSA), b"d", 0, &local(), &*hooks, SHORT)
+            .is_none());
+        let asks = hooks.asks();
+        assert_eq!(
+            (
+                asks[0].mode,
+                asks[0].vault_id.as_deref(),
+                asks[0].vault_name.as_deref()
+            ),
+            (Mode::Confirm, Some("A"), Some("A vault"))
+        );
+    }
+
+    #[test]
+    fn unusable_keys_are_told_for_every_open_vault() {
+        let store = Store::new(vec![], true, false);
+        open(
+            &store,
+            "A",
+            vec![key("a", "Broken", ED_ENC, Some("nope"), &[])],
+        )
+        .unwrap();
+        open(&store, "B", vec![key("b", "Deploy", ED, None, &[])]).unwrap();
+        let names = || -> Vec<_> { store.unusable().into_iter().map(|k| k.name).collect() };
+        assert_eq!(names(), ["Broken"]);
+        store.forget_keys_of("A");
+        assert!(names().is_empty());
+    }
+
+    #[test]
+    fn a_vault_locking_takes_the_servers_allowed_meanwhile() {
+        let store = Store::new(vec![], true, false);
+        open(&store, "A", vec![key("a", "Old", ECDSA, None, &[])]).unwrap();
+        open(&store, "B", vec![key("b", "Deploy", ED, None, &[])]).unwrap();
+        store.state().allowed_servers.insert(b"bastion".to_vec());
+        store.forget_keys_of("A");
+        assert!(store.state().allowed_servers.is_empty());
+    }
+
+    #[test]
+    fn another_vault_locking_takes_only_its_own_keys() {
+        let store = Store::new(vec![], true, false);
+        let deploy = || vec![key("b", "Deploy", ED, None, &[])];
+        open(&store, "A", vec![key("a", "Old", ECDSA, None, &[])]).unwrap();
+        open(&store, "B", deploy()).unwrap();
+        assert_eq!(store.cached(), 2);
+
+        let seq = store.claim("B");
+        let in_flight = store.prepare(deploy());
+        store.forget_keys_of("A");
+        assert_eq!(store.cached(), 0);
+        assert_eq!(open_ids(&store), ["B"]);
+        // B's save that was on its way still lands.
+        assert!(store.apply(seq, "B", "B vault", in_flight, false).is_some());
+
+        store.forget_keys_of("B");
+        assert!(open_ids(&store).is_empty());
+        assert_eq!(store.cached(), 0);
+        // What each offers while locked stays.
+        assert_eq!(store.state().lists.len(), 2);
+    }
+
+    #[test]
+    fn a_vault_that_locks_while_its_keys_are_on_their_way_never_serves_them() {
+        let store = Store::new(vec![], true, false);
+        open(&store, "B", vec![key("b", "Deploy", ED, None, &[])]).unwrap();
+        let seq = store.claim("A");
+        let prepared = store.prepare(vec![key("a", "Old", ECDSA, None, &[])]);
+        store.forget_keys_of("A");
+        // Read as unlocked just before it locked.
+        assert!(store.apply(seq, "A", "A vault", prepared, false).is_none());
+        assert_eq!(store.cached(), 0);
+        assert_eq!(open_ids(&store), ["B"]);
+        // Opened again, it serves them.
+        open(&store, "A", vec![key("a", "Old", ECDSA, None, &[])]).unwrap();
+        assert_eq!(open_ids(&store), ["A", "B"]);
     }
 
     #[test]

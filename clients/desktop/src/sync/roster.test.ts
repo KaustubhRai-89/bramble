@@ -2,9 +2,8 @@ import type { VaultRegistry } from "@core/vault/vault-registry";
 import { VAULT_REGISTRY_KEY } from "@core/vault/vault-registry";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Issue #27, ported to the desktop: every crypto op runs against ONE process-global VEK in the
-// Rust shell, so a merge that resolves its target vault at write time can seal entries under
-// vault B's key into vault A's file. Slots and entries then disagree and NEITHER the master
+// Issue #27, ported to the desktop: a merge that resolves its target vault at write time can seal
+// entries under vault B's key into vault A's file. Slots and entries then disagree and NEITHER the master
 // password nor the recovery code opens it. These tests pin the routing half of the fix: a session
 // is bound to one vault id for its lifetime, and a merge belonging to a torn-down session must
 // not write at all.
@@ -24,6 +23,7 @@ const h = vi.hoisted(() => ({
 	blobStops: 0,
 	blobPokes: 0,
 	stateListener: null as ((locked: boolean) => void) | null,
+	closeListener: null as ((vaultId: string) => void) | null,
 	/** The lock state last reported through the gate, if any. */
 	gateLocked: null as boolean | null,
 	rosterVerify: async (_key: string, _message: string, _sig: string): Promise<boolean> => true,
@@ -176,7 +176,11 @@ vi.mock("../adapters/crypto", () => ({
 }));
 
 vi.mock("../adapters/vault-session", () => ({
-	notifyExternalChange: () => {},
+	changed: () => {},
+	onVaultClosed: (cb: (vaultId: string) => void) => {
+		h.closeListener = cb;
+		return () => {};
+	},
 }));
 
 // Sync follows the gate rather than the vault (core's sync-gate.test.ts has the lease): here the
@@ -653,6 +657,18 @@ describe("lock state", () => {
 		h.rosterOpts = null;
 		h.stateListener?.(false);
 		await vi.waitFor(() => expect(h.rosterOpts).not.toBeNull());
+	});
+
+	it("stops when the vault it syncs closes, and not for another open one", async () => {
+		h.meta.set(VAULT_REGISTRY_KEY, registry(VAULT_A, VAULT_B));
+		h.meta.set("active-vault", VAULT_A);
+		enrol(VAULT_A);
+		await startSession(await loadRoster());
+
+		h.closeListener?.(VAULT_B);
+		expect(h.sessionStops).toBe(0);
+		h.closeListener?.(VAULT_A);
+		expect(h.sessionStops).toBe(2);
 	});
 
 	/** An unlock whose start is held at the relay until `open`. */

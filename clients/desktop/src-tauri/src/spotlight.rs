@@ -186,11 +186,11 @@ pub fn toggle(app: &AppHandle) {
         let _ = window.hide();
         return;
     }
-    // A locked vault has no index: it is cleared on lock, so the panel would open, accept
+    // With every vault locked there is no index to search, so the panel would open, accept
     // typing, and answer "No matches" to everything — which is not what is happening. Send the
     // user where they can actually do something instead, since unlocking is the only next step
     // from here anyway.
-    if vault_crypto::is_locked() {
+    if crate::open_vaults::none() {
         crate::lifetime::show_main(app);
         return;
     }
@@ -282,10 +282,13 @@ pub fn spotlight_open_main(app: AppHandle) {
 /// The route is asked for, not enforced: it goes through the app's own router, so a request made
 /// while the vault is locked lands on the unlock screen instead of past it.
 #[tauri::command]
-pub fn spotlight_open_entry(app: AppHandle, id: String) {
+pub fn spotlight_open_entry(app: AppHandle, vault_id: String, id: String) {
     hide(&app);
     crate::lifetime::show_main(&app);
-    let _ = app.emit("navigate", serde_json::json!({ "href": format!("/vault/{id}") }));
+    let _ = app.emit(
+        "navigate",
+        serde_json::json!({ "href": format!("/vault/{id}"), "vaultId": vault_id }),
+    );
 }
 
 #[tauri::command]

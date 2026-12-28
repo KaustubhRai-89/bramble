@@ -40,7 +40,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { desktopBackupCreds } from "./adapters/backup-creds";
 import { desktopBackupSlotKeys } from "./adapters/backup-slot-keys";
-import { desktopCrypto } from "./adapters/crypto";
+import { cryptoFor } from "./adapters/crypto";
 import { desktopFiles } from "./adapters/files";
 import { desktopStorage, onVaultWritten } from "./adapters/storage";
 
@@ -105,12 +105,12 @@ const planVault = (vault: Pick<VaultBackup, "id" | "blob">) =>
 	planBackup({
 		vault: vault.blob,
 		blobs: desktopFiles.forVault(vault.id).blobs,
-		// One VEK in the shell, the active vault's; any other vault's list cannot be read, and
-		// is the one cached at its last unlock, valid only while its bytes are unchanged.
-		decryptWithVek: (iv, ct) => desktopCrypto.decryptWithVek(iv, ct),
+		// Its own key, so only while it's open. A locked vault's list is the one cached at its last
+		// unlock, valid only while its bytes are unchanged.
+		decryptWithVek: (iv, ct) => cryptoFor(vault.id).decryptWithVek(iv, ct),
 		listCache: metaListCache(desktopStorage, vault.id, listTagKey),
 		protection: backupProtection(
-			{ meta: desktopStorage, crypto: desktopCrypto, keys: desktopBackupSlotKeys },
+			{ meta: desktopStorage, crypto: cryptoFor(vault.id), keys: desktopBackupSlotKeys },
 			vault.id,
 		),
 	});
@@ -143,12 +143,12 @@ export async function runDueBackups(): Promise<void> {
 				// waits, rather than going up without attachments its sealed list may name.
 				blocked: planner.blocked,
 				// Only reached for a VEK-wrapped target (the OS-held ones never come through here).
-				// The Rust side holds one VEK for the active vault, so a locked vault yields null,
-				// which the runner treats as "not yet" rather than as a failure.
-				openCreds: async (_vaultId, creds) => {
+				// A locked vault has no key in the shell and yields null, which the runner treats as
+				// "not yet" rather than as a failure.
+				openCreds: async (vaultId, creds) => {
 					try {
 						return {
-							plaintext: await desktopCrypto.decryptWithVek(creds.iv, creds.ciphertext),
+							plaintext: await cryptoFor(vaultId).decryptWithVek(creds.iv, creds.ciphertext),
 						};
 					} catch {
 						return null;

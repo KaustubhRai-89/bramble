@@ -230,7 +230,7 @@ pub async fn ssh_agent_set_keys(
         &vault_name,
         &listed_vault_ids,
         prepared,
-        &vault_crypto::is_locked,
+        &|| !crate::open_vaults::is_open(&vault_id),
     );
     match saved {
         Ok(Some(left_out)) => {

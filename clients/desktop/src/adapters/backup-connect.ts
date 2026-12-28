@@ -14,7 +14,7 @@ import {
 	type TargetCreds,
 } from "@core/backup/config";
 import { invoke } from "@tauri-apps/api/core";
-import { desktopCrypto } from "./crypto";
+import { cryptoFor } from "./crypto";
 import { desktopStorage } from "./storage";
 
 type SignedIn = { id: string; account: string; held: boolean; refreshToken?: string };
@@ -37,7 +37,7 @@ export async function connectBackupOAuth(
 	let creds: TargetCreds = { wrap: "os" };
 	if (!signedIn.held) {
 		if (!signedIn.refreshToken) throw new Error("Sign-in failed: no token came back.");
-		const sealed = await desktopCrypto.encryptWithVek(
+		const sealed = await cryptoFor(vaultId).encryptWithVek(
 			sealedSecrets({ refreshToken: signedIn.refreshToken }, { provider }),
 		);
 		creds = { iv: sealed.iv, ciphertext: sealed.ciphertext };

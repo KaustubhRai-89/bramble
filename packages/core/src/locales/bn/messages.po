@@ -265,8 +265,12 @@ msgid "{caller} wants to sign in to a server with <0>{keyName}</0>"
 msgstr "{caller} একটি সার্ভারে <0>{keyName}</0> দিয়ে সাইন ইন করতে চায়"
 
 #: packages/core/src/app/components/SshAgentRequests.tsx
-msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>. <2>{openVault}</2> will lock."
-msgstr "{caller} <0>{keyName}</0> <1>{vaultName}</1> থেকে ব্যবহার করতে চায়। <2>{openVault}</2> লক হবে।"
+msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>."
+msgstr "{caller} <0>{keyName}</0> <1>{vaultName}</1> থেকে ব্যবহার করতে চায়।"
+
+#: packages/core/src/app/components/SshAgentRequests.tsx
+#~ msgid "{caller} wants to use <0>{keyName}</0> from <1>{vaultName}</1>. <2>{openVault}</2> will lock."
+#~ msgstr "{caller} <0>{keyName}</0> <1>{vaultName}</1> থেকে ব্যবহার করতে চায়। <2>{openVault}</2> লক হবে।"
 
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 msgid "{conflicted, plural, one {# entry has a sync conflict. Only the version shown came across.} other {# entries have a sync conflict. Only the version shown came across.}}"

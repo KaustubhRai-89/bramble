@@ -38,7 +38,10 @@ interface ReadResult {
  */
 const cryptoSlice = {
 	export_vek: () => desktopCrypto.exportVek(),
-	unlock_with_vek: (vekB64: string) => desktopCrypto.unlockWithVek(vekB64),
+	// Not the adapter's: joining puts the key it was sent in the shell only long enough to build
+	// the vault's file, so nothing opened, and nothing locked when it's dropped.
+	unlock_with_vek: (vekB64: string) => invoke<void>("crypto_unlock_with_vek", { vekB64 }),
+	forget_vek: () => invoke<void>("crypto_close_vault"),
 	generate_salt: () => desktopCrypto.generateSalt(),
 	generate_slot_id: () => desktopCrypto.generateSlotId(),
 	wrap_vek_password: (

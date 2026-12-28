@@ -236,9 +236,10 @@ export interface ShellAdapter {
 	 * restoreRoute, which is read once at boot and cannot move a live window.
 	 *
 	 * The route still passes the usual guards, so asking for an entry while locked lands on the
-	 * unlock screen rather than bypassing it. Returns an unsubscribe.
+	 * unlock screen rather than bypassing it. `vaultId` is the vault it's in, where the host has
+	 * several open. Returns an unsubscribe.
 	 */
-	onNavigateRequest?(callback: (href: string) => void): () => void;
+	onNavigateRequest?(callback: (href: string, vaultId?: string) => void): () => void;
 	/**
 	 * Detached window only: another view popped out while this window was open. `callback` returns
 	 * true when this window now shows the handed-over route, false to have a new window open for

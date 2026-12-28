@@ -39,12 +39,7 @@ import { initRosterSync } from "./sync/roster";
 import { endInviteOnLock } from "./sync/transport";
 import { onTotpHandoff } from "./totp-handoff";
 import { listenForMenuUpdateCheck, startUpdateChecks } from "./updates-prompt";
-import {
-	ignoreStrayDrops,
-	installWindowShortcuts,
-	sizeWindowToVault,
-	syncTrayTheme,
-} from "./window-chrome";
+import { ignoreStrayDrops, installWindowShortcuts, syncTrayTheme } from "./window-chrome";
 
 // The e2e harness's bridge: dev server only, opt-in. See scripts/vite-e2e-bridge.mjs.
 if (import.meta.env.DEV && import.meta.env.VITE_E2E_BRIDGE === "1") void import("./e2e-bridge");
@@ -101,8 +96,6 @@ function Root() {
 	// The auto-lock clock runs in the shell; this window reports input and follows its lock.
 	useEffect(() => startAutoLock(), []);
 
-	useEffect(() => sizeWindowToVault(), []);
-
 	// Changes the command-line app made while this window was in the background.
 	useEffect(() => reloadOnOtherWrites(), []);
 
@@ -113,9 +106,9 @@ function Root() {
 	// The menu's "Check for Updates…", which is where people look for it rather than in Settings.
 	useEffect(() => listenForMenuUpdateCheck(), []);
 
-	// Locking clears the search index, so a panel left open would go on accepting typing and
-	// answering "No matches" to everything the vault still holds. Dismiss it instead: the hotkey
-	// already routes to this window while locked, so there is a way back.
+	// Locking the last vault leaves the search nothing, so a panel left open would go on accepting
+	// typing and answering "No matches" to everything they still hold. Dismiss it instead: the
+	// hotkey already routes to this window while locked, so there is a way back.
 	useEffect(
 		() =>
 			onVaultStateChange((locked) => {

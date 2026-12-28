@@ -34,9 +34,12 @@ vi.mock("./storage", () => ({
 	},
 }));
 vi.mock("./crypto", () => ({
-	desktopCrypto: {
-		encryptWithVek: async (plaintext: string) => ({ iv: "IV", ciphertext: `sealed:${plaintext}` }),
-	},
+	cryptoFor: (vaultId: string) => ({
+		encryptWithVek: async (plaintext: string) => ({
+			iv: "IV",
+			ciphertext: `sealed for ${vaultId}:${plaintext}`,
+		}),
+	}),
 }));
 
 const { connectBackupOAuth, pendingBackupSignIn, settleBackupSignIn } = await import(
@@ -112,7 +115,8 @@ describe("connectBackupOAuth (desktop)", () => {
 		// With the provider it is for, so it can't be handed to another one.
 		expect(targets()[0]!.creds).toEqual({
 			iv: "IV",
-			ciphertext: 'sealed:{"provider":"dropbox","origin":null,"secrets":{"refreshToken":"RT"}}',
+			ciphertext:
+				'sealed for v1:{"provider":"dropbox","origin":null,"secrets":{"refreshToken":"RT"}}',
 		});
 		expect(targets()[0]!.account).toBe("bob@example.com");
 		expect(cmds()).toEqual(["backup_oauth_connect"]);
