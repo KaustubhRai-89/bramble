@@ -6,4 +6,5 @@ The last sync time is right when you use the mailbox.
 
 - The last sync time now counts the mailbox, not only direct syncs between devices.
 - Turning the mailbox off and back on no longer misses changes made in between.
+- Drag a login's websites into the order you want.
 - Various fixes and UI improvements.

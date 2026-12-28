@@ -9,3 +9,4 @@ Tap to unlock works on the first click.
 - The last sync time now counts the mailbox, not only direct syncs between devices.
 - Turning the mailbox off and back on no longer misses changes made in between.
 - Pressing Ctrl+Shift+L (Cmd+Shift+L on a Mac) again fills the next login saved for the site.
+- Drag a login's websites into the order you want.

@@ -12,4 +12,5 @@ Ouvrir une application directement depuis sa connexion.
 - Avec des tailles de texte plus grandes, la barre d'état ne couvre plus un menu ouvert.
 - L'heure de la dernière synchronisation prend désormais en compte la boîte aux lettres, et non seulement les synchronisations directes entre appareils.
 - Désactiver puis réactiver la boîte aux lettres ne perd plus les modifications effectuées entre-temps.
+- Faites glisser les sites web d'une connexion dans l'ordre de votre choix.
 - Diverses corrections et améliorations de l'interface.

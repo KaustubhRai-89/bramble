@@ -68,8 +68,10 @@ import { FormSectionAdd, FormSectionHeading } from "../components/ui/form-sectio
 import { NotesField } from "../components/ui/notes-field";
 import { PasswordStrengthMeter } from "../components/ui/password-strength-meter";
 import { SelectField } from "../components/ui/select-field";
+import { SortRow } from "../components/ui/sort-row";
 import { TextField } from "../components/ui/text-field";
 import { cn } from "../components/ui/utils";
+import { useDragReorder } from "../hooks/useDragReorder";
 import { useRevealState } from "../hooks/useRevealState";
 import {
 	DetailField,
@@ -286,7 +288,7 @@ function WebsiteUrlRow({
 	const tagLabel = match && MATCH_LABELS[match] ? i18n._(MATCH_LABELS[match]) : null;
 
 	return (
-		<div>
+		<div className="flex-1 min-w-0">
 			<div className="flex gap-1 items-start">
 				<div
 					className={cn(
@@ -381,7 +383,7 @@ function WebsiteUrlRow({
 					variant="ghost"
 					size="none"
 					onClick={onRemove}
-					className="shrink-0 p-1.5 mt-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+					className="shrink-0 p-1.5 mt-2.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
 					aria-label={t`Remove URL`}
 				>
 					<X className="w-4 h-4" />
@@ -422,7 +424,9 @@ function LoginFields({ initialBreach }: EntryFieldsProps) {
 		fields: urlFields,
 		append: appendUrl,
 		remove: removeUrl,
+		move: moveUrl,
 	} = useFieldArray({ control, name: "urls" });
+	const urlSort = useDragReorder(urlFields.length, moveUrl);
 	const urlValues = watch("urls");
 	// Same origin a new login is seeded with; null off the extension and on non-web tabs.
 	const [currentSite, setCurrentSite] = useState<string | null>(null);
@@ -546,62 +550,70 @@ function LoginFields({ initialBreach }: EntryFieldsProps) {
 				/>
 
 				{urlFields.length > 0 ? (
-					<div className="space-y-2">
+					<div ref={urlSort.listRef} className="relative -my-1">
 						{urlFields.map((field, index) => {
 							const value = urlValues?.[index]?.value ?? "";
 							const match = urlValues?.[index]?.match;
 							const app = isAppUri(value);
 							const urlError = errors.urls?.[index]?.value?.message;
-							if (app) {
-								return (
-									<div key={field.id} className="flex gap-1 items-center">
-										<div className="flex-1 min-w-0">
-											<TextField
-												label={t`Linked app`}
-												type="url"
-												autoComplete="off"
-												startAdornment={<Smartphone className="w-4 h-4" />}
-												{...register(`urls.${index}.value`)}
-											/>
-										</div>
-										<Button
-											variant="ghost"
-											size="none"
-											onClick={() => removeUrl(index)}
-											className="shrink-0 p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-											aria-label={t`Remove URL`}
-										>
-											<X className="w-4 h-4" />
-										</Button>
-									</div>
-								);
-							}
 							return (
-								<WebsiteUrlRow
+								<SortRow
 									key={field.id}
-									value={value}
-									match={match}
-									urlError={urlError}
-									currentSite={currentSite}
-									hasLegacySubdomainMatch={hasLegacySubdomainMatch}
-									inputProps={register(`urls.${index}.value`, {
-										validate: (val) => {
-											if (getValues(`urls.${index}.match`) !== "regex") return true;
-											const reason = validateRegex((val ?? "").trim());
-											return reason ? regexErrorMessage(reason) : true;
-										},
-									})}
-									onFillCurrentSite={(site) => fillCurrentSite(index, site)}
-									onMatchChange={(next) => {
-										setValue(`urls.${index}.match`, next, { shouldDirty: true });
-										if (next === "regex") {
-											void trigger(`urls.${index}.value`);
-										} else {
-											clearErrors(`urls.${index}.value`);
-										}
-									}}
-									onRemove={() => removeUrl(index)}
-								/>
+									sort={urlSort}
+									index={index}
+									name={value.trim() || `${t`Website URL`} ${index + 1}`}
+									fixed={urlFields.length < 2}
+									className={cn("gap-1 py-1", app ? "items-center" : "items-start")}
+									handleClassName={app ? undefined : "mt-3.5"}
+								>
+									{app ? (
+										<>
+											<div className="flex-1 min-w-0">
+												<TextField
+													label={t`Linked app`}
+													type="url"
+													autoComplete="off"
+													startAdornment={<Smartphone className="w-4 h-4" />}
+													{...register(`urls.${index}.value`)}
+												/>
+											</div>
+											<Button
+												variant="ghost"
+												size="none"
+												onClick={() => removeUrl(index)}
+												className="shrink-0 p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+												aria-label={t`Remove URL`}
+											>
+												<X className="w-4 h-4" />
+											</Button>
+										</>
+									) : (
+										<WebsiteUrlRow
+											value={value}
+											match={match}
+											urlError={urlError}
+											currentSite={currentSite}
+											hasLegacySubdomainMatch={hasLegacySubdomainMatch}
+											inputProps={register(`urls.${index}.value`, {
+												validate: (val) => {
+													if (getValues(`urls.${index}.match`) !== "regex") return true;
+													const reason = validateRegex((val ?? "").trim());
+													return reason ? regexErrorMessage(reason) : true;
+												},
+											})}
+											onFillCurrentSite={(site) => fillCurrentSite(index, site)}
+											onMatchChange={(next) => {
+												setValue(`urls.${index}.match`, next, { shouldDirty: true });
+												if (next === "regex") {
+													void trigger(`urls.${index}.value`);
+												} else {
+													clearErrors(`urls.${index}.value`);
+												}
+											}}
+											onRemove={() => removeUrl(index)}
+										/>
+									)}
+								</SortRow>
 							);
 						})}
 					</div>
@@ -610,6 +622,9 @@ function LoginFields({ initialBreach }: EntryFieldsProps) {
 						<Trans>Add the websites this login covers.</Trans>
 					</p>
 				)}
+				<p aria-live="polite" className="sr-only">
+					{urlSort.announcement}
+				</p>
 			</div>
 
 			{/* The credential itself. Without a heading of their own these read as

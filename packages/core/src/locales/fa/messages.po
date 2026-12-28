@@ -3678,7 +3678,7 @@ msgstr "گزینه‌های بیشتر"
 msgid "Move"
 msgstr "انتقال"
 
-#: packages/core/src/app/entry-modes/custom-fields.tsx
+#: packages/core/src/app/components/ui/sort-row.tsx
 msgid "Move {name}"
 msgstr "انتقال {name}"
 

@@ -8,6 +8,7 @@ import {
 	partsEqual,
 	partsOf,
 	stampedPlaintext,
+	URL_ORDER,
 	withPartStamps,
 } from "./parts";
 
@@ -217,6 +218,23 @@ describe("withPartStamps", () => {
 		);
 		expect(eff(next).items.tags).toEqual({ work: s1, travel: at(5) });
 		expect(eff(next).parts).toEqual(base.partStamps);
+	});
+
+	it("stamps a new website order, and keeps the stamp through later edits", () => {
+		const [a, b, c] = ["https://a.test", "https://b.test", "https://c.test"];
+		const write = (prev: Entry, urls: string[], wall: number) =>
+			withPartStamps(
+				{ ...prev, urls } as Entry,
+				{ data: prev, version: { hlc: prev.partStampsAt! } },
+				at(wall),
+			);
+		const first = { ...base, urls: [a, b] } as Entry;
+		const added = write(first, [a, b, c], 5);
+		expect(added.partStamps?.[URL_ORDER]).toBeUndefined();
+		expect(write(added, [a, c], 6).partStamps?.[URL_ORDER]).toBeUndefined();
+		const moved = write(added, [c, a, b], 7);
+		expect(moved.partStamps?.[URL_ORDER]).toEqual(at(7));
+		expect(write(moved, [c, a], 8).partStamps?.[URL_ORDER]).toEqual(at(7));
 	});
 
 	it("discards stamps the caller supplied", () => {

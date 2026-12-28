@@ -438,6 +438,74 @@ describe("combineSiblings", () => {
 	});
 });
 
+describe("website order", () => {
+	const [A, B, C, D] = ["https://a.test", "https://b.test", "https://c.test", "https://d.test"];
+	const base = created(login({ notes: "n0", urls: [A, B, C] }), at(10, "a"));
+	const urls = async (...s: Sibling[]) => as(await combineSiblings(s))?.urls;
+
+	it("a reorder survives a later edit of something else", async () => {
+		const x = edit(base, { urls: [C, A, B] }, at(20, "a"));
+		const y = edit(base, { notes: "ny" }, at(30, "b"));
+		const c = await combineSiblings([x, y]);
+		expect(as(c)).toMatchObject({ urls: [C, A, B], notes: "ny" });
+	});
+
+	it("both reorder: never a conflict, the later one wins", async () => {
+		const x = edit(base, { urls: [C, A, B] }, at(20, "a"));
+		const y = edit(base, { urls: [B, A, C] }, at(30, "b"));
+		expect(await urls(x, y)).toEqual([B, A, C]);
+		expect(await urls(y, x)).toEqual([B, A, C]);
+	});
+
+	it("keeps the other device's added and removed websites", async () => {
+		const x = edit(base, { urls: [C, A, B] }, at(20, "a"));
+		const y = edit(base, { urls: [B, C, D] }, at(30, "b"));
+		expect(await urls(x, y)).toEqual([C, B, D]);
+	});
+
+	it("a website added at the top stays there", async () => {
+		const x = edit(base, { urls: [D, A, B, C] }, at(20, "a"));
+		const y = edit(base, { notes: "ny" }, at(30, "b"));
+		expect(await urls(x, y)).toEqual([D, A, B, C]);
+	});
+
+	it("a reorder of an order the other device had already changed wins", async () => {
+		const first = edit(base, { urls: [C, A, B] }, at(20, "a"));
+		const again = edit(first, { urls: [B, C, A] }, at(25, "a"));
+		const other = edit(first, { notes: "ny" }, at(30, "b"));
+		expect(await urls(again, other)).toEqual([B, C, A]);
+	});
+
+	it("an order a resolution kept survives an edit of the version it dropped", async () => {
+		const dropped = edit(base, { urls: [C, A, B], password: "px" }, at(20, "a"));
+		const kept = edit(base, { password: "py" }, at(30, "b"));
+		const resolved = resolveKeep(kept, [dropped], at(40, "b"));
+		const later = edit(dropped, { name: "nz" }, at(50, "a"));
+		expect(await urls(resolved, later)).toEqual([A, B, C]);
+	});
+
+	it("leaves the order of tags to the later version, as before", async () => {
+		const tagged = created(login({ urls: [A, B, C], tags: ["t1"] }), at(10, "a"));
+		const x = edit(tagged, { urls: [C, A, B], tags: ["t1", "t2"] }, at(20, "a"));
+		const y = edit(tagged, { tags: ["t1", "t3"] }, at(30, "b"));
+		const c = await combineSiblings([x, y]);
+		expect(as(c)).toMatchObject({ urls: [C, A, B], tags: ["t1", "t3", "t2"] });
+	});
+
+	it("a third version folded in still sees the reorder", async () => {
+		const x = edit(base, { urls: [C, A, B] }, at(20, "a"));
+		const y = edit(base, { notes: "ny" }, at(30, "b"));
+		const z = edit(base, { name: "nz" }, at(40, "c"));
+		expect(await urls(x, y, z)).toEqual([C, A, B]);
+	});
+
+	it("an older build's edit doesn't count as a reorder", async () => {
+		const x = edit(base, { urls: [C, A, B] }, at(20, "a"));
+		const y = phaseAEdit(base, {}, at(30, "b"));
+		expect(await urls(x, y)).toEqual([C, A, B]);
+	});
+});
+
 describe("combinePayload", () => {
 	const base = created(login({ notes: "n0" }), at(10, "a"));
 	/** Ciphertext is the plaintext, so sealing and opening are visible. */

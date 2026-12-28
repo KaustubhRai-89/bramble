@@ -3678,7 +3678,7 @@ msgstr "更多选项"
 msgid "Move"
 msgstr "移动"
 
-#: packages/core/src/app/entry-modes/custom-fields.tsx
+#: packages/core/src/app/components/ui/sort-row.tsx
 msgid "Move {name}"
 msgstr "移动 {name}"
 

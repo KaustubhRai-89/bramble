@@ -12,4 +12,5 @@ Open an app straight from its login.
 - At larger text sizes, the status bar no longer covers an open menu.
 - The last sync time now counts the mailbox, not only direct syncs between devices.
 - Turning the mailbox off and back on no longer misses changes made in between.
+- Drag a login's websites into the order you want.
 - Various fixes and UI improvements.

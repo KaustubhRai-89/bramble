@@ -18,6 +18,7 @@ import {
 	type PartStamps,
 	partsEqual,
 	partsOf,
+	URL_ORDER,
 } from "../vault/parts";
 import { withSupersededPasswords } from "../vault/password-changelog";
 import type { EncryptedEntry } from "../vault-format";
@@ -38,8 +39,9 @@ export const COMBINE_CONCURRENT_EDITS = true;
 /** The combine rules' version; a newer one's result descends from an older one's. 2: an icon
  *  changed on both sides never conflicts (chooseIcon). 3: custom fields that differ only in which
  *  recovery codes are marked used combine (combineUsedMarks). 4: accepted risks changed on both
- *  sides never conflict (chooseLater). 5: a remembered strength score is not a part. */
-export const COMBINE_RULES_VERSION = 5;
+ *  sides never conflict (chooseLater). 5: a remembered strength score is not a part. 6: a login's
+ *  websites keep the order they were last put in (urlOrder). */
+export const COMBINE_RULES_VERSION = 6;
 
 /** One version of an entry, sealed and decrypted. */
 export interface Sibling {
@@ -135,6 +137,17 @@ function chooseLater(a: Side, b: Side, part: string): "a" | "b" {
 	return !sb || (sa && compareHlc(sa, sb) >= 0) ? "a" : "b";
 }
 
+/** Whose order a login's websites take: a reorder the other side never saw wins, the later of two.
+ *  Never a conflict. With neither, the higher stamp's. */
+function urlOrder(a: Side, b: Side): { from: Side; stamp: Hlc | undefined } {
+	const sa = a.parts[URL_ORDER];
+	const sb = b.parts[URL_ORDER];
+	const bIsNews = sb && !seen(sb, b, a);
+	const aIsNews = sa && !seen(sa, a, b);
+	const from = bIsNews && (!aIsNews || compareHlc(sb, sa) > 0) ? b : a;
+	return { from, stamp: sa && sb ? later(sa, sb) : (sa ?? sb) };
+}
+
 /** The stamp an item on both sides keeps: a stale side's claim yields to an add it has seen. */
 function itemStamp(a: Side, sa: Hlc, b: Side, sb: Hlc): Hlc {
 	if (a.stale && seen(sb, b, a)) return sb;
@@ -172,6 +185,7 @@ function combinePair(a: Side, b: Side): Side | null {
 	const out: Record<string, unknown> = { ...a.data };
 	const parts: PartStamps = {};
 	let credentialFrom = a;
+	names.delete(URL_ORDER);
 	for (const name of [...names].sort()) {
 		const pick =
 			choosePart(a, b, name, aParts.get(name), bParts.get(name)) ??
@@ -200,6 +214,8 @@ function combinePair(a: Side, b: Side): Side | null {
 		const stamp = partStamp(from, name);
 		if (stamp) parts[name] = stamp;
 	}
+	const order = urlOrder(a, b);
+	if (order.stamp) parts[URL_ORDER] = order.stamp;
 	const items = {} as Record<ItemList, Record<string, Hlc>>;
 	for (const list of ITEM_LISTS) {
 		const aItems = itemsOf(a.data as unknown as EntryData, list);
@@ -222,6 +238,11 @@ function combinePair(a: Side, b: Side): Side | null {
 			if (aItems.has(key) || seen(sb, b, a)) continue;
 			if (b.stale) return null;
 			kept.push([key, item, sb]);
+		}
+		if (list === "urls" && order.from === b) {
+			const keys = new Set([...bItems.keys(), ...aItems.keys()]);
+			const place = new Map([...keys].map((key, i) => [key, i]));
+			kept.sort(([x], [y]) => (place.get(x) as number) - (place.get(y) as number));
 		}
 		items[list] = Object.fromEntries(kept.map(([key, , stamp]) => [key, stamp]));
 		if (kept.length > 0) out[list] = kept.map(([, item]) => item);

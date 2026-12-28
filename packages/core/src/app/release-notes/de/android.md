@@ -12,4 +12,5 @@ version: 0.44.0
 - Bei größeren Textgrößen verdeckt die Statusleiste ein geöffnetes Menü nicht mehr.
 - Der Zeitpunkt der letzten Synchronisierung berücksichtigt jetzt auch das Postfach, nicht nur direkte Synchronisierungen zwischen Geräten.
 - Wenn Sie das Postfach ausschalten und wieder einschalten, gehen keine in der Zwischenzeit vorgenommenen Änderungen mehr verloren.
+- Ziehen Sie die Websites eines Logins in die gewünschte Reihenfolge.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

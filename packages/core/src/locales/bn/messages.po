@@ -4486,7 +4486,7 @@ msgstr "আরও অপশন"
 msgid "Move"
 msgstr "সরান"
 
-#: packages/core/src/app/entry-modes/custom-fields.tsx
+#: packages/core/src/app/components/ui/sort-row.tsx
 msgid "Move {name}"
 msgstr "{name} সরান"
 

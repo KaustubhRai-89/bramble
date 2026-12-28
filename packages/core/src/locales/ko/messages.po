@@ -4261,7 +4261,7 @@ msgstr "추가 옵션"
 msgid "Move"
 msgstr "이동"
 
-#: packages/core/src/app/entry-modes/custom-fields.tsx
+#: packages/core/src/app/components/ui/sort-row.tsx
 msgid "Move {name}"
 msgstr "{name} 이동"
 

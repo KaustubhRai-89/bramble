@@ -12,4 +12,5 @@ Abra una aplicación directamente desde su inicio de sesión.
 - Con tamaños de texto más grandes, la barra de estado ya no cubre un menú abierto.
 - La hora de la última sincronización ahora tiene en cuenta el buzón, no solo las sincronizaciones directas entre dispositivos.
 - Desactivar el buzón y volver a activarlo ya no omite los cambios realizados en ese intervalo.
+- Arrastre los sitios web de un inicio de sesión al orden que desee.
 - Varias correcciones y mejoras de la interfaz.

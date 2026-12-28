@@ -2,6 +2,7 @@ Novedades de esta versión:
 
 - La hora de la última sincronización ahora tiene en cuenta el buzón, no solo las sincronizaciones directas entre dispositivos.
 - Desactivar el buzón y volver a activarlo ya no omite los cambios realizados en ese intervalo.
+- Arrastre los sitios web de un inicio de sesión al orden que desee.
 - Varias correcciones y mejoras de la interfaz.
 
 No es necesario crear una cuenta y todo lo que sale de su dispositivo está cifrado de extremo a extremo.

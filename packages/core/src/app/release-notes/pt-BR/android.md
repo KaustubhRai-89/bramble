@@ -12,4 +12,5 @@ Abra um app direto do seu login.
 - Em tamanhos de texto maiores, a barra de status não cobre mais um menu aberto.
 - O horário da última sincronização agora considera a caixa de correio, e não apenas as sincronizações diretas entre dispositivos.
 - Desativar e reativar a caixa de correio não perde mais as alterações feitas nesse meio tempo.
+- Arraste os sites de um login para ordená-los como quiser.
 - Várias correções e melhorias na interface.

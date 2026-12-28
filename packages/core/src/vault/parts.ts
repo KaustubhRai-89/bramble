@@ -40,6 +40,20 @@ const NOT_PARTS = new Set<string>([
 	...ITEM_LISTS,
 ]);
 
+/** The stamp, among `partStamps`, of the write that last changed the order of a login's websites.
+ *  It has no value of its own, so builds before combine rules version 6 carry it untouched. */
+export const URL_ORDER = "order:urls";
+
+/** Whether `next` is more than `prev` with items removed and new ones added at the end. */
+function reordered(prev: EntryData, next: EntryData): boolean {
+	const before = itemsOf(prev, "urls");
+	const items = itemsOf(next, "urls");
+	const after = [...items.keys()];
+	const kept = [...before.keys()].filter((k) => items.has(k));
+	const expected = [...kept, ...after.filter((k) => !before.has(k))];
+	return expected.some((k, i) => k !== after[i]);
+}
+
 /** The part name of a field named like one of its type's groups, so it can't take its place. */
 const FIELD_PART = "field:";
 
@@ -140,7 +154,8 @@ export function effectivePartStamps(
 
 /**
  * Stamp a new entry's parts and items against the version it replaces: unchanged parts keep their
- * stamp, changed ones (cleared included) take `hlc`, new items take `hlc`, removed items go.
+ * stamp, changed ones (cleared included) take `hlc`, new items take `hlc`, removed items go. A
+ * change to the order of the websites takes `hlc` too, under URL_ORDER.
  *
  * A resolution also replaces the versions the user chose against (`superseded`): wherever one of
  * them disagrees, the kept value is a choice made at `hlc`, so it takes `hlc` too. Keeping the old
@@ -173,6 +188,8 @@ export function withPartStamps(
 			if (value === undefined || compareHlc(stamp, hlc) !== 0) partStamps[name] = stamp;
 		} else if (value === undefined && (stamp || chosen)) partStamps[name] = hlc;
 	}
+	const replaced = [...(prev ? [prev.data] : []), ...superseded];
+	if (replaced.some((data) => reordered(data, next))) partStamps[URL_ORDER] = hlc;
 	const itemStamps: ItemStamps = {};
 	for (const list of ITEM_LISTS) {
 		const otherItems = superseded.map((data) => itemsOf(data, list));
