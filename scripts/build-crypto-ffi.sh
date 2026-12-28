@@ -32,7 +32,8 @@ lib_name="vault_crypto"            # cdylib/staticlib stem (libvault_crypto.*)
 ffi="--no-default-features --features ffi"
 # The apps that attach files also scrub their metadata (docs/attachment-metadata-scrubbing.md). The
 # AutoFill extensions' slim glue stays on plain `ffi`, so their binaries leave the scrubber out.
-ffi_android="--no-default-features --features ffi,scrub"
+# Android's autofill service also opens the vault file itself (src/vault_file.rs).
+ffi_android="--no-default-features --features ffi,scrub,vault-file"
 # iOS additionally builds the native WebRTC data channel (its WKWebView on capacitor://
 # has no RTCPeerConnection). Android's WebView has WebRTC, so its build stays lean and
 # pays no webrtc-rs size. So: Swift bindings + the iOS staticlib carry `webrtc`; Kotlin

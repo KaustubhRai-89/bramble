@@ -50,6 +50,8 @@ scrub = ["dep:crc32fast", "dep:lopdf"]
 scrub-wasm = ["scrub", "dep:wasm-bindgen", "dep:js-sys", "getrandom/wasm_js", "lopdf/wasm_js"]
 # One-time codes (src/totp.rs): the AutoFill extensions and Android through `ffi`, and the desktop.
 totp = ["dep:sha1"]
+# Reading a vault file (src/vault_file.rs). Android alone opens one outside the webview.
+vault-file = []
 # Native FFI binding layer: uniffi -> Swift + Kotlin for the iOS autofill credential
 # provider and Lockdown-Mode-safe (JIT-free) main-app crypto. Inherits snow/k256 from
 # `native` so sync handshake + nostr run natively on device (no WASM under Lockdown Mode).

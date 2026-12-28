@@ -96,8 +96,8 @@ understand. Rejected.
 **C. A new self-describing slot kind (rpID and PIN flag in the file).** It would fix "the file does
 not say which rpID a slot uses". But an older build reads it as opaque and cannot unlock with it: a
 vault with the master password off, opened by an older build or restored from a backup into one,
-would be down to its emergency code. It also means changing the native readers (core-rust,
-Android's `VaultFormat.kt`). The rpID is recorded in the local key labels instead (below).
+would be down to its emergency code. It also means changing the native readers in core-rust.
+The rpID is recorded in the local key labels instead (below).
 Rejected.
 
 Two variants of A were also rejected:

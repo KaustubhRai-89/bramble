@@ -91,7 +91,6 @@ apply from: 'capacitor.build.gradle'
 // Cases the unit tests share with the other apps (Vectors.kt), so a change to one reruns them.
 tasks.withType(Test).configureEach {
     inputs.files(
-        "$rootDir/../../../packages/core/src/vault-format.vectors.json",
         "$rootDir/../../../clients/extension/src/background/webauthn-json.vectors.json"
     )
 }

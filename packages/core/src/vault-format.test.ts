@@ -318,7 +318,7 @@ describe("verifierPrefix", () => {
 	});
 });
 
-// Files every reader of the format must agree on; Android's VaultFormat.kt runs them too.
+// Files every reader of the format must agree on; core-rust's vault_file.rs (Android) runs them too.
 describe("vault-format.vectors.json", () => {
 	const base64 = (v: unknown) => (v instanceof Uint8Array ? bytesToBase64(v) : v);
 
