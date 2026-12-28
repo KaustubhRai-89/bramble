@@ -117,8 +117,10 @@ fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
 }
 
 /// After `otpauth://`: `<kind>/<label>?<params>`. Parameter names are read case-insensitively,
-/// and a later one wins, as `URLSearchParams` into a map does.
+/// and a later one wins, as `URLSearchParams` into a map does. Tabs and line breaks go first, as
+/// `new URL` drops them wherever they are.
 fn parse_otpauth(rest: &str) -> Option<Totp> {
+    let rest = Zeroizing::new(rest.replace(['\t', '\n', '\r'], ""));
     let rest = rest.split('#').next().unwrap_or_default();
     let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
     let kind = path

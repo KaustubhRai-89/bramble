@@ -92,6 +92,31 @@
 			"codes": ["1124302495", "0713639456", "1930228093", "1186539320", "0154098039"]
 		},
 		{
+			"name": "line break inside a parameter name",
+			"key": "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&algor\nithm=SHA256&digits=8",
+			"codes": ["36344551", "03650964", "32488545", "25916370", "46325319"]
+		},
+		{
+			"name": "tab and CRLF inside parameters",
+			"key": "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&algorithm=SHA\t256&dig\r\nits=8",
+			"codes": ["36344551", "03650964", "32488545", "25916370", "46325319"]
+		},
+		{
+			"name": "line break inside the type",
+			"key": "otpauth://to\ntp/X?secret=JBSWY3DPEHPK3PXP&digits=8",
+			"codes": ["41996554", "33071271", "94742275", "28890699", "94752434"]
+		},
+		{
+			"name": "line break inside a percent escape",
+			"key": "otpauth://totp/X?secret=JBSW%2\n0Y3DPEHPK3PXP&digits=8",
+			"codes": ["41996554", "33071271", "94742275", "28890699", "94752434"]
+		},
+		{
+			"name": "encoded line break inside a parameter name",
+			"key": "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&algor%0Aithm=SHA256&digits=8",
+			"codes": ["41996554", "33071271", "94742275", "28890699", "94752434"]
+		},
+		{
 			"name": "escaped parameter name",
 			"key": "otpauth://totp/X?%73ecret=JBSWY3DPEHPK3PXP",
 			"codes": ["996554", "071271", "742275", "890699", "752434"]
