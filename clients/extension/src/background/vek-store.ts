@@ -42,6 +42,10 @@ let activeId: string | null = null; // in-memory mirror of ACTIVE_VAULT_SESSION_
 // active-vault change, or replacement advances this before doing any await, so an older async
 // crypto reply can never resurrect a VEK after the newer operation has completed.
 let mutationEpoch = 0;
+// The last change that ended every earlier installation, and each vault's own last lock, which ends
+// only that vault's: an unlock of another vault under way goes on.
+let invalidatedAt = 0;
+const removedAt = new Map<string, number>();
 // chrome.storage writes are asynchronous and otherwise unordered across overlapping unlock and
 // lock paths. Serialize their in-memory + durable commit so a later epoch can never leave an
 // earlier VEK resident or persisted after it wins.
@@ -171,7 +175,8 @@ export function replacesVek(type: string): boolean {
 
 /** Start a VEK-state mutation and invalidate every earlier in-flight installation. */
 export function beginVekMutation(): number {
-	return ++mutationEpoch;
+	invalidatedAt = ++mutationEpoch;
+	return mutationEpoch;
 }
 
 /** Snapshot used by callers that do not themselves start a key-state transition. */
@@ -181,8 +186,11 @@ export function vekMutationSnapshot(): number {
 
 /** Whether an async key installation still belongs to the newest mutation. */
 export function vekMutationIsCurrent(epoch: number): boolean {
-	return epoch === mutationEpoch;
+	return epoch >= invalidatedAt;
 }
+
+const installIsCurrent = (vaultId: string, epoch: number): boolean =>
+	vekMutationIsCurrent(epoch) && epoch >= (removedAt.get(vaultId) ?? 0);
 
 /**
  * Rebuild the map + MRU + active id from session on service-worker start. A bare legacy
@@ -289,9 +297,18 @@ export function activeVaultLocked(): boolean {
 	return persistencePoisoned || lockMarkerPresent || activeId === null || !veks.has(activeId);
 }
 
-/** Unlocked vault ids, most-recently-unlocked first (filtered to those still holding a VEK). */
+/** Unlocked vault ids, most recently used first. Goes by the keys held, so no lock misses one the
+ * list has lost. */
 export function unlockedMru(): string[] {
-	return mru.filter((id) => veks.has(id));
+	if (persistencePoisoned || lockMarkerPresent) return [];
+	return [...new Set([...mru, ...veks.keys()])].filter((id) => veks.has(id));
+}
+
+/** Move an open vault to the front of the list. In memory: a worker that restarts goes by the
+ * unlocks again, which only the order of the others hangs on. */
+export function noteUsed(vaultId: string): void {
+	if (veks.has(vaultId) && mru[0] !== vaultId)
+		mru = [vaultId, ...mru.filter((id) => id !== vaultId)];
 }
 
 // --- writes (persist to session; callers await when ordering matters) ---
@@ -303,7 +320,7 @@ export async function setVek(
 	expectedEpoch: number = mutationEpoch,
 ): Promise<boolean> {
 	return serializeMutation(async () => {
-		if (!vekMutationIsCurrent(expectedEpoch)) return false;
+		if (!installIsCurrent(vaultId, expectedEpoch)) return false;
 		if (persistencePoisoned) throw new Error(`${CRYPTO_PERSISTENCE_FAILED}: requires lock cleanup`);
 		const key = vekKey(vaultId);
 		durableVekCandidates.add(key);
@@ -321,7 +338,7 @@ export async function setVek(
 			await rollbackInstall(vaultId);
 			throw persistenceError("install", cause);
 		}
-		if (vekMutationIsCurrent(expectedEpoch)) return true;
+		if (installIsCurrent(vaultId, expectedEpoch)) return true;
 		// A newer transition began while the storage write was in flight. Roll back before
 		// releasing the queue, so the following lock/replacement cannot observe this VEK.
 		await rollbackInstall(vaultId);
@@ -329,9 +346,11 @@ export async function setVek(
 	});
 }
 
-/** Forget one vault's VEK (a per-vault lock); other vaults stay unlocked. */
+/** Forget one vault's VEK (its auto-lock timer); other vaults stay unlocked, and an unlock of one of
+ * them that is under way goes on. */
 export async function removeVek(vaultId: string): Promise<void> {
-	beginVekMutation();
+	removedAt.set(vaultId, ++mutationEpoch);
+	if (vaultId === activeId) beginVekMutation();
 	await serializeMutation(async () => {
 		if (persistencePoisoned) throw new Error(`${CRYPTO_PERSISTENCE_FAILED}: requires lock cleanup`);
 		const key = vekKey(vaultId);

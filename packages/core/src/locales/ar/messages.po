@@ -6801,6 +6801,10 @@ msgstr "افتح خزنتك باستخدام بصمتك أو وجهك"
 msgid "Unlock your vault using your passcode"
 msgstr "افتح خزنتك باستخدام رمز الدخول"
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Unlocked"
+msgstr "مفتوحة"
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Unlocking counts as confirming it's you until the vault locks."
 msgstr "يُعدّ الفتح تأكيدًا على هويتك حتى تُقفل الخزنة."

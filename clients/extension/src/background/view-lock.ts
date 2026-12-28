@@ -3,7 +3,7 @@
 import { api } from "../platform-api";
 import { sendToOffscreen } from "./offscreen-client";
 import { getAutoLockMinutes } from "./prefs";
-import { clearSession, vaultLocked } from "./session";
+import { anyVaultOpen, clearSession, sessionHydration } from "./session";
 import { CLOSE_DEBOUNCE_MS } from "./view-lock-windows";
 
 // "Immediate" auto-lock (pref.autoLockMinutes < 0): the vault is only unlocked while an
@@ -56,7 +56,8 @@ async function runCheck(): Promise<void> {
 	timer = undefined;
 	if (openViews.size > 0) return; // a view (re)opened before the timer fired
 	if (Date.now() < graceUntil) return scheduleCheck(); // still inside a pop-out handoff window
-	if (vaultLocked()) return; // already locked: don't spin the offscreen back up
+	await sessionHydration;
+	if (!anyVaultOpen()) return; // already locked: don't spin the offscreen back up
 	if ((await getAutoLockMinutes()) >= 0) return; // only "Immediate" (< 0) locks on close
 	if (await aTabIsReloading()) return scheduleCheck();
 	if (openViews.size > 0) return; // it connected while we looked

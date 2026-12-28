@@ -134,6 +134,7 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 		ready,
 		hasVault,
 		isLocked,
+		opening,
 		vaultOpen,
 		switchVault,
 		importEntries,
@@ -391,7 +392,7 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 	});
 
 	// Wait for hydration before rendering, else we flash the wrong state.
-	if (!ready) {
+	if (!ready || opening) {
 		return (
 			<Shell onClose={onClose}>
 				<div className="flex justify-center py-12">

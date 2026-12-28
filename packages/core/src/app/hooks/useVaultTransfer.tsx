@@ -72,8 +72,8 @@ const VaultTransferContext = createContext<VaultTransferApi>({
 export const useVaultTransfer = () => useContext(VaultTransferContext);
 
 /**
- * Moves and copies between vaults, which take two unlocks because one vault's key is held at a
- * time. The carry waits here, above the router, while the target is unlocked. A move's source
+ * Moves and copies between vaults. The one they go to may need unlocking first, so the carry waits
+ * here, above the router, until it's open. A move's source
  * deletes what moved the next time it is open, once the target has said it holds every entry.
  * See docs/multiple-vaults.md "Moving and copying entries between vaults".
  */
@@ -86,17 +86,21 @@ export function VaultTransferProvider({
 }) {
 	const { storage, crypto, files, shell } = usePlatform();
 	const canPopOut = useCan("popOut");
-	const { activeId, vaults, selectVault } = useVaultRegistry();
+	const { activeId, vaults } = useVaultRegistry();
 	const { isLocked, conflicts } = useVault();
 	const actions = useVaultActions();
 	const synced = useSyncedSettings();
 	const toast = useToast();
 	const { t } = useLingui();
-	const [pending, setPending] = useState<PendingTransfer | null>(null);
-	// `armed` once the source is locked: until then the vault open is the one the carry left.
-	const carried = useRef<{ pending: PendingTransfer; carry: Carry; armed: boolean } | null>(null);
+	// `armed` once the switch has been asked for: until then the vault on screen is the one the carry
+	// left. State, so an effect that runs late can't pair it with a vault from an earlier render.
+	const [pending, setPending] = useState<(PendingTransfer & { armed: boolean }) | null>(null);
+	const carried = useRef<{ pending: PendingTransfer; carry: Carry } | null>(null);
 	const handedRef = useRef(handed);
 	const busy = useRef(false);
+	// Set when a run found another still going: that one starts the next as it ends.
+	const waitingRun = useRef(false);
+	const [run, setRun] = useState(0);
 	const settledFor = useRef<string | null>(null);
 	const vaultsRef = useRef(vaults);
 	vaultsRef.current = vaults;
@@ -149,17 +153,15 @@ export function VaultTransferProvider({
 				);
 			}
 			const next = { id, from, into, keep };
-			const waiting = { pending: next, carry, armed: false };
-			carried.current = waiting;
-			setPending(next);
+			carried.current = { pending: next, carry };
+			setPending({ ...next, armed: false });
 			try {
 				await actions.switchVault(into);
 			} catch (e) {
 				drop();
 				throw e;
 			}
-			waiting.armed = true;
-			setPending({ ...next });
+			setPending({ ...next, armed: true });
 		},
 		[activeId, actions, files, conflicts, storage, vaultCrypto, drop, canPopOut, shell],
 	);
@@ -167,8 +169,8 @@ export function VaultTransferProvider({
 	const cancel = useCallback(() => {
 		const from = carried.current?.pending.from;
 		drop();
-		if (from) selectVault(from);
-	}, [drop, selectVault]);
+		if (from) void actions.showVault(from);
+	}, [drop, actions]);
 
 	/** Finish this vault's own landed moves out: false when its list couldn't be read, kept for
 	 * the next open. */
@@ -243,10 +245,15 @@ export function VaultTransferProvider({
 
 	// Each vault, once open: first its own moves out, then any carry into it, in that order, so a
 	// carry never folds into an entry a landed move is about to delete (moving one straight back).
-	// biome-ignore lint/correctness/useExhaustiveDependencies: pending re-runs this once the carry is armed
+	// biome-ignore lint/correctness/useExhaustiveDependencies: run re-runs this once one it waited for ends
 	useEffect(() => {
-		if (isLocked || !synced.ready || !activeId || busy.current) return;
-		const armed = carried.current?.armed ? carried.current : null;
+		if (isLocked || !synced.ready || !activeId) return;
+		if (busy.current) {
+			waitingRun.current = true;
+			return;
+		}
+		const armed =
+			pending?.armed && carried.current?.pending.id === pending.id ? carried.current : null;
 		if (armed && armed.pending.into !== activeId) drop();
 		const waiting = armed?.pending.into === activeId ? armed : null;
 		const needsSettle = settledFor.current !== activeId;
@@ -284,8 +291,24 @@ export function VaultTransferProvider({
 			}
 		})().finally(() => {
 			busy.current = false;
+			if (!waitingRun.current) return;
+			waitingRun.current = false;
+			setRun((n) => n + 1);
 		});
-	}, [pending, activeId, isLocked, synced.ready, settle, start, place, drop, toast, nameOf, t]);
+	}, [
+		pending,
+		run,
+		activeId,
+		isLocked,
+		synced.ready,
+		settle,
+		start,
+		place,
+		drop,
+		toast,
+		nameOf,
+		t,
+	]);
 
 	const value = useMemo(() => ({ pending, start, cancel }), [pending, start, cancel]);
 	return <VaultTransferContext.Provider value={value}>{children}</VaultTransferContext.Provider>;

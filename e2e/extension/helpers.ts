@@ -297,11 +297,14 @@ export async function lock(page: Page) {
 	await expect(page.getByLabel("Master password", { exact: true })).toBeVisible();
 }
 
-/** Lock the way the idle timer does, by firing the background's auto-lock alarm. */
+/** Run out the auto-lock timer of the vault on screen, by firing its alarm. */
 export async function autoLock(context: BrowserContext, page: Page) {
 	const [sw] = context.serviceWorkers();
 	if (!sw) throw new Error("no extension service worker");
-	await sw.evaluate(() => chrome.alarms.create("vault:autolock", { when: Date.now() }));
+	await sw.evaluate(async () => {
+		const { "vault.activeId": id } = await chrome.storage.session.get("vault.activeId");
+		await chrome.alarms.create(`vault:autolock:${id}`, { when: Date.now() });
+	});
 	await expect(page.getByLabel("Master password", { exact: true })).toBeVisible();
 }
 

@@ -8407,6 +8407,10 @@ msgstr "Entsperren Sie Ihren Tresor mit Ihrem Passcode"
 #~ msgid "Unlock your vault with your security key"
 #~ msgstr "Mit Sicherheitsschlüssel entsperren"
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Unlocked"
+msgstr "Entsperrt"
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Unlocking counts as confirming it's you until the vault locks."
 msgstr "Das Entsperren gilt als Bestätigung, dass Sie es sind, bis der Tresor gesperrt wird."

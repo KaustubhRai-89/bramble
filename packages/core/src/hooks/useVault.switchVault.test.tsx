@@ -1,7 +1,8 @@
 /** @vitest-environment happy-dom */
-// Switching from the header: lock, then the other vault's unlock screen, whose "Unlock on open"
-// may prompt because the user asked to open it. The vault being left must never look like it was
-// auto-locked, or its own prompt would fire on the way out. See docs/multiple-vaults.md.
+// Switching from the header. Where one key is held at a time: lock, then the other vault's unlock
+// screen, whose "Unlock on open" may prompt because the user asked to open it. The vault being left
+// must never look like it was auto-locked, or its own prompt would fire on the way out. Where each
+// vault's key is held apart, the one left stays open. See docs/multiple-vaults.md.
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { cleanup, render, waitFor } from "@testing-library/react";
@@ -33,7 +34,8 @@ vi.mock("../vault-format", async (importOriginal) => ({
 	encodeVaultBlob: () => new Uint8Array([1, 2, 3]),
 }));
 
-function makePlatform() {
+/** `open`: the vaults whose keys are held, on a platform that holds each apart. */
+function makePlatform({ open }: { open?: Set<string> } = {}) {
 	const meta = new Map<string, unknown>([
 		[
 			VAULT_REGISTRY_KEY,
@@ -46,7 +48,38 @@ function makePlatform() {
 		],
 	]);
 	let externalLock: ((cause?: ExternalLockCause) => void) | undefined;
-	const lock = vi.fn(async () => externalLock?.());
+	const lock = vi.fn(async () => {
+		open?.clear();
+		externalLock?.();
+	});
+	const calls: string[] = [];
+	const crypto = {
+		isLocked: async () => false,
+		onExternalLock: (cb: (cause?: ExternalLockCause) => void) => {
+			externalLock = cb;
+			return () => {};
+		},
+		onExternalChange: () => () => {},
+		unwrapVekPassword: async () => true,
+		decryptWithVek: async () => JSON.stringify({ entries: [], tombstones: [] }),
+		decryptEntries: async () => [],
+		// As desktop's adapter: the lock is announced before lock() resumes.
+		lock,
+	};
+	const heldApart = open && {
+		withVault: (id: string) => ({
+			...crypto,
+			isLocked: async () => !open.has(id),
+			unwrapVekPassword: async () => {
+				open.add(id);
+				return true;
+			},
+			closeVault: async () => {
+				calls.push(`close ${id}`);
+				open.delete(id);
+			},
+		}),
+	};
 	const platform = {
 		target: "desktop",
 		storage: {
@@ -54,40 +87,36 @@ function makePlatform() {
 			setMeta: async (k: string, v: unknown) => void meta.set(k, v),
 			removeMeta: async (k: string) => void meta.delete(k),
 			hasVault: async () => true,
+			// Opens what is held on mount, as a reopened window does.
+			...(open ? { hasVaultHandle: async () => true } : {}),
 			readVaultBlob: async () => new Uint8Array([1]),
 			writeVaultBlob: async () => {},
 			restoreVaultFromBackup: async () => false,
 			readQuarantine: async () => null,
 			writeQuarantine: async () => {},
 		},
-		crypto: {
-			isLocked: async () => false,
-			onExternalLock: (cb: (cause?: ExternalLockCause) => void) => {
-				externalLock = cb;
-				return () => {};
-			},
-			onExternalChange: () => () => {},
-			unwrapVekPassword: async () => true,
-			decryptWithVek: async () => JSON.stringify({ entries: [], tombstones: [] }),
-			decryptEntries: async () => [],
-			// As desktop's adapter: the lock is announced before lock() resumes.
-			lock,
-		},
+		crypto: { ...crypto, ...heldApart },
 		autofill: { clearIndex: async () => {}, setIndex: async () => {} },
 		shell: {
-			setActiveVault: async () => {},
+			setActiveVault: async (id: string | null) => void calls.push(`active ${id}`),
+			notifyVaultOpened: async (id: string) => void calls.push(`opened ${id}`),
 			getActiveVault: async () => "vault-1",
 			onSyncStatus: () => () => {},
 			flushPendingCornerCapture: async () => false,
 		},
 		clipboard: {},
 	} as unknown as Platform;
-	return { platform, lock };
+	return { platform, lock, calls };
 }
 
 function mount(platform: Platform) {
 	const seen = {
-		renders: [] as { activeId?: string; isLocked: boolean; lockedByUser: boolean }[],
+		renders: [] as {
+			activeId?: string;
+			isLocked: boolean;
+			lockedByUser: boolean;
+			opening: boolean;
+		}[],
 		actions: null as ReturnType<typeof useVaultActions> | null,
 		state: null as ReturnType<typeof useVault> | null,
 		registry: null as ReturnType<typeof useVaultRegistry> | null,
@@ -100,6 +129,7 @@ function mount(platform: Platform) {
 			activeId: seen.registry.activeId,
 			isLocked: seen.state.isLocked,
 			lockedByUser: seen.state.lockedByUser,
+			opening: seen.state.opening,
 		});
 		return null;
 	}
@@ -152,4 +182,56 @@ it("never shows the vault it left as if it had been auto-locked", async () => {
 		.slice(from)
 		.some((r) => r.activeId === "vault-1" && r.isLocked && !r.lockedByUser);
 	expect(leftLooksAutoLocked).toBe(false);
+});
+
+it("leaves the vault it switches from open, and asks for nothing on the way back", async () => {
+	const open = new Set(["vault-1"]);
+	const p = makePlatform({ open });
+	const seen = mount(p.platform);
+	await waitFor(() => expect(seen.state?.isLocked).toBe(false));
+
+	await seen.actions?.switchVault("vault-2");
+	await waitFor(() => expect(seen.registry?.activeId).toBe("vault-2"));
+	expect(seen.state?.isLocked).toBe(true);
+	expect(seen.state?.opening).toBe(false);
+	expect(p.lock).not.toHaveBeenCalled();
+	expect([...open]).toEqual(["vault-1"]);
+	await seen.actions?.unlock("pw");
+	await waitFor(() => expect(seen.state?.isLocked).toBe(false));
+
+	const from = seen.renders.length;
+	p.calls.length = 0;
+	await seen.actions?.switchVault("vault-1");
+	await waitFor(() => expect(seen.registry?.activeId).toBe("vault-1"));
+	await waitFor(() => expect(seen.state?.isLocked).toBe(false));
+	expect([...open]).toEqual(["vault-1", "vault-2"]);
+	// Never a moment that would put up an unlock screen, for either vault.
+	expect(seen.renders.slice(from).filter((r) => r.isLocked && !r.opening)).toEqual([]);
+	// Named as the active vault before it counts as opened, which is refused otherwise.
+	expect(p.calls.indexOf("active vault-1")).toBeGreaterThanOrEqual(0);
+	expect(p.calls.indexOf("active vault-1")).toBeLessThan(p.calls.indexOf("opened vault-1"));
+});
+
+it("opens a vault picked from the list at once if it's open already", async () => {
+	const p = makePlatform({ open: new Set(["vault-1", "vault-2"]) });
+	const seen = mount(p.platform);
+	await waitFor(() => expect(seen.state?.isLocked).toBe(false));
+	seen.registry?.clearSelection();
+	await waitFor(() => expect(seen.registry?.activeId).toBeUndefined());
+
+	await seen.actions?.showVault("vault-2");
+	await waitFor(() => expect(seen.registry?.activeId).toBe("vault-2"));
+	await waitFor(() => expect(seen.state?.isLocked).toBe(false));
+	await waitFor(() => expect(seen.state?.opening).toBe(false));
+});
+
+it("Lock closes the vaults behind the one on screen too", async () => {
+	const open = new Set(["vault-1", "vault-2"]);
+	const p = makePlatform({ open });
+	const seen = mount(p.platform);
+	await waitFor(() => expect(seen.state?.isLocked).toBe(false));
+
+	await seen.actions?.lock();
+	expect(open.size).toBe(0);
+	await waitFor(() => expect(seen.state?.isLocked).toBe(true));
 });

@@ -122,6 +122,7 @@ function makeCrypto(vaultId?: string): CryptoAdapter {
 		withVault: (id: string) => makeCrypto(id),
 
 		lock: () => send("CRYPTO_LOCK"),
+		...(vaultId === undefined ? {} : { closeVault: () => send<void>("CRYPTO_CLOSE_VAULT") }),
 		isLocked: () => send<boolean>("CRYPTO_IS_LOCKED"),
 
 		onExternalLock(callback: () => void) {

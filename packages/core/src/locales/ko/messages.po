@@ -7993,6 +7993,10 @@ msgstr "암호를 사용하여 보관함 잠금 해제"
 #~ msgid "Unlock your vault using your passcode."
 #~ msgstr "암호로 보관함을 잠금 해제하세요."
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Unlocked"
+msgstr "잠금 해제됨"
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Unlocking counts as confirming it's you until the vault locks."
 msgstr "잠금 해제는 보관함이 잠길 때까지 본인 확인으로 간주됩니다."

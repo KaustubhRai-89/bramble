@@ -7,7 +7,16 @@ import { type Platform, PlatformProvider } from "../../context/PlatformContext";
 import { holdLock } from "../entry-save";
 import { type HandedTransfer, useVaultTransfer, VaultTransferProvider } from "./useVaultTransfer";
 
-const h = vi.hoisted(() => ({ calls: [] as string[], synced: false }));
+const h = vi.hoisted(() => ({
+	calls: [] as string[],
+	synced: false,
+	active: "A",
+	/** Held: the read a vault's own moves start with. */
+	reading: null as Promise<void> | null,
+	/** What the switch does before it resolves, with the vault it goes to open already. */
+	onSwitch: null as ((id: string) => void) | null,
+	rerender: () => {},
+}));
 const popOut = vi.fn(async () => {});
 
 vi.mock("../../hooks/useVault", () => {
@@ -18,6 +27,13 @@ vi.mock("../../hooks/useVault", () => {
 		},
 		switchVault: async (id: string) => {
 			h.calls.push(`switch ${id}`);
+			h.onSwitch?.(id);
+			// The vault it goes to renders, and starts on its own moves, before this resolves.
+			if (h.onSwitch) await new Promise((r) => setTimeout(r));
+		},
+		readEntries: () => [],
+		importEntries: async () => {
+			h.calls.push(`import into ${h.active}`);
 		},
 	};
 	return {
@@ -26,7 +42,7 @@ vi.mock("../../hooks/useVault", () => {
 	};
 });
 vi.mock("../../hooks/useVaultRegistry", () => ({
-	useVaultRegistry: () => ({ activeId: "A", vaults: [], selectVault: () => {} }),
+	useVaultRegistry: () => ({ activeId: h.active, vaults: [], selectVault: () => {} }),
 }));
 vi.mock("../../hooks/synced-settings", () => ({ useSyncedSettings: () => ({ ready: h.synced }) }));
 vi.mock("../components/ui/toast", () => ({ useToast: () => ({ show: () => {} }) }));
@@ -38,6 +54,9 @@ beforeAll(() => {
 beforeEach(() => {
 	h.calls = [];
 	h.synced = false;
+	h.active = "A";
+	h.reading = null;
+	h.onSwitch = null;
 	popOut.mockClear();
 });
 afterEach(cleanup);
@@ -52,19 +71,21 @@ function mount({ detached = true, handed }: { detached?: boolean; handed?: Hande
 	}
 	const platform = {
 		target: "chromium",
-		storage: { getMeta: async () => undefined },
+		storage: { getMeta: async () => void (await h.reading) },
 		crypto: {},
 		shell: { isDetached: () => detached, popOut },
 	};
-	render(
+	const tree = () => (
 		<I18nProvider i18n={i18n}>
 			<PlatformProvider platform={platform as unknown as Platform}>
 				<VaultTransferProvider handed={handed}>
 					<Probe />
 				</VaultTransferProvider>
 			</PlatformProvider>
-		</I18nProvider>,
+		</I18nProvider>
 	);
+	const { rerender } = render(tree());
+	h.rerender = () => rerender(tree());
 	return () => api!;
 }
 
@@ -122,4 +143,27 @@ it("leaves a handed move alone when another vault is open", async () => {
 	mount({ handed: { ...copy, from: "C" } });
 	await settle();
 	expect(h.calls).toEqual([]);
+});
+
+it("places what it carries in a vault that was open already, once that one's own moves are done", async () => {
+	h.synced = true;
+	const api = mount();
+	await settle();
+	let done!: () => void;
+	h.onSwitch = (id) => {
+		h.reading = new Promise((r) => {
+			done = r;
+		});
+		h.active = id;
+		h.rerender();
+	};
+	// Outside act, which would hold back the other vault's render until this is over.
+	await api().start(copy);
+	await settle();
+	expect(api().pending).not.toBeNull();
+
+	await act(async () => done());
+	await settle();
+	expect(h.calls).toEqual(["read", "switch B", "read"]);
+	expect(api().pending).toBeNull();
 });

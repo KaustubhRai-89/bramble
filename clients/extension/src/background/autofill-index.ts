@@ -76,37 +76,38 @@ import {
 } from "./prefs";
 import { extensionOnly, type MessageEnvelope, on } from "./router";
 import {
-	type AutofillSessionCapability,
 	type AutofillSessionOwner,
-	autofillSessionCapabilityIsCurrent,
 	autofillSessionIsCurrent,
 	autofillSessionIsStable,
 	autofillSessionOwner,
 	autofillSessionOwnerIsCurrent,
 	autofillSessionSnapshot,
+	getActiveVaultId,
 	scheduleAutoLock,
 	vaultLocked,
 } from "./session";
 import { bytesToBase64, readAndDecodeVault } from "./vault-io";
 import { armViewGrace } from "./view-lock";
 
-// In-memory caches. The decrypted autofill index is never persisted (plaintext
-// secrets); it stays null after a SW restart until the popup re-pushes it via
+// In-memory caches, one per open vault. A decrypted autofill index is never persisted (plaintext
+// secrets); there is none after a SW restart until the popup re-pushes it via
 // AUTOFILL_SET_INDEX or it is rebuilt from disk while the VEK is cached. Its
 // owner is as important as its contents: an older async rebuild must never be
-// usable (or publishable) after a lock/unlock or active-vault replacement.
+// usable (or publishable) after its vault locked, unlocked or changed key.
 type AutofillIndexCache = Readonly<{
 	owner: AutofillSessionOwner;
 	entries: Map<string, BrowserIndexEntry>;
 }>;
 
-let autofillIndex: AutofillIndexCache | null = null;
-let cacheRevision = 0;
-let hydrationInFlight: Readonly<{
-	owner: AutofillSessionOwner;
-	revision: number;
-	promise: Promise<boolean>;
-}> | null = null;
+const indexes = new Map<string, AutofillIndexCache>();
+// Moves on when a vault's index is replaced or dropped, so a rebuild that began before can't land
+// after. Never reset, or a dropped vault's old rebuild would match again.
+const revisions = new Map<string, number>();
+const revisionOf = (vaultId: string): number => revisions.get(vaultId) ?? 0;
+const hydrations = new Map<
+	string,
+	Readonly<{ owner: AutofillSessionOwner; revision: number; promise: Promise<boolean> }>
+>();
 
 /**
  * The card last filled in a tab, so the rest of that page's card boxes default to it.
@@ -328,24 +329,15 @@ function followUpSlots(
 	return pick ? slots.filter((slot) => pick.kinds.has(detailKind(slot))) : null;
 }
 
-function sameOwner(left: AutofillSessionOwner, right: AutofillSessionOwner): boolean {
-	return (
-		left.vaultId === right.vaultId &&
-		left.generation === right.generation &&
-		left.token === right.token
-	);
-}
-
-/** The live index only if it belongs to the current unlocked vault/key session. */
-function currentIndex(): Map<string, BrowserIndexEntry> | null {
-	const owner = autofillSessionOwner();
-	if (owner && autofillIndex && sameOwner(autofillIndex.owner, owner)) return autofillIndex.entries;
-	// Drop stale plaintext as soon as it is observed. Incrementing revision also prevents an
-	// older hydration from publishing after a clear or active-vault transition.
-	if (autofillIndex) {
-		autofillIndex = null;
-		cacheRevision++;
-	}
+/** A vault's live index (the active one's by default), only if it belongs to its current session. */
+function currentIndex(
+	vaultId: string | null = getActiveVaultId(),
+): Map<string, BrowserIndexEntry> | null {
+	const cached = vaultId === null ? undefined : indexes.get(vaultId);
+	if (!cached) return null;
+	if (autofillSessionOwnerIsCurrent(cached.owner)) return cached.entries;
+	// Drop stale plaintext as soon as it is observed.
+	dropIndex(cached.owner.vaultId);
 	return null;
 }
 
@@ -354,8 +346,8 @@ function publishIndex(
 	revision: number,
 	entries: Map<string, BrowserIndexEntry>,
 ): boolean {
-	if (cacheRevision !== revision || !autofillSessionOwnerIsCurrent(owner)) return false;
-	autofillIndex = { owner, entries };
+	if (revisionOf(owner.vaultId) !== revision || !autofillSessionOwnerIsCurrent(owner)) return false;
+	indexes.set(owner.vaultId, { owner, entries });
 	return true;
 }
 
@@ -377,10 +369,16 @@ async function noteIdentities(entries: Iterable<{ type: string }>): Promise<void
 	} catch {}
 }
 
-/** Drop the in-memory index (called on lock). */
+/** Drop one vault's index: its timer ran out, or its session is over. */
+export function dropIndex(vaultId: string): void {
+	indexes.delete(vaultId);
+	revisions.set(vaultId, revisionOf(vaultId) + 1);
+}
+
+/** Drop every index (called on lock). */
 export function clearIndex(): void {
-	autofillIndex = null;
-	cacheRevision++;
+	// A rebuild under way has no index yet, and must not land one after this.
+	for (const vaultId of [...indexes.keys(), ...hydrations.keys()]) dropIndex(vaultId);
 	cardCarry = null;
 	loginCarry.clear();
 	identityCarry.clear();
@@ -644,7 +642,7 @@ function validSelectPayload(payload: unknown): payload is {
 	);
 }
 
-function validSessionCapability(value: unknown): value is AutofillSessionCapability {
+function validSessionCapability(value: unknown): value is AutofillSessionOwner {
 	if (!value || typeof value !== "object") return false;
 	const capability = value as Record<string, unknown>;
 	return (
@@ -659,14 +657,14 @@ function validSessionCapability(value: unknown): value is AutofillSessionCapabil
 
 function validSetIndexPayload(payload: unknown): payload is {
 	entries: IndexEntry[];
-	owner: AutofillSessionCapability;
+	owner: AutofillSessionOwner;
 } {
 	if (!payload || typeof payload !== "object") return false;
 	const value = payload as Record<string, unknown>;
 	return Array.isArray(value.entries) && validSessionCapability(value.owner);
 }
 
-function validClearIndexPayload(payload: unknown): payload is { owner: AutofillSessionCapability } {
+function validClearIndexPayload(payload: unknown): payload is { owner: AutofillSessionOwner } {
 	if (!payload || typeof payload !== "object") return false;
 	return validSessionCapability((payload as Record<string, unknown>).owner);
 }
@@ -802,23 +800,21 @@ async function hydrateIndexForOwner(
 	}
 }
 
-/** Rebuild the current session's index after an SW restart. Concurrent readers share one build. */
-export async function hydrateAutofillIndexFromDisk(): Promise<boolean> {
-	const owner = autofillSessionOwner();
+/** Rebuild an open vault's index after an SW restart (the active one's by default). Concurrent
+ * readers share one build. */
+export async function hydrateAutofillIndexFromDisk(vaultId?: string): Promise<boolean> {
+	const owner = autofillSessionOwner(vaultId);
 	if (!owner) return false;
-	if (currentIndex() !== null) return true;
-	const revision = cacheRevision;
-	if (
-		hydrationInFlight &&
-		hydrationInFlight.revision === revision &&
-		sameOwner(hydrationInFlight.owner, owner)
-	) {
-		return hydrationInFlight.promise;
+	if (currentIndex(owner.vaultId) !== null) return true;
+	const revision = revisionOf(owner.vaultId);
+	const running = hydrations.get(owner.vaultId);
+	if (running && running.revision === revision && running.owner.token === owner.token) {
+		return running.promise;
 	}
 	const promise = hydrateIndexForOwner(owner, revision).finally(() => {
-		if (hydrationInFlight?.promise === promise) hydrationInFlight = null;
+		if (hydrations.get(owner.vaultId)?.promise === promise) hydrations.delete(owner.vaultId);
 	});
-	hydrationInFlight = { owner, revision, promise };
+	hydrations.set(owner.vaultId, { owner, revision, promise });
 	return promise;
 }
 
@@ -830,24 +826,18 @@ async function autofillSetIndex(
 ): Promise<MessageEnvelope> {
 	if (!isExtensionSender(sender)) return { ok: false, error: "forbidden" };
 	if (!validSetIndexPayload(message.payload)) return { ok: false, error: "invalid_request" };
-	const { entries, owner: capability } = message.payload;
-	if (!autofillSessionCapabilityIsCurrent(capability)) {
-		return { ok: false, error: "unavailable" };
-	}
-	const owner = autofillSessionOwner();
-	if (!owner || owner.vaultId !== capability.vaultId || owner.token !== capability.token) {
-		return { ok: false, error: "unavailable" };
-	}
+	const { entries, owner } = message.payload;
+	if (!autofillSessionOwnerIsCurrent(owner)) return { ok: false, error: "unavailable" };
 	const index = new Map<string, BrowserIndexEntry>();
 	for (const entry of entries) {
 		if (entry.type === "unlock-key") continue;
 		index.set(entry.id, entry);
 	}
-	cacheRevision++;
-	autofillIndex = { owner, entries: index };
+	dropIndex(owner.vaultId);
+	indexes.set(owner.vaultId, { owner, entries: index });
 	await noteIdentities(index.values());
-	await scheduleAutoLock();
-	return autofillSessionOwnerIsCurrent(owner) && autofillSessionCapabilityIsCurrent(capability)
+	await scheduleAutoLock(owner.vaultId);
+	return autofillSessionOwnerIsCurrent(owner)
 		? { ok: true, data: null }
 		: { ok: false, error: "unavailable" };
 }
@@ -865,10 +855,10 @@ async function autofillClearIndex(
 		return { ok: true, data: null };
 	}
 	if (!validClearIndexPayload(message.payload)) return { ok: false, error: "invalid_request" };
-	if (!autofillSessionCapabilityIsCurrent(message.payload.owner)) {
+	if (!autofillSessionOwnerIsCurrent(message.payload.owner)) {
 		return { ok: false, error: "unavailable" };
 	}
-	clearIndex();
+	dropIndex(message.payload.owner.vaultId);
 	return { ok: true, data: null };
 }
 

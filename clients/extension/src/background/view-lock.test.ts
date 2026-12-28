@@ -34,6 +34,33 @@ describe("view-lock: Immediate mode locks when the last view closes", () => {
 		expect(lockCount(bg)).toBe(1);
 	});
 
+	it("locks a vault still open behind a locked one", async () => {
+		const bg = await unlocked(-1);
+		await bg.send({ type: "CRYPTO_UNLOCK_WITH_VEK", vaultId: "v2", payload: { vekB64: "TWO" } });
+		await bg.send({ type: "CRYPTO_CLOSE_VAULT", vaultId: "v1" });
+		expect(bg.state.session["vault.vek:v2"]).toBe("TWO");
+		bg.fireConnect().disconnect();
+		await vi.advanceTimersByTimeAsync(300);
+		expect(bg.state.session["vault.vek:v2"]).toBeUndefined();
+	});
+
+	it("locks when the close itself wakes a worker that hasn't read what is open", async () => {
+		const before = await unlocked(-1);
+		let read!: () => void;
+		const bg = await loadBackground({
+			localSeed: { [AUTOLOCK_PREF]: -1 },
+			sessionSeed: { ...before.state.session },
+			holdSessionReads: new Promise<void>((resolve) => {
+				read = resolve;
+			}),
+		});
+		bg.fireConnect().disconnect();
+		await vi.advanceTimersByTimeAsync(300);
+		read();
+		await vi.advanceTimersByTimeAsync(300);
+		expect(bg.state.session[VEK_KEY]).toBeUndefined();
+	});
+
 	it("does not lock in a timed mode (15 minutes)", async () => {
 		const bg = await unlocked(15);
 		bg.fireConnect().disconnect();

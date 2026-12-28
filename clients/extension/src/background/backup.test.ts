@@ -57,7 +57,7 @@ vi.mock("./offscreen-client", () => ({
 	sendToOffscreen: async (m: { vaultId: string; payload: { ciphertext: string } }) =>
 		h.open.includes(m.vaultId) ? { ok: true, data: atob(m.payload.ciphertext) } : { ok: false },
 }));
-vi.mock("./session", () => ({ unlockedVaultIds: () => [], vaultLocked: () => false }));
+vi.mock("./session", () => ({ unlockedVaultIds: () => [], anyVaultOpen: () => true }));
 
 const { runDueBackups } = await import("./backup");
 

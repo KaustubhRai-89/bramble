@@ -1,21 +1,31 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { addLogin, createVault, expectUnlocked, openPopup, unlock } from "./helpers";
+import {
+	addLogin,
+	createVault,
+	expectUnlocked,
+	lockToPicker,
+	openPopup,
+	selectVault,
+	unlock,
+} from "./helpers";
 
-/** Two vaults, with the popup open and unlocked on Vault 1. */
+/** Two vaults, with the popup open on Vault 1 and Vault 2 locked. */
 async function onVault1(context: BrowserContext, extensionId: string): Promise<Page> {
 	for (let i = 0; i < 2; i++) await createVault(await context.newPage(), extensionId);
 	const popup = await context.newPage();
 	await openPopup(popup, extensionId);
-	await expectUnlocked(popup);
-	await switchTo(popup, /Vault 1/);
+	await lockToPicker(popup);
+	await selectVault(popup, /Vault 1/);
 	return popup;
 }
 
-async function switchTo(popup: Page, vault: RegExp) {
+/** Go to a vault that is open already. */
+async function switchTo(popup: Page, vault: string) {
 	await popup.getByTestId("active-vault-label").click();
 	await popup.getByRole("menuitem", { name: vault }).click();
-	await unlock(popup);
+	await expect(popup.getByTestId("active-vault-label")).toHaveText(vault);
+	await expectUnlocked(popup);
 }
 
 /** Pick the vault in the Move dialog: the move carries on in a window, and the popup closes. */
@@ -50,7 +60,7 @@ test("moves an entry into another vault, and it leaves the first once that's ope
 	await expect(popup.getByTestId("active-vault-label")).toHaveText("Vault 2");
 	await expect(listed(popup, "Netflix")).toBeVisible();
 
-	await switchTo(popup, /Vault 1/);
+	await switchTo(popup, "Vault 1");
 	await expect(listed(popup, "Bank")).toBeVisible();
 	await expect(listed(popup, "Netflix")).toHaveCount(0);
 
@@ -82,7 +92,7 @@ test("copies a selection, keeping it in both vaults", async ({ context, extensio
 	await expect(listed(popup, "Wi-Fi")).toBeVisible();
 	await expect(listed(popup, "Router")).toBeVisible();
 
-	await switchTo(popup, /Vault 1/);
+	await switchTo(popup, "Vault 1");
 	await expect(listed(popup, "Wi-Fi")).toBeVisible();
 	await expect(listed(popup, "Router")).toBeVisible();
 });
@@ -100,14 +110,35 @@ test("cancelling at the other vault's unlock screen leaves everything where it w
 	await expect(popup.getByText("Unlock to finish moving.")).toBeVisible();
 	await popup.getByRole("button", { name: "Cancel" }).click();
 	await expect(popup.getByText("Unlock to finish moving.")).toHaveCount(0);
-	await unlock(popup);
 	await expect(popup.getByTestId("active-vault-label")).toHaveText("Vault 1");
 	await expect(listed(popup, "Netflix")).toBeVisible();
 
-	await switchTo(popup, /Vault 2/);
+	await popup.getByTestId("active-vault-label").click();
+	await popup.getByRole("menuitem", { name: "Vault 2" }).click();
+	await unlock(popup);
 	await expect(listed(popup, "Netflix")).toHaveCount(0);
-	await switchTo(popup, /Vault 1/);
+	await switchTo(popup, "Vault 1");
 	await expect(listed(popup, "Netflix")).toBeVisible();
+});
+
+test("moves straight over to a vault that's open, asking for nothing", async ({
+	context,
+	extensionId,
+}) => {
+	for (let i = 0; i < 2; i++) await createVault(await context.newPage(), extensionId);
+	let popup = await context.newPage();
+	await openPopup(popup, extensionId);
+	await expectUnlocked(popup);
+	await addLogin(popup, "Netflix");
+	await listed(popup, "Netflix").click();
+	await popup.getByRole("button", { name: "Move to another vault" }).click();
+	popup = await moveTo(popup, /Vault 1/);
+
+	await expect(popup.getByText("Moved to Vault 1")).toBeVisible();
+	await expect(popup.getByTestId("active-vault-label")).toHaveText("Vault 1");
+	await expect(listed(popup, "Netflix")).toBeVisible();
+	await switchTo(popup, "Vault 2");
+	await expect(listed(popup, "Netflix")).toHaveCount(0);
 });
 
 // Moving one back before the first vault has been opened again: that vault still holds the
@@ -130,13 +161,12 @@ test("moving an entry straight back keeps it in the vault it went back to", asyn
 		.getByRole("dialog")
 		.getByRole("button", { name: /Vault 1/ })
 		.click();
-	await unlock(popup);
 	await expect(popup.getByText("Moved to Vault 1")).toBeVisible();
 	await popup.getByRole("button", { name: "Go to vault" }).click();
 	await expect(listed(popup, "Netflix")).toBeVisible();
 
-	await switchTo(popup, /Vault 2/);
+	await switchTo(popup, "Vault 2");
 	await expect(listed(popup, "Netflix")).toHaveCount(0);
-	await switchTo(popup, /Vault 1/);
+	await switchTo(popup, "Vault 1");
 	await expect(listed(popup, "Netflix")).toBeVisible();
 });

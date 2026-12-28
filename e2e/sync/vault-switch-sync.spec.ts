@@ -182,8 +182,15 @@ async function openAlongside(
 	await expect(popup.getByText(beforeSwitch)).toHaveCount(0);
 
 	// Positive control: the peer's post-switch edit still reaches its own vault.
-	await lockToPicker(popup);
-	await selectVault(popup, /Vault 1/);
+	if (sharedDevices) {
+		await lockToPicker(popup);
+		await selectVault(popup, /Vault 1/);
+	} else {
+		// Still open behind the other one, so it opens and syncs again without its password.
+		await popup.getByTestId("active-vault-label").click();
+		await popup.getByRole("menuitem", { name: /Vault 1/ }).click();
+		await expect(popup.getByTestId("active-vault-label")).toHaveText("Vault 1");
+	}
 	await showVaultList(popup);
 	await expect(popup.getByText(afterSwitch)).toBeVisible({ timeout: 90_000 });
 }

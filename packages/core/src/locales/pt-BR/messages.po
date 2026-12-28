@@ -8407,6 +8407,10 @@ msgstr "Desbloqueie seu cofre usando seu código de acesso"
 #~ msgid "Unlock your vault with your security key"
 #~ msgstr "Desbloqueie seu cofre com a chave de segurança"
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Unlocked"
+msgstr "Desbloqueado"
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Unlocking counts as confirming it's you until the vault locks."
 msgstr "O desbloqueio conta como confirmação de que é você até que o cofre seja bloqueado."

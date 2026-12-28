@@ -6801,6 +6801,10 @@ msgstr "باز کردن قفل گاوصندوق با اثر انگشت یا چه
 msgid "Unlock your vault using your passcode"
 msgstr "باز کردن قفل گاوصندوق با کد عبور"
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Unlocked"
+msgstr "باز شده"
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Unlocking counts as confirming it's you until the vault locks."
 msgstr "باز کردن قفل تا زمان قفل شدن گاوصندوق، به‌منزله تأیید هویت شما محسوب می‌شود."

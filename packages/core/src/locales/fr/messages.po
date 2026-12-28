@@ -8407,6 +8407,10 @@ msgstr "Déverrouillez votre coffre à l’aide de votre code d’accès"
 #~ msgid "Unlock your vault with your security key"
 #~ msgstr "Déverrouillez votre coffre avec votre clé de sécurité"
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Unlocked"
+msgstr "Déverrouillé"
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Unlocking counts as confirming it's you until the vault locks."
 msgstr "Le déverrouillage vaut confirmation de votre identité jusqu'au verrouillage du coffre."

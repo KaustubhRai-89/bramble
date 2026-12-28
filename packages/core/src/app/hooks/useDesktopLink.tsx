@@ -30,6 +30,7 @@ import {
 	readCarriedTargets,
 	sealCarriedTargets,
 } from "../../vault/combine-into";
+import { keptOpen } from "../../vault/open-vaults";
 import { holdsQuarantine, isVaultEmpty, readVaultContents } from "../../vault/vault-empty";
 
 /** What came across besides entries and files, and what stayed behind the desktop's own. */
@@ -519,9 +520,8 @@ export function useDesktopLink({
 			} finally {
 				// Copied or not, nothing needs its key now, and it should not stay in memory.
 				if (oldKeyToDrop) {
-					await crypto
-						.withVault?.(oldKeyToDrop)
-						.lock()
+					await keptOpen(crypto, oldKeyToDrop)
+						?.closeVault()
 						.catch(() => {});
 				}
 				setJoining(false);

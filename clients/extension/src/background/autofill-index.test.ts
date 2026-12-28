@@ -125,7 +125,7 @@ describe("AUTOFILL_SET_INDEX / CLEAR_INDEX", () => {
 		const { resp } = await setAutofillIndex(bg, ENTRIES);
 		expect(resp).toEqual({ ok: true, data: null });
 		expect(bg.state.local["autofill.knownHostnames"]).toBeUndefined();
-		expect(bg.state.alarms["vault:autolock"]).toBeDefined();
+		expect(bg.state.alarms["vault:autolock:v1"]).toBeDefined();
 	});
 
 	it("CLEAR_INDEX drops the in-memory index", async () => {
@@ -170,20 +170,44 @@ describe("AUTOFILL_SET_INDEX / CLEAR_INDEX", () => {
 		expect(query.resp.data.logins).toEqual([expect.objectContaining({ id: "current" })]);
 	});
 
-	it("rejects a stale SET_INDEX capability after the active vault changes", async () => {
+	it("keeps an index sent for a vault left open out of the one opened since", async () => {
 		const bg = await unlockedWithIndex();
-		const stale = await autofillSessionCapability(bg);
+		const first = await autofillSessionCapability(bg);
 		await bg.chrome.storage.session.set({ "vault.activeId": "v2" });
 		await bg.send({ type: "CRYPTO_UNLOCK_WITH_VEK", payload: { vekB64: "V2" } });
+		await setAutofillIndex(bg, []);
 
 		expect(
 			(
 				await bg.send(
-					{ type: "AUTOFILL_SET_INDEX", payload: { entries: ENTRIES, owner: stale } },
+					{ type: "AUTOFILL_SET_INDEX", payload: { entries: ENTRIES, owner: first } },
 					extensionSender,
 				)
 			).resp,
-		).toEqual({ ok: false, error: "unavailable" });
+		).toEqual({ ok: true, data: null });
+		const logins = async () =>
+			(await bg.send({ type: "AUTOFILL_QUERY", hasLogin: true }, pageSender("example.com", 4))).resp
+				.data.logins;
+		expect(await logins()).toEqual([]);
+
+		await bg.chrome.storage.session.set({ "vault.activeId": "v1" });
+		expect((await logins()).length).toBeGreaterThan(0);
+	});
+
+	it("issues each open vault a lease of its own", async () => {
+		const bg = await unlockedWithIndex();
+		await bg.send({ type: "CRYPTO_UNLOCK_WITH_VEK", vaultId: "v2", payload: { vekB64: "V2" } });
+		const lease = async (vaultId?: string) =>
+			(
+				await bg.send(
+					{ type: "AUTOFILL_GET_SESSION_OWNER", ...(vaultId ? { payload: { vaultId } } : {}) },
+					extensionSender,
+				)
+			).resp;
+		expect((await lease("v2")).data.vaultId).toBe("v2");
+		expect((await lease()).data.vaultId).toBe("v1");
+		expect((await lease("v2")).data.token).not.toBe((await lease("v1")).data.token);
+		expect(await lease("v3")).toEqual({ ok: false, error: "unavailable" });
 	});
 });
 
@@ -402,19 +426,19 @@ describe("AUTOFILL_QUERY direct response transport", () => {
 	// swap the form), so a query must not count as use: it would hold the vault open for good.
 	it("does not push back auto-lock; a fill does", async () => {
 		const bg = await unlockedWithIndex();
-		delete bg.state.alarms["vault:autolock"];
+		delete bg.state.alarms["vault:autolock:v1"];
 		const { resp } = await bg.send(
 			{ type: "AUTOFILL_QUERY", hasLogin: true },
 			pageSender("example.com", 42),
 		);
 		expect(resp.ok).toBe(true);
-		expect(bg.state.alarms["vault:autolock"]).toBeUndefined();
+		expect(bg.state.alarms["vault:autolock:v1"]).toBeUndefined();
 
 		await bg.send(
 			{ type: "AUTOFILL_SELECT", payload: { entryId: "login1" } },
 			pageSender("example.com", 42),
 		);
-		expect(bg.state.alarms["vault:autolock"]).toBeDefined();
+		expect(bg.state.alarms["vault:autolock:v1"]).toBeDefined();
 	});
 });
 

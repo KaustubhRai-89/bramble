@@ -41,9 +41,10 @@ this document only describes the deltas.
 - **Order of work:** core storage + registry first (no UI), then the create + pick
   UI, then per-vault sync, then mobile autofill / biometric, then per-vault
   backups. Each phase ships on its own.
-- **Planned ([#356](https://github.com/bramble-sh/bramble/issues/356)): keeping several vaults
-  open.** A vault stays unlocked after a switch until its own auto-lock timer runs out, and autofill
-  suggests from every open vault, grouped by vault. See [Keeping several vaults open](#keeping-several-vaults-open).
+- **Keeping several vaults open ([#356](https://github.com/bramble-sh/bramble/issues/356)).** A vault
+  stays unlocked after a switch until its own auto-lock timer runs out: built on the extension
+  (2026-12-27), planned on desktop and phones. Autofill suggesting from every open vault, grouped by
+  vault, is next. See [Keeping several vaults open](#keeping-several-vaults-open).
 
 ## What single-vault looks like today
 
@@ -217,7 +218,7 @@ A new `VaultRegistryProvider` sits above `VaultProvider` and owns the vault list
   `...:<newId>`, instead of overwriting. It must not touch any other vault's blob or
   sync state. The per-vault `resetSyncState` only clears the new vault's namespace.
   The first vault created becomes the primary by default.
-- **Switch** = lock the active vault, clear `activeId`, go to `/select`.
+- **Switch**: see [Switching from the header](#switching-from-the-header).
 - **Delete** is destructive and irreversible, and it only removes **this device's**
   copy: a synced copy on another device survives, and the UI must say so plainly so
   nobody reads delete as destroy-everywhere. Delete wipes that vault's blob, backup
@@ -258,25 +259,26 @@ and "Add a vault" (which opens the setup flow). It is shown with one vault too, 
    └──────────────────────┘
 ```
 
-Picking another vault is `switchVault(id)`: lock, then select it, in one step, landing on its
-unlock screen. It replaces Lock, "Choose a different vault" and the picker. Like the Lock button it
-waits for a running save ([Lock-state propagation](auth-and-unlock.md#lock-state-propagation)). Two
-things differ:
+Picking another vault is `switchVault(id)`. It replaces Lock, "Choose a different vault" and the
+picker. Like the Lock button it waits for a running save
+([Lock-state propagation](auth-and-unlock.md#lock-state-propagation)).
 
-- The open vault is locked first, always. On the extension the lock is the clean slate (every key
-  dropped, see [Per-vault VEK](#per-vault-vek)); on mobile the native core holds one key at a time.
-  Opening the target before closing the current one is what the corruption fixed in issue #27 was
-  made of, so a switch never does it.
+On the extension the vault left stays open until its own timer closes it, and one that's open already
+shows at once ([Keeping several vaults open](#keeping-several-vaults-open)). On desktop and phones it is
+lock, then select, in one step, landing on the target's unlock screen. There two things differ from the
+Lock button:
+
+- The open vault is locked first, always: the native core holds one key at a time. Opening the target
+  before closing the current one is what the corruption fixed in issue #27 was made of, so a switch
+  never does it.
 - `lockedByUser` ends up false, so the target's "Unlock on open" Face ID or fingerprint prompt
   fires: the user asked to open it. It is set true while the lock runs, so the vault being left
   (whose unlock screen can flash on desktop, where the adapter announces the lock itself) never
   prompts. The select and the reset happen in one synchronous block, so React renders them
   together.
 
-Cancelling at the target's unlock screen leaves you there; the vault you left needs unlocking
-again. Keeping it open for a way back would mean two keys held at once, which mobile can't do.
-[Keeping several vaults open](#keeping-several-vaults-open) changes that, with the Rust core holding the
-extra keys on desktop and mobile.
+Cancelling at the target's unlock screen leaves you there, and where one key is held the vault you left
+needs unlocking again, until the Rust core holds the extra keys.
 
 ## Vault colours
 
@@ -313,8 +315,8 @@ A vault's palette (themes.md) is stored the same way: `vault.palette`, cached as
  [ ] Keep a copy in Personal
 ```
 
-Only one vault's key is held at a time, so a move can't open both vaults at once. It runs in three
-steps, across two unlocks:
+Only the vault on screen can be written to, so a move can't work in both vaults at once. It runs in
+three steps, with a switch between them that asks for the target's password unless it's open already:
 
 1. **In the source vault.** The selection is read from disk, as the desktop combine does
    (`collectCarry`, see [desktop-link-onboarding.md](desktop-link-onboarding.md)), with its
@@ -358,7 +360,7 @@ the other vault's file. A move that can't finish becomes a copy, never a loss.
   entries until this device opens it again and syncs the deletes.
 - **Deleting a vault, or rotating its key,** drops its own `transfer.out`: those entries stay where
   they are.
-- **Where you end up.** In the target vault. Going back means unlocking the source.
+- **Where you end up.** In the target vault.
 
 ## Restore destination
 
@@ -1029,7 +1031,8 @@ is the only state-skew case; there is no wire-version skew inside one build.)
 | USE-VEK | `CRYPTO_WRAP_PASSWORD_SLOT`, `CRYPTO_WRAP_WEBAUTHN_SLOT`, `CRYPTO_VERIFY_TWO_FACTOR_PASSWORD`, `CRYPTO_REWRAP_TWO_FACTOR_SLOTS`, `CRYPTO_ENCRYPT`, `CRYPTO_DECRYPT`, `CRYPTO_ENCRYPT_OUTER`, `CRYPTO_DECRYPT_OUTER` | inject `payload.vekB64` from the map | load the provided vek, run the op, one synchronous section |
 | SET-VEK | `CRYPTO_GENERATE_VEK`, `CRYPTO_UNWRAP_PASSWORD_SLOT`, `CRYPTO_UNWRAP_WEBAUTHN_SLOT`, `CRYPTO_UNWRAP_TWO_FACTOR_SLOT`, `CRYPTO_ROTATE_VEK` | cache the returned vek under the id; strip it from the reply | run the op and return the vek (unwraps reply `{ok, vekB64}`) |
 | Map-only | `CRYPTO_UNLOCK_WITH_VEK`, `CRYPTO_IS_LOCKED` | answer from the map, no offscreen trip | n/a |
-| Lock | `CRYPTO_LOCK` | remove that vault's entry (walk-away paths clear the whole map) | still forwarded once, to zeroize the scratch slot (it may hold the last-loaded vek) |
+| Lock | `CRYPTO_LOCK` | clear the whole map | still forwarded once, to zeroize the scratch slot (it may hold the last-loaded vek) |
+| Close | `CRYPTO_CLOSE_VAULT` | remove that vault's entry; the last one open is a lock | as for a lock, sent as `CRYPTO_LOCK` |
 | VEK-independent | `CRYPTO_GENERATE_SALT`, `CRYPTO_GENERATE_SLOT_ID`, `CRYPTO_VERIFY_PASSWORD_SLOT`, `CRYPTO_VERIFY_WEBAUTHN_SLOT`, `CRYPTO_READ_KEY_FILE`, `CRYPTO_PASSKEY_MAKE`, `CRYPTO_PASSKEY_GET` | pass through, no id required | unchanged |
 
 Notes. `CRYPTO_UNLOCK_WITH_VEK` is map-only because the vek is already in the request (its
@@ -1079,24 +1082,17 @@ background keeps an MRU list of unlocked vault ids (`vault.unlockedMru`) next to
 a successful unlock or an explicit `setActiveVault` moves that id to the front; a
 per-vault lock removes its entry.
 
-- **Per-vault lock** (the Lock action in a view; `CRYPTO_LOCK` with a vault id): because one vault
-  is active in the UI at a time (the popup and the singleton pop-out share its lock state, so two
-  different vaults are never open in two views at once), locking is a **clean slate** = the full
-  `clearSession` teardown: clear EVERY cached vek, the index, sync, handoffs, and the active id,
-  back to the picker. A stray non-active vek left cached from creating a vault while another was
-  open is dropped too, so "lock" never leaves a vault openable without re-auth. The per-vault map
-  still holds several veks **transiently** during a create (that is what fixes the build-time
-  corruption); it is not a persistent multi-view unlocked state. (Two earlier drafts - promote the
-  MRU head, then clear-active-but-keep-others-cached - were dropped: the first hijacked the locked
-  view into another vault; the second left a "locked" vault openable, contradicting "locking locks
-  everything".) Planned for #356: Lock stays the clean slate, and a switch keeps the vault it leaves
-  open until its own timer runs out. See
-  [Keeping several vaults open](#keeping-several-vaults-open).
-- **Walk-away locks stay global**: the idle auto-lock alarm, the `lock-vault` command, OS
-  screen-lock, and view-lock's last-view-close (Immediate mode) clear the entire map,
-  every `vault.vek:*` key, the MRU, and the active id, exactly like today's
-  `clearSession`. One sliding auto-lock alarm covers all vaults (activity on any vault
-  re-arms it); per-vault idle timers are not v1.
+- **Lock** (the Lock action in a view; `CRYPTO_LOCK`, whichever vault it names) is a **clean slate** =
+  the full `clearSession` teardown: clear EVERY cached vek, the index, sync, handoffs, and the active
+  id, back to the picker, so "lock" never leaves a vault openable without re-auth. (Two earlier drafts -
+  promote the MRU head, then clear-active-but-keep-others-cached - were dropped: the first hijacked the
+  locked view into another vault; the second left a "locked" vault openable, contradicting "locking
+  locks everything".)
+- **Walk-away locks are global too**: the `lock-vault` command, OS screen-lock, and view-lock's
+  last-view-close (Immediate mode) clear the entire map, every `vault.vek:*` key, the MRU, and the
+  active id.
+- **A vault's own timer closes that vault alone** (`closeVault` in `background/session.ts`), as does
+  deleting it. See [Keeping several vaults open](#keeping-several-vaults-open).
 - **`vaultLocked()` is redefined as "the active vault has no cached vek."** Every current
   caller (autofill query, corner-prompt, webauthn-provider, backup, the background
   storage-change listeners) means exactly that.
@@ -1605,14 +1601,13 @@ one a person could meet.
 
 ## Keeping several vaults open
 
-Status: design (2026-12-13, changed 2026-12-27), being built with
-[several passwords for one vault](multiple-passwords.md). Asked for in
-[#356](https://github.com/bramble-sh/bramble/issues/356).
+Status: designed 2026-12-13, changed 2026-12-27, being built with
+[several passwords for one vault](multiple-passwords.md). Switching on the extension is built
+([Order](#order)). Asked for in [#356](https://github.com/bramble-sh/bramble/issues/356).
 
-Switching vaults locks the one you leave ([Switching from the header](#switching-from-the-header)),
-so going back and forth means typing passwords again, and autofill only offers the vault that is
-open. Now a vault stays open when you switch away from it, until its own auto-lock timer runs out, and
-autofill suggests from every open vault.
+Switching vaults locked the one you left, so going back and forth meant typing passwords again, and
+autofill only offers the vault on screen. Now a vault stays open when you switch away from it, until its
+own auto-lock timer runs out, and autofill suggests from every open vault.
 
 Nothing new is stored and there is no new secret. One vault is on screen at a time, as now.
 
@@ -1628,8 +1623,9 @@ Each open vault has its own timer, all of the length set in Settings ("Auto-lock
 - So does everything that locks because you left: screen lock and sleep where they lock the vault, the
   extension's `lock-vault` command, and with "Immediately" its last window closing or leaving the app on a
   phone. With several vaults open these ask whether any is, not just the one on screen.
-- Deleting a vault locks every vault, as Lock does. So will remote erase
-  ([remote-erase.md](remote-erase.md)) once it's built.
+- Deleting a vault closes that vault, and the others stay on their timers. So does folding it into
+  another when linking the desktop app. Remote erase ([remote-erase.md](remote-erase.md)) will lock every
+  vault once it's built.
 
 There is no setting for this, and no exception for a vault several people open or a device several people
 use (2026-12-27): the timer is the one rule. On a shared tablet that means Sam's own vault stays open for
@@ -1642,22 +1638,28 @@ The header menu shows which vaults are open.
 
 ### Switching on the extension
 
-Most of this exists. The background keeps a key per vault (`background/vek-store.ts`), and sync,
-the mailbox, the browser link and the autofill owner follow the active vault whenever it changes
-(`applyActiveVaultTransition` in `background/session.ts`). When the active id moves to a vault
-whose key is held, the vault screen opens it, since the mount effect in `useVault.tsx` asks
-`crypto.isLocked()` for that vault.
+Built 2026-12-27. The background keeps a key per vault (`background/vek-store.ts`), and sync, the
+mailbox, the browser link and the autofill owner follow the active vault whenever it changes
+(`applyActiveVaultTransition` in `background/session.ts`).
 
-What changes:
+- **`crypto.closeVault`** is on an adapter bound to a vault, and only where several can be open. Having it
+  is how the app knows (`vault/open-vaults.ts`); without it a switch locks, as on desktop and phones.
+- **`switchVault`** drops the decrypted state and selects the target, leaving the key in the map. A target
+  that's open already is `opening` until its entries are read, which shows no unlock screen.
+- **Each open vault has its own alarm**, `vault:autolock:<id>`. When it fires, `closeVault` drops that
+  vault's key and index. For the active vault it also stops sync, and its windows show its unlock screen.
+  The last one open takes the full teardown instead.
+- **The autofill index is kept per vault**, and a window can only publish to its own vault's
+  (`autofillSessionOwner`). Until step 2 only the active vault's is asked.
+- **Two windows can show two vaults.** Each window's crypto and storage are bound to its own vault, and
+  the background services follow the active one.
 
-- `switchVault` calls `lock()` today. Instead it drops the decrypted state (`closeOpenVault`) and selects
-  the target, leaving the key in the map.
-- The auto-lock alarm becomes one per open vault. When it fires, `lockVault` drops that vault's key. For
-  the active vault it also stops sync and clears the autofill index, as the clean slate does, and leaves
-  the other keys.
-- Today a switch locks every window, so two windows never have different vaults open. Now they can. Each
-  window's saves are bound to its own vault (`withVault`) and the background services follow the active
-  one, so this should hold, but it needs an e2e test.
+**A read or save stays with the vault it was made for.** A slow one can now finish after another vault has
+taken its place on screen, with its key still working, where before it failed for want of a key. In
+`useVault.tsx` an action takes its entries only while its own vault is the one loaded (`holdsOwnVault`), and
+is refused otherwise: a save rebuilds the whole file, so entries from the wrong vault would replace it. A
+save already being written finishes into its own file and leaves the screen alone. The same goes for a
+reload and for the autofill index.
 
 ### Switching on desktop and mobile
 
@@ -1695,8 +1697,7 @@ Sync, the SSH agent and the mailbox follow the vault on screen, as now. A vault 
 background doesn't sync until you switch back, so autofill can offer a password another device has
 changed since. Syncing every open vault is reasonable once their keys are held anyway (key
 residency was the case against it in [Active-vault-only in v1](#active-vault-only-in-v1)), but it
-is a separate change. So is moving entries between two open vaults in one go, without the unlock in
-the middle of [Moving and copying](#moving-and-copying-entries-between-vaults).
+is a separate change.
 
 ### Autofill from every open vault
 
@@ -1803,7 +1804,7 @@ Underneath:
 
 Each step ships on its own.
 
-1. Switching on the extension, with a timer per vault.
+1. Switching on the extension, with a timer per vault. **Built 2026-12-27.**
 2. Autofill across open vaults on the extension, corner prompts included.
 3. Parked keys in the Rust core, and switching on desktop and phones.
 4. Desktop: `index_store` per vault, the browser link, the panel and the macOS sheet.

@@ -412,6 +412,7 @@ import {
 	sealAttachment,
 } from "../vault/file-mutations";
 import { makeReadDecodedBlob, openEntries as openVaultEntries } from "../vault/open-vault";
+import { isVaultOpen, keptOpen } from "../vault/open-vaults";
 import { contentChanged } from "../vault/parts";
 import { publishToPlatform } from "../vault/publish-index";
 import { ReauthFailedError, type VaultReauth } from "../vault/reauth";
@@ -523,6 +524,9 @@ export interface VaultState {
 	/** The selected vault is unlocked and its entries are the ones loaded. Unlocked alone isn't
 	 * enough: just after a switch, what is loaded is still the last vault's. */
 	vaultOpen: boolean;
+	/** The vault just selected was open already, and its entries are being read: still `isLocked`, but
+	 * no moment to ask for its password. */
+	opening: boolean;
 	/** Vault has at least one webauthn slot (gates the "Use security key" button). */
 	hasWebauthnSlot: boolean;
 	/** Vault has a master password, alone or beside a second factor. False for a security-key-only
@@ -617,10 +621,14 @@ export interface VaultActions {
 	dismissRestoredCopy(): void;
 	/** Close the notice about `slotChanges`. */
 	dismissSlotChanges(): void;
-	/** Lock the open vault and select another, landing on its unlock screen. Never opens the other
-	 * first: one vault's key at a time. See docs/multiple-vaults.md "Switching from the header".
-	 * From a button, through `leaveVault`, as with `lock`. */
+	/** Show another vault: its entries if it's open already, else its unlock screen. The one left stays
+	 * open until its own timer closes it; where one key is held at a time it locks. See
+	 * docs/multiple-vaults.md "Keeping several vaults open". From a button, through `leaveVault`, as
+	 * with `lock`. */
 	switchVault(id: string): Promise<void>;
+	/** Select a vault with none on screen: from the picker, or going back from another's unlock
+	 * screen. It opens at once if it's open already. */
+	showVault(id: string): Promise<void>;
 	/** Creates a new vault (parallel to any existing ones): its id, and its initial plaintext
 	 * recovery code (shown once). `recoveryCode` reuses one another vault made in the same setup
 	 * got, so one code opens every vault an import made, as one master password does. */
@@ -1001,6 +1009,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	const [biometryEnrolled, setBiometryEnrolled] = useState(false);
 	const [biometricSessionOnly, setBiometricSessionOnly] = useState(false);
 	const [ready, setReady] = useState(false);
+	const [opening, setOpening] = useState(false);
 	const [entries, setEntries] = useState<Entry[]>([]);
 	// What every screen gets; the hidden unlock key stays in `entries` for mutations and the mirror.
 	const shownEntries = useMemo(() => visibleEntries(entries), [entries]);
@@ -1090,6 +1099,19 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		loadedVaultRef.current = key;
 		setLoadedVault(key);
 	}, []);
+	/** Whether the refs still hold the vault this render's actions belong to. With several open, a
+	 * slow action can finish after another vault took its place, and its key still works. */
+	const holdsOwnVault = useCallback(
+		() => loadedVaultRef.current === vaultKey(activeId),
+		[activeId],
+	);
+	// Snapshot the current entry state (latest entries + the stamp/tombstone refs).
+	// Reads entries from latestRef so the callback stays stable across entry changes.
+	const snapshotEntries = useCallback((): VaultEntries => {
+		// Refused rather than written: see loadedVaultRef. The vault on disk is still whole.
+		if (!holdsOwnVault()) throw new Error("the open vault has not finished loading");
+		return { entries: latestRef.current.entries, ...vaultStateRef.current };
+	}, [holdsOwnVault]);
 	// Mirrored in state so consumers re-render when a value changes, including when a remote
 	// merge lands one. The ref is what mutations thread; this is what the UI reads.
 	const [syncedSettings, setSyncedSettings] = useState<SyncedSettings | undefined>(undefined);
@@ -1227,8 +1249,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	/** Publish the open vault's index again, for a change the index carries that isn't an entry. */
 	const refreshAutofillIndex = useCallback(async () => {
 		const lease = await autofill.beginIndexUpdate?.().catch(() => undefined);
-		await publishIndex(latestRef.current.entries, lease);
-	}, [autofill, publishIndex]);
+		if (holdsOwnVault()) await publishIndex(latestRef.current.entries, lease);
+	}, [autofill, publishIndex, holdsOwnVault]);
 
 	// Switched back on in AutoFill, macOS holds none of the open vault's suggestions: send them again.
 	useEffect(() => {
@@ -1267,6 +1289,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	const loadEntries = useCallback(
 		async (vaultId?: string, superseded?: () => boolean, keyFromSlot: KeyFromSlot = false) => {
 			const targetId = vaultId ?? activeId;
+			// The vault shown since keeps its own load.
+			const left = () => vaultId === undefined && latestRef.current.activeId !== activeId;
+			if (left()) return;
 			const load = ++loadSeqRef.current;
 			// Bind the eventual plaintext cache publish to the unlocked session that started this
 			// load, before any blob read/decrypt await can cross a lock/unlock or vault switch.
@@ -1282,7 +1307,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				opened = await openEntries(targetId, superseded, keyFromSlot);
 				// A later load read a newer disk and shows it; a save committed meanwhile is newer than
 				// this read, and reading again picks it up.
-				if (!opened || load !== loadSeqRef.current || superseded?.()) return;
+				if (!opened || load !== loadSeqRef.current || superseded?.() || left()) return;
 				if (commits === commitSeqRef.current) break;
 			}
 			const { diskSeen, payload, decrypted } = opened;
@@ -1363,7 +1388,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	 * follows; the next time does the same, and until then those backups wait. */
 	const settleBackupSlots = useCallback(
 		async (vaultId: string | null | undefined, password: string) => {
-			if (!vaultId) return;
+			if (!vaultId || loadedVaultRef.current !== vaultKey(vaultId)) return;
 			try {
 				const { settings } = vaultStateRef.current;
 				let { blob } = await readDecodedBlob();
@@ -1428,7 +1453,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 						({ blob }) => opensWithLoadedKey(blob),
 						() => true,
 					));
-				await crypto.lock().catch(() => {});
+				await (crypto.closeVault?.() ?? crypto.lock()).catch(() => {});
 				if (used?.slot && wrongKey) {
 					staleSlotsRef.current.add(bytesToBase64(used.slot.payload));
 					throw refuse("out-of-date");
@@ -1487,7 +1512,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				}
 
 				try {
-					await loadEntries();
+					// Open already, from behind another vault: it's the one to sync from here.
+					if (activeId) await shell.setActiveVault?.(activeId);
+					await loadEntries(undefined, () => cancelled);
+					if (cancelled) return;
 					if (activeId) void shell.notifyVaultOpened?.(activeId);
 				} catch (e) {
 					// Reading the vault failed while unlocked (commonly an FSA file whose
@@ -1514,7 +1542,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			} catch (e) {
 				if (!cancelled) setError(String(e));
 			} finally {
-				if (!cancelled) setReady(true);
+				if (!cancelled) {
+					setReady(true);
+					setOpening(false);
+				}
 			}
 		})();
 		return () => {
@@ -1702,31 +1733,58 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		],
 	);
 
-	/** Lock the vault: clear the VEK, autofill index, and decrypted state. */
-	const lock = useCallback(async () => {
-		// Marked first: an adapter can announce the lock from inside crypto.lock (desktop's does),
-		// which shows the unlock screen before this function resumes. Marked after, that screen
-		// took it for an auto-lock and "Unlock on open" prompted at the Lock button.
-		setLockedByUser(true);
-		try {
-			await crypto.lock();
-		} catch (e) {
-			setLockedByUser(false);
-			throw e;
-		}
-		await autofill.clearIndex();
-		closeOpenVault();
-		setLockedByUser(true);
-	}, [crypto, autofill, closeOpenVault]);
+	/** Drop the key, the autofill index and everything decrypted, as asked for by hand. */
+	const lockWith = useCallback(
+		async (dropKey: () => Promise<void>) => {
+			// Marked first: an adapter can announce the lock from inside crypto.lock (desktop's does),
+			// which shows the unlock screen before this function resumes. Marked after, that screen
+			// took it for an auto-lock and "Unlock on open" prompted at the Lock button.
+			setLockedByUser(true);
+			try {
+				await dropKey();
+			} catch (e) {
+				setLockedByUser(false);
+				throw e;
+			}
+			closeOpenVault();
+			setLockedByUser(true);
+		},
+		[closeOpenVault],
+	);
+
+	/** Lock every open vault. */
+	const lock = useCallback(
+		() =>
+			lockWith(async () => {
+				await crypto.lock();
+				await autofill.clearIndex();
+			}),
+		[lockWith, crypto, autofill],
+	);
+
+	const showVault = useCallback(
+		async (id: string) => {
+			// With the selection, in one render: the unlock screen never shows for a vault that's open.
+			const open = id !== latestRef.current.activeId && (await isVaultOpen(platformCrypto, id));
+			setOpening(open);
+			selectVault(id);
+		},
+		[platformCrypto, selectVault],
+	);
 
 	const switchVault = useCallback(
 		async (id: string) => {
-			await lock();
-			// One render with both: the vault left never shows unmarked, and the one picked may prompt.
+			const keepsOpen = keptOpen(platformCrypto, id) !== null;
+			if (!keepsOpen) await lock();
+			const open = await isVaultOpen(platformCrypto, id);
+			// One render with all of it: the vault left never shows unmarked, and the one picked may
+			// prompt.
+			if (keepsOpen) closeOpenVault();
+			setOpening(open);
 			setLockedByUser(false);
 			selectVault(id);
 		},
-		[lock, selectVault],
+		[lock, selectVault, platformCrypto, closeOpenVault],
 	);
 
 	/** Run a get() assertion over the given slots, returning the PRF secret. */
@@ -2172,7 +2230,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				return vaultFiles.sealer.describe(record);
 			};
 			const out = await toKdbxExport(
-				visibleEntries(latestRef.current.entries),
+				visibleEntries(snapshotEntries().entries),
 				filesRef.current,
 				t`Attachments`,
 				describe,
@@ -2197,7 +2255,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				await file.release?.().catch(() => {});
 			}
 		},
-		[shell, crypto, vaultFiles, activeId, reauthorize, t],
+		[shell, crypto, vaultFiles, activeId, reauthorize, snapshotEntries, t],
 	);
 
 	/** Send the decrypted entries to another app through the OS. The payload is built inside
@@ -2226,13 +2284,13 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		async (auth: VaultReauth) => {
 			if (!exchange) throw new Error(t`Transferring to another app isn't available here.`);
 			await reauthorize(auth);
-			const warnings = await exportToOs(exchange, latestRef.current.entries, shell.appName);
+			const warnings = await exportToOs(exchange, snapshotEntries().entries, shell.appName);
 			// First, because only the first is shown: a file left behind matters more than a field.
 			return filesRef.current.length > 0
 				? [t`Your attachments weren't sent. They're still here, and in your backups.`, ...warnings]
 				: warnings;
 		},
-		[exchange, shell.appName, reauthorize, t],
+		[exchange, shell.appName, reauthorize, snapshotEntries, t],
 	);
 
 	/** Re-encrypt all entries with their stamps plus the tombstone list, and write
@@ -2270,33 +2328,27 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		[vaultFiles, mutations, ensureClock],
 	);
 
-	// Snapshot the current entry state (latest entries + the stamp/tombstone refs).
-	// Reads entries from latestRef so the callback stays stable across entry changes.
-	const snapshotEntries = useCallback((): VaultEntries => {
-		// Refused rather than written: see loadedVaultRef. Nothing should get here, and if something
-		// does, the vault on disk is still whole.
-		if (loadedVaultRef.current !== vaultKey(latestRef.current.activeId)) {
-			throw new Error("the open vault has not finished loading");
-		}
-		return { entries: latestRef.current.entries, ...vaultStateRef.current };
-	}, []);
-
 	// Commit a mutation's next state. Only ever runs after a successful persist,
 	// so a failed write leaves entries + refs untouched.
-	const commitEntries = useCallback((next: VaultEntries) => {
-		commitSeqRef.current++;
-		const { entries: _entries, ...syncState } = next;
-		vaultStateRef.current = syncState;
-		setConflicts(conflictsOf(next));
-		// Advance the mirror ahead of the render setEntries schedules: a second mutation
-		// before it lands must snapshot the first one's committed result.
-		latestRef.current = { ...latestRef.current, entries: next.entries };
-		setSyncedSettings(next.settings);
-		setFiles(
-			next.manifest ? shownFiles(next.manifest, new Set(next.entries.map((e) => e.id))) : [],
-		);
-		setEntries(next.entries);
-	}, []);
+	const commitEntries = useCallback(
+		(next: VaultEntries) => {
+			// Written to its own file; another vault is on screen now.
+			if (!holdsOwnVault()) return;
+			commitSeqRef.current++;
+			const { entries: _entries, ...syncState } = next;
+			vaultStateRef.current = syncState;
+			setConflicts(conflictsOf(next));
+			// Advance the mirror ahead of the render setEntries schedules: a second mutation
+			// before it lands must snapshot the first one's committed result.
+			latestRef.current = { ...latestRef.current, entries: next.entries };
+			setSyncedSettings(next.settings);
+			setFiles(
+				next.manifest ? shownFiles(next.manifest, new Set(next.entries.map((e) => e.id))) : [],
+			);
+			setEntries(next.entries);
+		},
+		[holdsOwnVault],
+	);
 
 	// What the user added or changed, for backups made after a save. A deletion on its own isn't
 	// one, so the last backup still has what was deleted (docs/cloud-storage-backups.md).
@@ -2921,12 +2973,14 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	 * reload can't let the next save write it back. */
 	const afterRekey = useCallback(
 		async (rekeyed: Rekeyed) => {
-			vaultStateRef.current = {
-				...vaultStateRef.current,
-				conflicts: rekeyed.conflicts,
-				manifest: rekeyed.manifest,
-				...(rekeyed.settings ? { settings: rekeyed.settings } : {}),
-			};
+			if (holdsOwnVault()) {
+				vaultStateRef.current = {
+					...vaultStateRef.current,
+					conflicts: rekeyed.conflicts,
+					manifest: rekeyed.manifest,
+					...(rekeyed.settings ? { settings: rekeyed.settings } : {}),
+				};
+			}
 			// Sealed under the old key, a list of entries moving out would never open again.
 			if (activeId) await storage.removeMeta(TRANSFER_OUT_KEY(activeId)).catch(() => {});
 			// The biometric gate holds the old key: turn it off rather than offer an unlock that fails.
@@ -2936,7 +2990,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			}
 			await refreshSlotMetadata().catch(() => {});
 		},
-		[activeId, storage, biometric, refreshSlotMetadata],
+		[activeId, storage, biometric, refreshSlotMetadata, holdsOwnVault],
 	);
 
 	/** A new vault key needs new second factors, which this version can't make, and the passwords of
@@ -3802,6 +3856,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			lockedByUser,
 			lockedAway,
 			vaultOpen,
+			opening,
 			ready,
 			joining: pendingJoin !== null,
 			joinError,
@@ -3837,6 +3892,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			lockedByUser,
 			lockedAway,
 			vaultOpen,
+			opening,
 			ready,
 			pendingJoin,
 			joinError,
@@ -3891,6 +3947,15 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		[storage, biometric, backupCreds, backupSlotKeys, fileAdapter, desktopLink],
 	);
 
+	/** Ahead of a delete: the registry selects a vault left on its own, which may be open. */
+	const openLastOneLeft = useCallback(
+		async (deleted: string) => {
+			const [last, ...more] = vaults.filter((v) => v.id !== deleted);
+			setOpening(!!last && !more.length && (await isVaultOpen(platformCrypto, last.id)));
+		},
+		[vaults, platformCrypto],
+	);
+
 	const deleteVault = useCallback(
 		async (auth: DeleteVaultAuth): Promise<boolean> => {
 			const ok =
@@ -3898,15 +3963,18 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					? await verifyMasterPassword(auth.password)
 					: await verifyWithWebauthnKey();
 			if (!ok || !activeId) return false;
-			await lock();
+			// The others stay open where they can.
+			await (crypto.closeVault ? lockWith(crypto.closeVault) : lock());
 			await autofill.clearProviderData?.().catch(() => {});
 			await eraseVaultData(activeId);
-			await dropActiveRecord();
 			// Clear the recorded active vault: it is sticky (the effect above only ever writes it),
 			// so after a delete it still named the vault we just erased. Mobile's sync resolves its
 			// target from that key, so leaving it set pointed a later session at a dead id — and,
 			// with the old vaults[0] fallback, at some other vault's file entirely (issue #27).
+			// Before the record goes: that selects the only vault left, which records itself.
 			await shell.setActiveVault?.(null);
+			await openLastOneLeft(activeId);
+			await dropActiveRecord();
 			return true;
 		},
 		[
@@ -3914,6 +3982,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			verifyWithWebauthnKey,
 			activeId,
 			lock,
+			lockWith,
+			crypto,
+			openLastOneLeft,
 			dropActiveRecord,
 			shell,
 			autofill,
@@ -3936,11 +4007,12 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			if (id === activeId) return false;
 			if (!isVaultEmpty(await readVaultContents(storage, id, entryCount, fileCount))) return false;
 			if (unchangedFrom && !sameBytes(await storage.readVaultBlob(id), unchangedFrom)) return false;
+			await keptOpen(platformCrypto, id)?.closeVault();
 			await eraseVaultData(id);
 			await forgetEmptyRecord(id);
 			return true;
 		},
-		[activeId, storage, eraseVaultData, forgetEmptyRecord],
+		[activeId, storage, platformCrypto, eraseVaultData, forgetEmptyRecord],
 	);
 
 	// No re-auth: nothing is open to protect, and the bytes are no more reachable this way than
@@ -3954,13 +4026,15 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			const provider =
 				platformAutofill.withVault?.(id) ?? (id === active ? platformAutofill : undefined);
 			await provider?.clearProviderData?.().catch(() => {});
+			await keptOpen(platformCrypto, id)?.closeVault();
 			await eraseVaultData(id);
-			await forgetRecord(id);
 			// The recorded active vault is sticky; see deleteVault.
 			if (id === active) await shell.setActiveVault?.(null);
+			if (active === undefined || active === id) await openLastOneLeft(id);
+			await forgetRecord(id);
 			return true;
 		},
-		[platformAutofill, eraseVaultData, forgetRecord, shell],
+		[platformAutofill, platformCrypto, eraseVaultData, openLastOneLeft, forgetRecord, shell],
 	);
 
 	const readOpenVaultFromDisk = useCallback(async (): Promise<DiskVault> => {
@@ -4001,6 +4075,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			dismissRestoredCopy,
 			dismissSlotChanges,
 			switchVault,
+			showVault,
 			createVault,
 			deleteVault,
 			deleteLockedVault,
@@ -4074,6 +4149,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			dismissRestoredCopy,
 			dismissSlotChanges,
 			switchVault,
+			showVault,
 			createVault,
 			deleteVault,
 			deleteLockedVault,

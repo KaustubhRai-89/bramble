@@ -6801,6 +6801,10 @@ msgstr "Разблокируйте хранилище с помощью отпе
 msgid "Unlock your vault using your passcode"
 msgstr "Разблокируйте хранилище с помощью кода-пароля"
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Unlocked"
+msgstr "Разблокировано"
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Unlocking counts as confirming it's you until the vault locks."
 msgstr "Разблокировка считается подтверждением вашей личности, пока хранилище не будет заблокировано."

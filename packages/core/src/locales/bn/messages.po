@@ -8395,6 +8395,10 @@ msgstr "পাসকোড ব্যবহার করে আপনার ভ�
 #~ msgid "Unlock your vault with your security key"
 #~ msgstr "Unlock your vault with your security key"
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Unlocked"
+msgstr "আনলক করা হয়েছে"
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Unlocking counts as confirming it's you until the vault locks."
 msgstr "ভল্ট লক না হওয়া পর্যন্ত আনলক করাকেই আপনার পরিচয় নিশ্চিত করা হিসেবে ধরা হবে।"

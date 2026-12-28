@@ -6801,6 +6801,10 @@ msgstr "使用您的指纹或面容解锁保险库"
 msgid "Unlock your vault using your passcode"
 msgstr "使用您的设备密码解锁保险库"
 
+#: packages/core/src/app/components/VaultChoiceList.tsx
+msgid "Unlocked"
+msgstr "已解锁"
+
 #: packages/core/src/app/screens/Settings/components/GeneralSection.tsx
 msgid "Unlocking counts as confirming it's you until the vault locks."
 msgstr "在保险库锁定之前，解锁即视为已确认是您本人。"

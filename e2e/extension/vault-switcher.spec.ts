@@ -1,10 +1,13 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
+	addLogin,
+	autoLock,
 	createVault,
 	entryRow,
 	expectUnlocked,
 	holdBreachChecks,
+	lock,
 	lockToPicker,
 	openPopup,
 	unlock,
@@ -20,19 +23,88 @@ async function twoVaults(context: BrowserContext, extensionId: string): Promise<
 	return popup;
 }
 
-test("switches vaults from the header, landing on the other vault's unlock screen", async ({
+const unlockScreen = (page: Page) => page.getByLabel("Master password", { exact: true });
+const vaultName = (page: Page) => page.getByTestId("active-vault-label");
+
+async function pick(page: Page, vault: RegExp) {
+	await vaultName(page).click();
+	await page.getByRole("menuitem", { name: vault }).click();
+}
+
+test("switches vaults from the header, asking only for one that isn't open", async ({
 	context,
 	extensionId,
 }) => {
 	const popup = await twoVaults(context, extensionId);
+	await lock(popup);
+	await unlock(popup);
 
-	await popup.getByTestId("active-vault-label").click();
+	await vaultName(popup).click();
+	await expect(popup.getByRole("menuitem", { name: /Vault 1/ })).not.toContainText("Unlocked");
 	await popup.getByRole("menuitem", { name: /Vault 1/ }).click();
-
-	await expect(popup.getByLabel("Master password", { exact: true })).toBeVisible();
+	await expect(unlockScreen(popup)).toBeVisible();
 	await expect(popup.getByRole("heading", { name: /Choose a vault/i })).toHaveCount(0);
 	await unlock(popup);
-	await expect(popup.getByTestId("active-vault-label")).toHaveText("Vault 1");
+	await expect(vaultName(popup)).toHaveText("Vault 1");
+
+	// Left open, so going back asks for nothing.
+	await vaultName(popup).click();
+	await expect(popup.getByRole("menuitem", { name: /Vault 2/ })).toContainText("Unlocked");
+	await popup.getByRole("menuitem", { name: /Vault 2/ }).click();
+	await expect(vaultName(popup)).toHaveText("Vault 2");
+	await expectUnlocked(popup);
+});
+
+test("each vault locks by its own timer, and Lock locks them all", async ({
+	context,
+	extensionId,
+}) => {
+	const popup = await twoVaults(context, extensionId);
+	await autoLock(context, popup);
+
+	// Vault 1 is still open behind it.
+	await popup.getByRole("button", { name: /Choose a different vault/i }).click();
+	const first = popup.getByTestId("vault-row").filter({ hasText: "Vault 1" });
+	await expect(first).toContainText("Unlocked");
+	await first.click();
+	await expect(vaultName(popup)).toHaveText("Vault 1");
+	await expectUnlocked(popup);
+
+	await lockToPicker(popup);
+	await expect(popup.getByTestId("vault-row").filter({ hasText: "Unlocked" })).toHaveCount(0);
+});
+
+test("two windows show two vaults, and each saves into its own", async ({
+	context,
+	extensionId,
+}) => {
+	for (let i = 0; i < 2; i++) await createVault(await context.newPage(), extensionId);
+	const one = await context.newPage();
+	await openPopup(one, extensionId, { detached: true });
+	await expect(vaultName(one)).toHaveText("Vault 2");
+	const other = await context.newPage();
+	await openPopup(other, extensionId, { detached: true });
+	await expect(vaultName(other)).toHaveText("Vault 2");
+	await pick(other, /Vault 1/);
+	await expect(vaultName(other)).toHaveText("Vault 1");
+	await expect(vaultName(one)).toHaveText("Vault 2");
+
+	// The window that isn't on the vault last switched to saves first.
+	await addLogin(one, "Second Vault Login");
+	await addLogin(other, "First Vault Login");
+	// Read back from disk, in a window that saw neither save.
+	const fresh = await context.newPage();
+	await openPopup(fresh, extensionId);
+	await expect(vaultName(fresh)).toHaveText("Vault 1");
+	await expect(entryRow(fresh, "First Vault Login")).toBeVisible();
+	await expect(entryRow(fresh, "Second Vault Login")).toHaveCount(0);
+	await pick(fresh, /Vault 2/);
+	await expect(vaultName(fresh)).toHaveText("Vault 2");
+	await expect(entryRow(fresh, "Second Vault Login")).toBeVisible();
+	await expect(entryRow(fresh, "First Vault Login")).toHaveCount(0);
+
+	await lock(one);
+	await expect(unlockScreen(other)).toBeVisible();
 });
 
 test("switching vaults straight after saving keeps the entry", async ({ context, extensionId }) => {
@@ -53,14 +125,10 @@ test("switching vaults straight after saving keeps the entry", async ({ context,
 	await vault.click();
 	await popup.getByRole("menuitem", { name: /Vault 1/ }).click();
 	answer();
-	// Before unlocking: until the switch, the form has a password field of its own.
-	await expect(popup.getByLabel("Master password", { exact: true })).toBeVisible();
-	await unlock(popup);
 	await expect(vault).toHaveText("Vault 1");
 
 	await vault.click();
 	await popup.getByRole("menuitem", { name: /Vault 2/ }).click();
-	await unlock(popup);
 	await expect(vault).toHaveText("Vault 2");
 	await expect(entryRow(popup, "Example Login")).toBeVisible();
 });
@@ -80,17 +148,14 @@ test("each vault gets its own colour once there are two, and keeps the one picke
 
 	// The switcher is the vault name on the list; Settings has its own title.
 	await ring.click();
-	await popup.getByTestId("active-vault-label").click();
-	await popup.getByRole("menuitem", { name: /Vault 1/ }).click();
-	await unlock(popup);
+	await pick(popup, /Vault 1/);
+	await expect(vaultName(popup)).toHaveText("Vault 1");
 	await expect(ring).toHaveAttribute("data-vault-color", /.+/);
 	expect(await ring.getAttribute("data-vault-color")).not.toBe("rose");
 
 	const reopened = await context.newPage();
 	await openPopup(reopened, extensionId);
-	await reopened.getByTestId("active-vault-label").click();
-	await reopened.getByRole("menuitem", { name: /Vault 2/ }).click();
-	await unlock(reopened);
+	await pick(reopened, /Vault 2/);
 	await expect(reopened.getByRole("button", { name: "Go to vault" })).toHaveAttribute(
 		"data-vault-color",
 		"rose",

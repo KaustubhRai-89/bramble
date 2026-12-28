@@ -13,7 +13,8 @@ import { VaultChoiceList } from "../../components/VaultChoiceList";
 
 /** Launch-time vault chooser, shown when more than one vault exists (see routing guards). */
 export function VaultPicker() {
-	const { selectVault, vaults } = useVaultRegistry();
+	const { vaults } = useVaultRegistry();
+	const { showVault } = useVaultActions();
 	const { shell } = usePlatform();
 	// Choosing a vault to delete rather than to open (#261).
 	const [deleting, setDeleting] = useState(false);
@@ -59,7 +60,7 @@ export function VaultPicker() {
 						<div ref={rows}>
 							<VaultChoiceList
 								deleting={deleting}
-								onSelect={(id, label) => (deleting ? setDoomed({ id, label }) : selectVault(id))}
+								onSelect={(id, label) => (deleting ? setDoomed({ id, label }) : void showVault(id))}
 							/>
 							{!deleting && (
 								<Button

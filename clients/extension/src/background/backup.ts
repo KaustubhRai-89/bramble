@@ -35,7 +35,7 @@ import { api } from "../platform-api";
 import { extensionStorage } from "../storage";
 import { hostHttp } from "./host-http";
 import { sendToOffscreen } from "./offscreen-client";
-import { unlockedVaultIds, vaultLocked } from "./session";
+import { anyVaultOpen, unlockedVaultIds } from "./session";
 
 export const BACKUP_ALARM = "backup:scheduled";
 // A cheap poke; the handler no-ops unless a target is due + changed + unlocked.
@@ -178,10 +178,8 @@ async function listVaults(): Promise<VaultBackup[]> {
 	return out;
 }
 
-/** Run any due+changed backup headlessly while unlocked. No-op if locked or nothing due. */
-export async function runDueBackups(
-	sessionCurrent: () => boolean = () => !vaultLocked(),
-): Promise<void> {
+/** Run any due+changed backup headlessly while a vault is open, on screen or not. */
+export async function runDueBackups(sessionCurrent: () => boolean = anyVaultOpen): Promise<void> {
 	if (running || !sessionCurrent()) return;
 	running = true;
 	// A large upload outlasts the background's idle window, and nothing else may be calling an

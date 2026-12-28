@@ -187,7 +187,7 @@ const platform = {
 	// Each vault's key opens only what it sealed, as a real one does.
 	crypto: {
 		withVault: (id: string) => ({
-			lock: async () => {
+			closeVault: async () => {
 				h.locked.push(id);
 			},
 			decryptWithVek: async (iv: string, ciphertext: string) => {

@@ -30,6 +30,7 @@ it("goes down the rows with the arrow keys, and stops at the ends", () => {
 				platform={
 					{
 						shell: { openSetup: async () => {} },
+						crypto: {},
 						storage: { getMeta: async () => undefined },
 					} as unknown as Platform
 				}

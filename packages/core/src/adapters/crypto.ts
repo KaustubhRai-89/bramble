@@ -232,7 +232,12 @@ export interface CryptoAdapter {
 	// Replaces the in-memory VEK. Caller must re-wrap every slot and re-encrypt
 	// every entry before persisting.
 	rotateVek(): Promise<void>;
+	// Locks every vault that is open.
 	lock(): Promise<void>;
+	// On a `withVault` adapter: closes that vault and leaves the others open. Absent where one key is
+	// held at a time, so having it also says that a vault can stay open behind the one on screen. See
+	// docs/multiple-vaults.md "Keeping several vaults open".
+	closeVault?(): Promise<void>;
 	isLocked(): Promise<boolean>;
 	// Fires on a session lock from outside this UI context (background auto-lock).
 	// Does NOT fire on unlock/resume. Returns an unsubscribe function.

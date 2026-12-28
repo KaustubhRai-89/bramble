@@ -86,3 +86,16 @@ test("deleting one of two vaults from the picker unlocks the one left", async ({
 	await popup.getByRole("button", { name: "Unlock Vault" }).click();
 	await expect(popup.getByRole("button", { name: "Lock vault", exact: true })).toBeVisible();
 });
+
+test("deleting a vault leaves another one open, and shows it", async ({ context, extensionId }) => {
+	for (let i = 0; i < 2; i++) await createVault(await context.newPage(), extensionId);
+	const popup = await context.newPage();
+	await openPopup(popup, extensionId);
+	await popup.getByRole("button", { name: "Settings" }).click();
+	await popup.getByRole("button", { name: "Delete this vault" }).click();
+	await popup.getByLabel("Master password").fill(STRONG_PW);
+	await popup.getByRole("button", { name: "Delete this vault" }).click();
+
+	await expect(popup.getByTestId("active-vault-label")).toHaveText("Vault 1");
+	await expect(popup.getByRole("button", { name: "Lock vault", exact: true })).toBeVisible();
+});

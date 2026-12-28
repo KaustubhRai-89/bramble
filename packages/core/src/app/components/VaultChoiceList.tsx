@@ -7,6 +7,7 @@ import { SYNC_LAST_SYNCED_KEY } from "../../sync";
 import { mailboxStatusKey } from "../../sync/mailbox";
 import { syncKeyFor } from "../../sync/sync-keys";
 import { formatAgo } from "../../util/format-date";
+import { isVaultOpen, keptOpen } from "../../vault/open-vaults";
 import { type VaultSyncSummary, vaultSyncSummary } from "../../vault/sync-summary";
 import { parseVaultColor, vaultColorClass } from "../../vault/vault-colors";
 import { displayLabel } from "../../vault/vault-registry";
@@ -56,20 +57,52 @@ function useSyncSummaries(ids: readonly string[]): ReadonlyMap<string, VaultSync
 	return summaries;
 }
 
-/** Each vault's sync as one line ("Synced · 3 devices · 2 min ago", "This device only"), for the
- * rows that list vaults: these, and the vault switcher's menu. */
+/** The vaults open behind the one on screen, where the platform keeps several open. */
+function useOpenVaults(ids: readonly string[]): ReadonlySet<string> {
+	const { crypto } = usePlatform();
+	const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+	const key = ids.join(",");
+	// biome-ignore lint/correctness/useExhaustiveDependencies: key stands for ids, a fresh array each render
+	useEffect(() => {
+		let live = true;
+		const read = async () => {
+			const held = await Promise.all(ids.map((id) => isVaultOpen(crypto, id)));
+			if (live) setOpen(new Set(ids.filter((_, i) => held[i])));
+		};
+		void read();
+		const stops = ids.flatMap((id) => {
+			const own = keptOpen(crypto, id);
+			if (!own) return [];
+			return [own.onExternalLock(() => void read()), own.onExternalUnlock?.(() => void read())];
+		});
+		return () => {
+			live = false;
+			for (const stop of stops) stop?.();
+		};
+	}, [crypto, key]);
+	return open;
+}
+
+/** Each vault's sync as one line ("Synced · 3 devices · 2 min ago", "This device only"), behind
+ * "Unlocked" for one still open behind the vault on screen. For the rows that list vaults: these, and the vault switcher's menu. */
 export function useVaultSyncLines(): (id: string) => string {
-	const { vaults } = useVaultRegistry();
+	const { vaults, activeId } = useVaultRegistry();
 	const { t } = useLingui();
-	const summaries = useSyncSummaries(vaults.map((v) => v.id));
-	return (id) => {
-		const s = summaries.get(id);
-		if (!s) return "\u00a0";
+	const ids = vaults.map((v) => v.id);
+	const summaries = useSyncSummaries(ids);
+	const open = useOpenVaults(ids);
+	const sync = (s: VaultSyncSummary): string => {
 		if (s.kind === "local") return t`This device only`;
 		if (s.kind === "stopped") return t`Not syncing`;
 		const parts = [s.devices === undefined ? t`Synced` : t`Synced · ${s.devices} devices`];
 		if (s.at !== undefined) parts.push(formatAgo(s.at));
 		return parts.join(" · ");
+	};
+	return (id) => {
+		const s = summaries.get(id);
+		if (!s) return "\u00a0";
+		// The one on screen is plainly open.
+		return open.has(id) && id !== activeId ? `${t`Unlocked`} · ${sync(s)}` : sync(s);
 	};
 }
 

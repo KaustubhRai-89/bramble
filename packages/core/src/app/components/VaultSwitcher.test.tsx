@@ -46,6 +46,7 @@ function mount() {
 				platform={
 					{
 						shell: { openSetup: h.openSetup },
+						crypto: {},
 						// No sync kept for either vault.
 						storage: { getMeta: async () => undefined },
 					} as unknown as Platform

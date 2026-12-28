@@ -57,7 +57,7 @@ function makePlatform(exportBytes?: (n: string, b: Exported, m: string) => Promi
 	const platform = {
 		storage,
 		crypto,
-		autofill: {},
+		autofill: { setIndex: async () => {} },
 		shell: exportBytes ? { exportBytes } : {},
 		clipboard: {},
 	} as unknown as Platform;
@@ -154,9 +154,9 @@ function makeKdbxPlatform(opts: {
 		name: string;
 	}) => Promise<Exported & { release?: () => Promise<void> }>;
 }) {
-	// One registered vault, so it is the active one the export is scoped to.
+	// One registered vault, open, so it is the active one the export is scoped to.
 	const storage = {
-		hasVaultHandle: vi.fn(async () => false),
+		hasVaultHandle: vi.fn(async () => true),
 		readVaultBlob: vi.fn(async () => new Uint8Array([1, 2, 3, 4])),
 		getMeta: vi.fn(async (k: string) =>
 			k === VAULT_REGISTRY_KEY ? { vaults: [{ id: "v1", label: "", createdAt: 1 }] } : undefined,
@@ -164,16 +164,18 @@ function makeKdbxPlatform(opts: {
 		setMeta: vi.fn(async () => {}),
 	};
 	const crypto = {
-		isLocked: vi.fn(async () => true),
+		isLocked: vi.fn(async () => false),
 		onExternalLock: vi.fn(() => () => {}),
 		onExternalChange: vi.fn(() => () => {}),
+		decryptWithVek: vi.fn(async () => JSON.stringify({ entries: [], tombstones: [] })),
+		decryptEntries: vi.fn(async () => []),
 		verifyPasswordSlot: vi.fn(async (i: { password: string }) => i.password === MASTER.password),
 		...(opts.saveKdbx ? { saveKdbx: opts.saveKdbx } : {}),
 	};
 	const platform = {
 		storage,
 		crypto,
-		autofill: {},
+		autofill: { setIndex: async () => {} },
 		shell: opts.exportBytes ? { exportBytes: opts.exportBytes } : {},
 		clipboard: {},
 	} as unknown as Platform;

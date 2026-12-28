@@ -40,10 +40,13 @@ import "./desktop-link";
 import { openDesktopLink } from "./desktop-link";
 import { isMailboxOffKey, mailboxDriver, retargetMailboxToOpenVault } from "./mailbox";
 import {
-	AUTOLOCK_ALARM,
+	anyVaultOpen,
+	autoLockAlarmVault,
 	clearSession,
-	scheduleAutoLock,
+	closeVault,
+	rescheduleAutoLocks,
 	sessionHydration,
+	unlockedVaultIds,
 	vaultLocked,
 } from "./session";
 import { maybeStartSync, SYNC_KEEPALIVE_ALARM } from "./sync";
@@ -71,8 +74,8 @@ void hydrated.then(() => {
 	if (!vaultLocked()) {
 		void maybeStartSync();
 		void retargetMailboxToOpenVault();
-		void runDueBackups();
 	}
+	if (anyVaultOpen()) void runDueBackups();
 	void scheduleBackups();
 });
 
@@ -119,9 +122,26 @@ async function lockFromBackground(source: string): Promise<void> {
 	}
 }
 
+/** A vault's own timer ran out. The last one open locks the way every other lock does; so does one
+ * whose key wouldn't go, which closes the rest too rather than leave it open. */
+async function lockOnTimer(vaultId: string): Promise<void> {
+	// The alarm may be what started this worker, which doesn't know yet what is open.
+	await sessionHydration;
+	if (unlockedVaultIds().some((id) => id !== vaultId)) {
+		try {
+			await closeVault(vaultId);
+			return;
+		} catch (error) {
+			console.error("[bramble:bg] closing one vault failed; locking all of them", error);
+		}
+	}
+	await lockFromBackground("auto-lock");
+}
+
 api.alarms.onAlarm.addListener((alarm) => {
-	if (alarm.name === AUTOLOCK_ALARM) {
-		void lockFromBackground("auto-lock");
+	const timedOut = autoLockAlarmVault(alarm.name);
+	if (timedOut !== null) {
+		void lockOnTimer(timedOut);
 		return;
 	}
 	if (alarm.name === CLIPBOARD_ALARM) {
@@ -139,7 +159,7 @@ api.alarms.onAlarm.addListener((alarm) => {
 		return;
 	}
 	if (alarm.name === BACKUP_ALARM || alarm.name === BACKUP_SAVE_ALARM) {
-		if (!vaultLocked()) void runDueBackups();
+		if (anyVaultOpen()) void runDueBackups();
 		return;
 	}
 });
@@ -159,20 +179,19 @@ startViewLock();
 // acted on; `idle` would also fire on long reads/videos and is left to the sliding alarm.
 api.idle?.onStateChanged.addListener((state) => {
 	if (state !== "locked") return;
-	// Already torn down: avoid needlessly spinning up the offscreen document.
-	if (vaultLocked()) return;
 	void (async () => {
+		await sessionHydration;
+		// Already torn down: avoid needlessly spinning up the offscreen document.
+		if (!anyVaultOpen()) return;
 		if (!(await getLockOnScreenLock())) return;
 		await lockFromBackground("screen lock");
 	})();
 });
 
-// Reschedule the auto-lock alarm live when the timeout pref changes (if unlocked).
+// Reschedule the auto-lock timers live when the timeout pref changes.
 api.storage.onChanged.addListener((changes, area) => {
 	if (area !== "local") return;
-	if (changes[PREF_AUTOLOCK_MINUTES] && !vaultLocked()) {
-		void scheduleAutoLock();
-	}
+	if (changes[PREF_AUTOLOCK_MINUTES]) void rescheduleAutoLocks();
 	// A vault-blob change (a local edit, or a remote merge that actually changed state — the merge
 	// skips the write otherwise, so this can't echo) pushes to peers now instead of waiting for the
 	// rebroadcast tick. Matters most on Firefox, whose event page suspends between ticks; the write
@@ -199,12 +218,12 @@ api.storage.onChanged.addListener((changes, area) => {
 	if (Object.keys(changes).some(isMailboxOffKey) && !vaultLocked()) mailboxDriver.changed();
 	// Re-arm or clear the backup poke when any vault's target list or schedule changes.
 	if (Object.keys(changes).some(isBackupTargetsKey)) void scheduleBackups();
-	if (Object.keys(changes).some(isSavedAtKey) && !vaultLocked()) {
+	if (Object.keys(changes).some(isSavedAtKey) && anyVaultOpen()) {
 		void backupAfterSave.saved().catch(() => {});
 	}
 });
 
 // An attachment a waiting backup needed may just have arrived; the runner no-ops if not.
 onBlobArrived(() => {
-	if (!vaultLocked()) void runDueBackups();
+	if (anyVaultOpen()) void runDueBackups();
 });
