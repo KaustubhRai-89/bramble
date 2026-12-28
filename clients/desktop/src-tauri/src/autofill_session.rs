@@ -5,7 +5,7 @@
 //! that file, so the caller's code signature is checked from the socket's audit token before
 //! anything is read, and only Bramble's own extension gets an answer. Answers come from the
 //! index the browser link serves (`index_store`), one per open vault: one login's secret per
-//! fetch, and a list with no secrets for the sheet. The VEK never leaves the app.
+//! fetch, and for the sheet every open vault's logins, with no secrets. The VEK never leaves the app.
 //!
 //! The other way round, an unlock in the extension unlocks the app: the extension hands over the
 //! key it just unwrapped, and the app takes it for its active vault, if locked, so a two-step sign-in's
@@ -13,8 +13,6 @@
 
 // macOS AutoFill: Windows and Linux build the module and call none of it.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
-
-use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
@@ -36,7 +34,7 @@ const MAX_REQUEST: u32 = 4096;
 enum Request {
     /// One login's secrets, for the login macOS or the sheet picked.
     Fetch { vault_id: String, id: String },
-    /// An open vault's logins with no secrets, for the sheet: `vault_id`'s, else the active one's.
+    /// Every open vault's logins with no secrets, for the sheet. With `vault_id`, that one's only.
     List { vault_id: Option<String> },
     /// The extension unlocked `vault_id`: its key, for the app to open that vault with.
     Unlock { vault_id: String, vek: String },
@@ -46,8 +44,15 @@ enum Request {
 struct Snapshot {
     /// The vault the app shows, locked or not.
     active: Option<String>,
-    /// What each open vault holds, by its id.
-    open: BTreeMap<String, Vec<IndexEntry>>,
+    /// What each open vault holds, by its id, in the order the sheet lists them.
+    open: Vec<(String, Vec<IndexEntry>)>,
+}
+
+impl Snapshot {
+    fn index(&self, vault_id: &str) -> Option<&[IndexEntry]> {
+        let (_, index) = self.open.iter().find(|(id, _)| id == vault_id)?;
+        Some(index)
+    }
 }
 
 /// What answering asks of the app besides the reply.
@@ -76,9 +81,15 @@ struct Reply {
     #[serde(skip_serializing_if = "Option::is_none")]
     totp: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    vault_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    logins: Option<Vec<Login>>,
+    vaults: Option<Vec<VaultLogins>>,
+}
+
+/// One open vault's logins, for the sheet.
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct VaultLogins {
+    vault_id: String,
+    logins: Vec<Login>,
 }
 
 /// A login as the sheet lists it: what it shows and matches on, never a secret.
@@ -131,7 +142,7 @@ pub fn start(app: tauri::AppHandle) {
                 let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
                 let state = || Snapshot {
                     active: crate::pairing::open_vault_id(&root).ok().flatten(),
-                    open: vault_crypto::open_vaults()
+                    open: crate::autolock::open_by_use()
                         .into_iter()
                         .map(|vault| {
                             let index = crate::index_store::snapshot(&vault);
@@ -200,64 +211,72 @@ const AUTOFILL_UNLOCKED_EVENT: &str = "vault://autofill-unlocked";
 
 /// What to send back, and what else to do.
 fn answer(request: Request, now: &Snapshot) -> (Reply, Effect) {
-    if let Request::Unlock { vault_id, vek } = request {
+    let nothing = (Reply::default(), Effect::None);
+    match request {
         // Only for the vault the app shows, and only a locked one: never switch vaults behind the
         // user's back, and never replace a key that is in use.
-        return if now.active.as_ref() == Some(&vault_id) && !now.open.contains_key(&vault_id) {
-            (Reply::default(), Effect::Unlock { vault_id, vek })
-        } else {
-            (Reply::default(), Effect::None)
-        };
-    }
-    let nothing = (Reply::default(), Effect::None);
-    let named = match &request {
-        Request::Fetch { vault_id, .. } => Some(vault_id),
-        Request::List { vault_id } => vault_id.as_ref().or(now.active.as_ref()),
-        Request::Unlock { .. } => None,
-    };
-    let Some((vault, index)) = named.and_then(|vault| now.open.get_key_value(vault)) else {
-        return nothing;
-    };
-    let mut logins = index.iter().filter(|e| e.kind == "login");
-    match request {
-        Request::Fetch { id, .. } => match logins.find(|e| e.id == id) {
-            Some(e) => (
+        Request::Unlock { vault_id, vek } => {
+            if now.active.as_ref() == Some(&vault_id) && now.index(&vault_id).is_none() {
+                (Reply::default(), Effect::Unlock { vault_id, vek })
+            } else {
+                nothing
+            }
+        }
+        Request::Fetch { vault_id, id } => {
+            let index = now.index(&vault_id).unwrap_or_default();
+            match logins(index).find(|e| e.id == id) {
+                Some(e) => (
+                    Reply {
+                        ok: true,
+                        username: Some(e.username.clone()),
+                        password: Some(e.password.clone()),
+                        totp: e.totp.clone(),
+                        ..Default::default()
+                    },
+                    Effect::Used { vault_id },
+                ),
+                None => nothing,
+            }
+        }
+        Request::List { vault_id } => {
+            let vaults: Vec<_> = now
+                .open
+                .iter()
+                .filter(|(id, _)| vault_id.as_ref().is_none_or(|named| named == id))
+                .map(|(id, index)| VaultLogins {
+                    vault_id: id.clone(),
+                    logins: logins(index).map(listed).collect(),
+                })
+                .collect();
+            if vaults.is_empty() {
+                return nothing;
+            }
+            (
                 Reply {
                     ok: true,
-                    username: Some(e.username.clone()),
-                    password: Some(e.password.clone()),
-                    totp: e.totp.clone(),
+                    vaults: Some(vaults),
                     ..Default::default()
                 },
-                Effect::Used {
-                    vault_id: vault.clone(),
-                },
-            ),
-            None => nothing,
-        },
-        Request::List { .. } => (
-            Reply {
-                ok: true,
-                vault_id: Some(vault.clone()),
-                logins: Some(
-                    logins
-                        .map(|e| Login {
-                            id: e.id.clone(),
-                            name: e.name.clone(),
-                            username: e.username.clone(),
-                            hostnames: e.hostnames.clone(),
-                            host_rules: e.host_rules.clone(),
-                            subdomain_match: e.subdomain_match.clone(),
-                            has_password: !e.password.is_empty(),
-                            has_totp: e.totp.as_deref().is_some_and(|t| !t.is_empty()),
-                        })
-                        .collect(),
-                ),
-                ..Default::default()
-            },
-            Effect::None,
-        ),
-        Request::Unlock { .. } => nothing,
+                Effect::None,
+            )
+        }
+    }
+}
+
+fn logins(index: &[IndexEntry]) -> impl Iterator<Item = &IndexEntry> {
+    index.iter().filter(|e| e.kind == "login")
+}
+
+fn listed(e: &IndexEntry) -> Login {
+    Login {
+        id: e.id.clone(),
+        name: e.name.clone(),
+        username: e.username.clone(),
+        hostnames: e.hostnames.clone(),
+        host_rules: e.host_rules.clone(),
+        subdomain_match: e.subdomain_match.clone(),
+        has_password: !e.password.is_empty(),
+        has_totp: e.totp.as_deref().is_some_and(|t| !t.is_empty()),
     }
 }
 
@@ -331,14 +350,14 @@ mod tests {
     fn unlocked_on(vault: &str) -> Snapshot {
         Snapshot {
             active: Some(vault.into()),
-            open: BTreeMap::from([(vault.into(), index())]),
+            open: vec![(vault.into(), index())],
         }
     }
 
     fn locked_on(vault: &str) -> Snapshot {
         Snapshot {
             active: Some(vault.into()),
-            open: BTreeMap::new(),
+            open: vec![],
         }
     }
 
@@ -422,8 +441,10 @@ mod tests {
         let (reply, effect) = answer(Request::List { vault_id: None }, &unlocked_on("v1"));
         assert_eq!(effect, Effect::None);
         assert!(reply.ok);
-        assert_eq!(reply.vault_id.as_deref(), Some("v1"));
-        let logins = reply.logins.as_ref().unwrap();
+        let [VaultLogins { vault_id, logins }] = reply.vaults.as_deref().unwrap() else {
+            panic!("one vault: {reply:?}");
+        };
+        assert_eq!(vault_id, "v1");
         assert_eq!(
             logins.iter().map(|l| l.id.as_str()).collect::<Vec<_>>(),
             ["a", "b"]
@@ -457,7 +478,7 @@ mod tests {
     fn a_vault_open_in_the_background_answers_for_itself() {
         let mut now = unlocked_on("v1");
         let theirs = vec![login("a", "pw-family", None)];
-        now.open.insert("v2".into(), theirs);
+        now.open.push(("v2".into(), theirs));
         let (reply, effect) = answer(fetch("v2", "a"), &now);
         assert_eq!(reply.password.as_deref(), Some("pw-family"));
         assert_eq!(
@@ -469,18 +490,35 @@ mod tests {
         let list = Request::List {
             vault_id: Some("v2".into()),
         };
-        let (reply, _) = answer(list, &now);
-        assert_eq!(reply.vault_id.as_deref(), Some("v2"));
-        assert_eq!(reply.logins.map(|l| l.len()), Some(1));
-        // With none named, the one the app shows, and never another in its place.
-        now.open.remove("v1");
-        assert!(!answer(Request::List { vault_id: None }, &now).0.ok);
+        assert_eq!(listed_in(list, &now), [("v2".to_string(), 1)]);
+    }
+
+    /// The vaults a list covers, and how many logins of each.
+    fn listed_in(list: Request, now: &Snapshot) -> Vec<(String, usize)> {
+        let vaults = answer(list, now).0.vaults.unwrap_or_default();
+        vaults
+            .into_iter()
+            .map(|v| (v.vault_id, v.logins.len()))
+            .collect()
+    }
+
+    #[test]
+    fn the_list_covers_every_open_vault_in_the_order_given() {
+        let mut now = unlocked_on("v1");
+        now.open
+            .push(("v2".into(), vec![login("a", "pw-family", None)]));
+        let all = || Request::List { vault_id: None };
+        let both = [("v1".to_string(), 2), ("v2".to_string(), 1)];
+        assert_eq!(listed_in(all(), &now), both);
+        // The one the app shows is locked: the one behind it still answers, for itself.
+        now.open.remove(0);
+        assert_eq!(listed_in(all(), &now), both[1..]);
     }
 
     #[test]
     fn an_unlock_opens_the_vault_on_screen_while_another_is_open() {
         let mut now = locked_on("v1");
-        now.open.insert("v2".into(), vec![]);
+        now.open.push(("v2".into(), vec![]));
         assert!(matches!(
             answer(unlock("v1"), &now).1,
             Effect::Unlock { vault_id, .. } if vault_id == "v1"
@@ -514,7 +552,7 @@ mod tests {
         );
         let nothing_open = Snapshot {
             active: None,
-            open: BTreeMap::new(),
+            open: vec![],
         };
         assert_eq!(
             answer(unlock("v1"), &nothing_open),

@@ -2451,7 +2451,7 @@ describe("content: the rendered match list is capped", () => {
 		expect(call?.[2]).toEqual(expect.objectContaining({ more: true }));
 	});
 
-	it("shares them between the open vaults", () => {
+	it("shares them between the open vaults, and one with few leaves its room to the other", () => {
 		document.getElementById("user")?.focus();
 		const rows = (vault: number, count: number) =>
 			Array.from({ length: count }, (_, i) => ({
@@ -2469,7 +2469,7 @@ describe("content: the rendered match list is capped", () => {
 		});
 
 		const call = showMatches.mock.calls.at(-1);
-		expect(call?.[0]).toEqual([...rows(0, 25), ...rows(1, 2)]);
+		expect(call?.[0]).toEqual([...rows(0, 48), ...rows(1, 2)]);
 		expect(call?.[2]).toEqual(expect.objectContaining({ more: true }));
 	});
 });

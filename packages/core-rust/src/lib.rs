@@ -80,14 +80,17 @@ pub mod mailbox;
 // unconditionally so `cargo test` covers it in every feature set; nothing references it in the
 // wasm/ffi builds, so it links away. See docs/cloud-storage-backups.md.
 pub mod sigv4;
-// One-time codes and vault file reading, for native code only: the TypeScript in the webview and the
-// extension has its own, so the main wasm build leaves both out.
+// One-time codes, vault file reading, which logins fit a site and sharing a list between open vaults,
+// for native code only: the TypeScript in the webview and the extension has its own, so the main wasm
+// build leaves them out.
 #[cfg(feature = "host-match")]
 pub mod host_match;
 #[cfg(feature = "totp")]
 pub mod totp;
 #[cfg(feature = "vault-file")]
 pub mod vault_file;
+#[cfg(feature = "vault-rows")]
+pub mod vault_rows;
 // Build-time feature flags, generated from packages/core/src/flags.json (one source shared with TS).
 mod flags;
 // Sync handshake/nostr compile into every layer: device sync must run natively so it

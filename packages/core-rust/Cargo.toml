@@ -55,6 +55,8 @@ totp = ["dep:sha1"]
 host-match = ["dep:psl"]
 # Reading a vault file (src/vault_file.rs). Android alone opens one outside the webview.
 vault-file = []
+# Sharing a list between open vaults (src/vault_rows.rs): Android and the desktop.
+vault-rows = []
 # Native FFI binding layer: uniffi -> Swift + Kotlin for the iOS autofill credential
 # provider and Lockdown-Mode-safe (JIT-free) main-app crypto. Inherits snow/k256 from
 # `native` so sync handshake + nostr run natively on device (no WASM under Lockdown Mode).

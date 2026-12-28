@@ -2,7 +2,7 @@
 //! its SSH keys and the clock its auto-lock runs on. A vault closes here, so all of it goes at once.
 //! See docs/multiple-vaults.md, "Keeping several vaults open".
 
-use crate::{autolock, biometric, index_store, ssh_agent};
+use crate::{autolock, biometric, index_store, socket, ssh_agent};
 
 /// No vault is open. The key a joining device was sent opens none: it has no vault yet.
 pub fn none() -> bool {
@@ -25,6 +25,7 @@ pub fn close(vault: Option<&str>, idle: bool) {
         ssh_agent::forget_keys_of(vault);
     }
     autolock::closed(vault);
+    socket::recheck_browsers();
 }
 
 pub fn close_all() {
@@ -33,6 +34,7 @@ pub fn close_all() {
     index_store::clear_all();
     ssh_agent::forget_keys();
     autolock::closed_all();
+    socket::recheck_browsers();
 }
 
 #[cfg(test)]

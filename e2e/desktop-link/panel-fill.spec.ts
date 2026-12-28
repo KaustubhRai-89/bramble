@@ -61,10 +61,10 @@ test("the panel fills the page in front with the login and its one-time code", a
 		.toBe("fill.example.com");
 
 	await desk(`
-		const matches = await ${invoke("spotlight_search", { query: "Panel fill", limit: 5 })};
+		const { matches } = await ${invoke("spotlight_search", { query: "Panel fill", limit: 5 })};
 		const match = matches.find((m) => m.name === "Panel fill");
 		if (!match) throw new Error("no Panel fill in " + JSON.stringify(matches));
-		await window.__TAURI_INTERNALS__.invoke("spotlight_request_fill", { id: match.id });
+		await window.__TAURI_INTERNALS__.invoke("spotlight_request_fill", { vaultId: match.vaultId, id: match.id });
 	`);
 
 	await expect(page.locator("#user")).toHaveValue("panel@example.com");

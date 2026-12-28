@@ -162,9 +162,9 @@ pub fn storage_set_meta(app: AppHandle, key: String, value: Value) -> CmdResult<
     let opened = key == crate::pairing::ACTIVE_VAULT_KEY;
     crate::autolock::pref_written(&key, Some(&value));
     ops::set_meta(&dir, key, value)?;
-    // Browsers are linked per vault: opening another cuts off those it does not know.
+    // Browsers are linked per vault: showing another changes what each may have.
     if opened {
-        crate::socket::vault_opened(&dir);
+        crate::socket::recheck_browsers();
     }
     Ok(())
 }
@@ -175,7 +175,7 @@ pub fn storage_remove_meta(app: AppHandle, key: String) -> CmdResult<()> {
     crate::autolock::pref_written(&key, None);
     ops::remove_meta(&dir, &key)?;
     if key == crate::pairing::ACTIVE_VAULT_KEY {
-        crate::socket::vault_opened(&dir);
+        crate::socket::recheck_browsers();
     }
     Ok(())
 }

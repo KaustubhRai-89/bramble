@@ -322,6 +322,18 @@ pub fn vault_on_screen() -> bool {
     shown.is_some_and(|vault| open_vaults::is_open(&vault))
 }
 
+/// The open vaults as a list of them goes: the one on screen, then the last used first.
+pub fn open_by_use() -> Vec<String> {
+    let clocks = clocks();
+    let mut open = vault_crypto::open_vaults();
+    open.sort_by_key(|vault| {
+        let holder = Some(vault.clone());
+        let used = clocks.used.get(&holder).copied().unwrap_or(0);
+        (clocks.on_screen != holder, std::cmp::Reverse(used))
+    });
+    open
+}
+
 #[cfg(test)]
 pub fn last_used(vault: &str) -> Option<u64> {
     clocks().used.get(&Some(vault.to_owned())).copied()
@@ -594,6 +606,25 @@ mod tests {
         autolock_touch();
         assert_eq!(last_used("personal"), None);
         autolock_vault_on_screen(None);
+        open_vaults::close_all();
+    }
+
+    #[test]
+    fn open_vaults_are_listed_with_the_one_on_screen_first_then_by_last_use() {
+        let _g = crate::pairing::test_lock();
+        open_vaults::close_all();
+        for (id, at) in [("family", 3), ("personal", 1), ("work", 2)] {
+            open_vaults::testing::open(id);
+            clocks().used.insert(vault(id), at);
+        }
+        clocks().on_screen = None;
+        assert_eq!(open_by_use(), ["family", "work", "personal"]);
+        clocks().on_screen = vault("personal");
+        assert_eq!(open_by_use(), ["personal", "family", "work"]);
+        // Locked behind its unlock screen: the others keep their order.
+        open_vaults::close(Some("personal"), false);
+        assert_eq!(open_by_use(), ["family", "work"]);
+        clocks().on_screen = None;
         open_vaults::close_all();
     }
 

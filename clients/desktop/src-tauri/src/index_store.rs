@@ -21,11 +21,15 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use tauri::AppHandle;
 use tauri_plugin_clipboard_manager::ClipboardExt;
-use vault_crypto::host_match::{fit_hosts, LoginHosts};
+use vault_crypto::{
+    host_match::{fit_hosts, LoginHosts},
+    vault_rows::rows_each,
+};
 
-use crate::{autolock, open_vaults, totp::Totp};
+use crate::{autolock, open_vaults, pairing::VAULT_REGISTRY_KEY, storage, totp::Totp};
 
 /// One indexed login. Only the fields the link actually answers with are modelled; the rest of
 /// what `@core` pushes is carried through `serde(default)` obscurity rather than mirrored,
@@ -105,6 +109,28 @@ pub struct SpotlightMatch {
     /// A card's network, whose icon the panel shows.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub brand: Option<String>,
+}
+
+/// A vault the panel's results are grouped under, as the app names and colours it.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VaultLabel {
+    pub id: String,
+    pub name: String,
+    /// A key into the theme's tints (@core's vault/vault-colors.ts), which checks it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+}
+
+/// What a search found.
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResults {
+    /// In the order they are shown: each vault's together.
+    pub matches: Vec<SpotlightMatch>,
+    /// The vaults they are in, in that order, with more than one vault open. None with one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vaults: Option<Vec<VaultLabel>>,
 }
 
 /// The site a login is for, as `@core`'s `loginSite` reads it.
@@ -223,47 +249,114 @@ fn copy_for_a_while(app: &AppHandle, text: String) -> Result<(), String> {
 /// hostname match and a hostname beats a username: the name is what the user gave the entry, so
 /// an entry called "GitHub" should not sit below one that merely happens to be registered
 /// against a github.com page.
+///
+/// With more than one vault open each vault's results are together, and the vault with the best
+/// match leads, since the first row is the one Return acts on. Alike, they go as
+/// `autolock::open_by_use` lists them.
 #[tauri::command]
-pub fn spotlight_search(query: String, limit: usize) -> Vec<SpotlightMatch> {
+pub fn spotlight_search(app: AppHandle, query: String, limit: u32) -> SearchResults {
+    let open = autolock::open_by_use();
+    let mut results = search(&open, &query, limit);
+    if open.len() > 1 {
+        let registry = storage::data_dir(&app)
+            .and_then(|root| storage::ops::get_meta(&root, VAULT_REGISTRY_KEY))
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        results.vaults = Some(vault_labels(&registry, &results.matches));
+    }
+    results
+}
+
+/// The vaults `matches` are in, in their order, named as @core's vault/vault-registry.ts
+/// `displayLabel` does.
+fn vault_labels(registry: &Value, matches: &[SpotlightMatch]) -> Vec<VaultLabel> {
+    let records = registry["vaults"].as_array().map_or(&[][..], Vec::as_slice);
+    let mut labels: Vec<VaultLabel> = Vec::new();
+    for vault in matches.iter().map(|m| &m.summary.vault_id) {
+        if labels.iter().any(|l| l.id == *vault) {
+            continue;
+        }
+        let at = records.iter().position(|r| r["id"] == **vault);
+        let record = at.map_or(&Value::Null, |i| &records[i]);
+        let label = record["label"].as_str().unwrap_or_default().trim();
+        let number = record["number"].as_u64().or(at.map(|i| i as u64 + 1));
+        labels.push(VaultLabel {
+            id: vault.clone(),
+            name: match number {
+                Some(number) if label.is_empty() => format!("Vault {number}"),
+                _ => label.to_owned(),
+            },
+            color: record["color"].as_str().map(str::to_owned),
+        });
+    }
+    labels
+}
+
+/// `spotlight_search` over `open`, the open vaults in the order they are listed.
+pub(crate) fn search(open: &[String], query: &str, limit: u32) -> SearchResults {
     let needle = query.trim().to_ascii_lowercase();
     if needle.is_empty() {
-        return Vec::new();
+        return SearchResults::default();
     }
     let contains = |hay: &str| hay.to_ascii_lowercase().contains(&needle);
+    // Lower rank sorts first.
+    let rank = |e: &IndexEntry| {
+        if contains(&e.name) {
+            Some(0)
+        } else if e.hostnames.iter().any(|h| contains(h)) {
+            Some(1)
+        } else if contains(&e.username) {
+            Some(2)
+        } else {
+            None
+        }
+    };
     // Bound to a local so the guard outlives the borrows taken from it.
     let index = INDEX.lock().unwrap();
-    let mut hits: Vec<(u8, &str, &IndexEntry)> = index
+    let mut groups: Vec<(&str, Vec<(u8, &IndexEntry)>)> = open
         .iter()
-        .filter(|(vault, _)| open_vaults::is_open(vault))
-        .flat_map(|(vault, entries)| entries.iter().map(move |e| (vault.as_str(), e)))
-        .filter_map(|(vault, e)| {
-            // Lower rank sorts first.
-            if contains(&e.name) {
-                Some((0, vault, e))
-            } else if e.hostnames.iter().any(|h| contains(h)) {
-                Some((1, vault, e))
-            } else if contains(&e.username) {
-                Some((2, vault, e))
-            } else {
-                None
-            }
+        .filter(|vault| open_vaults::is_open(vault))
+        .filter_map(|vault| {
+            let entries = index.get(vault)?;
+            let mut hits: Vec<_> = entries
+                .iter()
+                .filter_map(|e| rank(e).map(|r| (r, e)))
+                .collect();
+            hits.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.name.cmp(&b.1.name)));
+            (!hits.is_empty()).then_some((vault.as_str(), hits))
         })
         .collect();
-    hits.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.2.name.cmp(&b.2.name)));
-    hits.truncate(limit);
-    hits.into_iter()
-        .map(|(_, vault, e)| SpotlightMatch {
-            summary: MatchSummary {
-                vault_id: vault.to_owned(),
-                id: e.id.clone(),
-                name: e.name.clone(),
-                secondary: e.username.clone(),
-            },
-            has_totp: e.totp.as_deref().and_then(Totp::parse).is_some(),
-            site: login_site(e),
-            brand: e.brand.clone().filter(|_| e.kind == "card"),
+    // Stable, so vaults whose best matches are alike stay in the order given.
+    groups.sort_by_key(|(_, hits)| hits[0].0);
+    let shown = rows_each(groups.iter().map(|(_, h)| h.len() as u32).collect(), limit);
+    let matches = groups
+        .into_iter()
+        .zip(shown)
+        .flat_map(|((vault, hits), shown)| {
+            hits.into_iter()
+                .take(shown as usize)
+                .map(move |(_, e)| spotlight_match(vault, e))
         })
-        .collect()
+        .collect();
+    SearchResults {
+        matches,
+        vaults: None,
+    }
+}
+
+fn spotlight_match(vault: &str, e: &IndexEntry) -> SpotlightMatch {
+    SpotlightMatch {
+        summary: MatchSummary {
+            vault_id: vault.to_owned(),
+            id: e.id.clone(),
+            name: e.name.clone(),
+            secondary: e.username.clone(),
+        },
+        has_totp: e.totp.as_deref().and_then(Totp::parse).is_some(),
+        site: login_site(e),
+        brand: e.brand.clone().filter(|_| e.kind == "card"),
+    }
 }
 
 /// Whether the panel may fill this entry on `page`: the rules every app offers logins by.
@@ -359,6 +452,15 @@ mod tests {
         set(VAULT, entries);
     }
 
+    /// The one vault open, as the panel searches it.
+    fn open() -> Vec<String> {
+        vec![VAULT.into()]
+    }
+
+    fn find(query: &str) -> Vec<SpotlightMatch> {
+        search(&open(), query, 10).matches
+    }
+
     fn query(hostname: &str) -> Vec<MatchSummary> {
         super::query(VAULT, hostname)
     }
@@ -404,7 +506,7 @@ mod tests {
 
         // The name match must outrank the one that merely mentions github in a username: the
         // name is what the user gave the entry, so it is what they are typing at.
-        let hits = spotlight_search("github".into(), 10);
+        let hits = find("github");
         assert_eq!(
             hits.iter()
                 .map(|m| m.summary.id.as_str())
@@ -412,16 +514,8 @@ mod tests {
             ["a", "b"]
         );
 
-        assert_eq!(
-            spotlight_search("HUE".into(), 10).len(),
-            1,
-            "case-insensitive"
-        );
-        assert_eq!(
-            spotlight_search("mail.example".into(), 10).len(),
-            1,
-            "hostname substring"
-        );
+        assert_eq!(find("HUE").len(), 1, "case-insensitive");
+        assert_eq!(find("mail.example").len(), 1, "hostname substring");
     }
 
     #[test]
@@ -439,7 +533,7 @@ mod tests {
             ..Default::default()
         }]);
 
-        let json = serde_json::to_string(&spotlight_search("git".into(), 10)).unwrap();
+        let json = serde_json::to_string(&find("git")).unwrap();
         assert!(
             !json.contains("hunter2"),
             "password in a search answer: {json}"
@@ -463,7 +557,7 @@ mod tests {
             with("c", Some("otpauth://hotp/X?secret=JBSWY3DPEHPK3PXP")),
         ]);
 
-        let hits = spotlight_search("site".into(), 10);
+        let hits = find("site");
         let json = serde_json::to_value(&hits).unwrap();
         assert_eq!(json[0]["id"], "a");
         assert_eq!(json[0]["hasTotp"], true);
@@ -505,10 +599,10 @@ mod tests {
             })
             .collect());
 
-        assert_eq!(spotlight_search("site".into(), 8).len(), 8);
+        assert_eq!(search(&open(), "site", 8).matches.len(), 8);
         // An empty field lists nothing rather than everything: the panel opens empty, and
         // dumping the vault into it would be both useless and a shoulder-surfing surface.
-        assert!(spotlight_search("   ".into(), 8).is_empty());
+        assert!(search(&open(), "   ", 8).matches.is_empty());
     }
 
     #[test]
@@ -666,7 +760,7 @@ mod tests {
             {"id":"visa","type":"card","name":"Personal card","brand":"Visa","number":"4111"}
         ]"#;
         holds(serde_json::from_str(raw).expect("the push parses"));
-        let hit = |q: &str| spotlight_search(q.into(), 1).remove(0);
+        let hit = |q: &str| find(q).remove(0);
 
         let gh = hit("GitHub");
         assert_eq!(
@@ -689,26 +783,106 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_search_covers_every_open_vault_and_says_which_one_each_result_is_in() {
-        let _g = test_lock();
-        // The same id in both, as a copied vault has.
-        holds(vec![login("a", "github.com", "ama")]);
+    /// Personal and Family open, each with these, and the vault and username of what `query` finds
+    /// with Personal listed first.
+    fn found_in_two(
+        personal: Vec<IndexEntry>,
+        family: Vec<IndexEntry>,
+        query: &str,
+        limit: u32,
+    ) -> Vec<(String, String)> {
+        holds(personal);
         open_vaults::testing::open("family");
-        set("family", vec![login("a", "github.com", "sam")]);
+        set("family", family);
+        search(&[VAULT.into(), "family".into()], query, limit)
+            .matches
+            .into_iter()
+            .map(|m| (m.summary.vault_id, m.summary.secondary))
+            .collect()
+    }
 
-        let hits = spotlight_search("github".into(), 10);
-        let mut found: Vec<_> = hits
-            .iter()
-            .map(|h| (h.summary.vault_id.as_str(), h.summary.secondary.as_str()))
-            .collect();
-        found.sort();
-        assert_eq!(found, [("family", "sam"), (VAULT, "ama")]);
+    fn rows(rows: &[(&str, &str)]) -> Vec<(String, String)> {
+        rows.iter()
+            .map(|(v, u)| (v.to_string(), u.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn a_search_covers_every_open_vault_with_each_ones_results_together() {
+        let _g = test_lock();
+        // The same ids in both, as a copied vault has.
+        let both = |user: &str| {
+            vec![
+                login("a", "github.com", user),
+                login("b", "github.com", &format!("{user}-work")),
+            ]
+        };
+        assert_eq!(
+            found_in_two(both("ama"), both("sam"), "github", 10),
+            rows(&[
+                (VAULT, "ama"),
+                (VAULT, "ama-work"),
+                ("family", "sam"),
+                ("family", "sam-work")
+            ])
+        );
         assert_eq!(super::secret_for("family", "a").unwrap().username, "sam");
         assert_eq!(secret_for("a").unwrap().username, "ama");
 
         open_vaults::close(Some("family"), false);
-        assert_eq!(spotlight_search("github".into(), 10).len(), 1);
+        assert_eq!(find("github").len(), 2);
+        open_vaults::close_all();
+    }
+
+    #[test]
+    fn the_vault_with_the_best_match_leads() {
+        let _g = test_lock();
+        // Personal only has it in a username; Family has the site itself.
+        let personal = vec![login("a", "example.com", "ama@github.example")];
+        let family = vec![login("b", "github.com", "sam")];
+        assert_eq!(
+            found_in_two(personal, family, "github", 10),
+            rows(&[("family", "sam"), (VAULT, "ama@github.example")])
+        );
+        open_vaults::close_all();
+    }
+
+    #[test]
+    fn a_vault_with_many_matches_does_not_push_out_another() {
+        let _g = test_lock();
+        let many = (0..20)
+            .map(|i| login(&i.to_string(), "github.com", &format!("ama{i:02}")))
+            .collect();
+        let found = found_in_two(many, vec![login("b", "github.com", "sam")], "github", 8);
+        assert_eq!(found.len(), 8);
+        assert_eq!(found[7], ("family".to_string(), "sam".to_string()));
+        open_vaults::close_all();
+    }
+
+    #[test]
+    fn results_are_grouped_under_the_names_and_colours_the_app_shows() {
+        let _g = test_lock();
+        holds(vec![login("a", "github.com", "ama")]);
+        open_vaults::testing::open("family");
+        set("family", vec![login("b", "github.com", "sam")]);
+        let registry = serde_json::json!({ "vaults": [
+            { "id": "old", "label": "Old" },
+            { "id": "family", "label": " Family ", "color": "leaf" },
+            { "id": VAULT, "label": "", "number": 7 },
+        ] });
+        let label = |id: &str, name: &str, color: Option<&str>| VaultLabel {
+            id: id.into(),
+            name: name.into(),
+            color: color.map(str::to_owned),
+        };
+        let found = search(&["family".into(), VAULT.into()], "github", 10).matches;
+        assert_eq!(
+            vault_labels(&registry, &found),
+            [
+                label("family", "Family", Some("leaf")),
+                label(VAULT, "Vault 7", None)
+            ]
+        );
         open_vaults::close_all();
     }
 
@@ -723,7 +897,7 @@ mod tests {
         holds(vec![login("a", "github.com", "ama")]);
         vault_crypto::lock();
         assert!(secret_for("a").is_none() && query("github.com").is_empty());
-        assert!(spotlight_search("github".into(), 10).is_empty());
+        assert!(find("github").is_empty());
         open_vaults::close_all();
     }
 

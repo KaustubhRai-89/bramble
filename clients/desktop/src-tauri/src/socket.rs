@@ -30,7 +30,10 @@ use tauri::{AppHandle, Emitter};
 
 use vault_crypto::handshake;
 
-use crate::{autolock, index_store, ipc, open_vaults, pairing, pairing::NOT_LINKED};
+use crate::{
+    autolock, index_store, ipc, open_vaults, pairing,
+    pairing::{Reach, NOT_LINKED},
+};
 
 /// Chrome caps a native-messaging frame at 1 MB. Nothing this protocol carries comes near it,
 /// so a larger frame is a bug or an attempt to exhaust memory, not a big credential.
@@ -169,12 +172,15 @@ enum Request {
 /// What a browser whose pairing is still pending hears when it asks for a credential.
 const PAIRING_PENDING: &str = "pairing not complete";
 
-/// Whether this connected browser's pairing is complete (`pairing::listed`).
-fn listed_peer(peer_id: &str) -> bool {
+/// Whether this connected browser may be sent a login picked in the panel (`pairing::takes_fills`).
+fn takes_fills(peer_id: &str) -> bool {
     outboxes()
         .lock()
         .ok()
-        .and_then(|b| b.get(peer_id).map(|o| pairing::listed(&o.root, peer_id)))
+        .and_then(|b| {
+            b.get(peer_id)
+                .map(|o| pairing::takes_fills(&o.root, peer_id))
+        })
         .unwrap_or(false)
 }
 
@@ -290,7 +296,7 @@ fn reports_newest_first() -> Vec<(String, String, u64)> {
 fn fill_target() -> Option<(String, String, u64)> {
     reports_newest_first()
         .into_iter()
-        .find(|(peer, _, _)| listed_peer(peer))
+        .find(|(peer, _, _)| takes_fills(peer))
 }
 
 /// Where a fill from the panel would land, as the browser last reported it. Empty when no
@@ -319,7 +325,7 @@ pub fn spotlight_request_fill(vault_id: String, id: String) -> Result<(), String
     let entry = index_store::secret_for(&vault_id, &id).ok_or("unknown entry")?;
     // The browser that last reported a page is the one being filled; with none, nothing is sent.
     let (peer_id, page, link) = fill_target().ok_or("no browser page")?;
-    if !listed_peer(&peer_id) {
+    if !takes_fills(&peer_id) {
         return Err(PAIRING_PENDING.into());
     }
     // A link is with one vault: another open one's passwords don't go over it.
@@ -350,7 +356,7 @@ pub fn spotlight_request_fill(vault_id: String, id: String) -> Result<(), String
     });
     // Only over the connection that reported the page. Another connection under the same key
     // (a copy of the browser's key, connecting after it) never reported anything.
-    queue_on(&peer_id, link, frame)?;
+    queue_fill(&peer_id, link, &vault_id, frame)?;
     autolock::touch(&vault_id);
     log::info!("panel fill: asked the browser on {page}");
     Ok(())
@@ -464,17 +470,9 @@ pub fn bind_invite(peer_id: &str) -> bool {
 /// Disarm, for a dialog the user closed. Dismissing is a refusal, and abandons a link still
 /// pending: its connection goes too.
 #[tauri::command]
-pub fn link_clear_sync_invite(app: AppHandle) {
-    clear_sync_invite(crate::storage::data_dir(&app).ok().as_deref());
-}
-
-/// `link_clear_sync_invite`, for callers without an app handle. With no `root`, the pending
-/// link's connection is left to fail its next frame.
-pub fn clear_sync_invite(root: Option<&Path>) {
+pub fn link_clear_sync_invite() {
     pairing::drop_pending();
-    if let Some(root) = root {
-        vault_opened(root);
-    }
+    recheck_browsers();
     if let Ok(mut slot) = armed().lock() {
         *slot = None;
     }
@@ -516,10 +514,18 @@ struct Outbox {
     /// The browser said it speaks files (`Caps`). Until then no file frame is sent to it: an
     /// extension that predates them would take one for the answer to its pending request.
     files: bool,
-    /// The data folder, for asking whether this browser is still admitted (pairing::admitted).
+    /// What it may have, as the webview was last told (see `recheck_browsers`).
+    reach: Reach,
+    /// The data folder, for asking what this browser may have now (pairing::reach).
     root: PathBuf,
-    /// The connection, to close when another vault opens (see `vault_opened`).
+    /// The connection, to close when it may have nothing any more.
     closer: ipc::Stream,
+}
+
+impl Outbox {
+    fn on_screen(&self) -> bool {
+        self.reach == Reach::OnScreen
+    }
 }
 
 fn outboxes() -> &'static Mutex<HashMap<String, Outbox>> {
@@ -560,15 +566,21 @@ pub fn link_sync_send(peer_id: String, frame: String, room: Option<String>) -> R
     queue(&peer_id, body, false)
 }
 
-/// Send a fill, only while `link` is still the browser's connection and its pairing complete.
-/// Checked again here under the outbox lock, since either can change after the target was picked.
-fn queue_on(peer_id: &str, link: u64, body: serde_json::Value) -> Result<(), String> {
+/// Send a fill, only while `link` is still the browser's connection and its pairing with the
+/// login's vault complete. Checked again here under the outbox lock, since either can change after
+/// the target was picked.
+fn queue_fill(
+    peer_id: &str,
+    link: u64,
+    vault_id: &str,
+    body: serde_json::Value,
+) -> Result<(), String> {
     let boxes = outboxes().lock().map_err(|_| "outbox lock poisoned")?;
     let outbox = boxes.get(peer_id).ok_or("no such peer")?;
     if outbox.link != link {
         return Err("the browser that reported the page has gone".into());
     }
-    if !pairing::listed(&outbox.root, peer_id) {
+    if !pairing::listed_in(&outbox.root, vault_id, peer_id) {
         return Err(PAIRING_PENDING.into());
     }
     outbox
@@ -594,17 +606,54 @@ fn queue(peer_id: &str, body: serde_json::Value, files: bool) -> Result<(), Stri
         .map_err(|_| "link closed".to_string())
 }
 
-/// Close the connections of browsers not linked to the vault that is open now. Called when the
-/// webview records another vault as open; each one's next frame would be refused anyway, but a
-/// browser that just sits there should not stay connected (or be the one a panel fill picks).
-pub fn vault_opened(root: &Path) {
-    if let Ok(boxes) = outboxes().lock() {
-        for (peer_id, outbox) in boxes.iter() {
-            if !pairing::admitted(root, peer_id) {
+/// Give each connected browser what it may have now: another vault is on screen, one closed, or a
+/// browser was removed. One with nothing left is cut off; its next frame would be refused anyway,
+/// but a browser that just sits there should not stay connected. The webview syncs with those of
+/// the vault on screen, and hears here which they are, as if the others had gone.
+pub fn recheck_browsers() {
+    let mut told = Vec::new();
+    if let Ok(mut boxes) = outboxes().lock() {
+        for (peer_id, outbox) in boxes.iter_mut() {
+            let Some(reach) = pairing::reach(&outbox.root, peer_id) else {
                 ipc::shutdown(&outbox.closer);
+                continue;
+            };
+            if reach != outbox.reach {
+                outbox.reach = reach;
+                told.push((
+                    peer_id.clone(),
+                    outbox.link,
+                    outbox.on_screen(),
+                    outbox.files,
+                ));
             }
         }
     }
+    for (peer_id, link, on_screen, files) in told {
+        tell_connected(&peer_id, link, on_screen);
+        if on_screen && files {
+            tell_speaks_files(&peer_id, link);
+        }
+    }
+}
+
+fn tell_connected(peer_id: &str, link: u64, connected: bool) {
+    let event = if connected {
+        "link-peer-connected"
+    } else {
+        "link-peer-disconnected"
+    };
+    emit(
+        event,
+        serde_json::json!({ "peerId": peer_id, "link": link }),
+    );
+}
+
+fn tell_speaks_files(peer_id: &str, link: u64) {
+    emit(
+        "link-blob-capable",
+        serde_json::json!({ "peerId": peer_id, "link": link }),
+    );
 }
 
 /// One connected browser, as reported to a webview catching up.
@@ -617,11 +666,11 @@ pub struct ConnectedPeer {
     pub link: u64,
 }
 
-/// The browsers connected right now, so a webview that opened after they did can pick them up
+/// The browsers of the vault on screen connected right now, so a webview that opened after they did can pick them up
 /// rather than waiting for a reconnect that may not come until the browser restarts.
 #[tauri::command]
 pub fn link_sync_peers() -> Vec<ConnectedPeer> {
-    connected(|_| true)
+    connected(Outbox::on_screen)
 }
 
 fn connected(keep: impl Fn(&Outbox) -> bool) -> Vec<ConnectedPeer> {
@@ -656,10 +705,10 @@ pub fn link_blob_poke(peer_id: String) -> Result<(), String> {
     queue(&peer_id, serde_json::json!({ "blobPoke": true }), true)
 }
 
-/// The connected browsers that speak files.
+/// Those of them that speak files.
 #[tauri::command]
 pub fn link_blob_peers() -> Vec<ConnectedPeer> {
-    connected(|outbox| outbox.files)
+    connected(|outbox| outbox.on_screen() && outbox.files)
 }
 
 /// Record what one connection speaks, and answer with what this app does. The webview is told
@@ -695,7 +744,12 @@ fn serve_session(session_id: u32, root: &Path, stream: &mut ipc::Stream) -> Resu
 
     let (tx, rx) = mpsc::channel::<String>();
     let link = NEXT_LINK.fetch_add(1, Ordering::Relaxed);
-    if let Ok(mut boxes) = outboxes().lock() {
+    let reach;
+    {
+        let mut boxes = outboxes().lock().map_err(|_| "outbox lock poisoned")?;
+        // Read under the lock `recheck_browsers` takes, so a change since the handshake is either
+        // in this answer or told to this entry.
+        reach = pairing::reach(root, &peer_id).ok_or(NOT_LINKED)?;
         // A reconnect supersedes: the old stream is already dead or dying, and leaving its queue
         // in place would send this browser's frames into a socket nobody reads.
         boxes.insert(
@@ -704,6 +758,7 @@ fn serve_session(session_id: u32, root: &Path, stream: &mut ipc::Stream) -> Resu
                 link,
                 tx: tx.clone(),
                 files: false,
+                reach,
                 root: root.to_path_buf(),
                 closer,
             },
@@ -730,10 +785,9 @@ fn serve_session(session_id: u32, root: &Path, stream: &mut ipc::Stream) -> Resu
     // the old one notices it is dead, so "connected(new)" can reach the webview before
     // "disconnected(old)"; without a generation to compare, that stale disconnect would tear down
     // the live peer and sync would stop until the next reconnect.
-    emit(
-        "link-peer-connected",
-        serde_json::json!({ "peerId": peer_id, "link": link }),
-    );
+    if reach == Reach::OnScreen {
+        tell_connected(&peer_id, link, true);
+    }
     let result = read_loop(session_id, root, &peer_id, link, stream, &tx);
 
     // Deregister before dropping our sender, so nothing queues onto a link that is closing.
@@ -756,10 +810,7 @@ fn serve_session(session_id: u32, root: &Path, stream: &mut ipc::Stream) -> Resu
     }
     drop(tx);
     let _ = pump.join();
-    emit(
-        "link-peer-disconnected",
-        serde_json::json!({ "peerId": peer_id, "link": link }),
-    );
+    tell_connected(&peer_id, link, false);
     result
 }
 
@@ -781,14 +832,15 @@ fn read_loop(
         let plaintext = handshake::handshake_decrypt(session_id, sealed.sealed)
             .map_err(|e| format!("decrypt: {e:?}"))?;
 
-        // Admitted when it connected, which says nothing about now: the app may have opened
-        // another vault since. One refusal, then the connection goes.
-        if !pairing::admitted(root, peer_id) {
+        // What it could have when it connected says nothing about now: the app may show another
+        // vault since, or have closed this browser's. One refusal, then the connection goes.
+        let Some(reach) = pairing::reach(root, peer_id) else {
             let body = serde_json::to_string(&Answer::error(pairing::refusal(root, peer_id)))
                 .map_err(|e| format!("encode answer: {e}"))?;
             let _ = out.send(body);
             return Err(NOT_LINKED.into());
-        }
+        };
+        let on_screen = reach == Reach::OnScreen;
 
         // Sync frames are relayed, not answered: the webview replies in its own time, or not at
         // all. Everything else is request/response and gets exactly one answer.
@@ -798,6 +850,10 @@ fn read_loop(
             continue;
         }
         if let Ok(Request::Sync { frame, room }) = serde_json::from_str::<Request>(&plaintext) {
+            // The webview would take it for the vault on screen, which isn't this browser's.
+            if !on_screen {
+                continue;
+            }
             emit(
                 "link-sync-frame",
                 serde_json::json!({ "peerId": peer_id, "link": link, "frame": frame, "room": room }),
@@ -805,6 +861,9 @@ fn read_loop(
             continue;
         }
         if let Ok(Request::Blob { stream, frame }) = serde_json::from_str::<Request>(&plaintext) {
+            if !on_screen {
+                continue;
+            }
             emit(
                 "link-blob-frame",
                 serde_json::json!({ "peerId": peer_id, "link": link, "stream": stream, "frame": frame }),
@@ -818,6 +877,9 @@ fn read_loop(
             // Before the lock gate in answer_for: what a connection speaks says nothing about
             // any vault, and a browser reconnecting to a locked app still needs to learn it.
             Ok(Request::Caps { caps }) => answer_caps(peer_id, link, &caps),
+            // As a locked app answers, which is what this one is to it.
+            Ok(Request::SyncRestart) if !on_screen => Answer::ok(),
+            Ok(_) if !on_screen => Answer::error("locked"),
             Ok(Request::Query { .. }) if !pairing::listed(root, peer_id) => {
                 Answer::error(PAIRING_PENDING)
             }
@@ -843,11 +905,8 @@ fn read_loop(
         out.send(body).map_err(|_| "link closed".to_string())?;
         // After the answer is queued, so nothing the webview sends in response (a poke) can
         // reach the browser ahead of the answer that tells it the app speaks files.
-        if speaks_files {
-            emit(
-                "link-blob-capable",
-                serde_json::json!({ "peerId": peer_id, "link": link }),
-            );
+        if speaks_files && on_screen {
+            tell_speaks_files(peer_id, link);
         }
     }
 }
@@ -1121,12 +1180,7 @@ pub fn link_window_begin() {
 
 /// The dialog closed: refuse any link in progress and drop the invite it armed.
 #[tauri::command]
-pub fn link_window_cancel(app: AppHandle) {
-    window_cancel(crate::storage::data_dir(&app).ok().as_deref());
-}
-
-/// `link_window_cancel`, for callers without an app handle.
-pub fn window_cancel(root: Option<&Path>) {
+pub fn link_window_cancel() {
     pairing::cancel_link_window();
     let (lock, cvar) = pending_link();
     if let Ok(mut slot) = lock.lock() {
@@ -1136,7 +1190,7 @@ pub fn window_cancel(root: Option<&Path>) {
             cvar.notify_all();
         }
     }
-    clear_sync_invite(root);
+    link_clear_sync_invite();
 }
 
 /// The desktop user's answer to the emoji comparison.
@@ -1583,6 +1637,20 @@ mod tests {
             }
             panic!("peer registered={} never happened", want);
         }
+
+        fn connected(&self) -> bool {
+            outboxes().lock().unwrap().contains_key(&self.public_key)
+        }
+
+        fn await_cut_off(&self) {
+            for _ in 0..200 {
+                if !self.connected() {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            panic!("the connection was never closed");
+        }
     }
 
     fn invite_armed() -> bool {
@@ -1629,7 +1697,7 @@ mod tests {
         let _g = pairing::test_lock();
         let dir = started();
         unlocked();
-        clear_sync_invite(None);
+        link_clear_sync_invite();
         let mut link = Linked::open(&dir);
 
         link.send(serde_json::json!({ "op": "syncInvite" }));
@@ -1702,7 +1770,7 @@ mod tests {
         let dir = started();
         unlocked();
         link_arm_sync_invite("the-invite".into(), 60_000).unwrap();
-        clear_sync_invite(None);
+        link_clear_sync_invite();
         let mut link = Linked::open(&dir);
 
         link.send(serde_json::json!({ "op": "syncInvite" }));
@@ -1844,9 +1912,88 @@ mod tests {
         link.await_registered(true);
 
         vaults(&dir, "vault-b");
-        vault_opened(dir.path());
+        recheck_browsers();
 
+        link.await_cut_off();
+        handshake::handshake_close(link.session_id);
+    }
+
+    #[test]
+    fn a_browser_of_a_vault_open_behind_takes_a_panel_fill_and_nothing_else() {
+        let _g = pairing::test_lock();
+        let dir = started();
+        vaults(&dir, "vault-a");
+        github_in("vault-a");
+        github_in("vault-b");
+        link_set_sync_identity("device-pub".into());
+        let mut link = Linked::open(&dir);
+        link.await_registered(true);
+        link.send(serde_json::json!({ "op": "caps", "caps": ["files"] }));
+        assert_eq!(link.recv()["ok"], true);
+
+        // Another vault is shown. The connection stays, but sync and files no longer see it.
+        vaults(&dir, "vault-b");
+        recheck_browsers();
         link.await_registered(false);
+        assert!(link.connected());
+        assert!(!link_blob_peers()
+            .iter()
+            .any(|p| p.peer_id == link.public_key));
+        assert!(link_sync_send(link.public_key.clone(), "frame".into(), None).is_err());
+        assert!(link_blob_send(link.public_key.clone(), 1, "frame".into()).is_err());
+
+        // It can ask for nothing of either vault's.
+        for op in [
+            serde_json::json!({ "op": "query", "hostname": "github.com" }),
+            serde_json::json!({ "op": "syncIdentity" }),
+            serde_json::json!({ "op": "vaultSummary" }),
+            serde_json::json!({ "op": "syncInvite" }),
+            serde_json::json!({ "op": "linkComplete" }),
+        ] {
+            link.send(op.clone());
+            let answer = link.recv();
+            assert_eq!(answer["error"], "locked", "{op}: {answer}");
+        }
+        link.send(serde_json::json!({ "op": "syncRestart" }));
+        assert_eq!(link.recv()["ok"], true);
+
+        // What it says about its page is heard, and a login of its own vault goes to it.
+        link.send(serde_json::json!({ "op": "activeTab", "hostname": "github.com" }));
+        await_reported(Some((&link.public_key, "github.com")));
+        assert_eq!(spotlight_active_tab().as_deref(), Some("github.com"));
+        assert!(spotlight_request_fill("vault-b".into(), "gh".into()).is_err());
+        spotlight_request_fill("vault-a".into(), "gh".into()).expect("fill");
+        assert_eq!(link.recv()["fill"]["password"], "hunter2");
+
+        // Shown again, it is a sync and file peer on the same connection.
+        vaults(&dir, "vault-a");
+        recheck_browsers();
+        link.await_registered(true);
+        assert!(link_blob_peers()
+            .iter()
+            .any(|p| p.peer_id == link.public_key));
+        open_vaults::close_all();
+        handshake::handshake_close(link.session_id);
+    }
+
+    #[test]
+    fn a_browser_connects_to_a_vault_open_behind_and_goes_when_that_vault_closes() {
+        let _g = pairing::test_lock();
+        let dir = started();
+        vaults(&dir, "vault-a");
+        let keys = linked_client(&dir);
+        vaults(&dir, "vault-b");
+        open_vaults::testing::open("vault-a");
+        open_vaults::testing::open("vault-b");
+
+        let link = Linked::connect(&dir, keys);
+        link.await_registered(false);
+        assert!(link.connected());
+
+        // By its own timer, or with every vault: either way its browser has nothing left here.
+        open_vaults::close(Some("vault-a"), true);
+        link.await_cut_off();
+        open_vaults::close_all();
         handshake::handshake_close(link.session_id);
     }
 
@@ -1957,7 +2104,7 @@ mod tests {
         link.await_registered(true);
 
         assert!(pairing::forget_peer(dir.path(), &client_pub).unwrap());
-        vault_opened(dir.path());
+        recheck_browsers();
         link.await_registered(false);
         handshake::handshake_close(link.session_id);
 
@@ -2632,7 +2779,8 @@ mod tests {
             Err("that entry is not for github.com".to_string())
         );
         assert_eq!(next_after_marker(&mut a, "m")["sync"], "m");
-        assert!(index_store::spotlight_search("github.com".into(), 10).iter().any(|m| m.summary.id == "restricted"));
+        let found = index_store::search(&[ACTIVE.into()], "github.com", 10).matches;
+        assert!(found.iter().any(|m| m.summary.id == "restricted"));
 
         spotlight_request_fill(ACTIVE.into(), "app-only".into())
             .expect("app-only login stays unpinned");
@@ -2725,7 +2873,7 @@ mod tests {
         link_arm_sync_invite("the-invite".into(), 60_000).unwrap();
         a.send(serde_json::json!({ "op": "syncInvite" }));
         assert_eq!(a.recv()["error"], "no invite");
-        clear_sync_invite(None);
+        link_clear_sync_invite();
         open_vaults::close_all();
         handshake::handshake_close(a.session_id);
     }
@@ -2850,7 +2998,7 @@ mod tests {
     fn a_link_hello_with_no_window_open_is_refused() {
         let _g = pairing::test_lock();
         let dir = started();
-        window_cancel(None);
+        link_window_cancel();
         let refused = LinkClient::start(&dir).err().expect("refused");
         assert_eq!(refused["ok"], false);
     }
@@ -2866,7 +3014,7 @@ mod tests {
             LinkClient::start(&dir).err().expect("second refused")["ok"],
             false
         );
-        window_cancel(None);
+        link_window_cancel();
         handshake::handshake_close(first.session_id);
     }
 
@@ -2912,7 +3060,7 @@ mod tests {
         await_pending(true);
         a.send(serde_json::json!({ "op": "linkConfirm" }));
 
-        window_cancel(None);
+        link_window_cancel();
 
         assert_eq!(a.recv()["ok"], false);
         assert!(!pairing::paired_peers(dir.path())
@@ -2996,7 +3144,7 @@ mod tests {
         let pending = link_pair_pending().unwrap();
         assert_eq!(pending.sas_hash_b64, a.material);
         assert_eq!(pending.label, "Chrome on Mac");
-        window_cancel(None);
+        link_window_cancel();
         handshake::handshake_close(a.session_id);
     }
 
@@ -3062,7 +3210,7 @@ mod tests {
         b.send(serde_json::json!({ "op": "vaultSummary" }));
         assert_eq!(b.recv()["ok"], false);
 
-        clear_sync_invite(None);
+        link_clear_sync_invite();
         link_set_vault_summary(None);
         open_vaults::close_all();
         handshake::handshake_close(a.session_id);
@@ -3080,7 +3228,7 @@ mod tests {
 
         a.send(serde_json::json!({ "op": "vaultSummary" }));
         assert_eq!(a.recv()["ok"], false);
-        clear_sync_invite(None);
+        link_clear_sync_invite();
         link_set_vault_summary(None);
         handshake::handshake_close(a.session_id);
     }
@@ -3093,7 +3241,7 @@ mod tests {
         let mut a = LinkClient::start(&dir).expect("link");
         await_pending(true);
         link_pair_answer(true);
-        window_cancel(None);
+        link_window_cancel();
 
         a.confirm_late();
         assert_eq!(a.recv()["ok"], false);
@@ -3113,7 +3261,7 @@ mod tests {
         let mut a = LinkClient::start(&dir).expect("link");
         await_pending(true);
         link_pair_answer(true);
-        window_cancel(None);
+        link_window_cancel();
 
         // B: a new dialog and a new link, waiting on its own answers.
         link_window_begin();
@@ -3129,7 +3277,7 @@ mod tests {
             .unwrap()
             .iter()
             .any(|p| p.public_key == a.public_key));
-        window_cancel(None);
+        link_window_cancel();
         handshake::handshake_close(a.session_id);
         handshake::handshake_close(b.session_id);
     }
@@ -3146,7 +3294,7 @@ mod tests {
         await_pending(true);
         link_pair_answer(true);
         pause();
-        window_cancel(None);
+        link_window_cancel();
         pause();
         // The app has answered "refused", unread, and was still listening for this.
         deaf.send(serde_json::json!({ "op": "linkConfirm" }));
@@ -3180,7 +3328,7 @@ mod tests {
         assert!(started_at.elapsed() < std::time::Duration::from_secs(5));
         // Either a refusal frame or a closed socket; never a hang.
         let _ = read;
-        window_cancel(None);
+        link_window_cancel();
     }
 
     #[test]
@@ -3236,7 +3384,7 @@ mod tests {
 
         // Nothing reached the user's screen, so the dialog still accepts the real browser.
         let real = LinkClient::start(&dir).expect("window still open");
-        window_cancel(None);
+        link_window_cancel();
         handshake::handshake_close(real.session_id);
     }
 
@@ -3246,7 +3394,7 @@ mod tests {
         link_arm_sync_invite("the-invite".into(), 60_000).unwrap();
         assert!(bind_invite("first"));
         assert!(!bind_invite("second"));
-        clear_sync_invite(None);
+        link_clear_sync_invite();
         assert!(!bind_invite("third"));
     }
 
@@ -3263,7 +3411,7 @@ mod tests {
 
         a.send(serde_json::json!({ "op": "vaultSummary" }));
         assert_eq!(a.recv()["ok"], false);
-        clear_sync_invite(None);
+        link_clear_sync_invite();
         link_set_vault_summary(None);
         open_vaults::close_all();
         handshake::handshake_close(a.session_id);

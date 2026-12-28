@@ -9,6 +9,7 @@ import type { IdentityFillValues } from "@core/identity/fill-values";
 import type { DetailKind, IdentitySlot } from "@core/identity/slots";
 import type { AutofillDensity } from "@core/util/autofill-density";
 import type { AutofillTrigger } from "@core/util/autofill-trigger";
+import { rowsEach } from "@core/vault/vault-rows";
 import { affordance } from "./affordance";
 import { maybeCommitCapture, noteGeneratedPassword, onPasswordEnter } from "./capture";
 import { api } from "./content-api";
@@ -336,9 +337,13 @@ const MAX_MENU_ROWS = 50;
 /** The rows to draw. Grouped by vault, each gets a share of the most, so one can't push another out. */
 function menuRows(matches: MatchSummary[]): MatchSummary[] {
 	if (matches.length <= MAX_MENU_ROWS) return matches;
-	const vaults = new Set(matches.map((m) => m.vault));
-	const share = Math.floor(MAX_MENU_ROWS / vaults.size);
-	return [...vaults].flatMap((vault) => matches.filter((m) => m.vault === vault).slice(0, share));
+	const vaults = [...new Set(matches.map((m) => m.vault))];
+	const rows = vaults.map((vault) => matches.filter((m) => m.vault === vault));
+	const shown = rowsEach(
+		rows.map((r) => r.length),
+		MAX_MENU_ROWS,
+	);
+	return rows.flatMap((r, i) => r.slice(0, shown[i]));
 }
 
 /** `matches` with the row `id` first among its vault's. */

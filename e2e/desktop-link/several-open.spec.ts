@@ -14,7 +14,9 @@ test.use({ ownApp: true });
 
 const FIRST = "Vault 1";
 const SECOND = "Family";
-const SECOND_ENTRY = "Library card site";
+const SECOND_ENTRY = "Digital library";
+/** In both logins' names, and in none that another spec leaves in this app. */
+const BOTH = "git";
 
 interface Match {
 	vaultId: string;
@@ -22,13 +24,20 @@ interface Match {
 	name: string;
 }
 
+interface Results {
+	matches: Match[];
+	vaults?: { id: string; name: string }[];
+}
+
 const search = (query: string) =>
-	desk<Match[]>(
+	desk<Results>(
 		`return await window.__TAURI_INTERNALS__.invoke("spotlight_search", { query: ${JSON.stringify(query)}, limit: 10 });`,
 	);
 
-/** Both vaults open, the second with its login, whichever tests ran before in this app. */
+/** These two vaults open and no other, the second with its login, whichever specs ran before in
+ * this app. The first is on screen. */
 async function bothOpen(): Promise<void> {
+	await desktopOpenVault(FIRST);
 	const known = await desk<boolean>(`
 		const { desktopStorage } = await import("/src/adapters/storage.ts");
 		const { vaults } = await desktopStorage.getMeta("vault.registry");
@@ -38,9 +47,8 @@ async function bothOpen(): Promise<void> {
 		await desktopAddVaultBeside(SECOND);
 		await desktopAddLogin(SECOND_ENTRY);
 	}
-	for (const title of [SECOND, FIRST]) {
-		if ((await desktopSwitchTo(title)).includes("Master password")) await unlock();
-	}
+	if ((await desktopSwitchTo(SECOND)).includes("Master password")) await unlock();
+	await desktopSwitchTo(FIRST);
 	expect(await desktopOpenVaults()).toEqual([SECOND, FIRST]);
 }
 
@@ -72,13 +80,14 @@ test("a second vault opens beside the first, and both are searched and shown", a
 	expect(second).toContain(SECOND_ENTRY);
 	expect(second).not.toContain(DESKTOP_ENTRY);
 
-	// The panel: "i" is in both names. Each result says which vault it is in.
-	const found = await search("i");
-	expect(found.map((m) => m.name).sort()).toEqual([DESKTOP_ENTRY, SECOND_ENTRY]);
-	expect(new Set(found.map((m) => m.vaultId)).size).toBe(2);
+	// The panel: both match alike, so the vault on screen leads.
+	const { matches, vaults } = await search(BOTH);
+	expect(matches.map((m) => m.name)).toEqual([SECOND_ENTRY, DESKTOP_ENTRY]);
+	expect(vaults?.map((v) => v.name)).toEqual([SECOND, FIRST]);
+	expect(matches.map((m) => m.vaultId)).toEqual(vaults?.map((v) => v.id));
 
 	// Opening the one in the vault behind shows that vault, then the entry.
-	const behind = found.find((m) => m.name === DESKTOP_ENTRY);
+	const behind = matches.find((m) => m.name === DESKTOP_ENTRY);
 	const shown = await desk<{ vault: string; text: string }>(`
 		await window.__TAURI_INTERNALS__.invoke("spotlight_open_entry", ${JSON.stringify({ vaultId: behind?.vaultId, id: behind?.id })});
 		await waitFor(() => text().includes("octocat@example.com") && find(/^Edit/));
@@ -94,11 +103,13 @@ test("Lock closes every vault, and one password opens one of them", async ({ des
 	await bothOpen();
 	await desk("await click(/^Lock vault$/);");
 	await expect.poll(desktopOpenVaults).toEqual([]);
-	expect(await search("i")).toEqual([]);
+	expect((await search(BOTH)).matches).toEqual([]);
 
 	await unlock();
 	expect(await desktopOpenVaults()).toEqual([FIRST]);
-	expect((await search("i")).map((m) => m.name)).toEqual([DESKTOP_ENTRY]);
+	const { matches, vaults } = await search(BOTH);
+	expect(matches.map((m) => m.name)).toEqual([DESKTOP_ENTRY]);
+	expect(vaults).toBeUndefined();
 });
 
 test("a vault closes by its own clock, and the one on screen stays", async ({ desktop }) => {
@@ -123,7 +134,7 @@ test("a vault closes by its own clock, and the one on screen stays", async ({ de
 		const { desktopStorage } = await import("/src/adapters/storage.ts");
 		await desktopStorage.setMeta("pref.autoLockMinutes", 15);
 	`);
-	expect((await search("i")).map((m) => m.name)).toEqual([SECOND_ENTRY]);
+	expect((await search(BOTH)).matches.map((m) => m.name)).toEqual([SECOND_ENTRY]);
 	expect(await desk<string>("return text();")).toContain(SECOND_ENTRY);
 
 	// Going back to it asks for its password; the other is still open behind.

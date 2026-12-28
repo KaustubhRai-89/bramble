@@ -35,8 +35,9 @@ static COLLAPSED: Mutex<f64> = Mutex::new(COLLAPSED_HEIGHT);
 /// the smallest text size.
 const MIN_HEIGHT: f64 = 40.0;
 
-/// Never let the panel outgrow this, however many results match.
-const MAX_HEIGHT: f64 = 460.0;
+/// Never let the panel outgrow this, however many results match. The panel keeps within it itself
+/// (`max-h` in spotlight.tsx), so its results scroll and its hints aren't cut off.
+const MAX_HEIGHT: f64 = 560.0;
 
 /// Must match the window label in tauri.conf.json.
 pub const LABEL: &str = "spotlight";
