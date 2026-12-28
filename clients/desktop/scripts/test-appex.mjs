@@ -20,6 +20,8 @@ const src = join(here, "..", "macos", "BrambleAutoFill");
 const shared = join(here, "..", "..", "mobile", "ios", "App", "AutoFillProbe");
 // And with the iOS app, whose handoff queue the extension reads.
 const app = join(here, "..", "..", "mobile", "ios", "App", "App");
+// Passed to every suite, for the cases it shares with the other apps.
+const repo = join(here, "..", "..", "..");
 const out = mkdtempSync(join(tmpdir(), "bramble-appex-test-"));
 try {
 	const suites = [
@@ -55,7 +57,7 @@ try {
 			["-parse-as-library", "-o", bin, ...[files].flat(), join(src, "Tests", tests)],
 			{ stdio: "inherit" },
 		);
-		execFileSync(bin, { stdio: "inherit" });
+		execFileSync(bin, [repo], { stdio: "inherit" });
 	}
 } finally {
 	rmSync(out, { recursive: true, force: true });

@@ -88,5 +88,14 @@ dependencies {
 
 apply from: 'capacitor.build.gradle'
 
+// Cases the unit tests share with the other apps (Vectors.kt), so a change to one reruns them.
+tasks.withType(Test).configureEach {
+    inputs.files(
+        "$rootDir/../../../packages/core/src/util/totp.vectors.json",
+        "$rootDir/../../../packages/core/src/vault-format.vectors.json",
+        "$rootDir/../../../clients/extension/src/background/webauthn-json.vectors.json"
+    )
+}
+
 // No Google Play APIs (GitHub-released APKs only, no Play Store): the Capacitor
 // template's com.google.gms.google-services / Firebase push hook was removed.

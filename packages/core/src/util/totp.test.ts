@@ -1,6 +1,7 @@
 import * as OTPAuth from "otpauth";
 import { describe, expect, it } from "vitest";
 import { parseTotp, totpAt } from "./totp";
+import vectors from "./totp.vectors.json";
 
 // RFC 6238 Appendix B uses the ASCII seed "12345678901234567890" (= this base32)
 // with SHA-1, 8 digits, a 30s step, and these (time, code) pairs.
@@ -12,6 +13,15 @@ const RFC_VECTORS: ReadonlyArray<readonly [number, string]> = [
 	[1234567890, "89005924"],
 	[2000000000, "69279037"],
 ];
+
+// Every app that makes a code runs these same cases: the desktop's totp.rs, iOS's Totp.swift and
+// Android's Totp.kt. An `except` entry there is a key that app reads differently from this file.
+describe("totp.vectors.json", () => {
+	it.each(vectors.cases)("$name", ({ key, codes }) => {
+		const p = parseTotp(key);
+		expect(p && vectors.times.map((t) => totpAt(p.totp, t * 1000).code)).toEqual(codes);
+	});
+});
 
 describe("parseTotp", () => {
 	it("parses a bare base32 secret with RFC defaults", () => {

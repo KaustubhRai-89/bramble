@@ -2,7 +2,7 @@
 //! here from the index, as it copies a password.
 //!
 //! Reads a stored key the way `@core`'s util/totp.ts does: an `otpauth://` URI read loosely
-//! (#204), a Steam Guard key, or a bare base32 secret. The tests pin codes that file produced.
+//! (#204), a Steam Guard key, or a bare base32 secret. The tests run that file's cases.
 //! SHA-3 keys get no code here; nothing else in this process needs SHA-3.
 
 use std::collections::HashMap;
@@ -244,78 +244,26 @@ fn secret_from_base32(value: &str) -> Option<Zeroizing<Vec<u8>>> {
 mod tests {
     use super::*;
 
-    const SHA512_KEY: &str = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA";
-
-    fn code(key: &str, at: u64) -> Option<String> {
-        Totp::parse(key).map(|t| t.code_at(at))
-    }
-
-    // Produced by packages/core/src/util/totp.ts (parseTotp, then totpAt) at each of `TIMES`.
-    #[test]
-    fn matches_the_apps_own_codes() {
-        const TIMES: [u64; 5] = [
-            59,
-            1_111_111_109,
-            1_234_567_890,
-            2_000_000_000,
-            20_000_000_000,
-        ];
-        let cases: Vec<(String, [&str; 5])> = vec![
-            ("JBSWY3DPEHPK3PXP".into(), ["996554", "071271", "742275", "890699", "752434"]),
-            ("jbsw y3dp-ehpk 3pxp".into(), ["996554", "071271", "742275", "890699", "752434"]),
-            ("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ".into(), ["287082", "081804", "005924", "279037", "353130"]),
-            ("otpauth://totp/GitHub:octocat?secret=JBSWY3DPEHPK3PXP&issuer=GitHub".into(), ["996554", "071271", "742275", "890699", "752434"]),
-            ("otpauth://totp/?secret=JBSW%20Y3DP%20EHPK%203PXP&period=30.0".into(), ["996554", "071271", "742275", "890699", "752434"]),
-            ("otpauth://totp/X?secret=JBSW+Y3DP+EHPK+3PXP".into(), ["996554", "071271", "742275", "890699", "752434"]),
-            (format!("otpauth://totp/X?secret={SHA512_KEY}&algorithm=sha-512&digits=8&period=60"), ["47562277", "64529471", "68546314", "76738871", "76050559"]),
-            ("otpauth://totp/X?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA&algorithm=SHA256&digits=8".into(), ["46119246", "68084774", "91819424", "90698825", "77737706"]),
-            ("otpauth://totp/X?SECRET=JBSWY3DPEHPK3PXP&Algorithm=SHA2-384&digits=10".into(), ["1124302495", "0713639456", "1930228093", "1186539320", "0154098039"]),
-            ("otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&algorithm=SHA224&digits=7".into(), ["5984076", "1274389", "8026864", "2714828", "4392996"]),
-            ("otpauth://totp/Steam:me?secret=JBSWY3DPEHPK3PXP&encoder=steam".into(), ["2YXGV", "CWDGV", "K8G5W", "HNCVQ", "M9WG3"]),
-            ("otpauth://steam/me?secret=JBSWY3DPEHPK3PXP".into(), ["2YXGV", "CWDGV", "K8G5W", "HNCVQ", "M9WG3"]),
-            ("steam://JBSWY3DPEHPK3PXP".into(), ["2YXGV", "CWDGV", "K8G5W", "HNCVQ", "M9WG3"]),
-            ("JBSWY3DPEHPK3PXP====".into(), ["996554", "071271", "742275", "890699", "752434"]),
-            ("otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=60&PERIOD=30".into(), ["996554", "071271", "742275", "890699", "752434"]),
-            ("otpauth://totp/X?secret=AAAA&digits=8&SECRET=JBSWY3DPEHPK3PXP&Digits=6".into(), ["996554", "071271", "742275", "890699", "752434"]),
-        ];
-        for (key, expected) in &cases {
-            for (at, want) in TIMES.iter().zip(expected) {
-                assert_eq!(code(key, *at).as_deref(), Some(*want), "{key} at {at}");
-            }
-        }
-    }
+    /// The cases every app runs, made by @core's util/totp.ts. Where a case names `desktop` under
+    /// `except`, that is what this file does instead.
+    const VECTORS: &str = include_str!("../../../../packages/core/src/util/totp.vectors.json");
 
     #[test]
-    fn refuses_what_the_app_refuses() {
-        for key in [
-            "",
-            "not base32!",
-            "otpauth://hotp/X?secret=JBSWY3DPEHPK3PXP&counter=1",
-            "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&digits=11",
-            "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=0",
-            "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=",
-            "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=1e-300",
-            "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=0.5",
-            "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=30.5",
-            "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=-30",
-            "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=30d",
-            "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=0x1p4",
-            "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&period=30&period=0.001",
-            "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&digits=abc",
-            "otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&algorithm=MD5",
-            "otpauth://totp/X?secret====",
-            // A `?` inside the label leaves no `secret` parameter.
-            "otpauth://totp/a?b?secret=JBSWY3DPEHPK3PXP",
-        ] {
-            assert!(Totp::parse(key).is_none(), "{key}");
-        }
-    }
-
-    // The app makes codes for SHA-3 keys; the panel offers no copy for them rather than a wrong one.
-    #[test]
-    fn has_no_code_for_sha3() {
-        assert!(
-            Totp::parse("otpauth://totp/X?secret=JBSWY3DPEHPK3PXP&algorithm=SHA3-256").is_none()
-        );
+    fn matches_the_shared_cases() {
+        let vectors: serde_json::Value = serde_json::from_str(VECTORS).unwrap();
+        let times: Vec<u64> = serde_json::from_value(vectors["times"].clone()).unwrap();
+        let cases = vectors["cases"].as_array().unwrap();
+        assert!(!cases.is_empty());
+        let wrong: Vec<String> = cases
+            .iter()
+            .filter_map(|case| {
+                let want = case["except"].get("desktop").unwrap_or(&case["codes"]);
+                let want: Option<Vec<String>> = serde_json::from_value(want.clone()).unwrap();
+                let got = Totp::parse(case["key"].as_str().unwrap())
+                    .map(|t| times.iter().map(|at| t.code_at(*at)).collect::<Vec<_>>());
+                (got != want).then(|| format!("{}: {got:?}, not {want:?}", case["name"]))
+            })
+            .collect();
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 }
