@@ -61,6 +61,7 @@ import {
 } from "./fill-shortcut";
 import {
 	armLaunchGrant,
+	grantCovers,
 	LAUNCH_VIEW_GRACE_MS,
 	type LaunchGrant,
 	liveLaunchGrant,
@@ -1276,17 +1277,24 @@ async function autofillLaunch(message: any): Promise<MessageEnvelope> {
 	if (fill) armViewGrace(LAUNCH_VIEW_GRACE_MS);
 	const tabId = await openInNormalWindow(launch.url.href);
 	if (fill && tabId !== undefined) {
-		armLaunchGrant(tabId, fill.entryId, fill.owner, launch.url.protocol);
+		armLaunchGrant(tabId, fill.entryId, fill.owner, launch.url);
 	}
 	return { ok: true, data: null };
 }
 
 /** A frame's rules on top of the page rules: the page around it has to be the login's too. */
-function frameMayClaim(entry: LoginIndexEntry, sender: chrome.runtime.MessageSender): boolean {
+function frameMayClaim(
+	grant: LaunchGrant,
+	entry: LoginIndexEntry,
+	sender: chrome.runtime.MessageSender,
+): boolean {
 	if (!sameSiteAsTop(sender)) return false;
 	try {
 		const top = new URL(sender.tab?.url ?? "");
-		return hostnameMatches(entry, top.hostname, effectivePort(top), top.href);
+		return (
+			grantCovers(grant, entry.hostnames, top.hostname) &&
+			hostnameMatches(entry, top.hostname, effectivePort(top), top.href)
+		);
 	} catch {
 		return false;
 	}
@@ -1305,10 +1313,11 @@ function launchGrantFor(
 	if (page.protocol === "http:" && grant.protocol !== "http:") return null;
 	const entry = currentIndex(grant.owner.vaultId)?.get(grant.entryId);
 	if (entry?.type !== "login" || entry.autofillEnabled === false) return null;
+	if (!grantCovers(grant, entry.hostnames, page.hostname)) return null;
 	if (!hostnameMatches(entry, page.hostname, effectivePort(page), senderPageUrl(sender, page))) {
 		return null;
 	}
-	return sender.frameId === 0 || frameMayClaim(entry, sender) ? { grant, entry } : null;
+	return sender.frameId === 0 || frameMayClaim(grant, entry, sender) ? { grant, entry } : null;
 }
 
 type FrameSize = { frameWidth: number; frameHeight: number };

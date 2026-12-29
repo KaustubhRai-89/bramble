@@ -303,6 +303,50 @@ describe("AUTOFILL_LAUNCH_CLAIM from a frame", () => {
 	});
 });
 
+// The login's own rule covers the whole site by default, which is right for a pick. Nobody picked
+// here, and a site can hand a subdomain to someone else.
+describe("a launch's host", () => {
+	const WWW = { ...LOGIN, hostnames: ["www.example.com"] };
+	const at = (host: string) => pageSender(host, TAB);
+
+	it("gives a sibling the site redirected to nothing, and keeps the grant", async () => {
+		const bg = await unlocked({}, [WWW]);
+		await launch(bg, "login1", "https://www.example.com/");
+		expect((await query(bg, at("pages.example.com"))).data.launch).toBeUndefined();
+		expect((await claim(bg, at("pages.example.com"))).ok).toBe(false);
+		expect((await claim(bg, at("www.example.com"))).ok).toBe(true);
+	});
+
+	it.each([
+		["a host under the one opened", WWW, "https://www.example.com/", "login.www.example.com"],
+		["the bare domain of a www address", WWW, "https://www.example.com/", "example.com"],
+		[
+			"another host the login has saved",
+			{ ...LOGIN, hostnames: ["www.example.com", "accounts.example.com"] },
+			"https://www.example.com/",
+			"accounts.example.com",
+		],
+	])("fills %s", async (_what, login, url, host) => {
+		const bg = await unlocked({}, [login]);
+		await launch(bg, "login1", url);
+		expect((await claim(bg, at(host))).ok).toBe(true);
+	});
+
+	it("doesn't take a host that only ends like the one opened", async () => {
+		const bg = await unlocked({}, [{ ...LOGIN, hostnames: ["my.example.com"] }]);
+		await launch(bg, "login1", "https://my.example.com/");
+		expect((await claim(bg, at("notmy.example.com"))).ok).toBe(false);
+	});
+
+	it("holds the page around a frame to it too", async () => {
+		const bg = await unlocked({ tabReply: () => TOP_YIELDS }, [WWW]);
+		await launch(bg, "login1", "https://www.example.com/");
+		const frame = (top: string) => claim(bg, frameSender("www.example.com", top), SIZE);
+		expect((await frame("pages.example.com")).ok).toBe(false);
+		expect((await frame("www.example.com")).ok).toBe(true);
+	});
+});
+
 describe("a launch's scheme", () => {
 	const http = (host = "example.com") => ({
 		origin: `http://${host}`,
