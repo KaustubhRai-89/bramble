@@ -36,6 +36,11 @@ public class MainActivity extends BridgeActivity {
         ScreenCapture.INSTANCE.apply(this);
     }
 
+    @Override
+    public Object getSystemService(String name) {
+        return OwnScreens.hides(this, name) ? null : super.getSystemService(name);
+    }
+
     // Below 13, FLAG_SECURE while the app is away blanks the Recents card even with screenshots
     // allowed; resuming puts the "Block screenshots" setting back.
     @Override

@@ -81,14 +81,15 @@ abstract class BrambleUnlockActivity : AppCompatActivity() {
     // Settings' Text size, when it is a step rather than System (docs/display-accessibility.md).
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(TextSize.wrap(newBase))
 
+    override fun getSystemService(name: String): Any? =
+        if (OwnScreens.hides(this, name)) null else super.getSystemService(name)
+
     final override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ScreenCapture.apply(this)
         root = FrameLayout(this).apply {
             setBackgroundColor(color(R.color.bramble_af_background))
             fitsSystemWindows = true
-            // This sheet IS the provider UI: its fields must never be autofill targets.
-            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         }
         setContentView(root)
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {

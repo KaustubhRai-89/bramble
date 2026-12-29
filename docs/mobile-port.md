@@ -582,6 +582,12 @@ existing design, which already separates match summaries from secrets in `autofi
   CredentialProviderService`), adding `BIND_CREDENTIAL_PROVIDER_SERVICE` and a `provider.xml` with
   `TYPE_PUBLIC_KEY_CREDENTIAL`.
 
+**Bramble's own screens and other autofill apps.** Neither the app nor the unlock sheet is ever sent
+to the phone's autofill service (`OwnScreens`): their `getSystemService` answers null for the autofill
+manager. `importantForAutofill` isn't enough. Android 16 sent the master password box to the service
+from a web view and from a native sheet both marked with it. To check on a device, open the screen
+with another autofill service chosen, tap the field, and look for Bramble in `dumpsys autofill`.
+
 **Master-password tries.** The providers' unlock sheet (`BrambleUnlockActivity`, `:autofill`
 process) and the app's own unlock (`NativeCryptoPlugin.unwrapVekPassword`, which emergency codes
 and joining a group also go through) share one count of tries (`UnlockAttempts.kt`), in a file
