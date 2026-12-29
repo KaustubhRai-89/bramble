@@ -18,4 +18,7 @@ Apra un'app direttamente dal suo accesso.
 - Un nuovo elemento ora si apre dopo il salvataggio, così può copiarne subito i dati.
 - Dopo che ha bloccato Bramble, il riempimento automatico chiede sempre di sbloccarlo di nuovo.
 - Salvi il sito web di un accesso senza digitare https://.
+- Bramble ora cancella dagli appunti un codice di emergenza copiato, dopo il tempo impostato in Impostazioni.
+- In un accesso, un indirizzo di sito web molto lungo mostra ora sempre il nome completo del sito.
+- Le altre app di riempimento automatico non offrono più di compilare o salvare all'interno di Bramble.
 - Diverse correzioni e miglioramenti dell'interfaccia.

@@ -13,4 +13,9 @@ Lo spostamento di voci tra casseforti è più affidabile.
 - Un nuovo elemento ora si apre dopo il salvataggio, così può copiarne subito i dati.
 - La lista degli accessi, l'icona nei campi e la scheda di salvataggio ora appaiono sopra le finestre di accesso a comparsa che prima le nascondevano, come su amctheatres.com.
 - Salvi il sito web di un accesso senza digitare https://.
+- Bramble ora cancella dagli appunti una password o un codice di emergenza copiato, dopo il tempo impostato in Impostazioni.
+- Se un server di backup non risponde, i backup successivi vengono comunque eseguiti.
+- Quando apre un sito web da Bramble, il suo accesso viene ora compilato solo in quel sito e non negli altri suoi sottodomini.
+- In un accesso, un indirizzo di sito web molto lungo mostra ora sempre il nome completo del sito.
+- Per disattivare la password principale, ora deve inserirla prima.
 - Diverse correzioni e miglioramenti dell'interfaccia.

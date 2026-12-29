@@ -14,4 +14,9 @@ Tocar para desbloquear funciona no primeiro clique.
 - Um novo item agora abre depois de ser salvo, para que você possa copiar os dados dele na hora.
 - A lista de logins, o ícone nos campos e o cartão de salvamento agora aparecem sobre as caixas de login em pop-up que antes as escondiam, como no amctheatres.com.
 - Salve o website de um login sem digitar https://.
+- O Bramble agora limpa um código de emergência copiado da área de transferência após o tempo definido em Configurações.
+- Se um servidor de backup não responder, os backups posteriores continuam sendo executados.
+- Quando você abre um website a partir do Bramble, seu login agora é preenchido apenas naquele site, não nos outros subdomínios dele.
+- Um endereço de website longo em um login agora sempre mostra o nome do site completo.
+- Para desativar a Senha Mestra, agora você precisa digitá-la primeiro.
 - Várias correções e melhorias na interface.

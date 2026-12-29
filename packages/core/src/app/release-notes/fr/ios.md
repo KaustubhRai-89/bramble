@@ -12,4 +12,6 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Un nouvel élément s'ouvre désormais après son enregistrement, pour que vous puissiez en copier les informations aussitôt.
 - Après avoir verrouillé Bramble, le remplissage automatique vous demande toujours de le déverrouiller à nouveau.
 - Enregistrez le site web d'un identifiant sans saisir https://.
+- Bramble efface désormais un code d'urgence copié du presse-papiers après le délai défini dans les paramètres.
+- Une adresse de site web longue dans un identifiant affiche désormais toujours le nom du site en entier.
 - Diverses corrections et améliorations de l'interface.

@@ -13,4 +13,9 @@ Le déplacement des entrées entre les coffres-forts est plus fiable.
 - Un nouvel élément s'ouvre désormais après son enregistrement, pour que vous puissiez en copier les informations aussitôt.
 - La liste des identifiants, l'icône dans les champs et la carte d'enregistrement s'affichent désormais au-dessus des boîtes de connexion contextuelles qui les masquaient, comme sur amctheatres.com.
 - Enregistrez le site web d'un identifiant sans saisir https://.
+- Bramble efface désormais un mot de passe ou un code d'urgence copié du presse-papiers après le délai défini dans les paramètres.
+- Si un serveur de sauvegarde ne répond pas, les sauvegardes suivantes s'exécutent quand même.
+- Lorsque vous ouvrez un site web depuis Bramble, votre identifiant n'est désormais rempli que sur ce site, et non sur ses autres sous-domaines.
+- Une adresse de site web longue dans un identifiant affiche désormais toujours le nom du site en entier.
+- Pour désactiver votre mot de passe principal, vous devez désormais le saisir d'abord.
 - Diverses corrections et améliorations de l'interface.

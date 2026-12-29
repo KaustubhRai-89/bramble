@@ -18,4 +18,7 @@ Abra um app direto do seu login.
 - Um novo item agora abre depois de ser salvo, para que você possa copiar os dados dele na hora.
 - Depois que você bloquear o Bramble, o preenchimento automático sempre pedirá para você desbloqueá-lo novamente.
 - Salve o website de um login sem digitar https://.
+- O Bramble agora limpa um código de emergência copiado da área de transferência após o tempo definido em Configurações.
+- Um endereço de website longo em um login agora sempre mostra o nome do site completo.
+- Outros aplicativos de preenchimento automático não oferecem mais preencher ou salvar dentro do Bramble.
 - Várias correções e melhorias na interface.

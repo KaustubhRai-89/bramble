@@ -12,4 +12,6 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - Un elemento nuevo ahora se abre después de guardarlo, para que pueda copiar sus datos de inmediato.
 - Después de bloquear Bramble, el autorrelleno siempre le pedirá que lo desbloquee de nuevo.
 - Guarde el sitio web de un inicio de sesión sin escribir https://.
+- Bramble ahora borra del portapapeles el código de emergencia copiado después del tiempo definido en «Configuración».
+- Una dirección web larga en un inicio de sesión ahora muestra siempre el nombre completo del sitio.
 - Varias correcciones y mejoras de la interfaz.

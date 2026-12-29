@@ -12,4 +12,6 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Ein Login, der für accounts.example.com gespeichert ist, erscheint jetzt auch auf shop.example.com und dem Rest von example.com.
 - Ein neues Element wird jetzt nach dem Speichern geöffnet, sodass Sie sofort daraus kopieren können.
 - Speichern Sie die Website eines Logins, ohne https:// einzugeben.
+- Bramble entfernt jetzt einen kopierten Notfallcode nach der in „Einstellungen“ festgelegten Zeit aus der Zwischenablage.
+- Eine lange Website-Adresse in einem Login zeigt jetzt immer den gesamten Website-Namen.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

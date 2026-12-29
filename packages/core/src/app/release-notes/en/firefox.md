@@ -14,4 +14,9 @@ Tap to unlock works on the first click.
 - A new item now opens after you save it, so you can copy from it right away.
 - The login list, the icon in fields and the save card now show on top of pop-up sign-in boxes that used to hide them, as on amctheatres.com.
 - Save a login's website without typing https://.
+- Bramble now clears a copied emergency code from the clipboard after the time set in Settings.
+- If one backup server doesn't answer, later backups still run.
+- When you open a website from Bramble, your login is now filled in only on that site, not on its other subdomains.
+- A long website address in a login now always shows the whole site name.
+- To turn off your master password, you now have to enter it first.
 - Various fixes and UI improvements.

@@ -18,4 +18,7 @@ version: 0.44.0
 - Ein neues Element wird jetzt nach dem Speichern geöffnet, sodass Sie sofort daraus kopieren können.
 - Nachdem Sie Bramble gesperrt haben, fordert Autofill Sie immer zur erneuten Entsperrung auf.
 - Speichern Sie die Website eines Logins, ohne https:// einzugeben.
+- Bramble entfernt jetzt einen kopierten Notfallcode nach der in „Einstellungen“ festgelegten Zeit aus der Zwischenablage.
+- Eine lange Website-Adresse in einem Login zeigt jetzt immer den gesamten Website-Namen.
+- Andere Autofill-Apps bieten das Ausfüllen oder Speichern in Bramble nicht mehr an.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

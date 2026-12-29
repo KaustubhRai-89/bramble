@@ -12,4 +12,6 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Un nuovo elemento ora si apre dopo il salvataggio, così può copiarne subito i dati.
 - Dopo che ha bloccato Bramble, il riempimento automatico chiede sempre di sbloccarlo di nuovo.
 - Salvi il sito web di un accesso senza digitare https://.
+- Bramble ora cancella dagli appunti un codice di emergenza copiato, dopo il tempo impostato in Impostazioni.
+- In un accesso, un indirizzo di sito web molto lungo mostra ora sempre il nome completo del sito.
 - Diverse correzioni e miglioramenti dell'interfaccia.
