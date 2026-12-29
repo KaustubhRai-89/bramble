@@ -440,7 +440,10 @@ fail an attachment, and the restore then says so; it cannot deliver wrong data.
   `background/host-http.ts`): each request is a job started with one message and polled
   with more, so no message waits on the upload, and each poll is an extension API call
   that keeps the worker alive meanwhile. Bodies cross as a Blob in the IndexedDB handoff
-  store. Exports are assembled into a Blob a chunk at a time and downloaded.
+  store. A job ends itself when the server doesn't: a minute for an answer, or ten and a
+  second per 64 KiB when it carries a staged body, the desktop's limits. Without that one
+  stalled request would hold up every later backup. Exports are assembled into a Blob a
+  chunk at a time and downloaded.
 - **Desktop.** Large bodies cross the IPC in raw chunks into a sink in the shell
   (`src-tauri/src/stream.rs`): a request whose body reads from a bounded channel, or an
   export written beside the chosen file and renamed into place only once it holds every
