@@ -300,7 +300,7 @@ describe("what this version can't do to a two-factor vault", () => {
 			() => actions().rotateSecret(PW),
 			() => actions().registerWebauthnKey("Key", "securityKey", auth),
 			() => actions().setMasterPassword(NEW_PW, auth),
-			() => actions().disableMasterPassword(),
+			() => actions().disableMasterPassword(auth),
 		]) {
 			expect(await refusal(run())).toMatch(/for a vault with two-factor on/);
 		}
@@ -382,7 +382,7 @@ describe("a vault several people's passwords open", () => {
 		for (const run of [
 			() => actions().changeMasterPassword(NEW_PW, "robin"),
 			() => actions().setMasterPassword(NEW_PW, auth),
-			() => actions().disableMasterPassword(),
+			() => actions().disableMasterPassword(auth),
 			() => actions().rotateSecret("robin"),
 		]) {
 			expect(await refusal(run())).toMatch(/opens with more than one master password/);

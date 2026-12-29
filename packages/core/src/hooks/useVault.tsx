@@ -811,8 +811,8 @@ export interface VaultActions {
 	/** Set (or re-enable) the master password by re-wrapping the in-memory VEK, after `auth` as
 	 * for exportKdbx: a password is a lasting way in, and the gates below would then take it. */
 	setMasterPassword(password: string, auth: VaultReauth): Promise<void>;
-	/** Remove the master-password slot. Requires a security key (invariant B). */
-	disableMasterPassword(): Promise<void>;
+	/** Remove the master-password slot, after `auth`. Requires a security key (invariant B). */
+	disableMasterPassword(auth: VaultReauth): Promise<void>;
 	/** `pin`: the key's PIN typed into Bramble, where the platform takes it there (desktop). */
 	unlockWithWebauthnKey(opts?: { pin?: string }): Promise<void>;
 	/** `auth` as for exportKdbx: a new key is a new way in. `pin` / `newPin` as for unlock;
@@ -2859,44 +2859,52 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		[crypto, readDecodedBlob, writeMasterPassword, reauthorize, t, refuse],
 	);
 
-	/** Remove the master-password slot. Requires the vault unlocked and a security key (invariant B). */
-	const disableMasterPassword = useCallback(async () => {
-		setError(null);
-		if (await crypto.isLocked()) {
-			throw new Error(t`Unlock the vault before disabling the master password.`);
-		}
-		// Pairing needs the password, and a synced vault can pair again at any time.
-		if ((await storage.getMeta(syncKey("sync.group"))) != null) {
-			throw new Error(t`Disconnect this device from sync before turning off the master password.`);
-		}
-		const labels = await readKeyLabels();
-		await withVaultWriteLock(async () => {
-			const { blob } = await readDecodedBlob();
-			if (isShared(blob)) throw refuse("several-people");
-			if (twoFactorPayloads(blob).length > 0) throw refuse("needs-update");
-			// Throws (invariant B) if no security key remains to unlock with.
-			const newBlob = removePasswordSlot(blob);
-			// A key from another device that never unlocked here may not work here at all.
-			if (!hasTriedWayIn(newBlob, labels, bytesToBase64)) {
+	/** Remove the master-password slot. Requires the vault unlocked, `auth`, and a security key
+	 * (invariant B). */
+	const disableMasterPassword = useCallback(
+		async (auth: VaultReauth) => {
+			setError(null);
+			if (await crypto.isLocked()) {
+				throw new Error(t`Unlock the vault before disabling the master password.`);
+			}
+			// Pairing needs the password, and a synced vault can pair again at any time.
+			if ((await storage.getMeta(syncKey("sync.group"))) != null) {
 				throw new Error(
-					t`Unlock with one of your keys on this device once before you can turn off the master password.`,
+					t`Disconnect this device from sync before turning off the master password.`,
 				);
 			}
-			await storage.writeVaultBlob(encodeVaultBlob(newBlob));
-		});
-		await refreshSlotMetadata();
-		await refreshAutofillIndex();
-	}, [
-		crypto,
-		readDecodedBlob,
-		readKeyLabels,
-		storage,
-		syncKey,
-		refreshSlotMetadata,
-		refreshAutofillIndex,
-		t,
-		refuse,
-	]);
+			await reauthorize(auth);
+			const labels = await readKeyLabels();
+			await withVaultWriteLock(async () => {
+				const { blob } = await readDecodedBlob();
+				if (isShared(blob)) throw refuse("several-people");
+				if (twoFactorPayloads(blob).length > 0) throw refuse("needs-update");
+				// Throws (invariant B) if no security key remains to unlock with.
+				const newBlob = removePasswordSlot(blob);
+				// A key from another device that never unlocked here may not work here at all.
+				if (!hasTriedWayIn(newBlob, labels, bytesToBase64)) {
+					throw new Error(
+						t`Unlock with one of your keys on this device once before you can turn off the master password.`,
+					);
+				}
+				await storage.writeVaultBlob(encodeVaultBlob(newBlob));
+			});
+			await refreshSlotMetadata();
+			await refreshAutofillIndex();
+		},
+		[
+			crypto,
+			readDecodedBlob,
+			readKeyLabels,
+			storage,
+			syncKey,
+			refreshSlotMetadata,
+			refreshAutofillIndex,
+			reauthorize,
+			t,
+			refuse,
+		],
+	);
 
 	/** Which attachments open under the loaded key: a key change must not lose one that did. */
 	const filesThatOpen = useCallback(

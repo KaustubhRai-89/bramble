@@ -10,6 +10,7 @@ import {
 	lock,
 	openPopup,
 	STRONG_PW,
+	turnOffMasterPassword,
 } from "./helpers";
 
 // Tap to unlock (github issue #67), driven through the real Settings and unlock UI against a CDP
@@ -241,9 +242,7 @@ test("a key-only vault can confirm a sensitive action with its platform key", as
 
 	await addTapToUnlockKey(popup, "This device", "Only key");
 	await expect(popup.getByText("Only key")).toBeVisible();
-	await popup.getByRole("button", { name: /Require master password to unlock/i }).click();
-	await popup.getByRole("button", { name: "Disable master password" }).click();
-	await expect(popup.getByText(/Off\. You unlock by tapping a key/i)).toBeVisible();
+	await turnOffMasterPassword(popup);
 
 	await popup.getByRole("button", { name: "Reset", exact: true }).click();
 	await expect(popup.getByRole("heading", { name: "Your new emergency code" })).toBeVisible();
@@ -266,9 +265,7 @@ test("a key-only vault is asked for a master password before it can add a device
 
 	await addTapToUnlockKey(popup, "This device", "Only key");
 	await expect(popup.getByText("Only key")).toBeVisible();
-	await popup.getByRole("button", { name: /Require master password to unlock/i }).click();
-	await popup.getByRole("button", { name: "Disable master password" }).click();
-	await expect(popup.getByText(/Off\. You unlock by tapping a key/i)).toBeVisible();
+	await turnOffMasterPassword(popup);
 
 	await popup.getByRole("button", { name: "Sync", exact: true }).click();
 	await popup.getByRole("button", { name: /^Devices/ }).click();
@@ -319,9 +316,7 @@ test("a synced vault keeps its master password until this device leaves sync", a
 	await popup.getByRole("button", { name: "Go back" }).click();
 	await popup.getByRole("button", { name: "Security", exact: true }).click();
 	await expect(toggle).toBeEnabled();
-	await toggle.click();
-	await popup.getByRole("button", { name: "Disable master password" }).click();
-	await expect(popup.getByText(/Off\. You unlock by tapping a key/i)).toBeVisible();
+	await turnOffMasterPassword(popup);
 });
 
 // A new key is a new way in, so a popup left unlocked must not be enough to add a stranger's.
@@ -370,9 +365,7 @@ test("a key-only vault asks for a tap of a key it has before adding one", async 
 
 	await addTapToUnlockKey(popup, "This device", "Only key");
 	await expect(popup.getByText("Only key")).toBeVisible();
-	await popup.getByRole("button", { name: /Require master password to unlock/i }).click();
-	await popup.getByRole("button", { name: "Disable master password" }).click();
-	await expect(popup.getByText(/Off\. You unlock by tapping a key/i)).toBeVisible();
+	await turnOffMasterPassword(popup);
 
 	await popup.evaluate(() => {
 		const get = navigator.credentials.get.bind(navigator.credentials);
@@ -411,9 +404,7 @@ test("a key-only vault asks for a tap of a key it has before a master password i
 	await addTapToUnlockKey(popup, "This device", "Only key");
 	await expect(popup.getByText("Only key")).toBeVisible();
 	const toggle = popup.getByRole("button", { name: /Require master password to unlock/i });
-	await toggle.click();
-	await popup.getByRole("button", { name: "Disable master password" }).click();
-	await expect(popup.getByText(/Off\. You unlock by tapping a key/i)).toBeVisible();
+	await turnOffMasterPassword(popup);
 
 	await popup.evaluate(() => {
 		const get = navigator.credentials.get.bind(navigator.credentials);

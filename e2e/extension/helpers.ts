@@ -365,6 +365,14 @@ export async function autoLock(context: BrowserContext, page: Page) {
 	await expect(page.getByLabel("Master password", { exact: true })).toBeVisible();
 }
 
+/** Turn the master password off, in Settings > Security of a vault with a tap-to-unlock key. */
+export async function turnOffMasterPassword(page: Page, password = STRONG_PW) {
+	await page.getByRole("button", { name: /Require master password to unlock/i }).click();
+	await page.getByLabel("Master password", { exact: true }).fill(password);
+	await page.getByRole("button", { name: "Disable master password" }).click();
+	await expect(page.getByText(/Off\. You unlock by tapping a key/i)).toBeVisible();
+}
+
 /** Unlock the locked popup with the master password. */
 export async function unlock(page: Page, password = STRONG_PW) {
 	await page.locator('input[type="password"]').first().fill(password);

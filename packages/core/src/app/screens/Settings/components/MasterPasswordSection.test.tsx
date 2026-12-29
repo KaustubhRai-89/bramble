@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Platform, PlatformProvider } from "../../../../context/PlatformContext";
 import type { Target } from "../../../../flags";
+import { ReauthFailedError } from "../../../../vault/reauth";
 import { markCodeUnlock, wasCodeUnlock } from "../../../code-unlock-mark";
 import { MasterPasswordSection } from "./MasterPasswordSection";
 
@@ -26,6 +27,8 @@ const h = vi.hoisted(() => ({
 	webauthnKeys: [] as object[],
 	inSyncGroup: false,
 	hasPasswordSlot: true,
+	/** What each attempt to turn the password off was handed as proof. */
+	disabledWith: [] as object[],
 }));
 
 vi.mock("../../../hooks/useWebauthnHandoff", () => ({
@@ -51,7 +54,12 @@ vi.mock("../../../../hooks/useVault", () => ({
 			return { othersOnOldPassword: h.othersOnOldPassword };
 		},
 		setMasterPassword: async () => {},
-		disableMasterPassword: async () => {},
+		disableMasterPassword: async (auth: { password: string }) => {
+			h.disabledWith.push(auth);
+			if (auth.password !== "old-password") {
+				throw new ReauthFailedError("Incorrect master password");
+			}
+		},
 	}),
 }));
 
@@ -101,6 +109,7 @@ beforeEach(() => {
 	h.webauthnKeys = [];
 	h.inSyncGroup = false;
 	h.hasPasswordSlot = true;
+	h.disabledWith = [];
 });
 
 afterEach(cleanup);
@@ -264,6 +273,43 @@ describe("the new master password's rules", () => {
 });
 
 // Pairing requires a master password, and a synced vault can pair again at any time.
+describe("turning the master password off", () => {
+	const open = () => {
+		h.webauthnKeys = [{ credentialIdB64: "a" }];
+		mount();
+		fireEvent.click(screen.getByRole("button", { name: "Require master password to unlock" }));
+	};
+	const confirm = () =>
+		screen.getByRole("button", { name: "Disable master password" }) as HTMLButtonElement;
+	const type = (value: string) =>
+		fireEvent.change(screen.getByLabelText("Master password"), { target: { value } });
+
+	it("asks for it first", async () => {
+		open();
+		expect(confirm().disabled).toBe(true);
+		type("old-password");
+		fireEvent.click(confirm());
+		await waitFor(() => expect(screen.queryByText("Disable master password?")).toBeNull());
+		expect(h.disabledWith).toEqual([{ password: "old-password" }]);
+	});
+
+	it("says so when it is wrong, and keeps the dialog open", async () => {
+		open();
+		type("guess");
+		fireEvent.click(confirm());
+		expect(await screen.findByText("Incorrect master password")).toBeTruthy();
+		expect(screen.getByText("Disable master password?")).toBeTruthy();
+	});
+
+	it("forgets what was typed when it is cancelled", () => {
+		open();
+		type("old-password");
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		fireEvent.click(screen.getByRole("button", { name: "Require master password to unlock" }));
+		expect((screen.getByLabelText("Master password") as HTMLInputElement).value).toBe("");
+	});
+});
+
 describe("turning the master password off on a synced vault", () => {
 	const toggle = () =>
 		screen.getByRole("button", { name: "Require master password to unlock" }) as HTMLButtonElement;

@@ -498,7 +498,7 @@ describe("a key from another device, until it has unlocked here", () => {
 		});
 		const vault = await open(d);
 
-		await expect(act(() => vault.actions().disableMasterPassword())).rejects.toThrow(
+		await expect(act(() => vault.actions().disableMasterPassword(MASTER))).rejects.toThrow(
 			/Unlock with one of your keys on this device once/,
 		);
 		expect(d.disk().slots).toHaveLength(2);

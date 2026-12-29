@@ -216,7 +216,7 @@ describe("the AutoFill extension's copy of the vault", () => {
 	it("is rewritten when the master password is turned off", async () => {
 		const { m, copies } = await openOnNewVault();
 		await act(() => m.actions().unlock("pw"));
-		await act(() => m.actions().disableMasterPassword());
+		await act(() => m.actions().disableMasterPassword({ password: "pw" }));
 		expect(copies).toEqual(["vault-new", "vault-new"]);
 	});
 
