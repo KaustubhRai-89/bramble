@@ -14,7 +14,8 @@ async function scheduleClipboardClear(): Promise<void> {
 
 /** Wipe the clipboard via the offscreen document (fired by the clear alarm). */
 export async function runClipboardClear(): Promise<void> {
-	await sendToOffscreen({ type: "CLIPBOARD_CLEAR" }).catch(() => {});
+	const reply = await sendToOffscreen({ type: "CLIPBOARD_CLEAR" }).catch(() => null);
+	if (!reply?.ok || reply.data !== true) console.warn("[bramble:bg] the clipboard wasn't cleared");
 }
 
 async function clipboardScheduleClear(): Promise<MessageEnvelope> {

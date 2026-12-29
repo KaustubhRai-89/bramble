@@ -28,7 +28,7 @@ export function RecoveryCodeDisplay({
 	onContinue,
 }: RecoveryCodeDisplayProps) {
 	const { t } = useLingui();
-	const { shell } = usePlatform();
+	const { shell, clipboard } = usePlatform();
 	const appName = shell.appName;
 	const [copied, setCopied] = useState(false);
 	const [saving, setSaving] = useState(false);
@@ -38,7 +38,7 @@ export function RecoveryCodeDisplay({
 
 	const copy = async () => {
 		try {
-			await navigator.clipboard.writeText(code);
+			await clipboard.copy(code);
 			setCopied(true);
 			setTimeout(() => setCopied(false), 1500);
 		} catch {

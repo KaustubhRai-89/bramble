@@ -840,7 +840,23 @@ export async function clearClipboard(): Promise<boolean> {
 		await navigator.clipboard.writeText("");
 		return true;
 	} catch {
-		return false;
+		// Chrome refuses it in a page without focus, which the offscreen document never has.
+		return copyNothing();
+	}
+}
+
+function copyNothing(): boolean {
+	let set = false;
+	const onCopy = (e: ClipboardEvent) => {
+		e.preventDefault();
+		e.clipboardData?.setData("text/plain", "");
+		set = true;
+	};
+	document.addEventListener("copy", onCopy);
+	try {
+		return document.execCommand("copy") && set;
+	} finally {
+		document.removeEventListener("copy", onCopy);
 	}
 }
 

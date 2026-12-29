@@ -241,7 +241,7 @@ export function defaultOffscreen(msg: AnyMsg): OffscreenResponse {
 		case "CRYPTO_DECRYPT_INDEX":
 			return { ok: true, data: [] };
 		case "CLIPBOARD_CLEAR":
-			return { ok: true, data: null };
+			return { ok: true, data: true };
 		default:
 			return { ok: false, error: `unhandled offscreen type ${msg.type}` };
 	}
