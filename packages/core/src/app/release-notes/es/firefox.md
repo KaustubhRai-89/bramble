@@ -19,4 +19,5 @@ version: 1.50.0
 - Al abrir un sitio web desde Bramble, su inicio de sesión ahora se autorrellena solo en ese sitio, no en sus otros subdominios.
 - Una dirección web larga en un inicio de sesión ahora muestra siempre el nombre completo del sitio.
 - Para desactivar la contraseña maestra, ahora debe introducirla primero.
+- Nada en una página puede volver a cubrir la lista de inicios de sesión, y Bramble rellena un inicio de sesión solo cuando la lista está visible.
 - Varias correcciones y mejoras de la interfaz.

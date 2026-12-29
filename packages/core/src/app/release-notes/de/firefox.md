@@ -19,4 +19,5 @@ version: 1.50.0
 - Wenn Sie eine Website aus Bramble öffnen, wird Ihr Login jetzt nur auf dieser Website ausgefüllt, nicht auf den anderen Subdomains dieser Website.
 - Eine lange Website-Adresse in einem Login zeigt jetzt immer den gesamten Website-Namen.
 - Um Ihr Master-Passwort auszuschalten, müssen Sie es jetzt zuerst eingeben.
+- Nichts auf einer Seite kann die Login-Liste mehr verdecken, und Bramble füllt ein Login nur aus, wenn die Liste sichtbar ist.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

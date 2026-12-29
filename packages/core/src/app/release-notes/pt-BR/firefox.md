@@ -19,4 +19,5 @@ Tocar para desbloquear funciona no primeiro clique.
 - Quando você abre um website a partir do Bramble, seu login agora é preenchido apenas naquele site, não nos outros subdomínios dele.
 - Um endereço de website longo em um login agora sempre mostra o nome do site completo.
 - Para desativar a Senha Mestra, agora você precisa digitá-la primeiro.
+- Nada em uma página pode mais cobrir a lista de logins, e o Bramble preenche um login somente quando a lista está visível.
 - Várias correções e melhorias na interface.

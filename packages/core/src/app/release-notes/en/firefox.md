@@ -19,4 +19,5 @@ Tap to unlock works on the first click.
 - When you open a website from Bramble, your login is now filled in only on that site, not on its other subdomains.
 - A long website address in a login now always shows the whole site name.
 - To turn off your master password, you now have to enter it first.
+- Nothing on a page can cover the login list any more, and Bramble fills in a login only when the list is visible.
 - Various fixes and UI improvements.

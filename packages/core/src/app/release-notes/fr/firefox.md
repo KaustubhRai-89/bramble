@@ -19,4 +19,5 @@ version: 1.50.0
 - Lorsque vous ouvrez un site web depuis Bramble, votre identifiant n'est désormais rempli que sur ce site, et non sur ses autres sous-domaines.
 - Une adresse de site web longue dans un identifiant affiche désormais toujours le nom du site en entier.
 - Pour désactiver votre mot de passe principal, vous devez désormais le saisir d'abord.
+- Aucun élément d'une page ne peut plus couvrir la liste des identifiants, et Bramble ne remplit un identifiant que lorsque la liste est visible.
 - Diverses corrections et améliorations de l'interface.

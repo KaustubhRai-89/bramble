@@ -18,4 +18,5 @@ Lo spostamento di voci tra casseforti è più affidabile.
 - Quando apre un sito web da Bramble, il suo accesso viene ora compilato solo in quel sito e non negli altri suoi sottodomini.
 - In un accesso, un indirizzo di sito web molto lungo mostra ora sempre il nome completo del sito.
 - Per disattivare la password principale, ora deve inserirla prima.
+- Nulla in una pagina può più coprire l'elenco degli accessi e Bramble compila un accesso solo quando l'elenco è visibile.
 - Diverse correzioni e miglioramenti dell'interfaccia.
