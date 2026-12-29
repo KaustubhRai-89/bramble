@@ -29,6 +29,7 @@ keywords:
   - card not filled
   - checkout
   - Use ↓ and Enter to fill on this page
+  - The page covered this menu. Try again.
   - click doesn't fill
   - Dark Reader
   - Vault locked
@@ -83,7 +84,7 @@ The desktop app's quick panel fills the main page only, not forms inside frames.
 
 ## Clicking a login does nothing
 
-If Bramble can't confirm its list is visible, it shows **Use ↓ and Enter to fill on this page**. Press ↓ to highlight a login, then Enter. If a click doesn't fill, wait a moment and click again.
+<Until commit="62826aaa" on="chromium firefox">If Bramble can't confirm its list is visible, it shows **Use ↓ and Enter to fill on this page**. Press ↓ to highlight a login, then Enter. If a click doesn't fill, wait a moment and click again.</Until><Since commit="62826aaa" on="chromium firefox">Bramble fills in a login only while its list is in view, whether you click or press Enter. If something on the page covers the list, Bramble brings it back to the top. If you see **The page covered this menu. Try again.**, close what is over the list, such as a cookie banner or a chat window, and pick the login again.</Since>
 
 ## The form didn't submit
 
