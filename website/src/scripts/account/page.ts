@@ -13,11 +13,13 @@ import {
 	AccountError,
 	type AccountErrorCode,
 	accountApi,
+	type PastPurchase,
 	type Purchase,
 	type RenewalStatus,
 	solveAltcha,
 	type Where,
 } from "./api";
+import { downloadConfirmation } from "./confirmation";
 import { countries, PROVINCES } from "./countries";
 import { BILLING_URL, MAILBOX_URL } from "./endpoints";
 import { forget, PAID_THROUGH_KEY, remember, rememberedNumber, takeNumberFromUrl } from "./session";
@@ -90,6 +92,16 @@ export function renewalLine(renewal: RenewalStatus, paidThrough: number, now = D
 			return `On. Renews on ${on} for ${months} months, $${months * PRICE_PER_MONTH} plus tax.`;
 		}
 	}
+}
+
+const REFUND_WINDOW_MS = 14 * DAY_MS;
+
+/** Why a purchase that billing won't refund can't be, for its disabled Refund. */
+export function noRefundReason(past: PastPurchase, now = Date.now()): string {
+	if (past.refunded) return "Already refunded";
+	return Date.parse(past.day) + REFUND_WINDOW_MS <= now
+		? "The 14-day refund window has passed"
+		: "This purchase can't be refunded";
 }
 
 /** What "Refund" asks before it refunds: what comes back, the days kept, and auto-renew going off. */
@@ -288,20 +300,29 @@ export function start(
 
 	async function loadPurchases() {
 		if (!number) return;
-		let purchases: Purchase[];
+		let listed: { refundable: Purchase[]; history: PastPurchase[] };
 		try {
-			purchases = await api.purchases(number);
+			listed = await api.purchases(number);
 		} catch (err) {
 			showError(messageFor(err));
 			return;
 		}
-		part("purchases").replaceChildren(...purchases.map(purchaseRow));
-		part("no-purchases").hidden = purchases.length > 0;
-		part("delete-refund-note").hidden = purchases.length === 0;
+		const { refundable, history } = listed;
+		part("purchases").replaceChildren(
+			...history.map((past) =>
+				purchaseRow(
+					past,
+					refundable.find((p) => p.id === past.id),
+				),
+			),
+		);
+		part("no-purchases").hidden = history.length > 0;
+		part("purchases-kept").hidden = history.length === 0;
+		part("delete-refund-note").hidden = refundable.length === 0;
 	}
 
-	/** A purchase's row, from the page's template: "Refund" asks before it refunds. */
-	function purchaseRow(purchase: Purchase): HTMLElement {
+	/** A purchase's row, from the page's template: "Refund", while it can be, asks before it refunds. */
+	function purchaseRow(past: PastPurchase, purchase?: Purchase): HTMLElement {
 		const template = part<HTMLTemplateElement>("purchase-row").content.firstElementChild;
 		const row = template?.cloneNode(true) as HTMLElement;
 		const slot = <T extends HTMLElement = HTMLElement>(name: string) =>
@@ -309,7 +330,28 @@ export function start(
 		const refund = slot<HTMLButtonElement>("refund");
 		const confirm = slot("confirm");
 		const yes = slot<HTMLButtonElement>("yes");
-		slot("label").textContent = `${purchase.day}: ${purchase.days} days`;
+		slot("label").textContent =
+			`${past.day}: ${past.days} days${past.refunded ? ", refunded" : ""}`;
+		const download = slot<HTMLButtonElement>("download");
+		download.setAttribute("aria-label", `Download the confirmation of ${past.day}`);
+		download.addEventListener("click", async () => {
+			download.disabled = true;
+			showError(null);
+			try {
+				await downloadConfirmation(past);
+			} catch {
+				showError("The confirmation couldn't be made. Try again.");
+			} finally {
+				download.disabled = false;
+			}
+		});
+		if (!purchase) {
+			const why = noRefundReason(past);
+			refund.disabled = true;
+			refund.setAttribute("aria-description", why);
+			slot("refund-why").title = why;
+			return row;
+		}
 		const paidFor = purchase.days - purchase.refundDays;
 		const asking = (on: boolean) => {
 			// Asked when shown, so it knows whether auto-renew is on now.

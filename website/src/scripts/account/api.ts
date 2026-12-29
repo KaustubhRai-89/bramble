@@ -57,6 +57,18 @@ export interface Purchase {
 	currency: string;
 }
 
+/** A purchase billing still has, refundable or not. Cents; `amount` includes `tax`. */
+export interface PastPurchase {
+	id: string;
+	day: string;
+	days: number;
+	amount: number;
+	tax: number;
+	currency: string;
+	renewal: boolean;
+	refunded: boolean;
+}
+
 /** What a Monero order would cost: US cents with the tax on top, and about that much in XMR at
  * today's rate, or null when there's no rate. */
 export interface MoneroQuote {
@@ -138,8 +150,15 @@ export function accountApi(opts: { billing: string; mailbox: string; fetch?: typ
 		/** A code from a Monero payment by hand: its days land on the account. */
 		redeem: async (number: string, code: string, altcha: string) =>
 			field(await post("/v1/redeem", { number, code, altcha }), "days", isNumber),
-		purchases: async (number: string) =>
-			field(await post("/v1/purchases", { number }), "purchases", Array.isArray) as Purchase[],
+		purchases: async (
+			number: string,
+		): Promise<{ refundable: Purchase[]; history: PastPurchase[] }> => {
+			const body = await post("/v1/purchases", { number });
+			return {
+				refundable: field(body, "purchases", Array.isArray),
+				history: field(body, "history", Array.isArray),
+			};
+		},
 		refund: async (number: string, purchase: string): Promise<Refunded> => {
 			const body = await post("/v1/refunds", { number, purchase });
 			return {

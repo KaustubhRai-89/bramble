@@ -57,7 +57,7 @@ export async function mockServices(context: BrowserContext, number: string): Pro
 		account: () => ({ code: 200, body: { number } }),
 		status: () => ({ code: 403, body: { error: "account_unknown" } }),
 		checkout: () => ({ code: 200, body: { url: STRIPE } }),
-		purchases: () => ({ code: 200, body: { purchases: [] } }),
+		purchases: () => ({ code: 200, body: { purchases: [], history: [] } }),
 		refund: () => ({ code: 404, body: { error: "nothing_to_refund" } }),
 		remove: () => ({ code: 200, body: { deleted: true } }),
 		redeem: () => ({ code: 404, body: { error: "code_unknown" } }),

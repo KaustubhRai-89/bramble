@@ -1,6 +1,7 @@
 // The account page (docs/mailbox-service.md): opening an account, reading its status, buying time,
 // and redeeming a code from a Monero payment, with billing, the mailbox and Stripe faked in mocks.ts.
 
+import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { MONERO_ORDERS_ADDRESS } from "../../website/src/scripts/account/monero-address";
 import { mockServices, type Services } from "./mocks";
@@ -141,14 +142,27 @@ const PURCHASE = {
 	refundAmount: 1260,
 	currency: "usd",
 };
+/** The same purchase as the history lists it. */
+const PAST = {
+	id: "p1",
+	day: "2026-10-30",
+	days: 184,
+	amount: 1356,
+	tax: 156,
+	currency: "usd",
+	renewal: false,
+	refunded: false,
+};
 
 test("lists refundable purchases and refunds the one chosen, saying what comes back", async ({
 	page,
 }) => {
 	let listed = [PURCHASE];
-	services.purchases = () => ({ code: 200, body: { purchases: listed } });
+	let history = [PAST];
+	services.purchases = () => ({ code: 200, body: { purchases: listed, history } });
 	services.refund = () => {
 		listed = [];
+		history = [{ ...PAST, refunded: true }];
 		return { code: 200, body: { days: 171, amount: 1260, currency: "usd" } };
 	};
 	await fromApp(page);
@@ -165,15 +179,64 @@ test("lists refundable purchases and refunds the one chosen, saying what comes b
 	).toBeVisible();
 	const [refund] = callsTo("/v1/refunds");
 	expect(JSON.parse(refund?.body ?? "{}")).toEqual({ number: NUMBER, purchase: "p1" });
-	await expect(
-		page.getByText("Nothing to refund. Purchases can be refunded for 14 days."),
-	).toBeVisible();
+	await expect(page.getByText("2026-10-30: 184 days, refunded")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Refund", exact: true })).toBeDisabled();
+	await expect(page.getByTitle("Already refunded")).toBeVisible();
+});
+
+const TERMS = (effective: string) =>
+	`<main><article><h2>1. Scope<a class="heading-anchor" href="#s">#</a></h2><p>See <a href="/privacy">privacy</a>.</p><time id="terms-effective" datetime="${effective}" hidden></time></article></main>`;
+
+test("a purchase past its refund still downloads its confirmation, with the terms it was made under", async ({
+	page,
+}) => {
+	let effective = "2026-10-01";
+	await page.route("**/terms", (route) =>
+		route.fulfill({ contentType: "text/html", body: TERMS(effective) }),
+	);
+	services.purchases = () => ({
+		code: 200,
+		body: { purchases: [], history: [{ ...PAST, day: "2026-10-30" }] },
+	});
+	await fromApp(page);
+	const button = page.getByRole("button", { name: "Download the confirmation of 2026-10-30" });
+	await expect(page.getByRole("button", { name: "Refund", exact: true })).toBeDisabled();
+	await expect(page.getByTitle("The 14-day refund window has passed")).toBeVisible();
+	const saved = async () => {
+		const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
+		expect(download.suggestedFilename()).toBe("bramble-mailbox-purchase-2026-10-30.html");
+		return readFileSync(await download.path(), "utf8");
+	};
+	const file = await saved();
+	for (const text of [
+		"USD $12.00",
+		"USD $1.56",
+		"USD $13.56",
+		"184 days",
+		"Webvana Inc.",
+		"1. Scope",
+	])
+		expect(file).toContain(text);
+	expect(file).toContain('href="https://bramble.sh/privacy"');
+	expect(file).not.toContain("heading-anchor");
+	expect(file.replace(/\D/g, "")).not.toContain(DIGITS);
+	// Bought before the terms took effect: they aren't claimed to cover it.
+	effective = "2026-11-01";
+	expect(await saved()).not.toContain("1. Scope");
+});
+
+test("a confirmation that can't be made says so", async ({ page }) => {
+	await page.route("**/terms", (route) => route.fulfill({ status: 500, body: "" }));
+	services.purchases = () => ({ code: 200, body: { purchases: [], history: [PAST] } });
+	await fromApp(page);
+	await page.getByRole("button", { name: /^Download the confirmation/ }).click();
+	await expect(page.getByText("The confirmation couldn't be made. Try again.")).toBeVisible();
 });
 
 test("one day reads as one day", async ({ page }) => {
 	services.purchases = () => ({
 		code: 200,
-		body: { purchases: [{ ...PURCHASE, refundDays: 183, refundAmount: 1348 }] },
+		body: { purchases: [{ ...PURCHASE, refundDays: 183, refundAmount: 1348 }], history: [PAST] },
 	});
 	await fromApp(page);
 	await page.getByRole("button", { name: "Refund", exact: true }).click();
@@ -194,7 +257,10 @@ test("the page says card refunds take off the days since buying, and Monero's go
 test("a purchase past its window can't be refunded", async ({ page }) => {
 	services.purchases = () => ({
 		code: 200,
-		body: { purchases: [{ ...PURCHASE, id: "p2", day: "2026-10-01" }] },
+		body: {
+			purchases: [{ ...PURCHASE, id: "p2", day: "2026-10-01" }],
+			history: [{ ...PAST, id: "p2", day: "2026-10-01" }],
+		},
 	});
 	services.refund = () => ({ code: 404, body: { error: "nothing_to_refund" } });
 	await fromApp(page);
@@ -397,7 +463,7 @@ test("the question warns about purchases that can still be refunded, and allows 
 	await expect(page.getByText(/Delete this account\?/)).toBeVisible();
 	await expect(page.getByText(warning)).toBeHidden();
 
-	services.purchases = () => ({ code: 200, body: { purchases: [PURCHASE] } });
+	services.purchases = () => ({ code: 200, body: { purchases: [PURCHASE], history: [PAST] } });
 	await page.reload();
 	await page.getByRole("button", { name: "Delete account" }).click();
 	await expect(page.getByText(warning)).toBeVisible();
