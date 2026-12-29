@@ -71,11 +71,13 @@ jobs:
       # release commit would silently build the PREVIOUS version and sign it.
       - name: Assert the checkout is the version being released
         shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           conf="$(node -p "require('./clients/desktop/src-tauri/tauri.conf.json').version")"
-          if [ "$conf" != "${{ inputs.version }}" ]; then
-            echo "::error::checked out $conf but this run is for ${{ inputs.version }}; the release commit is probably not pushed yet"
+          if [ "$conf" != "$VERSION" ]; then
+            echo "::error::checked out $conf but this run is for $VERSION; the release commit is probably not pushed yet"
             exit 1
           fi
 
