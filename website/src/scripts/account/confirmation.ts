@@ -7,7 +7,6 @@ import type { Agreement, PastPurchase } from "./api";
 const SELLER = [
 	"Webvana Inc., carrying on business as Bramble",
 	"9-448 Gibraltar Dr, Mississauga, ON L5T 2N8, Canada",
-	"(403) 694-0522",
 	SITE.contactEmail,
 ];
 
