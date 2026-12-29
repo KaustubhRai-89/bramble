@@ -97,6 +97,22 @@ const MONTHS = [6, 12, 24, 36];
 			</section>
 
 			<section
+				data-account="terms"
+				hidden
+				aria-labelledby="terms-heading"
+				class="mt-11 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-3xl border bg-background p-7"
+			>
+				<div class="max-w-2xl space-y-1">
+					<h2 id="terms-heading" class="text-lg font-semibold">The mailbox has Terms of Service</h2>
+					<p class="text-sm text-muted-foreground">
+						Please read the <a href="/terms" target="_blank" class="tint-link">Terms of Service</a> and
+						the <a href="/privacy" target="_blank" class="tint-link">Privacy Policy</a>.
+					</p>
+				</div>
+				<Button data-account="terms-agree" type="button" class={tint}>I agree to the terms</Button>
+			</section>
+
+			<section
 				data-account="account"
 				hidden
 				class="columns mt-11 grid items-start gap-10 lg:grid-cols-[22rem_1fr]"

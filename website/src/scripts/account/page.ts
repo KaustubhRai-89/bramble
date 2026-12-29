@@ -12,6 +12,7 @@ import {
 	type AccountApi,
 	AccountError,
 	type AccountErrorCode,
+	type Agreement,
 	accountApi,
 	type PastPurchase,
 	type Purchase,
@@ -19,7 +20,7 @@ import {
 	solveAltcha,
 	type Where,
 } from "./api";
-import { downloadConfirmation } from "./confirmation";
+import { currentTerms, downloadConfirmation } from "./confirmation";
 import { countries, PROVINCES } from "./countries";
 import { BILLING_URL, MAILBOX_URL } from "./endpoints";
 import { forget, PAID_THROUGH_KEY, remember, rememberedNumber, takeNumberFromUrl } from "./session";
@@ -180,6 +181,7 @@ export function start(
 	let shown = false;
 	let paidThrough = 0;
 	let renewal: RenewalStatus = { state: "off" };
+	let agreement: Agreement | null = null;
 	/** Switched off just now: the line says the card went too. */
 	let renewalStopped = false;
 	const renewalMonths = part<HTMLSelectElement>("renewal-months");
@@ -300,7 +302,7 @@ export function start(
 
 	async function loadPurchases() {
 		if (!number) return;
-		let listed: { refundable: Purchase[]; history: PastPurchase[] };
+		let listed: Awaited<ReturnType<AccountApi["purchases"]>>;
 		try {
 			listed = await api.purchases(number);
 		} catch (err) {
@@ -308,6 +310,8 @@ export function start(
 			return;
 		}
 		const { refundable, history } = listed;
+		agreement = listed.agreement;
+		part("terms").hidden = agreement !== null;
 		part("purchases").replaceChildren(
 			...history.map((past) =>
 				purchaseRow(
@@ -320,6 +324,23 @@ export function start(
 		part("purchases-kept").hidden = history.length === 0;
 		part("delete-refund-note").hidden = refundable.length === 0;
 	}
+
+	const agreeNow = part<HTMLButtonElement>("terms-agree");
+	agreeNow.addEventListener("click", async () => {
+		if (busy || !number) return;
+		busy = true;
+		working(agreeNow, true);
+		showError(null);
+		try {
+			await api.agree(number, (await currentTerms()).effective);
+			await loadPurchases();
+		} catch (err) {
+			showError(messageFor(err));
+		} finally {
+			busy = false;
+			working(agreeNow, false);
+		}
+	});
 
 	/** A purchase's row, from the page's template: "Refund", while it can be, asks before it refunds. */
 	function purchaseRow(past: PastPurchase, purchase?: Purchase): HTMLElement {
@@ -338,7 +359,7 @@ export function start(
 			download.disabled = true;
 			showError(null);
 			try {
-				await downloadConfirmation(past);
+				await downloadConfirmation(past, agreement);
 			} catch {
 				showError("The confirmation couldn't be made. Try again.");
 			} finally {
@@ -416,6 +437,7 @@ export function start(
 		part("created").hidden = !created;
 		paintNumber();
 		part("refund-message").hidden = true;
+		part("terms").hidden = true;
 		part("notice").hidden = true;
 		askingToDelete(false);
 		renewal = { state: "off" };
@@ -431,6 +453,7 @@ export function start(
 		part("confirm").hidden = true;
 		part("start").hidden = false;
 		part("account").hidden = true;
+		part("terms").hidden = true;
 		showError(null);
 	}
 
@@ -468,9 +491,15 @@ export function start(
 		checking.hidden = false;
 		showError(null);
 		try {
-			const opened = parseAccountNumber(
-				await api.openAccount(await solveAltcha(await api.challenge())),
-			);
+			// Terms that can't be read don't stop it: the account page asks again.
+			const [altcha, terms] = await Promise.all([
+				api.challenge().then(solveAltcha),
+				currentTerms().then(
+					(t) => t.effective,
+					() => undefined,
+				),
+			]);
+			const opened = parseAccountNumber(await api.openAccount(altcha, terms));
 			if (!opened) throw new AccountError("unexpected");
 			remember(opened);
 			showAccount(opened, true);
@@ -690,6 +719,7 @@ export function start(
 		working(renewalSave, false);
 		working(renewalReplace, false);
 		working(redeem, false);
+		working(agreeNow, false);
 		working(priceButton, false);
 		// After the spinners go, so Pay and the price wait again for what they need.
 		paintMonths();

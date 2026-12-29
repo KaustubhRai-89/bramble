@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { MONERO_ORDERS_ADDRESS } from "../../website/src/scripts/account/monero-address";
-import { mockServices, type Services } from "./mocks";
+import { AGREED, mockServices, type Services } from "./mocks";
 
 const NUMBER = "11111 22222 33333 44444 55555";
 const DIGITS = NUMBER.replace(/ /g, "");
@@ -223,6 +223,86 @@ test("a purchase past its refund still downloads its confirmation, with the term
 	// Bought before the terms took effect: they aren't claimed to cover it.
 	effective = "2026-11-01";
 	expect(await saved()).not.toContain("1. Scope");
+});
+
+const servesTerms = (page: Page, status = 200) =>
+	page.route("**/terms", (route) =>
+		route.fulfill({ status, contentType: "text/html", body: TERMS("2026-10-01") }),
+	);
+
+test("an account that never agreed is asked once, and keeps working meanwhile", async ({
+	page,
+}) => {
+	await servesTerms(page);
+	let agreement: typeof AGREED | null = null;
+	services.purchases = () => ({ code: 200, body: { purchases: [], history: [], agreement } });
+	services.agree = () => {
+		agreement = AGREED;
+		return { code: 200, body: { agreed: true } };
+	};
+	await fromApp(page);
+	const agree = page.getByRole("button", { name: "I agree to the terms" });
+	await expect(agree).toBeVisible();
+	await expect(pay(page)).toBeEnabled();
+	await agree.click();
+	await expect(agree).toBeHidden();
+	expect(JSON.parse(callsTo("/v1/terms/agree")[0]?.body ?? "")).toEqual({
+		number: NUMBER,
+		terms: "2026-10-01",
+	});
+	await page.reload();
+	await expect(page.getByText("No card purchases in the last 120 days.")).toBeVisible();
+	await expect(agree).toBeHidden();
+});
+
+test("agreeing that fails says so and can be tried again", async ({ page }) => {
+	await servesTerms(page);
+	services.purchases = () => ({ code: 200, body: { purchases: [], history: [], agreement: null } });
+	services.agree = () => ({ code: 429, body: { error: "rate_limited" } });
+	await fromApp(page);
+	const agree = page.getByRole("button", { name: "I agree to the terms" });
+	await agree.click();
+	await expect(page.getByText("Too many tries. Wait a minute and try again.")).toBeVisible();
+	await expect(agree).toBeEnabled();
+});
+
+for (const [status, terms] of [
+	[200, "2026-10-01"],
+	[500, undefined],
+] as const)
+	test(`a new account sends the terms it agreed to, and opens without them (${status})`, async ({
+		page,
+	}) => {
+		await servesTerms(page, status);
+		await page.goto("/account/");
+		await page.getByRole("checkbox", { name: /I agree to the Terms of Service/ }).check();
+		await page.getByRole("button", { name: "Create an account" }).click();
+		await expect(page.getByText(NUMBER, { exact: true })).toBeVisible();
+		expect(JSON.parse(callsTo("/v1/accounts")[0]?.body ?? "").terms).toBe(terms);
+	});
+
+test("a renewal's confirmation carries the terms only if they were agreed to before it", async ({
+	page,
+}) => {
+	await servesTerms(page);
+	let agreement: typeof AGREED | null = null;
+	services.purchases = () => ({
+		code: 200,
+		body: { purchases: [], history: [{ ...PAST, renewal: true }], agreement },
+	});
+	const saved = async () => {
+		const button = page.getByRole("button", { name: /^Download the confirmation/ });
+		const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
+		return readFileSync(await download.path(), "utf8");
+	};
+	await fromApp(page);
+	expect(await saved()).not.toContain("1. Scope");
+	agreement = { ...AGREED, day: "2026-10-31" };
+	await page.reload();
+	expect(await saved()).not.toContain("1. Scope");
+	agreement = AGREED;
+	await page.reload();
+	expect(await saved()).toContain("1. Scope");
 });
 
 test("a confirmation that can't be made says so", async ({ page }) => {

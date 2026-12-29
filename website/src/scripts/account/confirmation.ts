@@ -2,7 +2,7 @@
 // new is stored. It never holds the account number: whoever has that has the account.
 
 import { SITE } from "@site/consts";
-import type { PastPurchase } from "./api";
+import type { Agreement, PastPurchase } from "./api";
 
 const SELLER = [
 	"Webvana Inc., carrying on business as Bramble",
@@ -14,16 +14,26 @@ const SELLER = [
 const escapeHtml = (text: string) =>
 	text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The terms a purchase on `day` was made under, from bramble.sh/terms, or null when it was made
- * before them. Throws when the page can't be read. */
-export async function termsFor(day: string): Promise<string | null> {
+/** bramble.sh/terms as it stands: its text, and its effective date, which names the version. Throws
+ * when the page can't be read. */
+export async function currentTerms(): Promise<{ article: Element; effective: string }> {
 	const res = await fetch("/terms");
 	if (!res.ok) throw new Error(`terms answered ${res.status}`);
 	const page = new DOMParser().parseFromString(await res.text(), "text/html");
 	const article = page.querySelector("article");
 	const effective = page.getElementById("terms-effective")?.getAttribute("datetime");
 	if (!article || !effective) throw new Error("no terms on the page");
-	if (day < effective) return null;
+	return { article, effective };
+}
+
+/** The terms a purchase was made under, or null when it was made before them. Paying agrees to them;
+ * a renewal charges itself, so it needs an agreement from before it. */
+export async function termsFor(
+	{ day, renewal }: PastPurchase,
+	agreement: Agreement | null,
+): Promise<string | null> {
+	const { article, effective } = await currentTerms();
+	if (day < effective || (renewal && !(agreement && agreement.day <= day))) return null;
 	for (const el of article.querySelectorAll(".heading-anchor, #terms-effective")) el.remove();
 	for (const link of article.querySelectorAll("a"))
 		link.href = new URL(link.getAttribute("href") ?? "", `${SITE.url}/terms`).href;
@@ -73,8 +83,11 @@ ${terms ?? ""}
 `;
 }
 
-export async function downloadConfirmation(purchase: PastPurchase): Promise<void> {
-	const page = confirmationPage(purchase, await termsFor(purchase.day));
+export async function downloadConfirmation(
+	purchase: PastPurchase,
+	agreement: Agreement | null,
+): Promise<void> {
+	const page = confirmationPage(purchase, await termsFor(purchase, agreement));
 	const url = URL.createObjectURL(new Blob([page], { type: "text/html" }));
 	const link = document.createElement("a");
 	link.href = url;

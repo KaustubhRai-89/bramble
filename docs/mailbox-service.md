@@ -953,8 +953,11 @@ Worker and hands off to Stripe or BTCPay). No app sells anything in-app.
     full and used only once the visitor says it's theirs, since anyone can send a link. No page
     of the site may be framed (`website/public/_headers`).
   - The page shows the account's paid time and storage from the mailbox, starts a Stripe checkout
-    for 6 to 36 months, and lists the purchases still refundable, refunding the one chosen after
-    asking.
+    for 6 to 36 months, and lists the card purchases of the last 120 days: each downloads a
+    confirmation, and those still refundable are refunded after asking.
+  - Creating an account means agreeing to the terms (`/terms`); billing records their version and the
+    day (`agreements`). An account with none is asked once on the page. Nothing is refused without
+    it, and only the number can agree.
   - "Delete account" asks first, warning about any purchase still refundable, since deleting refunds
     nothing. It removes the account, its mailboxes and all they hold, and billing's links to its
     payments; the ledger stays, holding no account. A later dispute on it is absorbed. Devices on it
