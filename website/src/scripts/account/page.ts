@@ -721,7 +721,8 @@ export function start(
 		working(redeem, false);
 		working(agreeNow, false);
 		working(priceButton, false);
-		// After the spinners go, so Pay and the price wait again for what they need.
+		// After the spinners go, so Create, Pay and the price wait again for what they need.
+		allowCreate();
 		paintMonths();
 		checking.hidden = true;
 		void refresh();

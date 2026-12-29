@@ -423,6 +423,21 @@ test("Back from Stripe brings the page back with its buttons working", async ({ 
 	release();
 });
 
+test("Back to a page left on its start still waits for the terms to be agreed to", async ({
+	page,
+}) => {
+	await page.goto("/account/");
+	const create = page.getByRole("button", { name: "Create an account" });
+	await expect(create).toBeDisabled();
+	// What a browser's back-forward cache does on Back: the page as it was left, then pageshow.
+	await page.evaluate(() =>
+		window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+	);
+	await expect(create).toBeDisabled();
+	await page.getByRole("checkbox", { name: /I agree/ }).check();
+	await expect(create).toBeEnabled();
+});
+
 test("Create an account shows it's working until the account is open", async ({ page }) => {
 	let release = () => {};
 	const held = new Promise<void>((resolve) => {
