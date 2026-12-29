@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isWebsite, LINK_SCHEMES, launchableUrl, linkTarget } from "./url";
+import { isWebsite, LINK_SCHEMES, launchableUrl, linkTarget, websiteParts } from "./url";
 
 describe("launchableUrl", () => {
 	it("opens a bare host over https", () => {
@@ -23,6 +23,35 @@ describe("launchableUrl", () => {
 	it("gives up on what doesn't parse", () => {
 		expect(launchableUrl("")).toBeNull();
 		expect(launchableUrl("not a url")).toBeNull();
+	});
+});
+
+describe("websiteParts", () => {
+	it.each([
+		["example.com", "example.com", ""],
+		["nas.local:5000/login?a=b", "nas.local:5000", "/login?a=b"],
+		["https://example.com/a#b", "https://example.com", "/a#b"],
+		["https://example.com?next=/a", "https://example.com", "?next=/a"],
+		["http://[::1]:3000/x", "http://[::1]:3000", "/x"],
+		["https://münchen.example/a", "https://münchen.example", "/a"],
+		["not a url", "not a url", ""],
+	])("splits %s as it is written", (url, site, rest) => {
+		expect(websiteParts(url)).toEqual([site, rest]);
+	});
+
+	it.each([
+		["https://www.bank.example@evil.test/login", "https://evil.test", "/login"],
+		["https://www.bank.example:443@evil.test:8443/", "https://evil.test:8443", "/"],
+		["www.bank.example@evil.test", "https://evil.test", "/"],
+	])("names the site %s opens, not the user in front of it", (url, site, rest) => {
+		expect(websiteParts(url)).toEqual([site, rest]);
+	});
+
+	it("reads a backslash as the browser does, so the site ends there", () => {
+		expect(websiteParts("https://evil.test\\@www.bank.example/")).toEqual([
+			"https://evil.test",
+			"\\@www.bank.example/",
+		]);
 	});
 });
 

@@ -14,7 +14,11 @@ hand the URL to the system browser, which Bramble can't fill this way.
 
 ## The rules
 
-A launch creates a **grant**: the tab id, the login id, the unlocked session it was made in, and
+An address with a user name or password in it (`https://bank.example@evil.test`) only opens: what
+it reads as isn't the site it opens. The login's view shows such an address without that part, and
+never cuts a long address inside its host (`websiteParts`).
+
+Any other launch creates a **grant**: the tab id, the login id, the unlocked session it was made in, and
 an expiry. It lives in the background's memory and holds no secret.
 
 The tab is filled when all of these hold:
@@ -110,6 +114,9 @@ A page slower than that finds the vault locked and shows the locked dropdown, as
   script's request is refused.
 - **The wrong site.** The host check runs on the browser-verified sender, so a redirect, an open
   redirect or an ad landing in the tab gets nothing.
+- **An address dressed as another site.** Someone who can write to the vault, or a shared one, can
+  save a login whose address only looks right. A user name in front of the host is never filled at
+  launch, and the login's view names the real host in full.
 - **Cross-site frames.** Never filled. The grant survives navigation, so an open redirect could
   land the tab on a page that embeds the real login in an iframe. The frame's host would pass the
   host check, and the fill would happen with no pick, inside a page the attacker controls. The

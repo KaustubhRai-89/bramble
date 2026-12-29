@@ -218,7 +218,7 @@ describe("a click on a value copies it, as its copy button does", () => {
 
 	it("copies a login's website, username and password, masked or not", () => {
 		const copy = show(loginMode, login);
-		fireEvent.click(screen.getByText("https://bank.example/"));
+		fireEvent.click(screen.getByTitle("https://bank.example/"));
 		expect(copy).toHaveBeenLastCalledWith("website", "https://bank.example/");
 		fireEvent.click(screen.getByText("sam"));
 		expect(copy).toHaveBeenLastCalledWith("username", "sam");

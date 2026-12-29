@@ -46,7 +46,7 @@ import { formatAgo, formatDate, formatDateTimeExact } from "../../util/format-da
 import { generate } from "../../util/password-gen";
 import { isWeakScore, type StrengthScore } from "../../util/password-strength";
 import { classifyScannedQr, parseTotp, type QrScanFailure, totpAt } from "../../util/totp";
-import { isWebsite, launchableUrl } from "../../util/url";
+import { isWebsite, launchableUrl, websiteParts } from "../../util/url";
 import { extractHostname, isAppUri } from "../../vault/autofill-index";
 import { isReservedRpId } from "../../vault/reserved-rp";
 import { acceptedRisks, openRisks } from "../../vault/risk-acceptance";
@@ -1152,6 +1152,7 @@ function LoginDetail({ entry, copied, copy, passwordReport: report }: EntryDetai
 						const copyName = websites.length === 1 ? "website" : `website-${i}`;
 						const match = readUrlMatch(login.urlMatches, url);
 						const href = match === "regex" ? null : launchableUrl(url);
+						const [site, rest] = match === "regex" ? ["", url] : websiteParts(url);
 						return (
 							<DetailField.Item
 								// biome-ignore lint/suspicious/noArrayIndexKey: index needed to disambiguate accidentally-duplicate URLs
@@ -1165,8 +1166,9 @@ function LoginDetail({ entry, copied, copy, passwordReport: report }: EntryDetai
 							>
 								<div className="flex items-center gap-2 text-sm min-w-0">
 									<Globe className="w-4 h-4 text-muted-foreground shrink-0" />
-									<span className="truncate whitespace-nowrap" title={url}>
-										{url}
+									<span className="flex min-w-0" dir="ltr" title={url}>
+										{site && <span className="shrink-0 max-w-full break-all">{site}</span>}
+										{rest && <span className="truncate">{rest}</span>}
 									</span>
 									{match && MATCH_LABELS[match] && (
 										<span className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded bg-muted text-2xs text-muted-foreground">

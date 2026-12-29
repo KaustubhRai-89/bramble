@@ -106,6 +106,8 @@ describe("AUTOFILL_LAUNCH", () => {
 	it.each([
 		["the login's autofill is off", [{ ...LOGIN, autofillEnabled: false }], "login1", URL_],
 		["the url isn't the login's site", [LOGIN], "login1", "https://other.test/"],
+		["the url names a user", [LOGIN], "login1", "https://www.bank.test@example.com/"],
+		["the url carries a password", [LOGIN], "login1", "https://:www.bank.test@example.com/"],
 		["the login doesn't exist", [LOGIN], "nope", URL_],
 		["it has no password", [{ ...LOGIN, password: "" }], "login1", URL_],
 	])("opens the tab but arms nothing when %s", async (_why, entries, id, url) => {

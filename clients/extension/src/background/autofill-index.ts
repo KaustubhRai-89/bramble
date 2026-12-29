@@ -1243,6 +1243,8 @@ async function launchable(
 	url: URL,
 ): Promise<{ owner: AutofillSessionOwner; entryId: string } | null> {
 	if (!(await getAutofillEnabled())) return null;
+	// `https://bank.example@evil.test` reads as the bank and opens evil.test, so it waits for a pick.
+	if (url.username || url.password) return null;
 	await hydrateOpenIndexes();
 	const chosen = entryForRow(entryId);
 	if (chosen?.entry.type !== "login") return null;

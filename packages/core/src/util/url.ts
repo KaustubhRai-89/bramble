@@ -19,6 +19,22 @@ export function launchableUrl(url: string): string | null {
 	}
 }
 
+/**
+ * A stored website as shown: the site, which must never be cut short, and what follows it. As
+ * written, except that a user name in front of the host is dropped: `https://bank.example@evil.test`
+ * opens evil.test.
+ */
+export function websiteParts(url: string): [site: string, rest: string] {
+	try {
+		const { username, password, protocol, host, pathname, search, hash } = new URL(withScheme(url));
+		if (username || password) return [`${protocol}//${host}`, pathname + search + hash];
+	} catch {
+		// Not an address: shown as written.
+	}
+	const site = /^(?:[a-z][a-z0-9+.-]*:\/\/)?[^/?#\\]*/i.exec(url)?.[0] ?? "";
+	return [site, url.slice(site.length)];
+}
+
 /** The schemes a Link field opens. Mirrored by the desktop's `open_link`. See docs/custom-fields.md. */
 export const LINK_SCHEMES: readonly string[] = [
 	"http",
