@@ -69,6 +69,10 @@ type Inbound =
 	  }
 	| { type: "UI_MAX_HEIGHT"; maxHeight?: number }
 	| { type: "UI_HIDDEN" }
+	// The menu went back over something that had covered it.
+	| { type: "UI_RAISED" }
+	// The content script refused a pick, as the page had covered the menu.
+	| { type: "UI_REFUSED" }
 	| { type: "UI_KEY"; key: string; open?: boolean };
 
 // Page origin (from the iframe src): READY is pinned to it, and only the content script's
@@ -1165,40 +1169,79 @@ function reportHeight(): void {
 // Chromium can vouch that this frame is unobscured and unfiltered on screen (IntersectionObserver
 // v2), which catches a pointer-events: none decoy over us that no hit test sees. Clicks wait for
 // it, relayed or not, and for EARLY_CLICK_MS after it, so a decoy lifted just before a click
-// doesn't count; keys don't. Engines without it (Firefox) leave clicks to the content script.
+// doesn't count. Relayed, so does Enter; the content script times it otherwise (on-top.ts). Engines
+// without it (Firefox) leave both to the content script.
 const TRACKS_VISIBILITY =
 	typeof IntersectionObserver !== "undefined" &&
 	"trackVisibility" in IntersectionObserver.prototype;
 let vouchedVisible = false;
 let vouchedSince = Number.NEGATIVE_INFINITY;
-if (TRACKS_VISIBILITY) {
-	new IntersectionObserver(
-		(entries) => {
-			const last = entries[entries.length - 1] as IntersectionObserverEntry & {
-				isVisible?: boolean;
-			};
-			const visible = last?.isVisible === true;
-			if (visible && !vouchedVisible) vouchedSince = performance.now();
-			vouchedVisible = visible;
-		},
-		{ threshold: [0], trackVisibility: true, delay: 100 } as IntersectionObserverInit,
-	).observe(document.body);
+/** When the menu's first rows were drawn. */
+let drawnAt: number | null = null;
+const sight = TRACKS_VISIBILITY
+	? new IntersectionObserver(
+			(entries) => {
+				const last = entries[entries.length - 1] as IntersectionObserverEntry & {
+					isVisible?: boolean;
+				};
+				const visible = last?.isVisible === true;
+				if (visible && !vouchedVisible) vouchedSince = performance.now();
+				vouchedVisible = visible;
+			},
+			{ threshold: [0], trackVisibility: true, delay: 100 } as IntersectionObserverInit,
+		)
+	: null;
+
+/** Ask the browser afresh. Its report goes stale when our host is raised while on screen. The old
+ *  answer goes with it: relayed, the page can ask for this too, and over and over. */
+function lookAgain(): void {
+	vouchedVisible = false;
+	sight?.disconnect();
+	sight?.observe(document.body);
+}
+lookAgain();
+
+/** Under a pick refused because the page covered the menu, say so. */
+function showCoveredHint(): void {
+	const list = document.body.querySelector(".tp-list");
+	if (!list || list.querySelector(".tp-hint")) return;
+	list.insertAdjacentHTML(
+		"beforeend",
+		html`<div class="tp-hint" role="status">${t("pickerCovered")}</div>`,
+	);
+	reportHeight();
 }
 
-/** Whether a click may fill; when it may not, say how to fill from the keyboard instead. */
+/** Whether a click may fill. */
 function clickAllowed(): boolean {
 	if (RELAYED && performance.now() - settledAt < EARLY_CLICK_MS) return false;
 	if (!TRACKS_VISIBILITY) return true;
 	if (vouchedVisible) return performance.now() - vouchedSince >= EARLY_CLICK_MS;
-	const list = document.body.querySelector(".tp-list");
-	if (list && !list.querySelector(".tp-hint")) {
-		list.insertAdjacentHTML(
-			"beforeend",
-			html`<div class="tp-hint" role="status">${t("pickerUseKeyboard")}</div>`,
-		);
-		reportHeight();
-	}
+	showCoveredHint();
 	return false;
+}
+
+/** Run `act` if Enter may act on row `i`. No content script checks a relayed pick, so this does:
+ *  the rules are on-top.ts's. */
+function ifKeyAllowed(i: number, act: () => void): void {
+	// Without a top layer to put the menu in, a page's filter hides it from the browser's check, and
+	// the keyboard is the way to fill there.
+	if (!RELAYED || !TRACKS_VISIBILITY || !("popover" in HTMLElement.prototype)) {
+		act();
+		return;
+	}
+	const drawn = drawnAt ?? 0;
+	const shown = rows;
+	const ask = (): void => {
+		if (rows !== shown || highlight !== i) return;
+		const now = performance.now();
+		const seen = vouchedVisible;
+		if (seen && (vouchedSince - drawn < EARLY_CLICK_MS || now - vouchedSince >= EARLY_CLICK_MS)) {
+			act();
+		} else if (!seen && now - drawn < EARLY_CLICK_MS) requestAnimationFrame(ask);
+		else showCoveredHint();
+	};
+	ask();
 }
 
 /** Move the keyboard highlight and tell the parent whether a row is selected (gates Enter-to-pick). */
@@ -1302,6 +1345,7 @@ window.addEventListener("message", (e) => {
 	// click guard and the gap cap limits the list; neither can fill anything.
 	if (RELAYED && e.source === window.parent) {
 		if (data?.type === "UI_MOVED") settledAt = performance.now();
+		else if (data?.type === "UI_RAISED") lookAgain();
 		else if (data?.type === "UI_MAX_HEIGHT") handleInbound(data as Inbound);
 		return;
 	}
@@ -1412,6 +1456,7 @@ function handleInbound(msg: Inbound | undefined): void {
 			if (msg.fills) body.push(fillsRow(msg.fills));
 			render(body.join(""), msg.animate === true, msg.above === true, msg.maxHeight, msg.scheme);
 			settledAt = performance.now();
+			drawnAt ??= settledAt;
 			post({ type: "UI_HIGHLIGHT", active: false });
 			break;
 		}
@@ -1420,6 +1465,7 @@ function handleInbound(msg: Inbound | undefined): void {
 			highlight = -1;
 			render(lockedRow(), msg.animate === true, msg.above === true, msg.maxHeight, msg.scheme);
 			settledAt = performance.now();
+			drawnAt ??= settledAt;
 			post({ type: "UI_HIGHLIGHT", active: false });
 			break;
 		case "UI_MAX_HEIGHT": {
@@ -1438,17 +1484,26 @@ function handleInbound(msg: Inbound | undefined): void {
 			// again, even when the list happens to be the same height as before.
 			lastReportedHeight = -1;
 			break;
+		case "UI_RAISED":
+			lookAgain();
+			break;
+		case "UI_REFUSED":
+			showCoveredHint();
+			break;
 		case "UI_KEY":
 			if (msg.key === "ArrowDown") moveHighlight(1);
 			else if (msg.key === "ArrowUp") moveHighlight(-1);
 			else if (msg.key === "Enter" && highlight >= 0) {
-				const row = rows[highlight];
-				// Ctrl/Cmd+Enter is the row's secondary action: open the entry, never fill it.
-				if (msg.open === true && row?.kind === "match") {
-					post({ type: "UI_OPEN_ENTRY", entryId: row.id });
-				} else {
-					activate(highlight);
-				}
+				const i = highlight;
+				const row = rows[i];
+				ifKeyAllowed(i, () => {
+					// Ctrl/Cmd+Enter is the row's secondary action: open the entry, never fill it.
+					if (msg.open === true && row?.kind === "match") {
+						post({ type: "UI_OPEN_ENTRY", entryId: row.id });
+					} else {
+						activate(i);
+					}
+				});
 			}
 			break;
 	}

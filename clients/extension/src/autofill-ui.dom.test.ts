@@ -162,14 +162,14 @@ describe("autofill-ui: clicks need the browser to vouch the picker is visible", 
 		expect(document.querySelector(".tp-trail .tp-open")).not.toBeNull();
 	});
 
-	it("refuses a click while the browser reports it obscured, and points to the keyboard", async () => {
+	it("refuses a click while the browser reports it obscured, and says it was covered", async () => {
 		reportVisible(false);
 
 		clickRow();
 		await new Promise((r) => setTimeout(r, 20));
 
 		expect(sent()).not.toContainEqual(expect.objectContaining({ type: "UI_PICK" }));
-		expect(document.querySelector(".tp-hint")?.textContent).toBe("pickerUseKeyboard");
+		expect(document.querySelector(".tp-hint")?.textContent).toBe("pickerCovered");
 	});
 
 	it("takes a click once the browser has reported it visible for a moment, marked as a click", async () => {
@@ -200,7 +200,15 @@ describe("autofill-ui: clicks need the browser to vouch the picker is visible", 
 		);
 	});
 
-	it("does not hold keyboard picks to it", async () => {
+	it("says a pick was refused when the content script refuses one", async () => {
+		adopted!.port.postMessage({ type: "UI_REFUSED" });
+		await vi.waitFor(() =>
+			expect(document.querySelector(".tp-hint")?.textContent).toBe("pickerCovered"),
+		);
+	});
+
+	// The content script holds Enter to it, as it does with a click.
+	it("leaves keyboard picks to the content script", async () => {
 		reportVisible(false);
 
 		adopted!.port.postMessage({ type: "UI_KEY", key: "ArrowDown" });

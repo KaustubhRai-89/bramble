@@ -98,6 +98,38 @@ export async function extensionSees(target: VouchTarget, visible: boolean): Prom
 	await target.page().waitForTimeout(NOTICE_MS);
 }
 
+/** Hide everything on `page` under an opaque sheet that clicks pass through, as a page can. A
+ *  popover, so it goes over what is already in the browser's top layer, and it goes back over
+ *  whatever enters after it. Resolves to a way to take it off. */
+export async function coverPage(page: Page): Promise<() => Promise<void>> {
+	await page.evaluate(() => {
+		const sheet = document.createElement("div");
+		sheet.id = "sheet";
+		sheet.popover = "manual";
+		sheet.style.cssText =
+			"position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#fff;pointer-events:none";
+		document.documentElement.append(sheet);
+		const cover = () => {
+			if (!sheet.isConnected) return;
+			if (sheet.matches(":popover-open")) sheet.hidePopover();
+			sheet.showPopover();
+		};
+		document.addEventListener(
+			"beforetoggle",
+			(e) => {
+				if (e.target !== sheet) queueMicrotask(cover);
+			},
+			true,
+		);
+		const loop = () => {
+			cover();
+			if (sheet.isConnected) requestAnimationFrame(loop);
+		};
+		loop();
+	});
+	return () => page.evaluate(() => document.getElementById("sheet")?.remove());
+}
+
 /** The picker once it is on screen: its frame, or the shadow menu's host where the frame is
  *  blocked. A frame warmed for the next open stays hidden, and isn't it. */
 async function shownPicker(page: Page): Promise<VouchTarget> {

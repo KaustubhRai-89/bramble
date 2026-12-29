@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Relayed mode: the top frame hosts our element, but the pick goes straight to the field's frame
 // and never passes the content script's early-click guard. So this document keeps it: a click is
@@ -205,14 +205,14 @@ describe("autofill-ui relayed: a click waits for the picker to sit still", () =>
 
 	// The host's watchdog hit-tests the frame, which a pointer-events: none decoy passes. Only the
 	// browser's own visibility check sees it, and only this document can ask for it.
-	it("refuses a click while the browser reports it obscured, and points to the keyboard", async () => {
+	it("refuses a click while the browser reports it obscured, and says it was covered", async () => {
 		clock += 600;
 		reportVisible(false);
 		clickRow();
 		await settle();
 
 		expect(picks()).toEqual([]);
-		expect(document.querySelector(".tp-hint")?.textContent).toBe("pickerUseKeyboard");
+		expect(document.querySelector(".tp-hint")?.textContent).toBe("pickerCovered");
 	});
 
 	it("refuses a click just after the browser starts vouching, then takes one", async () => {
@@ -232,13 +232,71 @@ describe("autofill-ui relayed: a click waits for the picker to sit still", () =>
 		await vi.waitFor(() => expect(picks()).toHaveLength(1));
 	});
 
-	it("does not hold keyboard picks to it", async () => {
+	it("does not hold keyboard picks to it without a top layer to put the menu in", async () => {
 		reportVisible(false);
-		adopted!.port.postMessage({ type: "UI_KEY", key: "ArrowDown" });
-		adopted!.port.postMessage({ type: "UI_KEY", key: "Enter" });
+		pressEnter();
 
 		await vi.waitFor(() =>
 			expect(picks()).toEqual([{ type: "UI_PICK", entryId: MATCH.id, otpOnly: false }]),
 		);
+	});
+
+	function pressEnter(): void {
+		adopted!.port.postMessage({ type: "UI_KEY", key: "ArrowDown" });
+		adopted!.port.postMessage({ type: "UI_KEY", key: "Enter" });
+	}
+
+	// No content script sees a relayed pick, so Enter is held to the browser's report here.
+	describe("in a browser with a top layer", () => {
+		beforeEach(() => {
+			Object.defineProperty(HTMLElement.prototype, "popover", { value: null, configurable: true });
+			reportVisible(false);
+		});
+		afterEach(() => {
+			Reflect.deleteProperty(HTMLElement.prototype, "popover");
+		});
+
+		it("takes Enter from a menu seen since it opened", async () => {
+			clock += 40;
+			reportVisible(true);
+			pressEnter();
+			await vi.waitFor(() => expect(picks()).toHaveLength(1));
+		});
+
+		it("waits for the first report on a new menu", async () => {
+			pressEnter();
+			await settle();
+			expect(picks()).toEqual([]);
+			clock += 100;
+			reportVisible(true);
+			await vi.waitFor(() => expect(picks()).toHaveLength(1));
+		});
+
+		it("refuses Enter under a cover, and just after it lifts", async () => {
+			clock += 600;
+			pressEnter();
+			await vi.waitFor(() =>
+				expect(document.querySelector(".tp-hint")?.textContent).toBe("pickerCovered"),
+			);
+			reportVisible(true);
+			clock += 499;
+			pressEnter();
+			await settle();
+			expect(picks()).toEqual([]);
+
+			clock += 1;
+			pressEnter();
+			await vi.waitFor(() => expect(picks()).toHaveLength(1));
+		});
+
+		// The page shares the host's window, so it can say the menu was raised as often as it likes.
+		it("forgets it was visible when told to look again", async () => {
+			reportVisible(true);
+			clock += 600;
+			fromHost({ type: "UI_RAISED" });
+			pressEnter();
+			await settle();
+			expect(picks()).toEqual([]);
+		});
 	});
 });

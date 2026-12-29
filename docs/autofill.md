@@ -361,10 +361,17 @@ menu covers the marks under it whichever host the page added last.
 Hosts go at the end of `<body>`, except beside a field in the browser's top layer: a `<dialog>` opened
 with `showModal()`, a popover, an element gone fullscreen. That layer paints over every z-index, and a
 modal dialog makes everything outside it inert, so a host on `<body>` would sit behind the form and
-take no clicks. `content/top-layer.ts` puts the host inside that element instead. The menus and the
-save card, which reach past the element's box, are also shown as manual popovers there, since a dialog
-that scrolls or has a transform would clip them; the marks stay in the dialog and scroll with it. The
-top layer stacks in the order things entered it, so a menu enters it afresh each time it is shown.
+take no clicks. `content/top-layer.ts` puts the host inside that element instead. The save card is
+also shown as a manual popover there, since a dialog that scrolls or has a transform would clip it;
+the marks stay in the dialog and scroll with it.
+
+An open menu is a manual popover on every page, dialog or not, so what the page draws can't cover or
+filter it (see "Keeping the menu on top"). Outside a dialog it is `position: absolute`, which in the
+top layer counts from the document whatever the page positions, so it scrolls with the page. The top
+layer stacks in the order things entered it, so a menu enters it afresh each time it is shown, and it
+leaves it when it closes: a page that asks for `:popover-open` finds none of ours. Pages style
+`[popover]` and `::backdrop` for their own; the host sets every property those rules commonly touch
+inline, and its shadow root hides the backdrop, which inline styles don't reach.
 Moving a host reloads the frame in it, so the menu's frame connects again and is sent its rows again.
 The save card checks every frame and moves when a modal dialog opens, closes or leaves the page; a
 move restarts its early-click guard.
@@ -1219,7 +1226,7 @@ else rides a **private `MessageChannel`**:
   picker; the readiness timeout then falls back to the shadow renderer.
 - The content script also honors a `UI_PICK` only for an entry id it rendered.
 
-Because the page controls the host element's geometry, `pickIsTrustworthy()`
+Because the page controls the host element's geometry, `hostIsTrustworthy()`
 runs a **pick-time visibility check** before honoring a pick, on both renderers:
 the host must be on-screen, legibly sized, opaque, visible, unclipped, and not
 overlaid (`elementFromPoint` at its center must resolve to the host). Opacity is
@@ -1324,15 +1331,16 @@ that drives it can relabel what is on screen (which it could equally do with its
 DOM), but it cannot name an entry we did not offer.
 
 The anti-clickjacking guard moves with the element. Because the pick never passes
-through the top frame, `pickIsTrustworthy()` cannot run at pick time, so
+through the top frame, `hostIsTrustworthy()` cannot run at pick time, so
 `relay-host.ts` evaluates the same conditions continuously on its rAF loop and
 destroys the host the moment it stops being legible. That is prevention rather than
 detection, and the page cannot suppress it: the verdict comes from computed style
 the top frame reads itself, not from any message. A hit test can't see a
 `pointer-events: none` decoy, so on Chromium the UI document also holds relayed
-clicks to the browser's own visibility vouch, exactly as a local picker does. Only
-that document can ask for it: a page that frames its own copy of the UI never runs
-the host's watchdog.
+clicks and Enter to the browser's own visibility vouch, exactly as a local picker
+does. Only that document can ask for it: a page that frames its own copy of the UI
+never runs the host's watchdog. Firefox has no vouch, so there the host closes a
+menu it finds covered (see "Keeping the menu on top").
 
 Keyboard nav works without moving focus off the page field: when the iframe is
 open, the content script forwards only Up/Down/Enter/Escape to it as `UI_KEY`
@@ -1414,32 +1422,59 @@ user into a *real* one. It makes the dropdown invisible (`opacity`), tiny, or
 off-anchor, or covers it, and lines a row up under something the user means to
 click (a play button, a cookie banner). The click is genuine and lands in the
 iframe, so every other defense passes, but the user never knew they were filling
-a credential and the page reads it back. Stopped by `pickIsTrustworthy()`, which
+a credential and the page reads it back. Stopped by `hostIsTrustworthy()`, which
 honors a pick only when the host is actually visible to the user: on-screen,
 legibly sized, opaque (counting ancestors), unclipped, and not overlaid
 (`elementFromPoint` at its center resolves to the host). It runs on the shadow
 fallback too, which a page can force by keeping the iframe from loading.
 
-Two more gates apply to **clicks** only. Keyboard picks (↓ then Enter in the
-focused field) are deliberate and skip both:
+The same trick works without a click: a page hides the menu and asks for ↓ and Enter ("press ↓ then
+Enter to start"). So keyboard picks take the same check, and the one below.
+
+**Keeping the menu on top** (`content/on-top.ts`). Hit testing skips an overlay with
+`pointer-events: none`, so an opaque sheet painted over the picker passes `elementFromPoint` while the
+user's click goes straight through it to a row. Two things stop that, for clicks and for Enter:
+
+- The open menu is in the browser's top layer, so only something that enters that layer after it can
+  paint over it. No z-index does, and no `filter`, `opacity` or `transform` on the page's root or body
+  reaches it. When something does get over it, the menu enters again, at most three times in a row
+  without being seen, so a page's toast doesn't cost the user the menu and a page that fights for the
+  place doesn't get a loop.
+- A pick counts only while the menu can be seen, and has been for 500 ms if it was ever covered: a
+  sheet lifted for the keypress doesn't count. Chromium vouches for that itself, with
+  IntersectionObserver v2 (`trackVisibility`) on the menu's host (`content/visibility-vouch.ts`), and
+  again in the menu's frame for clicks. It reports about 100 ms late, so an Enter on a menu that has
+  just opened waits for the first report, up to 500 ms. Firefox and Safari have no such report. There
+  `content/top-layer-watch.ts` counts the menu as covered while anything that entered the top layer
+  after it is still there, or a view transition is running, since the browser draws one over the top
+  layer. It hears of an entry from `beforetoggle`, in every shadow root it knows, and searches the page
+  for new ones four times a second and at each pick. Firefox shows extensions the closed roots too.
+
+A refused pick shows "The page covered this menu. Try again."
+
+A page can keep the menu out of the top layer, by cancelling its `beforetoggle` or closing it. Then
+Chromium's report decides, as above, and Firefox refuses. A browser too old for popovers keeps the
+earlier rule, where Enter isn't held to the report: there a page-wide filter such as Dark Reader's
+filter mode takes the menu's visibility away, and the keyboard is the way to fill.
+
+One case is left with neither. A login menu in a cross-site frame is drawn inside that frame, and
+whatever the embedding page does to the frame (cover it, or filter its own root) Chromium reports as
+not visible. The two can't be told apart from inside, so nothing fills from the menu there; the
+`fill-login` command still does.
+
+One more gate applies to **clicks** only:
 
 - **Early clicks.** A click is dropped until the picker has sat still for 500 ms,
   and the clock restarts whenever it appears, un-hides or moves. A page that can
   open the picker (script focus) or move its field can otherwise put it under a
-  click the user is already making, a double-click lure being the classic.
-- **Browser-vouched visibility (Chromium).** Hit testing skips an overlay with
-  `pointer-events: none`, so a decoy painted over the picker passes
-  `elementFromPoint` while the user's click goes straight through it to a row.
-  The iframe watches itself with IntersectionObserver v2 (`trackVisibility`) and
-  refuses clicks unless the browser reports it unobscured, unfiltered and
-  opaque, and has for 500 ms: a decoy lifted just before a click doesn't count.
-  That holds for relayed pickers too. The content script watches the shadow
-  fallback the same way (`content/visibility-vouch.ts`). A refused click shows
-  "Use ↓ and Enter to fill on this page". It also refuses under any filter on the
-  page root, so with Dark Reader's filter mode clicks don't fill in Chromium and
-  the keyboard does.
+  click the user is already making, a double-click lure being the classic. Keys aren't timed.
 
-The save, update and passkey card takes the same three click gates on Save,
+A **relayed** pick goes from the menu's frame to the field's, past the content script of the page that
+hosts it, so the frame applies the same rules to Enter as to clicks. The host page can post to that
+frame, "look again" included, so each look starts from not visible. In Firefox the frame can't tell,
+and the hosting content script closes the menu as soon as it finds it covered.
+
+The save, update and passkey card takes three click gates on Save,
 Update, Save as new, Unlock and save, Show, and the passkey buttons: on screen and
 uncovered, steady for 500 ms, and vouched for by the browser. Steady is judged
 frame by frame: the 500 ms count from a frame that found the card on screen, and
@@ -1459,11 +1494,11 @@ Both menus and the card reset `-webkit-text-fill-color`: it inherits through the
 shadow boundary and beats `color`, so a page could otherwise blank the text
 while every visibility check passes.
 
-Firefox has no `trackVisibility`, so a static `pointer-events: none` decoy is
-still open there; putting the picker in the top layer (`popover`) is the
-candidate fix. `picker-iframe.spec.ts`, `autofill-inline.spec.ts` (the shadow
-fallback) and `corner-prompt-save-new.spec.ts` (the card) run the decoy in
-Chromium.
+The card isn't kept on top the way the menu is, and Firefox has no `trackVisibility`, so there a
+static `pointer-events: none` decoy over the card is still open. `picker-iframe.spec.ts`,
+`picker-relay.spec.ts` and `autofill-inline.spec.ts` (the shadow fallback) run a page that keeps
+covering the menu, `menu-on-top.spec.ts` the rest of the above, and `corner-prompt-save-new.spec.ts` a
+decoy over the card, all in Chromium; `e2e/firefox/menu-on-top.mjs` is Firefox's.
 
 **Blast-radius containment.** If a fill is somehow triggered anyway,
 `authorizeFill` (background) still requires a **login** to match the verified
@@ -1503,7 +1538,7 @@ keyboard like any other row.
 
 The suggestion is generated **in the content script** and passed to the iframe as
 render data, never fetched from the vault. Choosing it (`UI_USE_SUGGESTED`, gated
-by the same anti-clickjacking `pickIsTrustworthy` check as a secret pick):
+by the same anti-clickjacking checks as a secret pick):
 
 1. fills the new-password field and any confirm sibling (`fillPasswordFields`),
    leaving a change form's current-password box for the user,

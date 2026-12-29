@@ -1,7 +1,8 @@
 // A page can show a form in the browser's top layer: a <dialog> opened with showModal(), a popover,
 // an element gone fullscreen. The top layer paints over every z-index, and a modal dialog makes the
 // rest of the page inert, so UI hung off <body> is drawn behind the form and takes no clicks. Our
-// hosts go inside that element instead. See docs/autofill.md.
+// hosts go inside that element instead. The menus go into the top layer themselves on every page,
+// so nothing a page draws can hide them. See docs/autofill.md.
 
 import { deepActiveElement, parentAcrossShadow } from "./detection";
 
@@ -42,39 +43,85 @@ function layerOf(el: Element | null, selector: string): Layer {
 
 const raised = new WeakSet<HTMLElement>();
 
-/** Whether `host` is in the top layer itself, where fixed positions count from the viewport. */
+/** Whether `host` is in the top layer itself, where positions count from the viewport or the
+ *  document, whatever the page positions. */
 export function isRaised(host: HTMLElement): boolean {
-	return raised.has(host);
+	return raised.has(host) && matches(host, ":popover-open");
 }
 
-function raise(host: HTMLElement): void {
-	if (typeof host.showPopover !== "function") return;
+/** Whether `el` is a host of ours in the top layer. */
+export function isOurs(el: Element): boolean {
+	return raised.has(el as HTMLElement);
+}
+
+/** Whether this browser has a top layer to put `host` in. */
+export function canRaise(host: HTMLElement): boolean {
+	return typeof host.showPopover === "function";
+}
+
+// What the browser gives every popover (centred, bordered, on an opaque background), and what a
+// page's own `[popover]` rules can add to that.
+const PLAIN = {
+	margin: "0",
+	padding: "0",
+	border: "0",
+	outline: "none",
+	"border-radius": "0",
+	background: "transparent",
+	"box-shadow": "none",
+	"min-width": "0",
+	"max-width": "none",
+	height: "auto",
+	"min-height": "0",
+	"max-height": "none",
+	overflow: "visible",
+	opacity: "1",
+	filter: "none",
+	"backdrop-filter": "none",
+	"clip-path": "none",
+	translate: "none",
+	rotate: "none",
+	scale: "none",
+	transition: "none",
+	animation: "none",
+} as const;
+
+/** A popover's backdrop, which a page can colour for all of them. Only a stylesheet reaches it. */
+export const NO_BACKDROP = ":host::backdrop { display: none !important; }";
+
+function raise(host: HTMLElement, position: string): void {
+	if (!canRaise(host)) return;
 	host.setAttribute("popover", "manual");
-	// Undo what the browser gives every popover: centred, bordered, on an opaque background.
 	const { style } = host;
 	for (const side of ["top", "right", "bottom", "left"]) {
 		if (!style.getPropertyValue(side)) style.setProperty(side, "auto");
 	}
-	style.position = "fixed";
-	style.margin = style.padding = style.border = "0";
-	style.overflow = "visible";
-	style.background = "transparent";
+	for (const [name, value] of Object.entries(PLAIN)) style.setProperty(name, value);
+	style.position = position;
 	try {
-		if (raised.has(host)) host.hidePopover();
+		if (isRaised(host)) host.hidePopover();
 		host.showPopover();
-		raised.add(host);
 	} catch {
 		// The page took the host out as it went in. The next placement tries again.
 	}
+	// The page can also refuse it, by cancelling the event.
+	if (matches(host, ":popover-open")) raised.add(host);
+	else lower(host, position);
 }
 
-function lower(host: HTMLElement, position: string): void {
+/** Put a raised `host` over whatever has entered the top layer since. */
+export function raiseAgain(host: HTMLElement): void {
+	raise(host, host.style.position);
+}
+
+/** Take `host` out of the top layer, back to `position` in its parent. */
+export function lower(host: HTMLElement, position: string): void {
 	host.removeAttribute("popover");
 	host.style.position = position;
 	raised.delete(host);
 }
 
-function putIn(host: HTMLElement, layer: Layer, over: string | null): boolean {
+function putIn(host: HTMLElement, layer: Layer, over: string | null, always = false): boolean {
 	const moved = host.parentNode !== layer.parent || !host.isConnected;
 	if (moved) {
 		if (raised.has(host) && over) lower(host, over);
@@ -83,18 +130,19 @@ function putIn(host: HTMLElement, layer: Layer, over: string | null): boolean {
 	}
 	// The top layer stacks in the order things entered it, so a host that was hidden while its dialog
 	// closed and opened again enters it afresh.
-	if (over && layer.top && (!raised.has(host) || host.style.display === "none")) raise(host);
+	if (over && (layer.top || always) && (!isRaised(host) || host.style.display === "none")) {
+		raise(host, layer.top ? "fixed" : over);
+	}
 	return moved;
 }
 
 /**
  * Put `host` where it can be seen and clicked beside `el`. Returns true when that moved it, which
- * reloads any frame inside. A host that reaches outside the element's own box gives its `position`
- * as `over`: in a top-layer element it goes into the top layer too, or a dialog that scrolls or is
- * transformed would clip it.
+ * reloads any frame inside. A menu gives its `position` as `over`: it goes into the top layer too,
+ * where the page can't draw over it and a dialog that scrolls or is transformed can't clip it.
  */
 export function placeHost(host: HTMLElement, el: Element | null, over: string | null): boolean {
-	return putIn(host, layerOf(el, ":is(:modal, :popover-open)"), over);
+	return putIn(host, layerOf(el, ":is(:modal, :popover-open)"), over, true);
 }
 
 /** Put a page-level `host` over the modal dialog the user is in, if one is open. */

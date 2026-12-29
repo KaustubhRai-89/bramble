@@ -20,11 +20,22 @@ vi.mock("./content-api", () => ({
 	},
 }));
 
-const vouch = vi.hoisted(() => ({ visible: true, justVisible: false }));
-vi.mock("./visibility-vouch", () => ({
-	vouchVisibility: () => ({
+const vouch = vi.hoisted(() => ({
+	visible: true,
+	justVisible: false,
+	raised: false,
+	wait: null as ((answer: (ok: boolean) => void) => void) | null,
+}));
+vi.mock("./on-top", () => ({
+	keepOnTop: () => ({
+		drawn: () => {},
+		keep: () => vouch.raised,
 		visible: () => vouch.visible,
 		justVisible: () => vouch.justVisible,
+		forKey: (answer: (ok: boolean) => void) => {
+			if (vouch.wait) vouch.wait(answer);
+			else answer(vouch.visible && !vouch.justVisible);
+		},
 		stop: () => {},
 	}),
 }));
@@ -611,6 +622,48 @@ describe("picker: early clicks", () => {
 
 		await vi.waitFor(() => expect(picks).toEqual([[MATCH.id, false]]));
 	});
+
+	it.each([
+		["a click", click],
+		["Enter", { ...click, pointer: undefined }],
+	])("refuses %s while the page covers the menu, and has it say so", async (_, pick) => {
+		const { uiPort, picks, posts } = await setup();
+		clock += 600;
+		vouch.visible = false;
+		try {
+			uiPort.postMessage(pick);
+			await vi.waitFor(() => expect(posts).toContainEqual({ type: "UI_REFUSED" }));
+			expect(picks).toEqual([]);
+		} finally {
+			vouch.visible = true;
+		}
+	});
+
+	it("drops an Enter that had to wait if the rows change meanwhile", async () => {
+		const { uiPort, picks, field } = await setup();
+		const waiting: ((ok: boolean) => void)[] = [];
+		vouch.wait = (answer) => waiting.push(answer);
+		try {
+			uiPort.postMessage({ ...click, pointer: undefined });
+			await vi.waitFor(() => expect(waiting).toHaveLength(1));
+			picker.showMatches([{ ...MATCH, id: "entry-2" }], field);
+			waiting[0]!(true);
+			expect(picks).toEqual([]);
+		} finally {
+			vouch.wait = null;
+		}
+	});
+
+	it("has the frame look again when the menu is raised", async () => {
+		const { posts } = await setup();
+		vouch.raised = true;
+		try {
+			await frame();
+			await vi.waitFor(() => expect(posts).toContainEqual({ type: "UI_RAISED" }));
+		} finally {
+			vouch.raised = false;
+		}
+	});
 });
 
 // Enter belongs to the page's form unless a row is highlighted. Waiting for the iframe to report
@@ -875,8 +928,8 @@ describe("picker: the shadow fallback", () => {
 	});
 
 	// A pointer-events: none decoy painted over the menu passes every hit test; only the browser's
-	// own visibility check sees it. Keys still fill.
-	it("refuses a click the browser can't vouch for, says to use the keyboard, and takes Enter", () => {
+	// own visibility check sees it.
+	it("refuses a click and Enter the browser can't vouch for, and says so", () => {
 		const { field, picks } = setup();
 		freezeClock();
 		const { host, row, mousedown } = fallBack(field);
@@ -888,14 +941,16 @@ describe("picker: the shadow fallback", () => {
 			mousedown(trustedMousedown(row));
 			expect(picks).toEqual([]);
 			const hint = row.closest(".tp-dropdown")?.querySelector(".tp-hint");
-			expect(hint?.textContent).toBe("pickerUseKeyboard");
+			expect(hint?.textContent).toBe("pickerCovered");
 
 			expect(picker.handleKey(key("ArrowDown"))).toBe(true);
 			expect(picker.handleKey(key("Enter"))).toBe(true);
-			expect(picks).toEqual([[MATCH.id, false]]);
+			expect(picks).toEqual([]);
 		} finally {
 			vouch.visible = true;
 		}
+		expect(picker.handleKey(key("Enter"))).toBe(true);
+		expect(picks).toEqual([[MATCH.id, false]]);
 	});
 
 	// A decoy lifted a moment before the click: the browser vouches again, but the user aimed at

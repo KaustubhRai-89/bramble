@@ -36,6 +36,9 @@ pnpm --filter @vault/platform-extension build:firefox
 FIREFOX_BINARY=/path/to/firefox node e2e/firefox/corner-prompt-typing.mjs
 ```
 
+`firefox/menu-on-top.mjs` is run the same way, before a release that touches the menu: Firefox checks
+that the menu can be seen in a way of its own, which no other suite runs.
+
 The transport-race gate lives under `extension/` but is `testIgnore`d from `playwright.config.ts`:
 it loads its own tiny fixture rather than the built extension, so it needs no build and runs in
 seconds.
@@ -96,8 +99,8 @@ on, you don't know when it's safe to take it.
 
 ### Prove a negative with a positive
 
-"The click did nothing" can't be awaited. Check what the refusal leaves behind (the keyboard hint
-appears, the pending capture is still there, a message count stays put), then do the thing that
+"The click did nothing" can't be awaited. Check what the refusal leaves behind (the menu says it was
+covered, the pending capture is still there, a message count stays put), then do the thing that
 should work and check that it did. A sleep before checking for absence only tells you something
 if it is longer than the thing it is ruling out takes, and that comes from the code, not a guess.
 
@@ -106,6 +109,8 @@ What `helpers.ts` has for it:
 - `browserSees` / `extensionSees`: the browser's own visibility check on the picker or the card,
   covered or shown. A new observer's first report can be wrong while a reopened menu animates in,
   so a view counts once it has held for one report period.
+- `coverPage`: an opaque sheet over the page that clicks pass through, put back over the menu each time
+  the menu goes back on top. It resolves to a way to take it off.
 - `pickerStillUp`: a taken pick starts the menu's collapse in the same event, so right after a key
   or click this says whether it was taken. A taken save card click removes the card the same way.
 - `countBackgroundMessages`: messages of a type that reach the background. One tab's messages

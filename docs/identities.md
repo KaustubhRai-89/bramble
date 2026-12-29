@@ -474,9 +474,8 @@ turns them off.
 
 Identities are offered on every site, as cards are, so they get the card's defenses
 ([autofill.md](autofill.md), "Threat model"): a pick has to be a trusted gesture in the
-extension-origin frame, arriving over the private channel, on a menu `pickIsTrustworthy` can see,
-after the early-click wait, with the browser vouching for the menu's visibility where it can. On top
-of those:
+extension-origin frame, arriving over the private channel, on a menu kept on top of the page that the
+user can see, after the early-click wait for a click. On top of those:
 
 - **Only visible fields are filled** (above). The hidden-field trick is aimed at exactly this kind
   of fill.

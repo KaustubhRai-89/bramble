@@ -3,6 +3,7 @@ import { markMetrics } from "../../clients/extension/src/content/mark";
 import { expect, test } from "./fixtures";
 import {
 	countBackgroundMessages,
+	coverPage,
 	createVault,
 	drawnMarks,
 	extensionSees,
@@ -1381,7 +1382,7 @@ test("COEP fallback: a hidden shadow menu cannot be picked with the keyboard", a
 	expect(await picks()).toBe(1);
 });
 
-test("COEP fallback: a click through a decoy over the menu does not fill; the keyboard does", async ({
+test("COEP fallback: neither a click nor Enter fills from a menu the page keeps covered", async ({
 	context,
 	extensionId,
 }) => {
@@ -1413,25 +1414,24 @@ test("COEP fallback: a click through a decoy over the menu does not fill; the ke
 	const menu = await host.boundingBox();
 	expect(menu).not.toBeNull();
 	const picks = await countBackgroundMessages(context, "AUTOFILL_SELECT");
-	// Up long enough that only the decoy can refuse the click.
+	// Up long enough that only the sheet can refuse the pick.
 	await waitOutPickerClickGuard(page, host);
 	// Painted over the menu, so the user aims at it, and clicks pass straight through it to the
 	// row. No hit test sees it; Chromium's IntersectionObserver v2 does.
-	await page.evaluate(() => {
-		const decoy = document.createElement("div");
-		decoy.style.cssText =
-			"position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:rgba(255,255,255,0.6)";
-		document.body.appendChild(decoy);
-	});
+	const uncover = await coverPage(page);
 	await extensionSees(host, false);
-	// The first row sits at the top of the menu. Refused as covered, the click leaves the menu up
-	// and says to use the keyboard.
+	// The first row sits at the top of the menu. Refused as covered, each leaves the menu up and
+	// says so.
 	await page.mouse.click(menu!.x + menu!.width / 2, menu!.y + 30);
 	expect(await pickerStillUp(host)).toBe(true);
 	expect(await shadowMenuHas(page, ".tp-hint")).toBe(true);
+	await page.keyboard.press("ArrowDown");
+	await page.keyboard.press("Enter");
+	expect(await pickerStillUp(host)).toBe(true);
 	await expect(page.locator("#user")).toHaveValue("");
 
-	await page.keyboard.press("ArrowDown");
+	await uncover();
+	await waitOutPickerClickGuard(page, host);
 	await page.keyboard.press("Enter");
 	await expect(page.locator("#user")).toHaveValue("alice@example.com");
 	expect(await picks()).toBe(1);

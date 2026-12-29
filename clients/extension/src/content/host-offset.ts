@@ -16,7 +16,13 @@ let cachedFor: ParentNode | null = null;
 
 /** What to add to a viewport point to get the translate that puts `host` there. */
 export function hostOffset(host: HTMLElement): { x: number; y: number } {
-	if (isRaised(host)) return { x: 0, y: 0 };
+	// In the top layer the page positions nothing around it: fixed is the viewport's, absolute the
+	// document's.
+	if (isRaised(host)) {
+		return host.style.position === "fixed"
+			? { x: 0, y: 0 }
+			: { x: window.scrollX, y: window.scrollY };
+	}
 	const now = performance.now();
 	const parent = host.parentNode;
 	if (cached && parent === cachedFor && now - cachedAt < 16) return cached;
