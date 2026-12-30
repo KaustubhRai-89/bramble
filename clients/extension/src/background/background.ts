@@ -47,20 +47,25 @@ import {
 	rescheduleAutoLocks,
 	sessionHydration,
 	unlockedVaultIds,
+	VIEW_CHECK_ALARM,
 	vaultLocked,
 } from "./session";
 import { maybeStartSync, SYNC_KEEPALIVE_ALARM } from "./sync";
-import { startViewLock } from "./view-lock";
+import { checkViews, startViewLock } from "./view-lock";
 import { isProviderEnabled, loadProviderEnabled } from "./webauthn-provider";
 import { initWebauthnProxy } from "./webauthn-proxy-init";
 
 // The device's sync keys are sealed under each vault's key, so they move with it.
 setVekInstaller(installVekWithSyncKeys);
 
-// Gate every handler on hydration completing: the session VEK and the passkey-provider opt-in.
+// Gate every handler on hydration completing: the session VEK, less any vault whose last view closed
+// while no worker ran, and the passkey-provider opt-in.
 // The latter is in here so a PASSKEY_PROVIDER_SET_ENABLED can never dispatch while its stored
 // value is still in flight and then be clobbered by it.
-const hydrated = Promise.all([sessionHydration, loadProviderEnabled()]);
+const hydrated = Promise.all([
+	checkViews().catch((e) => console.error("[bramble:bg] looking for open views failed", e)),
+	loadProviderEnabled(),
+]);
 setReady(hydrated);
 
 // Resume continuous sync after a service-worker restart if the vault is unlocked,
@@ -142,6 +147,11 @@ api.alarms.onAlarm.addListener((alarm) => {
 	const timedOut = autoLockAlarmVault(alarm.name);
 	if (timedOut !== null) {
 		void lockOnTimer(timedOut);
+		return;
+	}
+	if (alarm.name === VIEW_CHECK_ALARM) {
+		// On the worker it woke, the check at start has looked already, or is looking.
+		void hydrated.then(() => checkViews());
 		return;
 	}
 	if (alarm.name === CLIPBOARD_ALARM) {

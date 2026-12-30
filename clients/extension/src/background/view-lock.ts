@@ -3,7 +3,13 @@
 import { api } from "../platform-api";
 import { sendToOffscreen } from "./offscreen-client";
 import { getAutoLockMinutes } from "./prefs";
-import { clearSession, closeVault, sessionHydration, unlockedVaultIds } from "./session";
+import {
+	armViewCheck,
+	clearSession,
+	closeVault,
+	sessionHydration,
+	unlockedVaultIds,
+} from "./session";
 import { CLOSE_DEBOUNCE_MS } from "./view-lock-windows";
 
 // "Immediate" auto-lock (a timeout < 0): a vault set to it is only unlocked while an extension
@@ -24,10 +30,17 @@ import { CLOSE_DEBOUNCE_MS } from "./view-lock-windows";
 // Import), closes its port before the new page connects, and a slow machine can take longer than
 // the debounce to load it. While that tab is still loading, the lock waits for it, up to
 // RELOAD_GRACE_MS; a closed tab or a page that finished loading without a view locks as before.
+//
+// The ports live in the worker's memory, and a view that closes while the worker is stopped (or in
+// the moment before it stops) closes unheard. So checkViews asks the browser which views are on
+// screen: at every worker start, before anything is answered, and on an alarm that wakes a worker
+// nothing else would (armViewCheck).
 const VIEW_PORT = "tp-view"; // must match view-port.ts (page side)
 const VIEW_FINISHED = "finished"; // must match view-port.ts (page side)
 const POPOUT_GRACE_MS = 8_000; // popup -> detached-window handoff can be slow to reconnect
 const RELOAD_GRACE_MS = 8_000;
+const RECONNECT_MS = 1_000; // more than a view waits before connecting again (view-port.ts)
+const VIEW_PAGES = ["popup.html", "options.html"];
 
 const openViews = new Set<chrome.runtime.Port>();
 let graceUntil = 0;
@@ -56,16 +69,54 @@ async function runCheck(): Promise<void> {
 	timer = undefined;
 	if (openViews.size > 0) return; // a view (re)opened before the timer fired
 	if (Date.now() < graceUntil) return scheduleCheck(); // still inside a pop-out handoff window
-	await sessionHydration;
-	// Only "Immediate" (< 0) locks on close. None open: don't spin the offscreen back up.
-	const due: string[] = [];
-	for (const id of unlockedVaultIds()) if ((await getAutoLockMinutes(id)) < 0) due.push(id);
+	const due = await openImmediateVaults();
 	if (due.length === 0) return;
 	if (await aTabIsReloading()) return scheduleCheck();
 	if (openViews.size > 0) return; // it connected while we looked
 	reloadingTabs.clear();
+	await lockVaults(due);
+}
+
+/** Only "Immediate" (< 0) locks on close. None open: don't spin the offscreen back up. */
+async function openImmediateVaults(): Promise<string[]> {
+	await sessionHydration;
+	const due: string[] = [];
+	for (const id of unlockedVaultIds()) if ((await getAutoLockMinutes(id)) < 0) due.push(id);
+	return due;
+}
+
+async function lockVaults(due: string[]): Promise<void> {
 	if (unlockedVaultIds().every((id) => due.includes(id))) await lockEveryVault();
 	else for (const id of due) await closeVault(id);
+}
+
+/** Whether the browser shows a view, connected to this worker or not. True where it can't say. */
+async function viewOnScreen(): Promise<boolean> {
+	try {
+		// Safari has no getContexts, but its background is a page, which can list the others.
+		const urls = api.runtime.getContexts
+			? (await api.runtime.getContexts({})).map((context) => context.documentUrl)
+			: api.extension.getViews().map((view) => view.location.href);
+		const pages = VIEW_PAGES.map((page) => api.runtime.getURL(page));
+		return urls.some((url) => pages.some((page) => url?.startsWith(page)));
+	} catch {
+		return true;
+	}
+}
+
+/** Lock what a close nobody heard left open; while a view is open, set the alarm to look again. */
+export async function checkViews(again = false): Promise<void> {
+	const due = await openImmediateVaults();
+	// A close this worker heard has its own check coming, which knows what it is waiting for.
+	if (due.length === 0 || timer) return;
+	if (openViews.size > 0 || (await viewOnScreen())) {
+		armViewCheck();
+		// On screen but not connected yet, it can still close unheard.
+		if (openViews.size === 0 && !again) setTimeout(() => void checkViews(true), RECONNECT_MS);
+		return;
+	}
+	if (openViews.size > 0 || timer) return; // it connected while we looked
+	await lockVaults(due);
 }
 
 async function aTabIsReloading(): Promise<boolean> {

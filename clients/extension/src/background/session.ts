@@ -36,6 +36,15 @@ export function autoLockAlarmVault(name: string): string | null {
 	return name.startsWith(AUTOLOCK_ALARM_PREFIX) ? name.slice(AUTOLOCK_ALARM_PREFIX.length) : null;
 }
 
+/** Wakes the worker to look for the views that keep an "Immediate" vault open (view-lock.ts). */
+export const VIEW_CHECK_ALARM = "vault:viewcheck";
+
+/** Set it for a minute from now. A view that is open connects again to each new worker, which sets it
+ * again, so it only goes off soon after the last view is gone. */
+export function armViewCheck(): void {
+	void api.alarms.create(VIEW_CHECK_ALARM, { delayInMinutes: 1 });
+}
+
 /** Longer than any file operation takes, so plaintext parked this long belongs to none. */
 const HANDOFF_STALE_MS = 10 * 60_000;
 
@@ -235,6 +244,7 @@ export async function scheduleAutoLock(vaultId: string | null = getActiveVaultId
 	vekStore.noteUsed(vaultId);
 	// 0 or absent means never auto-lock.
 	if (minutes <= 0) {
+		if (minutes < 0) armViewCheck();
 		void api.alarms.clear(autoLockAlarm(vaultId));
 		return;
 	}

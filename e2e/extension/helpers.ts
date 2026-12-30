@@ -971,6 +971,31 @@ export async function backgroundWorker(context: BrowserContext): Promise<Worker>
 	return sw;
 }
 
+/** Stop the background worker, as the browser does when it goes idle: whatever it kept in memory is
+ *  gone, and the next event starts a new one. */
+export async function stopBackgroundWorker(page: Page): Promise<void> {
+	const worker = await backgroundWorker(page.context());
+	const cdp = await page.context().newCDPSession(page);
+	try {
+		const stopped = new Promise<void>((resolve) => {
+			let asked = false;
+			cdp.on("ServiceWorker.workerVersionUpdated", ({ versions }) => {
+				for (const { versionId, scriptURL, runningStatus } of versions) {
+					if (scriptURL !== worker.url()) continue;
+					if (asked && runningStatus === "stopped") resolve();
+					if (asked || runningStatus !== "running") continue;
+					asked = true;
+					void cdp.send("ServiceWorker.stopWorker", { versionId });
+				}
+			});
+		});
+		await cdp.send("ServiceWorker.enable");
+		await stopped;
+	} finally {
+		await cdp.detach();
+	}
+}
+
 /** Runs `expression` in the extension's content script world of `page`'s top frame, through
  *  CDP: the page's own script can't see that world, and neither can Playwright's evaluate. */
 async function inContentScript<T>(page: Page, expression: string): Promise<T> {
