@@ -852,7 +852,7 @@ pnpm run release desktop 0.9.0                  # from GitHub: dispatch, approve
 pnpm run release desktop 0.9.0 --dry-run       # everything short of publishing, Windows excepted
 pnpm run release desktop 0.9.0 --skip=windows  # cut the release without a platform (or several)
 pnpm run release desktop 0.9.0 --local         # from this Mac: every build here, a touch for the key
-gh workflow run apt-release.yml -f release=0.9.0-desktop  # re-run the APT step on its own (below)
+gh run rerun <run id> --failed                  # finish a release whose APT step failed (below)
 ```
 
 **From GitHub**, the default route, through `.github/workflows/desktop-release.yml`. One release
@@ -902,8 +902,9 @@ release dispatched from the Actions tab rather than from here.
 **The APT and RPM repositories follow in their own job.** Once the release is published,
 `desktop-release.yml` calls `apt-release.yml`, which waits for its own approval in `apt-release`,
 then signs both indexes with the standby key and publishes them. A failure there leaves the release
-complete; re-run it with `gh workflow run apt-release.yml -f release=<tag>`. Until it runs, users
-who installed from either repository do not see the release.
+complete; re-run that job, or run the command in the run's summary. The command names each `.deb` by
+its checksum, since the job takes only the files the release's build made. Until it runs, users who
+installed from either repository do not see the release.
 
 **The RPMs are signed before publish, with the same key**, in a job of their own under `apt-release`,
 which is one more approval. See [apt-releases.md](apt-releases.md#rpms).

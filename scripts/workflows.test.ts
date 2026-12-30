@@ -2,9 +2,17 @@
 
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { it } from "node:test";
 
 const DIR = new URL("../.github/workflows/", import.meta.url);
+
+/** Every workflow's text, by file name. */
+const WORKFLOWS = new Map(
+	readdirSync(DIR)
+		.filter((f) => /\.ya?ml$/.test(f))
+		.map((f) => [f, readFileSync(new URL(f, DIR), "utf8")]),
+);
 
 /** The lines a workflow's `run:` steps hand to a shell, with their line numbers. */
 function shellLines(workflow: string): { line: number; text: string }[] {
@@ -25,12 +33,29 @@ function shellLines(workflow: string): { line: number; text: string }[] {
 // code. In `env:` it stays a value.
 it("no shell step has an input or an event's text pasted into it", () => {
 	const typed = /\$\{\{[^}]*\b(?:inputs|github\.(?:event|head_ref|ref_name))\b/;
-	const found = readdirSync(DIR)
-		.filter((f) => /\.ya?ml$/.test(f))
-		.flatMap((f) =>
-			shellLines(readFileSync(new URL(f, DIR), "utf8"))
-				.filter(({ text }) => typed.test(text))
-				.map(({ line, text }) => `${f}:${line}: ${text.trim()}`),
-		);
+	const found = [...WORKFLOWS].flatMap(([f, workflow]) =>
+		shellLines(workflow)
+			.filter(({ text }) => typed.test(text))
+			.map(({ line, text }) => `${f}:${line}: ${text.trim()}`),
+	);
+	assert.deepEqual(found, []);
+});
+
+/** More than a token to read this repository: a secret, an environment, write access, an identity. */
+const CREDENTIAL =
+	/\bsecrets\.(?!GITHUB_TOKEN\b)\w|^\s+(?:secrets: inherit|environment:|(?:contents|id-token): write)/m;
+
+// A tag can be moved to other code, a commit can't. The jobs beside the one with the credential and
+// the workflows it calls count too: what they build is what it signs.
+it("a workflow that holds a credential pins every action by commit", () => {
+	const held = new Set([...WORKFLOWS.keys()].filter((f) => CREDENTIAL.test(WORKFLOWS.get(f)!)));
+	const found: string[] = [];
+	for (const f of held)
+		for (const [i, text] of WORKFLOWS.get(f)!.split("\n").entries()) {
+			const used = /^\s*(?:-\s+)?uses:\s*(\S+)/.exec(text)?.[1];
+			if (!used) continue;
+			if (used.startsWith("./")) held.add(basename(used));
+			else if (!/@[0-9a-f]{40}$/.test(used)) found.push(`${f}:${i + 1}: ${used}`);
+		}
 	assert.deepEqual(found, []);
 });

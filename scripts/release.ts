@@ -1690,6 +1690,24 @@ function stepOutputs(values: Record<string, string>): void {
 }
 
 /**
+ * Hands the APT job the checksum of each .deb as it was built, the only files it takes from the
+ * release (scripts/publish-apt.ts). In the run's summary too, for finishing that job by hand.
+ */
+function handOverDebs(tag: string, files: string[]): void {
+	const debs = files
+		.filter((f) => f.endsWith(".deb"))
+		.map((f) => createHash("sha256").update(readFileSync(f)).digest("hex"))
+		.join(" ");
+	stepOutputs({ debs });
+	if (debs && process.env.GITHUB_STEP_SUMMARY)
+		appendFileSync(
+			process.env.GITHUB_STEP_SUMMARY,
+			"If the APT and RPM repositories fail, re-run that job, or:\n\n" +
+				`    gh workflow run apt-release.yml -f release=${tag} -f debs="${debs}"\n`,
+		);
+}
+
+/**
  * `--runner-bump`, the first job. Commits the bump through GitHub's API, and dispatches the
  * Windows build, which needs that commit to exist. Its job installs nothing and runs no third-party
  * code, since it holds the token that may commit to main. A dry run commits nothing and builds no
@@ -1920,6 +1938,7 @@ async function runnerPublishDesktop(version: string, tag: string): Promise<void>
 
 	const { assets, sums, expectedDmg } = collectDesktopAssets(version, true, bundle, skip);
 	assets.push(...proofs);
+	handOverDebs(tag, assets);
 	const stage = mkdtempSync(join(tmpdir(), "bramble-release-"));
 	const sumsAsset = join(stage, "SHA256SUMS");
 	writeFileSync(sumsAsset, [...sums].map(([name, hash]) => `${hash}  ${name}\n`).join(""));
@@ -1964,7 +1983,7 @@ async function runnerPublishDesktop(version: string, tag: string): Promise<void>
 			(skip.has("linux")
 				? ""
 				: "\nThe APT and RPM repositories are next (their job, approved in apt-release). If it" +
-					` fails, the release stands; finish it with:\n  gh workflow run apt-release.yml -f release=${tag}`),
+					" fails, the release stands; re-run it, or finish it by hand as this run's summary says."),
 	);
 }
 
@@ -2877,6 +2896,10 @@ async function runnerPublishCli(version: string, tag: string): Promise<void> {
 		);
 		return;
 	}
+	handOverDebs(
+		tag,
+		expected.map((f) => join(CLI_RELEASE_DIR, f)),
+	);
 	createTag(REPO, tag, sha);
 	run(`git fetch --quiet origin refs/tags/${tag}:refs/tags/${tag}`);
 	const lead = stage

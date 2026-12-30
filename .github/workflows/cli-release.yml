@@ -418,6 +418,8 @@ jobs:
       id-token: write # the provenance attestations' signing identity
       attestations: write # storing them
     timeout-minutes: 30
+    outputs:
+      debs: ${{ steps.publish.outputs.debs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -456,6 +458,7 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
       - name: Tag and publish
+        id: publish
         env:
           BRAMBLE_RELEASE_NOTES: ${{ inputs.notes }}
           BRAMBLE_TESTED: ${{ needs.tested.outputs.evidence }}
@@ -470,8 +473,8 @@ jobs:
           node scripts/release.ts cli "$VERSION" "${flags[@]}"
 
   # The APT and RPM repositories, once the release they point at exists: their own workflow and
-  # environment, as for the desktop. A failure here leaves a complete release that
-  # `gh workflow run apt-release.yml -f release=<version>-cli` finishes.
+  # environment, as for the desktop. A failure here leaves a complete release that re-running this
+  # job finishes, or the command in the run's summary.
   apt:
     name: APT and RPM repositories
     needs: publish
@@ -481,4 +484,5 @@ jobs:
     uses: ./.github/workflows/apt-release.yml
     with:
       release: ${{ inputs.version }}-cli
+      debs: ${{ needs.publish.outputs.debs }}
     secrets: inherit

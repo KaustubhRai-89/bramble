@@ -25,8 +25,8 @@ name: Desktop release
 #   app's token, and an app's commits fire push workflows where this workflow's token cannot.
 #
 # The Windows installer is Authenticode-signed in sign-windows.yml, through Azure Artifact Signing
-# (an OIDC token, no stored credential) or SignPath (its own approval), per WINDOWS_SIGNER. The APT repository is still signed from a Mac: its key lives on a
-# YubiKey and has not moved yet (`pnpm run publish:apt --release <tag>`).
+# (an OIDC token, no stored credential) or SignPath (its own approval), per WINDOWS_SIGNER. The APT
+# and RPM repositories come last, through apt-release.yml and its own approval.
 #
 # `pnpm run release desktop <version>` dispatches this and watches it. A dry run commits nothing and
 # builds no Windows, but does everything else up to publishing, including a real notarization.
@@ -358,6 +358,8 @@ jobs:
     # Bundling, codesigning and notarization, then, with SignPath, as long as its approval takes: the
     # sign job waits up to five hours for it, so this is GitHub's six-hour maximum.
     timeout-minutes: 360
+    outputs:
+      debs: ${{ steps.publish.outputs.debs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -449,6 +451,7 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
       - name: Bundle macOS, sign everything, publish
+        id: publish
         env:
           BRAMBLE_RELEASE_NOTES: ${{ inputs.notes }}
           BRAMBLE_TESTED: ${{ needs.tested.outputs.evidence }}
@@ -492,7 +495,7 @@ jobs:
 
   # The APT and RPM repositories, once the release they point at exists. Their own workflow and
   # environment, so the repository key never sits in desktop-release, and a failure here leaves a
-  # complete release that `gh workflow run apt-release.yml -f release=<version>-desktop` finishes.
+  # complete release that re-running this job finishes, or the command in the run's summary.
   apt:
     name: APT and RPM repositories
     needs: publish
@@ -502,4 +505,5 @@ jobs:
     uses: ./.github/workflows/apt-release.yml
     with:
       release: ${{ inputs.version }}-desktop
+      debs: ${{ needs.publish.outputs.debs }}
     secrets: inherit
