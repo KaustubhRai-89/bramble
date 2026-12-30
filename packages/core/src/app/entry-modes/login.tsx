@@ -1177,7 +1177,7 @@ function LoginDetail({ entry, copied, copy, passwordReport: report }: EntryDetai
 									<Globe className="w-4 h-4 text-muted-foreground shrink-0" />
 									<span className="flex min-w-0" dir="ltr" title={url}>
 										{site && <span className="shrink-0 max-w-full break-all">{site}</span>}
-										{rest && <span className="truncate">{rest}</span>}
+										{rest && <span className="truncate whitespace-nowrap">{rest}</span>}
 									</span>
 									{match && MATCH_LABELS[match] && (
 										<span className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded bg-muted text-2xs text-muted-foreground">
