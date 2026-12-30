@@ -69,6 +69,7 @@ function compile(arch) {
 			bin,
 			join(src, "CredentialProviderViewController.swift"),
 			join(src, "Views.swift"),
+			join(src, "TextScale.swift"),
 			join(shared, "VaultCopies.swift"),
 			join(src, "AppSession.swift"),
 			join(shared, "AutofillCore.swift"),

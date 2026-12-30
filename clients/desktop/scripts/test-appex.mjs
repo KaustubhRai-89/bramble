@@ -42,6 +42,7 @@ try {
 	const suites = [
 		[join(shared, "VaultCopies.swift"), "VaultCopiesTests.swift"],
 		[join(src, "AppSession.swift"), "AppSessionTests.swift"],
+		[join(src, "TextScale.swift"), "TextScaleTests.swift"],
 		[match, "AutofillMatchTests.swift"],
 		[[join(shared, "PasskeyList.swift"), ...match], "PasskeyListTests.swift"],
 		[

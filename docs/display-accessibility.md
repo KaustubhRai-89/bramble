@@ -213,7 +213,8 @@ in the extension popup is left alone.
   the app reaches it through the App Group the app already shares with it, applied with
   `.dynamicTypeSize(_:)`.
 - **macOS AutoFill sheet:** its 17 fixed fonts take the desktop app's Text size, shared the same
-  way. macOS has no system text size to follow.
+  way. macOS has no system text size to follow. The app writes, and the sheet reads, only sizes
+  within the setting's own 0.75 to 3.5.
 - **Android autofill and unlock screens:** already in `sp`, so they follow the system. An
   explicit step applies through a configuration context with that font scale.
 - **Extension in-page UI** (the picker, save card and corner field): its 32 px sizes become
