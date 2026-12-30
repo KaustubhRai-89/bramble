@@ -323,6 +323,15 @@ const effective = switched && switched > POSTED ? switched : POSTED;
 		which password you checked. Bramble also asks the service to pad its response so the amount of
 		data returned reveals nothing about your query.
 	</p>
+	<Since commit="4aa62d4c">
+		<p>
+			Someone watching your network can see that Bramble contacts this service, but not which
+			passwords it checks. The weekly checks are spread out at random while your vault is open, so
+			they don't show the moment you opened it. Turning the feature on checks all your logins at
+			once. Opening a login that's due for a check, or saving a password, checks that login right
+			away.
+		</p>
+	</Since>
 	<p>
 		Have I Been Pwned is operated by a third party under its own privacy policy:{" "}
 		<a href="https://haveibeenpwned.com/Privacy">haveibeenpwned.com/Privacy</a>.
