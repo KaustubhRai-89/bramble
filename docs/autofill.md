@@ -473,6 +473,12 @@ left with the entry name, holds it for 2s, then scrolls it into the berry over a
 The chip borrows the field's ink, so it reads as part of the form. With
 `prefers-reduced-motion` the 2s read is kept but the exit is a 200ms fade in place.
 
+A dialog drawn in the page's own layer keeps its hosts on `<body>`, outside it, and a focus trap (the
+`focus-trap` library, on Yelp's pop-up login) cancels every click outside the dialog at the document.
+So a mark takes its click at the window, in the capture phase, before the document hears it, and holds
+back the touch that starts one. Only a trusted press counts there: the host is an element of the
+page's, which can call `click()` on it.
+
 The mark's click zone stays live on the field itself, not only on the host element. A click in
 that zone opens the field's list even when the host is not over it at that instant: the menu is
 collapsing over the field, or the pointer has just arrived. This is what makes the filled password

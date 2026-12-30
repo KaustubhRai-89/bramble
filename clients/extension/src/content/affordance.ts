@@ -516,13 +516,27 @@ function build(mark: Mark): MarkUi {
 		e.stopPropagation();
 		mark.field.focus({ preventScroll: true });
 	});
-	ui.button.addEventListener("click", (e) => {
-		e.preventDefault();
-		e.stopPropagation();
-		clearHint();
-		openCb?.(mark.field);
-	});
+	ui.button.addEventListener("click", (e) => press(mark.field, e));
 	return ui;
+}
+
+function press(field: HTMLInputElement, e: Event): void {
+	e.preventDefault();
+	e.stopImmediatePropagation();
+	clearHint();
+	openCb?.(field);
+}
+
+/** A dialog's focus trap (the focus-trap library, on Yelp's login) cancels every press outside the
+ *  dialog, at the document, and a mark's host is outside it. So a mark takes its press here, at the
+ *  window, before the document hears it. The host is the page's to click, so only a real press. */
+function onWindowPress(e: Event): void {
+	const target = e.composedPath()[0];
+	const field = e.isTrusted && target instanceof Node ? fieldByHost.get(target) : undefined;
+	if (!field) return;
+	if (e.type === "click") press(field, e);
+	// A trap that cancels the touch leaves no click to come.
+	else e.stopImmediatePropagation();
 }
 
 // Some pages take out every node they did not add. Rebuilding on every frame would fight them
@@ -748,6 +762,8 @@ function listen(): void {
 	listening = true;
 	const active = deepActiveElement();
 	engaged = active instanceof HTMLInputElement ? active : null;
+	window.addEventListener("click", onWindowPress, true);
+	window.addEventListener("touchstart", onWindowPress, QUIET);
 	window.addEventListener("scroll", wake, QUIET);
 	window.addEventListener("resize", wake, QUIET);
 	document.addEventListener("wheel", wake, QUIET);
@@ -766,6 +782,8 @@ function listen(): void {
 function unlisten(): void {
 	if (!listening) return;
 	listening = false;
+	window.removeEventListener("click", onWindowPress, true);
+	window.removeEventListener("touchstart", onWindowPress, QUIET);
 	window.removeEventListener("scroll", wake, QUIET);
 	window.removeEventListener("resize", wake, QUIET);
 	document.removeEventListener("wheel", wake, QUIET);

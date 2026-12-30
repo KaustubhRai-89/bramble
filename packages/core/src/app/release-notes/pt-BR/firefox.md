@@ -32,4 +32,5 @@ Tocar para desbloquear funciona no primeiro clique.
 - Ao desbloquear o Bramble, ele agora mostra a lista dos seus itens, e não a última tela ou busca de antes do bloqueio.
 - Se outra janela do Bramble ainda estiver salvando, uma tentativa de salvar agora avisa isso e mantém o que você digitou.
 - As chaves que desbloqueiam o Bramble (Touch ID, Windows Hello ou uma chave de segurança) têm melhor proteção. As mais antigas continuam funcionando. Para substituir uma, escolha Adicionar novamente em Configurações → Segurança.
+- O ícone do Bramble em um campo agora abre a lista de logins em caixas pop-up de login que antes bloqueavam o clique.
 - Várias correções e melhorias na interface.

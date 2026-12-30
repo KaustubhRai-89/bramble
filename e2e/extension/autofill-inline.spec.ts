@@ -1818,6 +1818,69 @@ const OFFSET_BODY_LOGIN = `<!doctype html><html><head><title>Sign in</title><sty
 	</form>
 </body></html>`;
 
+// Yelp's pop-up login, with what focus-trap does at its defaults: any press outside the dialog is
+// cancelled at the document, and focus is pulled back in.
+const TRAPPED_LOGIN = `<!doctype html><html><head><title>login</title><style>
+	body { margin: 0; }
+	#dialog { position: fixed; top: 40px; left: 40px; width: 340px; padding: 20px; background: #fff; }
+	input { display: block; width: 100%; height: 38px; box-sizing: border-box; margin-top: 12px; }
+</style></head><body>
+	<div id="dialog" role="dialog" aria-modal="true"><form>
+		<input id="user" name="email" type="email" />
+		<input id="pass" name="password" type="password" />
+		<button type="submit">Log in</button>
+	</form></div>
+	<script>
+		const dialog = document.querySelector("#dialog");
+		const outside = (e) => !dialog.contains(e.target);
+		const hold = (e) => outside(e) && e.preventDefault();
+		document.addEventListener("mousedown", hold, true);
+		document.addEventListener("touchstart", hold, { capture: true, passive: false });
+		document.addEventListener("click", (e) => {
+			if (!outside(e)) return;
+			e.preventDefault();
+			e.stopImmediatePropagation();
+		}, true);
+		document.addEventListener("focusin", (e) => {
+			if (!outside(e)) return;
+			e.stopImmediatePropagation();
+			document.querySelector("#user").focus();
+		}, true);
+	</script>
+</body></html>`;
+
+test("a mark opens the menu in a dialog that cancels clicks outside it", async ({
+	context,
+	extensionId,
+}) => {
+	const popup = await context.newPage();
+	await createVault(popup, extensionId);
+	await openPopup(popup, extensionId);
+	await seedExampleLogin(popup);
+	await setTrigger(popup, "icon");
+
+	const page = await context.newPage();
+	await serve(page, TRAPPED_LOGIN);
+	await page.goto("https://example.com/");
+	await expect(drawnMarks(page)).toHaveCount(2, { timeout: 10_000 });
+
+	await clickMarkAt(page, "#pass");
+	await expect(page.locator("#pass")).toBeFocused();
+	const menu = page.locator('div[id^="tp-"]');
+	await expect(menu).toBeVisible();
+	await expect(pickerFrame(page)!.locator(".tp-item-compact")).toHaveCount(1);
+
+	// The same mark closes it.
+	await clickMarkAt(page, "#pass");
+	await expect(menu).toBeHidden();
+
+	// Only a person's click counts: the page can click the host itself.
+	const mark = await markOn(page.locator("#pass"));
+	await mark.evaluate((host: HTMLElement) => host.click());
+	await page.waitForTimeout(500);
+	await expect(menu).toBeHidden();
+});
+
 test("the mark and menu align on a page that positions the body", async ({
 	context,
 	extensionId,

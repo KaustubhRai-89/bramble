@@ -32,4 +32,5 @@ version: 1.50.0
 - Wenn Sie Bramble entsperren, wird jetzt die Liste Ihrer Elemente angezeigt, nicht der letzte Bildschirm oder die letzte Suche von vor dem Sperren.
 - Wenn ein anderes Bramble-Fenster noch speichert, weist ein Speichervorgang jetzt darauf hin und behält Ihre Eingaben bei.
 - Schlüssel, die Bramble entsperren (Touch ID, Windows Hello oder ein Sicherheitsschlüssel), sind besser geschützt. Ältere funktionieren weiterhin. Um einen zu ersetzen, wählen Sie „Erneut hinzufügen“ in Einstellungen → Sicherheit.
+- Das Bramble-Symbol in einem Feld öffnet die Login-Liste jetzt auch in Pop-up-Anmeldemasken, die den Klick bisher blockiert haben.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.
