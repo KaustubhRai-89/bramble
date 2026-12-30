@@ -19,6 +19,7 @@ import { SyncConnectSection } from "./SyncConnectSection";
 const h = vi.hoisted(() => ({
 	hasPasswordSlot: true,
 	inviteDevice: vi.fn(),
+	removeDevice: vi.fn(async (_id: string) => {}),
 	navigate: vi.fn(),
 	verifyMasterPassword: vi.fn(),
 	setMeta: vi.fn(async () => {}),
@@ -42,7 +43,7 @@ vi.mock("../../../../hooks/useVault", () => ({
 	useVaultActions: () => ({
 		reauthorize: h.reauthorize,
 		inviteDevice: h.inviteDevice,
-		removeDevice: vi.fn(),
+		removeDevice: h.removeDevice,
 		verifyMasterPassword: h.verifyMasterPassword,
 		confirmSyncPassword: h.confirmSyncPassword,
 		removeWaitingDevice: h.removeWaitingDevice,
@@ -480,18 +481,17 @@ describe("sync now", () => {
 		expect(button.disabled).toBe(false);
 	});
 
-	it("says when the restart fails, on screen and in the log", async () => {
-		mount({
-			group: groupOf("me", "peer"),
-			syncNow: async () => {
-				throw new Error("unlock this vault first");
-			},
-		});
-		fireEvent.click(await screen.findByRole("button", { name: "Sync now" }));
-		expect(await screen.findByText("unlock this vault first")).toBeTruthy();
-		await openAdvanced();
-		expect(await screen.findByText("error: unlock this vault first")).toBeTruthy();
-	});
+	// The desktop's shell rejects with a plain string.
+	it.each([new Error("unlock this vault first"), "unlock this vault first"])(
+		"says when the restart fails, on screen and in the log",
+		async (cause) => {
+			mount({ group: groupOf("me", "peer"), syncNow: () => Promise.reject(cause) });
+			fireEvent.click(await screen.findByRole("button", { name: "Sync now" }));
+			expect(await screen.findByText("unlock this vault first")).toBeTruthy();
+			await openAdvanced();
+			expect(await screen.findByText("error: unlock this vault first")).toBeTruthy();
+		},
+	);
 
 	it("isn't offered with no other device to sync with", async () => {
 		mount({ group: groupOf("me"), syncNow: async () => {} });
@@ -1000,6 +1000,14 @@ describe("removing a device", () => {
 		await screen.findByText(/This also removes phone2/);
 		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 		expect(screen.queryByText(/This also removes/)).toBeNull();
+	});
+
+	it("says so when it fails", async () => {
+		h.removeDevice.mockRejectedValueOnce("the disk is full");
+		mount({ group });
+		await removeFromList("tablet");
+		fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+		expect(await screen.findByText("the disk is full")).toBeTruthy();
 	});
 
 	it("says nothing extra for a device alone on its keys", async () => {

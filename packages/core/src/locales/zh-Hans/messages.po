@@ -2004,7 +2004,7 @@ msgstr "无法归档此条目。请重试。"
 msgid "Couldn't check for breaches"
 msgstr "无法检查数据泄露"
 
-#. placeholder {0}: (e as Error).message
+#. placeholder {0}: errorMessage(e)
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Couldn't export the backup: {0}"
 msgstr "无法导出备份：{0}"

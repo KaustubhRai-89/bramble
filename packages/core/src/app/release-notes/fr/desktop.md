@@ -25,4 +25,5 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Si l'enregistrement d'une nouvelle clé de passe dans votre coffre-fort échoue, Bramble réessaie plus tard au lieu de la perdre.
 - Une clé de sécurité que vous ajoutez sur un appareil déverrouille désormais votre coffre-fort sur tous vos appareils synchronisés.
 - Les clés de sécurité qui déverrouillent Bramble sont mieux protégées. Les plus anciennes fonctionnent toujours. Pour en remplacer une, choisissez « Ajouter à nouveau » dans Paramètres → Sécurité.
+- Une sauvegarde planifiée qui n'a pas pu être envoyée n'est plus marquée comme effectuée. Bramble indique maintenant pourquoi et réessaie.
 - Diverses corrections et améliorations de l'interface.

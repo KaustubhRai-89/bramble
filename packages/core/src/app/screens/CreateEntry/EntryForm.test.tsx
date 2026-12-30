@@ -71,6 +71,15 @@ describe("EntryForm: a save that doesn't finish", () => {
 	});
 });
 
+describe("EntryForm: a save that fails", () => {
+	// The desktop's shell rejects with a plain string.
+	it.each([new Error("disk full"), "disk full"])("says why", async (cause) => {
+		renderForm(() => Promise.reject(cause));
+		fireEvent.click(screen.getByRole("button", { name: "Save note" }));
+		expect(await screen.findByText("disk full")).toBeTruthy();
+	});
+});
+
 describe("EntryForm: a card's brand", () => {
 	// Imported as Interac, whose debit numbers start with a 4 like Visa's.
 	const interac = {

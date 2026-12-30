@@ -31,6 +31,7 @@ import { noteSave } from "../backup/on-save";
 import { removeSnapshots, type SnapshotRecord } from "../backup/orchestrator";
 import { backupProtection } from "../backup/two-factor";
 import { usePlatform } from "../context/PlatformContext";
+import { errorMessage } from "../util/error-message";
 import { useVaultRegistry } from "./useVaultRegistry";
 
 export interface SaveTargetInput {
@@ -455,7 +456,7 @@ export function useBackup() {
 							record: done.record as SnapshotRecord | undefined,
 						};
 					} catch (e) {
-						return { id: t.id, hash: blobHash, error: (e as Error).message, record: undefined };
+						return { id: t.id, hash: blobHash, error: errorMessage(e), record: undefined };
 					}
 				}),
 			);

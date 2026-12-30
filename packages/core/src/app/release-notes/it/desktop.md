@@ -25,4 +25,5 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Se il salvataggio di una nuova chiave di accesso nella cassaforte non riesce, ora Bramble riprova più tardi invece di perderla.
 - Una chiave di sicurezza che aggiunge su un dispositivo ora sblocca la sua cassaforte su tutti i dispositivi sincronizzati.
 - Le chiavi di sicurezza che sbloccano Bramble sono più protette. Quelle più vecchie funzionano ancora. Per sostituirne una, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
+- Un backup pianificato che non è stato possibile inviare non viene più mostrato come eseguito. Bramble ora indica il motivo e riprova.
 - Diverse correzioni e miglioramenti dell'interfaccia.

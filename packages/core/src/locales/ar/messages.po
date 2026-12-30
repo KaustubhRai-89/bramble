@@ -2004,7 +2004,7 @@ msgstr "تعذّر أرشفة هذا العنصر. حاول مرة أخرى."
 msgid "Couldn't check for breaches"
 msgstr "تعذّر التحقق من وجود تسريبات"
 
-#. placeholder {0}: (e as Error).message
+#. placeholder {0}: errorMessage(e)
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Couldn't export the backup: {0}"
 msgstr "تعذّر تصدير النسخة الاحتياطية: {0}"

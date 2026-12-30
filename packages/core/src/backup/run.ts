@@ -1,3 +1,4 @@
+import { errorMessage } from "../util/error-message";
 import type { BackupBlocked, BackupBody, BackupPlan } from "./archive";
 import {
 	applyBackupOutcomes,
@@ -190,7 +191,7 @@ export async function runScheduledBackups(
 				const record = await deps.upload(vault.id, t, secrets, vault);
 				outcome.set(t.id, { hash, record });
 			} catch (e) {
-				outcome.set(t.id, { error: (e as Error).message, hash });
+				outcome.set(t.id, { error: errorMessage(e), hash });
 			}
 		}
 		if (outcome.size === 0) continue;

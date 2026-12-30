@@ -142,6 +142,29 @@ describe("a scheduled upload on the desktop", () => {
 	});
 });
 
+// A backup that couldn't be sent used to be recorded as made, and an unchanged vault isn't sent twice.
+describe("a backup on record on the desktop", () => {
+	const target = { id: "t1", keep: 30, lastBackupAt: 5, lastVaultHash: "aabbccdd00" };
+	const key = (hash: string) => `bramble/bramble-20261220T090000Z-${hash}-v1234567.bramble`;
+	const loaded = async (stored: object) => {
+		h.meta.set(backupTargetsKeyFor("v1"), [stored]);
+		await runDueBackups();
+		return (await h.deps?.loadTargets("v1"))?.[0];
+	};
+
+	it("goes up again when no snapshot shows it was made", async () => {
+		const never = { lastBackupAt: undefined, lastVaultHash: undefined };
+		expect(await loaded(target)).toMatchObject(never);
+		expect(await loaded({ ...target, snapshots: [key("99999999")] })).toMatchObject(never);
+	});
+
+	it("stands with its snapshot, or where every snapshot is kept and none is on record", async () => {
+		const made = { ...target, snapshots: [key("aabbccdd"), key("99999999")] };
+		expect(await loaded(made)).toEqual(made);
+		expect(await loaded({ ...target, keep: 0 })).toEqual({ ...target, keep: 0 });
+	});
+});
+
 // Credentials with no OS store to hold them are sealed under their own vault's key.
 describe("sealed credentials on the desktop", () => {
 	it("open with their vault's key, and wait while it's locked", async () => {

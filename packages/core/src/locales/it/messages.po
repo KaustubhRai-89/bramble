@@ -2478,7 +2478,7 @@ msgstr "Impossibile archiviare questa voce. Riprovare."
 msgid "Couldn't check for breaches"
 msgstr "Impossibile verificare le violazioni"
 
-#. placeholder {0}: (e as Error).message
+#. placeholder {0}: errorMessage(e)
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Couldn't export the backup: {0}"
 msgstr "Impossibile esportare il backup: {0}"

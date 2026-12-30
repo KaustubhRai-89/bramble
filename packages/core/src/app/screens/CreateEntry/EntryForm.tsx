@@ -4,6 +4,7 @@ import { type FieldValues, FormProvider, useForm, useWatch } from "react-hook-fo
 import { usePlatform } from "../../../context/PlatformContext";
 import type { BreachStatus, EntryData, EntryType } from "../../../hooks/useVault";
 import { useVaultState } from "../../../hooks/useVault";
+import { errorMessage } from "../../../util/error-message";
 import { allTags } from "../../../vault/tags";
 import { Button } from "../../components/ui/button";
 import { getEntryMode } from "../../entry-modes";
@@ -127,7 +128,7 @@ export function EntryForm({
 			onSaved();
 			releaseLock(true);
 		} catch (e) {
-			setSaveError((e as Error).message);
+			setSaveError(errorMessage(e));
 			releaseLock(false);
 		} finally {
 			clearTimeout(watchdog);

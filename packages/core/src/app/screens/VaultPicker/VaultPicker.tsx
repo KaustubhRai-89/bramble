@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePlatform } from "../../../context/PlatformContext";
 import { useVaultActions } from "../../../hooks/useVault";
 import { useVaultRegistry } from "../../../hooks/useVaultRegistry";
+import { errorMessage } from "../../../util/error-message";
 import { BrambleGlyph } from "../../components/BrambleGlyph";
 import { Button } from "../../components/ui/button";
 import { KeyHint, KeyHints } from "../../components/ui/kbd";
@@ -152,7 +153,7 @@ function DeleteVaultDialog({
 			if (await deleteLockedVault(vault.id)) onDeleted();
 			else setError(t`Lock this vault first, or delete it from Settings.`);
 		} catch (err) {
-			setError((err as Error).message);
+			setError(errorMessage(err));
 		} finally {
 			setBusy(false);
 		}

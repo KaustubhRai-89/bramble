@@ -27,6 +27,7 @@ import { OldPasswordError } from "../../../../sync/sync-enrollment";
 import { leaveGroup, readSyncStopped, type SyncStopped } from "../../../../sync/sync-keys";
 import { deriveIceUrl, iceOrDefault, iceUrlForRelay } from "../../../../sync/transport/ice";
 import { DEFAULT_RELAY, relayOrDefault } from "../../../../sync/transport/relay-url";
+import { errorMessage } from "../../../../util/error-message";
 import { formatAgo, formatDate } from "../../../../util/format-date";
 import { StateScreen } from "../../../components/StateScreen";
 import { SyncKeysLost } from "../../../components/SyncKeysLost";
@@ -390,14 +391,14 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 			const message =
 				e instanceof OldPasswordError
 					? t`This device still uses your old master password. Change it here first.`
-					: (e as Error).message;
+					: errorMessage(e);
 			note(e instanceof OldPasswordError ? message : `error: ${message}`);
 			setActionError(message);
 		}
 	};
 	/** A failure outside `run`: logged, and said on screen. */
 	const failed = (e: unknown) => {
-		const message = (e as Error).message;
+		const message = errorMessage(e);
 		note(`error: ${message}`);
 		setActionError(message);
 	};

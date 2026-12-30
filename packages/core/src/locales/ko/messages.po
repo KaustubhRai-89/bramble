@@ -2362,7 +2362,7 @@ msgstr "이 항목을 보관하지 못했습니다. 다시 시도해 주세요."
 msgid "Couldn't check for breaches"
 msgstr "유출 여부를 확인할 수 없습니다"
 
-#. placeholder {0}: (e as Error).message
+#. placeholder {0}: errorMessage(e)
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Couldn't export the backup: {0}"
 msgstr "백업을 내보내지 못했습니다: {0}"

@@ -278,6 +278,23 @@ describe("runScheduledBackups", () => {
 		expect(b?.lastError).toBeUndefined();
 	});
 
+	// The desktop's shell rejects with a plain string. Read as an Error it had no message, and the
+	// outcome then counted as a backup: no error, no retry, and the vault taken as already uploaded.
+	it.each([
+		["a plain string", "request failed: dns error", "request failed: dns error"],
+		["an Error with no message", new Error(""), expect.stringMatching(/\S/)],
+		["nothing at all", undefined, expect.stringMatching(/\S/)],
+	])("records an upload rejected with %s as failed", async (_, rejection, error) => {
+		const last = { lastVaultHash: "OLD", lastBackupAt: 111 };
+		const h = harness({ v1: [target("a", "daily", last)] });
+		h.deps.upload = () => Promise.reject(rejection);
+		const res = await runScheduledBackups(h.deps, NOW);
+		expect(res).toMatchObject({ succeeded: [], failed: [{ vaultId: "v1", id: "a", error }] });
+		expect(h.current("v1")[0]).toMatchObject({ ...last, lastError: error, failures: 1 });
+		// Tried again once the first delay is over, though the vault hasn't changed.
+		expect((await runScheduledBackups(h.deps, NOW + 16 * 60 * 1000)).attempted).toBe(1);
+	});
+
 	it("records a credential-decrypt error as a failed target", async () => {
 		const h = harness({ v1: [target("a", "daily", { lastVaultHash: "OLD" })] });
 		h.deps.openCreds = async () => {

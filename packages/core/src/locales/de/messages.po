@@ -2478,7 +2478,7 @@ msgstr "Dieser Eintrag konnte nicht archiviert werden. Versuchen Sie es erneut."
 msgid "Couldn't check for breaches"
 msgstr "Prüfung auf Datenlecks nicht möglich"
 
-#. placeholder {0}: (e as Error).message
+#. placeholder {0}: errorMessage(e)
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Couldn't export the backup: {0}"
 msgstr "Sicherung konnte nicht exportiert werden: {0}"

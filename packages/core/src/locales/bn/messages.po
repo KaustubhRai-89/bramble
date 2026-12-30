@@ -2474,7 +2474,7 @@ msgstr "এই এন্ট্রিটি আর্কাইভ করা য�
 msgid "Couldn't check for breaches"
 msgstr "ব্রিচের জন্য পরীক্ষা করা যায়নি"
 
-#. placeholder {0}: (e as Error).message
+#. placeholder {0}: errorMessage(e)
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Couldn't export the backup: {0}"
 msgstr "ব্যাকআপ এক্সপোর্ট করা যায়নি: {0}"

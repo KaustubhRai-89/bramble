@@ -25,4 +25,5 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - Se o salvamento de uma nova chave de acesso no seu cofre falhar, o Bramble agora tentará novamente mais tarde em vez de perdê-la.
 - Uma chave de segurança que você adicionar em um dispositivo agora desbloqueia seu cofre em todos os seus dispositivos sincronizados.
 - As chaves de segurança que desbloqueiam o Bramble estão mais protegidas. As mais antigas continuam funcionando. Para substituir uma, escolha “Adicionar novamente” em Configurações → Segurança.
+- Um backup agendado que não pôde ser enviado não aparece mais como concluído. Agora o Bramble informa o motivo e tenta novamente.
 - Várias correções e melhorias na interface.

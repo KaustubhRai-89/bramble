@@ -2004,7 +2004,7 @@ msgstr "לא ניתן היה להעביר את הפריט לארכיון. יש �
 msgid "Couldn't check for breaches"
 msgstr "לא ניתן היה לבדוק מול פרצות"
 
-#. placeholder {0}: (e as Error).message
+#. placeholder {0}: errorMessage(e)
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Couldn't export the backup: {0}"
 msgstr "לא ניתן היה לייצא את הגיבוי: {0}"

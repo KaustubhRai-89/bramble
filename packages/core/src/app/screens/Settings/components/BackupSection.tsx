@@ -25,6 +25,7 @@ import {
 } from "../../../../hooks/useBackup";
 import { useFlag } from "../../../../hooks/useFlag";
 import { usePrefs } from "../../../../hooks/usePrefs";
+import { errorMessage } from "../../../../util/error-message";
 import { formatDateTime, formatIn } from "../../../../util/format-date";
 import { blockedMessage } from "../../../components/backup-blocked";
 import { Backblaze } from "../../../components/icons/Backblaze";
@@ -339,7 +340,7 @@ function OneClickPanel({
 			await onConnect();
 			onClose();
 		} catch (e) {
-			setError((e as Error).message);
+			setError(errorMessage(e));
 		} finally {
 			setConnecting(false);
 		}
@@ -391,7 +392,7 @@ function SignInApproval({
 		try {
 			await onSettle(signIn.id, use);
 		} catch (e) {
-			setError((e as Error).message);
+			setError(errorMessage(e));
 		} finally {
 			setBusy(false);
 		}
@@ -718,7 +719,7 @@ export function BackupSection() {
 	const [actionError, setActionError] = useState<string | null>(null);
 	const surface = (action: Promise<unknown>) => {
 		setActionError(null);
-		action.catch((e) => setActionError((e as Error).message));
+		action.catch((e) => setActionError(errorMessage(e)));
 	};
 
 	// Form fields for the add/edit modal.

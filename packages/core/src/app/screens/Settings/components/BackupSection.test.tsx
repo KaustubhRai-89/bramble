@@ -13,6 +13,10 @@ const backup = vi.hoisted(() => ({
 	targets: [] as unknown[],
 	folderFor: () => undefined,
 	runsWhileLocked: () => false,
+	pendingSignIn: null as unknown,
+	backupNow: vi.fn(async () => {}),
+	connectOAuth: vi.fn(async () => {}),
+	settleSignIn: vi.fn(async () => {}),
 	deletePasswordOnly: vi.fn(async (_id: string) => {}),
 	keepPasswordOnly: vi.fn(async (_id: string) => {}),
 }));
@@ -33,6 +37,7 @@ afterEach(() => {
 	cleanup();
 	clearOverrides();
 	backup.targets = [];
+	backup.pendingSignIn = null;
 	vi.clearAllMocks();
 });
 
@@ -168,6 +173,30 @@ describe("an address that isn't encrypted", () => {
 			expect(updateTarget).not.toHaveBeenCalled();
 		});
 	});
+});
+
+describe("an action that fails", () => {
+	// The desktop's shell rejects with a plain string.
+	it.each([new Error("the disk is full"), "the disk is full"])(
+		"says why after Back up now, and after settling a sign-in",
+		async (cause) => {
+			backup.targets = [
+				{ id: "t1", providerId: "s3", provider: "s3", frequency: "daily", keep: 30 },
+			];
+			backup.pendingSignIn = { id: "s1", provider: "dropbox", account: "me@example.com" };
+			render(
+				<I18nProvider i18n={i18n}>
+					<BackupSection />
+				</I18nProvider>,
+			);
+			backup.backupNow.mockRejectedValueOnce(cause);
+			fireEvent.click(screen.getByRole("button", { name: "Back up now" }));
+			expect(await screen.findAllByText("the disk is full")).toHaveLength(1);
+			backup.settleSignIn.mockRejectedValueOnce(cause);
+			fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+			await waitFor(() => expect(screen.getAllByText("the disk is full")).toHaveLength(2));
+		},
+	);
 });
 
 describe("older backups that open with the master password only", () => {

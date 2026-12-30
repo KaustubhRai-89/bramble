@@ -2478,7 +2478,7 @@ msgstr "Não foi possível arquivar esta entrada. Tente novamente."
 msgid "Couldn't check for breaches"
 msgstr "Não foi possível verificar vazamentos"
 
-#. placeholder {0}: (e as Error).message
+#. placeholder {0}: errorMessage(e)
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Couldn't export the backup: {0}"
 msgstr "Não foi possível exportar o backup: {0}"

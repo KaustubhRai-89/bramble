@@ -2486,7 +2486,7 @@ msgstr "Couldn't archive this entry. Try again."
 msgid "Couldn't check for breaches"
 msgstr "Couldn't check for breaches"
 
-#. placeholder {0}: (e as Error).message
+#. placeholder {0}: errorMessage(e)
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Couldn't export the backup: {0}"
 msgstr "Couldn't export the backup: {0}"

@@ -27,4 +27,5 @@ The last sync time is right when you use the mailbox.
 - Security keys that unlock Bramble are better protected. Older ones still work. To replace one, choose Add again in Settings → Security.
 - Adding a device is simpler: choose Phone or Computer, then follow three steps.
 - Add a vault now asks first whether to create a vault, join a device, or restore or import.
+- A scheduled backup that couldn't be sent no longer shows as made. Bramble now says why and tries again.
 - Various fixes and UI improvements.

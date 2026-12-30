@@ -2004,7 +2004,7 @@ msgstr "Не удалось архивировать эту запись. Пов
 msgid "Couldn't check for breaches"
 msgstr "Не удалось проверить утечки данных"
 
-#. placeholder {0}: (e as Error).message
+#. placeholder {0}: errorMessage(e)
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Couldn't export the backup: {0}"
 msgstr "Не удалось экспортировать резервную копию: {0}"

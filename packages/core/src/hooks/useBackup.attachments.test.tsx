@@ -155,6 +155,21 @@ it("dates a manual backup from its start", async () => {
 	expect(saved?.lastBackupAt).toBe(1000);
 });
 
+// The desktop's shell rejects with a plain string, which has no message to read.
+it("records a manual backup rejected with a plain string as failed", async () => {
+	const { platform, store } = await makePlatform();
+	const last = { lastBackupAt: 111, lastVaultHash: "OLD" };
+	store.set(backupTargetsKeyFor(VAULT), [{ ...TARGET, ...last }]);
+	const hook = mountBackup(platform);
+	await act(async () => {});
+	vi.mocked(runBackup).mockRejectedValueOnce("request failed: dns error");
+	await act(async () => {
+		await hook.current?.backupNow();
+	});
+	const saved = (store.get(backupTargetsKeyFor(VAULT)) as BackupTargetConfig[])[0];
+	expect(saved).toMatchObject({ ...last, lastError: "request failed: dns error", failures: 1 });
+});
+
 it("turning on backups after a save counts as one", async () => {
 	const { platform, store } = await makePlatform();
 	const hook = mountBackup(platform);
