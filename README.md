@@ -28,6 +28,13 @@ Bramble runs in:
 - iOS: [App Store](https://apps.apple.com/us/app/bramble-password-manager/id6783071787)
 
 [<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/bramble-sh/bramble)
+[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" width="140">](https://f-droid.org/packages/app.bramble.mobile/)
+
+Releases are signed with Bramble's release key, SHA-256
+
+```
+46:4F:5E:91:3C:22:D5:80:F5:8A:46:67:A3:AD:B2:B7:20:E6:FC:CE:05:F7:C0:60:5C:B4:56:02:FB:97:EC:E1
+```
 
 ## Screenshots
 
