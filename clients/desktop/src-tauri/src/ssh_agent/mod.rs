@@ -38,7 +38,7 @@ pub(crate) struct Agent {
     root: PathBuf,
     home: Option<PathBuf>,
     store: Arc<Store>,
-    hooks: Arc<AppHooks>,
+    hooks: Arc<dyn Hooks>,
     state: Mutex<AgentState>,
 }
 
@@ -64,10 +64,26 @@ impl Agent {
         ops::set_meta(&self.root, key.to_string(), Value::Bool(on))
     }
 
+    /// The unlock screen has this request's line up, or none.
+    fn shown(&self, id: Option<String>) {
+        self.store.set_shown(id, self.hooks.locked());
+    }
+
+    /// AutoFill opened the vault, not the unlock screen: no yes to the request whose line is up
+    /// there.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    fn unlocked_elsewhere(&self) {
+        self.store.set_shown(None, true);
+    }
+
     /// Listen, and record the address or why not.
     fn start_listening(&self) {
-        let hooks: Arc<dyn Hooks> = self.hooks.clone();
-        let result = listener::listen(&self.root, self.home.clone(), self.store.clone(), hooks);
+        let result = listener::listen(
+            &self.root,
+            self.home.clone(),
+            self.store.clone(),
+            self.hooks.clone(),
+        );
         let mut state = self.state();
         match result {
             Ok(address) => {
@@ -162,11 +178,11 @@ pub fn cancel_waiting() {
     }
 }
 
-/// AutoFill opened the vault, not the unlock screen: no yes to the request whose line is up there.
+/// AutoFill opened a vault.
 #[cfg(target_os = "macos")]
 pub fn unlocked_elsewhere() {
     if let Some(agent) = AGENT.get() {
-        agent.store.set_shown(None, true);
+        agent.unlocked_elsewhere();
     }
 }
 

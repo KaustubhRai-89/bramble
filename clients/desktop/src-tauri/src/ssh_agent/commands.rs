@@ -262,8 +262,7 @@ pub fn ssh_agent_pending(window: Window) -> Result<Vec<Ask>, String> {
 #[tauri::command]
 pub fn ssh_agent_shown(window: Window, request_id: Option<String>) -> Result<(), String> {
     main_only(window.label())?;
-    let locked = crate::open_vaults::none();
-    agent()?.store.set_shown(request_id, locked);
+    agent()?.shown(request_id);
     Ok(())
 }
 

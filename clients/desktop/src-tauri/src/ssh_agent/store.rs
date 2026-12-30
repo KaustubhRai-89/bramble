@@ -1409,6 +1409,49 @@ mod tests {
         }
     }
 
+    /// The agent around `store`, as the window's commands and AutoFill reach it.
+    fn agent(store: &Arc<Store>, hooks: &Arc<TestHooks>) -> crate::ssh_agent::Agent {
+        crate::ssh_agent::Agent {
+            root: PathBuf::new(),
+            home: None,
+            store: store.clone(),
+            hooks: hooks.clone(),
+            state: Mutex::default(),
+        }
+    }
+
+    #[test]
+    fn the_window_names_a_server_only_while_the_vault_is_locked() {
+        for open_already in [false, true] {
+            let (store, hooks) = locked_store();
+            let lister = list_from(&store, &hooks, forwarded(b"HK"));
+            let ask = hooks.wait_ask();
+            hooks.locked.store(!open_already, Ordering::SeqCst);
+            agent(&store, &hooks).shown(Some(ask.id));
+            hooks.unlock(&store);
+            if open_already {
+                assert_eq!(hooks.wait_asks(2)[1].mode, Mode::AllowServer);
+                store.cancel_all();
+            }
+            assert_eq!(lister.join().unwrap(), usize::from(!open_already));
+        }
+    }
+
+    #[test]
+    fn an_unlock_by_autofill_allows_no_server() {
+        let (store, hooks) = locked_store();
+        let agent = agent(&store, &hooks);
+        let lister = list_from(&store, &hooks, forwarded(b"HK"));
+        agent.shown(Some(hooks.wait_ask().id));
+        // The vault is open by the time the agent hears.
+        hooks.locked.store(false, Ordering::SeqCst);
+        agent.unlocked_elsewhere();
+        hooks.unlock(&store);
+        assert_eq!(hooks.wait_asks(2)[1].mode, Mode::AllowServer);
+        store.cancel_all();
+        assert_eq!(lister.join().unwrap(), 0);
+    }
+
     #[test]
     fn an_unlock_covers_every_request_of_the_server_it_named() {
         // One for a key in each of six vaults, so each has an ask of its own, woken in any order.
