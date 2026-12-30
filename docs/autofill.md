@@ -1225,6 +1225,13 @@ the characters drawn, which the page sees in `document.fonts`. `ui-monospace`
 is no exception in Chromium, which has no such keyword. `page-fonts.test.ts`
 holds the stylesheets to this, and the two e2e files check it in the browsers.
 
+A mark's host and the live region's are the page's to restyle, so neither may size itself by what it
+holds: the page could read the width of a name off the host, or off its own scroll sizes. The live
+region's text sits in a 1px box with `contain: strict`, and the mark's parts in a wrapper with
+`contain: layout`, which keeps a chip or a hint that spreads past the field out of every scroll size
+around it. Both are inside the shadow root, where the page's styles don't reach.
+`page-ui-text.spec.ts` checks it.
+
 Each of these closed shadow roots (the mark, its live region, the corner cards, the fallback list)
 takes its stylesheet as a constructed, adopted sheet (`styleShadow` in `content/shadow-style.ts`),
 with one `<style>` element only where an engine can't construct one. A page's CSP `style-src`

@@ -282,6 +282,9 @@ const STYLE = `
 		font-family: system-ui, sans-serif;
 		--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 		container-type: inline-size;
+		/* What spreads past the field (the chip, the hint) adds nothing to the page's scroll sizes,
+		   where the page could read a name's width. The host's own \`contain\` is the page's to undo. */
+		contain: layout style;
 	}
 	button { font-family: inherit; }
 	.mark {
@@ -438,6 +441,8 @@ const STYLE = `
 // The live region has a host of its own. Inside a mark's host it would go when that host is
 // hidden, and a region that is not rendered is not read.
 const LIVE_STYLE = `
+	/* The page can restyle the host. Its size, and what overflows it, must not follow the text. */
+	.box { width: 1px; height: 1px; overflow: hidden; contain: strict; }
 	.live { font-family: system-ui, sans-serif; }
 	[data-tp-text]::before { content: attr(data-tp-text); }
 `;
@@ -925,7 +930,7 @@ function liveRegion(): { el: HTMLElement; fresh: boolean } | null {
 	host.style.cssText =
 		"position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; pointer-events: none;";
 	const root = host.attachShadow({ mode: "closed" });
-	root.innerHTML = `<span class="live" role="status" aria-live="polite" aria-atomic="true"></span>`;
+	root.innerHTML = `<div class="box"><span class="live" role="status" aria-live="polite" aria-atomic="true"></span></div>`;
 	styleShadow(root, LIVE_STYLE);
 	placeHost(host, deepActiveElement(), null);
 	liveHost = host;
