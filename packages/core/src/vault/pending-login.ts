@@ -1,6 +1,6 @@
 import type { PendingNewLogin } from "../adapters/shell";
 import type { Entry, LoginEntryData } from "../hooks/useVault";
-import { extractHostname } from "./autofill-index";
+import { androidPackageOf, extractHostname } from "./autofill-index";
 
 export interface PendingLoginPlan {
 	/** Logins to add, each with the queue key to remove once it is saved. */
@@ -28,8 +28,15 @@ function sameLogin(
  * site (an app the provider couldn't name) is saved wherever it is. */
 function savedFor(urls: readonly string[], p: PendingNewLogin) {
 	const host = extractHostname(p.url);
+	const app = androidPackageOf(p.url);
 	return (
-		p.url === "" || urls.some((u) => u === p.url || (host !== "" && extractHostname(u) === host))
+		p.url === "" ||
+		urls.some(
+			(u) =>
+				u === p.url ||
+				(host !== "" && extractHostname(u) === host) ||
+				(app !== null && androidPackageOf(u) === app),
+		)
 	);
 }
 

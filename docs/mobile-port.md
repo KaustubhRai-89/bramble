@@ -629,7 +629,7 @@ each capture to its own file under `autofill_pending_saves/` in the app's files 
 (`PendingSave.kt`): named `<millis>-<uuid>.json` so a listing sorts by arrival, written to a
 `.tmp` and renamed, so no reader sees half of one, and excluded from backup and device transfer.
 A capture names the site or app the way a "fill and save" pick would (below): a verified
-browser's `https://<host>`, an app's `androidapp://<package>` under its label, and no URL for an
+browser's `https://<host>`, an app's `android://<cert hash>@<package>` under its label, and no URL for an
 unverified browser. When the app's own site vouches for it (Digital Asset Links, a check still
 current), the capture also carries that `https://` website, so the login works on the site and in
 the app's other release tracks (#393). The site asked is the one the package name's first two parts
@@ -649,12 +649,12 @@ the clear, and so is a `.tmp` a write left behind.
 
 When a pick from the searchable list does not match the fill context and the caller has a
 trustworthy identifier, the provider offers to save it onto the picked entry: a verified
-browser's webDomain (`https://<host>`) or a native caller's package (`androidapp://<package>`,
-Bitwarden's convention). The prompt shows the caller's app label or web host; the OS-verified
+browser's webDomain (`https://<host>`) or a native caller's package and signer
+(`android://<cert hash>@<package>`, see docs/autofill.md). The prompt shows the caller's app label or web host; the OS-verified
 identifier is what gets saved. Browsers off the trusted list get neither a prompt nor package
 matching (a browser's package is not its pages' identity), already-matching entries get no
-prompt, nor does an entry whose `android://` pin rejects the caller's signer (no added URI could
-make it match), and declining ("Just fill") never blocks the fill. On a website an app is showing,
+prompt, an entry whose `android://` pin rejects the caller's signer is offered that signer as well
+(the same app from another store), and declining ("Just fill") never blocks the fill. On a website an app is showing,
 a login already linked to the app is offered that website's `https://<host>` instead
 (`VaultReader.linkToOffer`), since it must match both to be suggested there.
 
@@ -666,8 +666,8 @@ the two whole-vault writes cannot race. Archived or deleted entries and duplicat
 dropped; records sealed under another vault's VEK are re-stashed until that vault is the one
 unlocked. What survives is applied through the ordinary `update` mutation. The Android matcher
 then matches the caller's package against the entry's `androidapp://` / `android://` app ids
-by exact equality, and an `android://<hash>@<package>` pin must additionally match the
-caller's signing certificate (never reversed into a domain; app URIs stay out of the browser
+by exact equality, and an `android://<hash>@<package>` pin must additionally match a
+signing certificate the caller has or had (never reversed into a domain; app URIs stay out of the browser
 index). iOS needs no new matching: the saved `https://` URL flows through the existing
 hostname filter and QuickType identities.
 
@@ -690,7 +690,7 @@ the login it updates) in its own handoff (`autofill_pending_logins.json`
 on Android, `pending-logins.json` in the App Group on iOS) and only then fills; if the queue write
 fails nothing is filled, since a password on the site and saved nowhere locks the user out of the
 new account. The URL is the same identifier "fill and save" would record (`https://<host>` or
-`androidapp://<package>`), empty when there is none; Android adds the app's confirmed website, as
+`android://<cert hash>@<package>`), empty when there is none; Android adds the app's confirmed website, as
 for a capture. A "fill and save" pick still records only the app its prompt names.
 
 Unlike the other handoffs the app never takes this queue: `peekPendingLogins` reads it, each login

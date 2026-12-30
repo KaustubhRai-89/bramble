@@ -24,7 +24,7 @@ interface CurrentTabLogin {
 /** One app/site association a confirmed "fill and save" pick handed over. */
 export interface PendingAssociation {
 	entryId: string;
-	/** `androidapp://<package>` for a native-app caller, `https://<host>` for a web one. */
+	/** `android://<cert hash>@<package>` for a native-app caller, `https://<host>` for a web one. */
 	url: string;
 	/** The friendly name the prompt showed; `url` when the device couldn't resolve one. */
 	label?: string;
@@ -36,7 +36,7 @@ export interface PendingNewLogin {
 	/** Opaque handle for `removePendingLogins`. */
 	key: string;
 	name: string;
-	/** `https://<host>` for a web form, `androidapp://<package>` for an app; empty when unknown. */
+	/** `https://<host>` for a web form, `android://<cert hash>@<package>` for an app; empty when unknown. */
 	url: string;
 	/** The `https://<host>` that vouches for the app in `url`, if one does (Android). */
 	website?: string;

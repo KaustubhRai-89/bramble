@@ -196,10 +196,11 @@ as well (`VaultReader.matches`).
 ### App URIs are not web hosts
 
 An entry's URL list can contain identifiers for a mobile app rather than a
-website. Android's "fill and save" writes `androidapp://com.example`, Bitwarden's convention, and
-importers carry others through verbatim: `android://<cert-hash>@com.example` is Google Password
-Manager's. `isAppUri` recognises them and `extractHostname`
-returns empty for them, so they stay out of the match index.
+website. Android's "fill and save" writes `android://<cert-hash>@com.example`, Google Password
+Manager's convention, and importers carry others through verbatim: `androidapp://com.example` is
+Bitwarden's, and what Bramble 0.43 and older wrote. `isAppUri` recognises them and `extractHostname`
+returns empty for them, so they stay out of the match index. `URL` can't read them: Chromium finds no
+host in an `android:` address, so `appIdFromUri` takes the package by hand.
 
 Before that, the package name was indexed as if it were a hostname:
 `androidapp://se.skanetrafiken.washington` became the "host"
@@ -212,10 +213,28 @@ The browser match index still ignores them; what changed is the Android **native
 matcher: the entry's `androidapp://` / `android://` app ids are projected and a
 native-app caller matches by **exact package equality** (the "fill and save" flow
 records such a URI on a confirmed pick; see docs/mobile-port.md). An
-`android://<hash>@<package>` URL additionally pins the signing cert, and browsers
+`android://<hash>@<package>` URL additionally pins the signing cert (below), and browsers
 off the trusted list get no package matching at all. Unchanged: a package is never
 reversed into a domain, other platforms' schemes are not Android identities, and the
 extension and iOS provider never see app URIs.
+
+### The signing certificate in a linked app
+
+A package name is free for any app to take on a phone that doesn't have the real one, so a link made
+on Android names the app's signer too. The hash is the base64url SHA-512 of the certificate, the
+form Chromium and Google Password Manager use, which every Bramble that matches apps already checks.
+
+- **An app that changed its signing key** still matches: Android gives the whole proven history
+  (`signingCertificateHistory`), and any of it counts. The link names the first certificate, because
+  Android 12 and older can keep the same app under its first key and never see the later one.
+- **The same app from another store** (F-Droid and Google Play sign with different keys) is another
+  signer. The login isn't suggested there until it is picked once, and "Fill and save" then adds that
+  build's own link beside the first. Any link of a package may match. Bramble 0.43 and older read only
+  the last one.
+- **Links saved by name alone** (`androidapp://`) keep matching by name. They are not rewritten: the
+  phone that did it could pin a build the login's other phones don't have. A name beside a certificate
+  for the same package is no way round the certificate.
+- **An app whose certificate can't be read** is saved by name.
 
 ### Linked apps in a login's details
 

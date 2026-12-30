@@ -73,7 +73,7 @@ function parseSave(id: string, text: string, now: number): PendingSave | null {
 		return {
 			id,
 			name: str(d.name) || str(d.host),
-			url: /^(https|androidapp):\/\/./.test(url) ? url : "",
+			url: /^(https|android|androidapp):\/\/./.test(url) ? url : "",
 			...(website.startsWith("https://") ? { website } : {}),
 			username: str(d.username),
 			password: d.password,

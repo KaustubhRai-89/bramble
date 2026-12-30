@@ -84,6 +84,27 @@ describe("planAssociationUpdates", () => {
 		expect(planAssociationUpdates(entries, VAULT, pending)).toHaveLength(0);
 	});
 
+	it("adds another build of a linked app, signed by someone else, and keeps the first", () => {
+		const entries: Entry[] = [login("e1", ["android://AAbb==@com.example.app/"])];
+		const out = planAssociationUpdates(entries, VAULT, [
+			assoc("e1", "android://AAbb==@com.example.app", VAULT, "Example"),
+			assoc("e1", "android://CCdd==@com.example.app", VAULT, "Example"),
+		]);
+		expect(out).toHaveLength(1);
+		expect((out[0]!.data as LoginEntry).urls).toEqual([
+			"android://AAbb==@com.example.app/",
+			"android://CCdd==@com.example.app",
+		]);
+		expect(out[0]!.label).toBe("Example");
+	});
+
+	it("leaves a login linked by the app's name alone, whoever signed the app", () => {
+		const entries: Entry[] = [login("e1", ["androidapp://com.example.app"])];
+		expect(
+			planAssociationUpdates(entries, VAULT, [assoc("e1", "android://AAbb==@com.example.app")]),
+		).toHaveLength(0);
+	});
+
 	it("still adds a plain host URL when the entry only has an exact rule on that host", () => {
 		const entry: LoginEntry = {
 			...(login("e1", ["https://example.com/login"]) as LoginEntry),

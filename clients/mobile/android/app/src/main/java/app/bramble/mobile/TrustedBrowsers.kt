@@ -289,12 +289,16 @@ object TrustedBrowsers {
     internal fun facetCertHash(der: ByteArray): String =
         Base64.getUrlEncoder().encodeToString(MessageDigest.getInstance("SHA-512").digest(der))
 
-    /** DER bytes of a package's current signing certificates; empty if absent or unreadable. */
-    private fun signingCerts(pm: PackageManager, pkg: String): List<ByteArray> =
+    /** DER bytes of a package's current signing certificates, with the ones it changed from if
+     * `withPast`; empty if absent or unreadable. */
+    private fun signingCerts(pm: PackageManager, pkg: String, withPast: Boolean = false): List<ByteArray> =
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val info = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
-                (info.signingInfo?.apkContentsSigners ?: emptyArray()).map { it.toByteArray() }
+                val signing = info.signingInfo
+                // The history is null for an app with several signers, which can't change them.
+                val certs = if (withPast) signing?.signingCertificateHistory else null
+                (certs ?: signing?.apkContentsSigners ?: emptyArray()).map { it.toByteArray() }
             } else {
                 @Suppress("DEPRECATION")
                 val info = pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES)
@@ -311,8 +315,10 @@ object TrustedBrowsers {
     internal fun signingFingerprints(pm: PackageManager, pkg: String): Set<String> =
         signingCerts(pm, pkg).map { certFingerprint(it) }.toSet()
 
-    /** facetCertHash of a package's current signing certificates. */
+    /** facetCertHash of every certificate a package proves is its own: the current one and, after a
+     * key change, the ones before it, oldest first. The first is the same on every phone, though
+     * Android 12 and older keep the app under its first key. */
     @RequiresApi(Build.VERSION_CODES.O)
     internal fun signingCertHashes(pm: PackageManager, pkg: String): Set<String> =
-        signingCerts(pm, pkg).map { facetCertHash(it) }.toSet()
+        signingCerts(pm, pkg, withPast = true).map { facetCertHash(it) }.toSet()
 }

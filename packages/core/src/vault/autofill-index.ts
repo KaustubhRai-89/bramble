@@ -24,22 +24,27 @@ import { explicitUriMatch, isAppUri, type UriMatchable, type UriMatchType } from
 
 export { isAppUri };
 
+// `<scheme>://<certificate hash>@<app>`, the hash on Google's android:// links and Bramble's own. By
+// hand: Chromium's URL finds no host in an android: address.
+const APP_URI = /^[^:]+:\/\/(?:([^@/?#]*)@)?([^@/?#:]+)/;
+
 /**
  * The app identifier in an app URI (`androidapp://com.example` -> `com.example`),
  * or null. Not used for matching; a login's details show it for a linked app.
  * See docs/autofill.md.
  */
 export function appIdFromUri(url: string): string | null {
-	if (!isAppUri(url)) return null;
-	// android:// carries the signing-cert hash as the userinfo part; the package
-	// is the host either way.
-	const host = new URL(url).hostname;
-	return host.length > 0 ? host : null;
+	return (isAppUri(url) && url.trim().match(APP_URI)?.[2]) || null;
 }
 
 /** The Android package a login is linked to, or null for a website or another platform's app. */
 export function androidPackageOf(url: string): string | null {
 	return /^\s*android(app)?:/i.test(url) ? appIdFromUri(url) : null;
+}
+
+/** The signing certificate's hash an `android://<hash>@<package>` link names, or "" for none. */
+export function appCertFromUri(url: string): string {
+	return (androidPackageOf(url) && url.trim().match(APP_URI)?.[1]) || "";
 }
 
 /**

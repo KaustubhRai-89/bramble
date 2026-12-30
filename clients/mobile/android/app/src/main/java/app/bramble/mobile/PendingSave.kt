@@ -16,7 +16,7 @@ import java.util.UUID
 object PendingSave {
     const val DIR = "autofill_pending_saves"
 
-    /** `url` is `https://<host>` for a verified browser, `androidapp://<package>` for an app, else empty.
+    /** `url` is `https://<host>` for a verified browser, VaultReader.appUri for an app, else empty.
      * `website` is the site that vouches for that app, if one does. */
     fun write(context: Context, name: String, url: String, website: String?, username: String, password: String) {
         val now = System.currentTimeMillis()

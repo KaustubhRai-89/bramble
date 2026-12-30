@@ -75,6 +75,20 @@ describe("planPendingLogins", () => {
 		expect(planPendingLogins(entries, [pending("a", app)]).add).toHaveLength(1);
 	});
 
+	it.each([
+		["android://AAbb==@im.collie.app", "androidapp://im.collie.app"],
+		["androidapp://im.collie.app", "android://AAbb==@im.collie.app/"],
+	])("adds nothing when the app's login is saved, however the app is written", (url, saved) => {
+		const entries: Entry[] = [login("e1", { urls: [saved], password: "generated-a" })];
+		expect(planPendingLogins(entries, [pending("a", { url })])).toEqual({
+			add: [],
+			update: [],
+			done: ["a"],
+		});
+		const other = pending("a", { url: "android://AAbb==@im.collie.other" });
+		expect(planPendingLogins(entries, [other]).add).toHaveLength(1);
+	});
+
 	it("never drops a record's website for a later one without it", () => {
 		const url = "androidapp://im.collie.app";
 		const out = planPendingLogins(

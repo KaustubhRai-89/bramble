@@ -23,7 +23,7 @@ class AutofillLogin(
     val totp: String?,
     val hostnames: List<String>,
     val apps: List<String> = emptyList(),
-    val appCertHashes: Map<String, String> = emptyMap(),
+    val appCertHashes: Map<String, Set<String>> = emptyMap(),
     /** "exact" or "subdomain" narrows which pages the login matches; null is the default. */
     val subdomainMatch: String? = null,
     val hostRules: List<String?> = emptyList(),
@@ -352,6 +352,7 @@ object VaultReader {
                         totp = null,
                         hostnames = hostnamesOf(urls),
                         apps = appIdsOf(urls),
+                        appCertHashes = appCertHashesOf(urls),
                         vaultId = vaultId,
                     )
                 )
@@ -414,9 +415,15 @@ object VaultReader {
         return out
     }
 
-    // Cert hashes pinned by android://<hash>@<package> URLs, keyed by package.
-    internal fun appCertHashesOf(urls: List<String>): Map<String, String> {
-        val out = HashMap<String, String>()
+    // How an app is saved: `android://<hash>@<package>`, which another app under the same name
+    // doesn't match. The first hash is the one every phone can prove (TrustedBrowsers.signingCertHashes).
+    fun appUri(packageName: String, certHashes: Set<String>): String =
+        certHashes.firstOrNull()?.let { "android://$it@$packageName" } ?: "androidapp://$packageName"
+
+    // Cert hashes pinned by android://<hash>@<package> URLs, keyed by package. An app from two stores
+    // has two signers, and a login linked to both has both.
+    internal fun appCertHashesOf(urls: List<String>): Map<String, Set<String>> {
+        val out = HashMap<String, MutableSet<String>>()
         for (url in urls) {
             val s = url.trim()
             val schemeEnd = s.indexOf("://")
@@ -427,7 +434,7 @@ object VaultReader {
             val hash = rest.substringBefore('@')
             val pkg = rest.substringAfter('@')
                 .substringBefore('/').substringBefore('?').substringBefore(':')
-            if (hash.isNotEmpty() && pkg.isNotEmpty()) out[pkg] = hash
+            if (hash.isNotEmpty() && pkg.isNotEmpty()) out.getOrPut(pkg) { mutableSetOf() }.add(hash)
         }
         return out
     }
@@ -501,7 +508,7 @@ object VaultReader {
     ): Boolean {
         if (callerPackage.isEmpty() || callerPackage !in login.apps) return false
         val pinned = login.appCertHashes[callerPackage] ?: return true
-        return callerCertHashes.contains(pinned)
+        return callerCertHashes.any { it in pinned }
     }
 
     fun matches(
@@ -515,8 +522,9 @@ object VaultReader {
     /** What "fill and save" adds to a login: the site or app asking, or the website that app is showing. */
     enum class Link { CALLER, PAGE_IN_APP }
 
-    // What to offer to add to a non-matching pick, if anything. Nothing for an entry that lists the
-    // caller's package and fails its android:// pin, which no added URI can override.
+    // What to offer to add to a non-matching pick, if anything. An entry pinned to another signer of
+    // the caller's package takes this one too, unless the caller's signer can't be read: a URI
+    // without one can't override a pin.
     fun linkToOffer(
         login: AutofillLogin,
         requestedHosts: List<String>,
@@ -526,7 +534,9 @@ object VaultReader {
     ): Link? = when {
         matches(login, requestedHosts, callerPackage, callerCertHashes, pageInApp) -> null
         callerPackage == null || callerPackage !in login.apps -> Link.CALLER
-        !pageInApp.isNullOrEmpty() && matchesApp(login, callerPackage, callerCertHashes) -> Link.PAGE_IN_APP
+        !matchesApp(login, callerPackage, callerCertHashes) ->
+            if (callerCertHashes.isEmpty()) null else Link.CALLER
+        !pageInApp.isNullOrEmpty() -> Link.PAGE_IN_APP
         else -> null
     }
 

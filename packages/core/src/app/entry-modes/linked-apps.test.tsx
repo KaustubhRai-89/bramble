@@ -137,20 +137,31 @@ describe("the login editor", () => {
 		);
 	}
 
-	it("labels a linked app as one", async () => {
+	const show = async (urls: string[]) => {
 		const shell = { getCurrentTabOrigin: async () => null };
 		await act(async () => {
 			render(
 				<I18nProvider i18n={i18n}>
 					<PlatformProvider platform={{ shell } as unknown as Platform}>
-						<Host urls={["https://bsky.app", BLUESKY]} />
+						<Host urls={urls} />
 					</PlatformProvider>
 				</I18nProvider>,
 			);
 		});
+	};
+
+	it("labels a linked app as one", async () => {
+		await show(["https://bsky.app", BLUESKY]);
 		expect((screen.getByLabelText("Website URL") as HTMLInputElement).value).toBe(
 			"https://bsky.app",
 		);
 		expect((screen.getByLabelText("Linked app") as HTMLInputElement).value).toBe(BLUESKY);
+	});
+
+	it("names the app when a certificate comes first in its address", async () => {
+		await show(["android://AAbb==@xyz.blueskyweb.app"]);
+		expect(
+			(screen.getByLabelText("Linked app: xyz.blueskyweb.app") as HTMLInputElement).value,
+		).toBe("android://AAbb==@xyz.blueskyweb.app");
 	});
 });

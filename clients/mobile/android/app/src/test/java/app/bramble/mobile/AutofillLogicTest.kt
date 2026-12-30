@@ -343,10 +343,11 @@ class AutofillLogicTest {
     @Test
     fun `appCertHashesOf collects the pins of android URLs only, keyed by package`() {
         assertEquals(
-            mapOf("com.example.app" to "AABB", "com.other.app" to "CCDD"),
+            mapOf("com.example.app" to setOf("AABB", "EEFF"), "com.other.app" to setOf("CCDD")),
             VaultReader.appCertHashesOf(
                 listOf(
                     "android://AABB@com.example.app",
+                    "android://EEFF@com.example.app/",
                     "ANDROID://CCDD@com.other.app/ignored",
                     "androidapp://com.pinless.app", // Bitwarden's form carries no pin
                     "android://hashless@...".replace("hashless@", ""), // malformed, skipped
@@ -366,7 +367,7 @@ class AutofillLogicTest {
             "id-1", "Instagram", "me@x.y", "pw", null,
             listOf("instagram.com"),
             listOf("com.instagram.android"),
-            mapOf("com.instagram.android" to pin),
+            mapOf("com.instagram.android" to setOf(pin)),
         )
         assertTrue(VaultReader.matchesApp(pinned, "com.instagram.android", setOf(pin)))
         // A same-package impostor with a different certificate does not match.
@@ -375,6 +376,8 @@ class AutofillLogicTest {
         assertFalse(VaultReader.matchesApp(pinned, "com.instagram.android"))
         assertFalse(VaultReader.matchesApp(pinned, "com.instagram.android", setOf(pin.lowercase())))
         assertFalse(VaultReader.matchesApp(pinned, "com.instagram.android", setOf("$pin==")))
+        // An app that changed its signing key still proves the one it was saved with.
+        assertTrue(VaultReader.matchesApp(pinned, "com.instagram.android", linkedSetOf(pin, impostor)))
         // Unpinned (androidapp:// or a hashless android://) stays package-only.
         val unpinned = AutofillLogin(
             "id-2", "Instagram", "me@x.y", "pw", null,
@@ -407,14 +410,57 @@ class AutofillLogicTest {
         assertEquals(VaultReader.Link.CALLER, VaultReader.linkToOffer(hostOnly, emptyList(), null))
         val pinned = AutofillLogin(
             "id-1", "Instagram", "me@x.y", "pw", null,
-            listOf("instagram.com"), listOf(pkg), mapOf(pkg to pin),
+            listOf("instagram.com"), listOf(pkg), mapOf(pkg to setOf(pin)),
         )
         assertNull(VaultReader.linkToOffer(pinned, emptyList(), pkg, setOf(pin)))
-        // A different signer fails the pin; an androidapp:// URI can't fix that, so no prompt.
-        assertNull(VaultReader.linkToOffer(pinned, emptyList(), pkg, setOf(fdroid)))
-        assertNull(VaultReader.linkToOffer(pinned, emptyList(), pkg, setOf(fdroid), "instagram.com"))
+        // Another build of the app, from another store, is linked by its own certificate.
+        assertEquals(VaultReader.Link.CALLER, VaultReader.linkToOffer(pinned, emptyList(), pkg, setOf(fdroid)))
+        assertEquals(
+            VaultReader.Link.CALLER,
+            VaultReader.linkToOffer(pinned, emptyList(), pkg, setOf(fdroid), "instagram.com"),
+        )
+        // One whose certificate can't be read has nothing to add that would match.
+        assertNull(VaultReader.linkToOffer(pinned, emptyList(), pkg))
         // A page that can't be told has no address to add.
         assertNull(VaultReader.linkToOffer(pinned, emptyList(), pkg, setOf(pin), ""))
+    }
+
+    @Test
+    fun `an app is saved with its signing certificate, and the saved link matches that app only`() {
+        val pkg = "com.instagram.android"
+        val play = TrustedBrowsers.facetCertHash("play build".toByteArray())
+        val fdroid = TrustedBrowsers.facetCertHash("f-droid build".toByteArray())
+        val uri = VaultReader.appUri(pkg, setOf(play))
+        assertEquals("android://$play@$pkg", uri)
+        fun linked(vararg urls: String) = AutofillLogin(
+            "id-1", "Instagram", "me@x.y", "pw", null, emptyList(),
+            VaultReader.appIdsOf(urls.toList()), VaultReader.appCertHashesOf(urls.toList()),
+        )
+        assertTrue(VaultReader.matchesApp(linked(uri), pkg, setOf(play)))
+        assertFalse(VaultReader.matchesApp(linked(uri), pkg, setOf(fdroid)))
+        val both = linked(uri, VaultReader.appUri(pkg, setOf(fdroid)))
+        assertTrue(VaultReader.matchesApp(both, pkg, setOf(play)))
+        assertTrue(VaultReader.matchesApp(both, pkg, setOf(fdroid)))
+        // A certificate that can't be read leaves the name alone, as saved links have been.
+        assertEquals("androidapp://$pkg", VaultReader.appUri(pkg, emptySet()))
+        assertTrue(VaultReader.matchesApp(linked("androidapp://$pkg"), pkg, setOf(fdroid)))
+    }
+
+    @Test
+    fun `an app that changed its signing key is saved under its first one`() {
+        // Android 12 and older keep the first key, newer versions the last: both can prove the first.
+        val pkg = "com.example.app"
+        val first = TrustedBrowsers.facetCertHash("first key".toByteArray())
+        val second = TrustedBrowsers.facetCertHash("second key".toByteArray())
+        val saved = VaultReader.appUri(pkg, linkedSetOf(first, second))
+        assertEquals("android://$first@$pkg", saved)
+        val login = AutofillLogin(
+            "id-1", "Example", "me@x.y", "pw", null, emptyList(),
+            listOf(pkg), VaultReader.appCertHashesOf(listOf(saved)),
+        )
+        assertTrue(VaultReader.matchesApp(login, pkg, setOf(first)))
+        assertTrue(VaultReader.matchesApp(login, pkg, linkedSetOf(first, second)))
+        assertFalse(VaultReader.matchesApp(login, pkg, setOf(second)))
     }
 
     @Test

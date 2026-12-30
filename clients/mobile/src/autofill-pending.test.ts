@@ -70,9 +70,18 @@ describe("pendingAutofillSaves", () => {
 		at(4, "shop.test");
 		at(5, 7);
 		at(6, "evil:https://shop.test");
+		at(7, "android://AAbb==@com.shop.app");
 		const all = await pendingAutofillSaves();
-		expect(all.map((s) => s.url)).toEqual(["androidapp://com.shop.app", "", "", "", "", ""]);
-		expect(all.map((s) => s.name)).toEqual(Array(6).fill("Shop"));
+		expect(all.map((s) => s.url)).toEqual([
+			"androidapp://com.shop.app",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"android://AAbb==@com.shop.app",
+		]);
+		expect(all.map((s) => s.name)).toEqual(Array(7).fill("Shop"));
 	});
 
 	// A capture an older build left, from before the update.

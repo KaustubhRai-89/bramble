@@ -34,12 +34,15 @@ test("a login's linked app shows its icon and name, and opens", async ({ page })
 			`androidapp://${CLOCK}`,
 			"androidapp://com.example.gone",
 			"iosapp://com.example.phone",
+			// Named by its certificate too, as "Fill and save" saves one. WebView's URL reads no host in it.
+			"android://AAbb_-==@com.example.signed",
 		];
 		for (const url of urls) {
 			await page.getByRole("button", { name: "Add URL" }).click();
 			await page.getByLabel("Website URL", { exact: true }).last().fill(url);
 		}
 		await expect(page.getByLabel("Linked app", { exact: true })).toHaveCount(3);
+		await expect(page.getByLabel("Linked app: com.example.signed", { exact: true })).toBeVisible();
 		await page.getByRole("button", { name: /Save Login/i }).click();
 		await savedToList(page);
 		await page.getByText("Alarm", { exact: true }).first().click();
@@ -47,6 +50,7 @@ test("a login's linked app shows its icon and name, and opens", async ({ page })
 		await expect(page.getByText("Linked apps", { exact: true })).toBeVisible();
 		await expect(page.getByText("com.example.gone", { exact: true })).toBeVisible();
 		await expect(page.getByText("com.example.phone", { exact: true })).toBeVisible();
+		await expect(page.getByText("com.example.signed", { exact: true })).toBeVisible();
 		const open = page.getByRole("button", { name: /^Open Clock$/ });
 		await expect(open).toBeVisible();
 		await expect(page.getByRole("button", { name: /^Open / })).toHaveCount(1);

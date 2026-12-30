@@ -47,7 +47,12 @@ import { generate } from "../../util/password-gen";
 import { isWeakScore, type StrengthScore } from "../../util/password-strength";
 import { classifyScannedQr, parseTotp, type QrScanFailure, totpAt } from "../../util/totp";
 import { isWebsite, launchableUrl, websiteParts } from "../../util/url";
-import { extractHostname, isAppUri } from "../../vault/autofill-index";
+import {
+	appCertFromUri,
+	appIdFromUri,
+	extractHostname,
+	isAppUri,
+} from "../../vault/autofill-index";
 import { isReservedRpId } from "../../vault/reserved-rp";
 import { acceptedRisks, openRisks } from "../../vault/risk-acceptance";
 import {
@@ -576,7 +581,11 @@ function LoginFields({ initialBreach }: EntryFieldsProps) {
 										<>
 											<div className="flex-1 min-w-0">
 												<TextField
-													label={t`Linked app`}
+													label={
+														appCertFromUri(value)
+															? `${t`Linked app`}: ${appIdFromUri(value)}`
+															: t`Linked app`
+													}
 													type="url"
 													autoComplete="off"
 													startAdornment={<Smartphone className="w-4 h-4" />}

@@ -535,7 +535,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
 
     private fun showAssociationPrompt(login: AutofillLogin, uri: String, label: String) {
         val message = getString(
-            if (uri.startsWith("androidapp://")) R.string.af_assoc_message_app else R.string.af_assoc_message_web,
+            if (VaultReader.appIdsOf(listOf(uri)).isNotEmpty()) R.string.af_assoc_message_app else R.string.af_assoc_message_web,
             label,
             login.displayTitle(this),
         )

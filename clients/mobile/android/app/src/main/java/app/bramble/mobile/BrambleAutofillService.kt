@@ -97,7 +97,7 @@ class BrambleAutofillService : AutofillService() {
         val callerCerts =
             if (matchPackage != null) TrustedBrowsers.signingCertHashes(packageManager, matchPackage)
             else emptySet()
-        val association = associationFor(parsed, trustedBrowser, browserApp, pageInApp)
+        val association = associationFor(parsed, trustedBrowser, browserApp, callerCerts, pageInApp)
         // Page-side diagnostics only (field counts + the page's own domain/package). Never
         // logs vault data.
         Log.d(
@@ -358,12 +358,13 @@ class BrambleAutofillService : AutofillService() {
     private class Association(val uri: String, val label: String, val pageInApp: String? = null)
 
     // A verified browser vouches for its webDomain; any other caller's identity is its
-    // package. The label is display only (the app's own name / the host); what lands on the
-    // entry is the OS-verified package.
+    // package and signing certificate. The label is display only (the app's own name / the host);
+    // what lands on the entry is what the OS verified.
     private fun associationFor(
         parsed: ParsedStructure,
         trustedBrowser: Boolean,
         browserApp: Boolean,
+        callerCerts: Set<String>,
         pageInApp: String?,
     ): Association? {
         if (browserApp) {
@@ -379,7 +380,7 @@ class BrambleAutofillService : AutofillService() {
         } catch (e: Exception) {
             pkg
         }
-        return Association("androidapp://$pkg", label, pageInApp)
+        return Association(VaultReader.appUri(pkg, callerCerts), label, pageInApp)
     }
 
     // The user confirmed "Save to Bramble?". Capture the submitted username + password and
@@ -405,7 +406,8 @@ class BrambleAutofillService : AutofillService() {
                         DigitalAssetLinks.verifiedDomainsFor(this, parsed.packageName), parsed.origin,
                     )
                     val pageInApp = if (ownScreen) null else parsed.fieldHost
-                    val site = associationFor(parsed, trustedBrowser, browserApp, pageInApp)
+                    val callerCerts = TrustedBrowsers.signingCertHashes(packageManager, parsed.packageName ?: "")
+                    val site = associationFor(parsed, trustedBrowser, browserApp, callerCerts, pageInApp)
                     // A website's login typed in an app is the website's, not the app's.
                     val name = pageInApp ?: site?.label ?: parsed.packageName ?: ""
                     val website =

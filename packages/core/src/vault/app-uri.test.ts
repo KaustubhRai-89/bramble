@@ -1,7 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { androidPackageOf, appIdFromUri, extractHostname, isAppUri } from "./autofill-index";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	androidPackageOf,
+	appCertFromUri,
+	appIdFromUri,
+	extractHostname,
+	isAppUri,
+} from "./autofill-index";
 
-// Issue #46, second half. Bramble never writes these; importers carry them
+// Issue #46, second half. Android writes these, and importers carry them
 // through verbatim (androidapp:// is Bitwarden's convention, android:// is
 // Google Password Manager's). Before this, extractHostname handed back the
 // reverse-DNS package name as if it were a web host, so an imported entry put
@@ -100,5 +106,32 @@ describe("androidPackageOf", () => {
 		"androidapp:",
 	])("is null for %s", (url) => {
 		expect(androidPackageOf(url)).toBeNull();
+	});
+});
+
+describe("appCertFromUri", () => {
+	it("is the certificate an android link names", () => {
+		expect(appCertFromUri("android://AAbb_-==@com.example.app/")).toBe("AAbb_-==");
+	});
+
+	it.each([
+		REPORTED,
+		"android://com.example.app",
+		"iosapp://x@com.example.app",
+		"https://a@b.test",
+	])("is empty for %s", (url) => {
+		expect(appCertFromUri(url)).toBe("");
+	});
+});
+
+describe("in Chromium, whose URL gives an android: address no host", () => {
+	afterEach(() => vi.restoreAllMocks());
+
+	it("still reads the package and the certificate", () => {
+		vi.spyOn(URL.prototype, "hostname", "get").mockReturnValue("");
+		vi.spyOn(URL.prototype, "username", "get").mockReturnValue("");
+		expect(androidPackageOf("android://AAbb==@com.example.app")).toBe("com.example.app");
+		expect(appCertFromUri("android://AAbb==@com.example.app")).toBe("AAbb==");
+		expect(appIdFromUri(REPORTED)).toBe("se.skanetrafiken.washington");
 	});
 });
