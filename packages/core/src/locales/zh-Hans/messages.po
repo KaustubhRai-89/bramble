@@ -1996,6 +1996,7 @@ msgstr "无法连接桌面应用。"
 msgid "Could not sync with the desktop app."
 msgstr "无法与桌面应用同步。"
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't archive this entry. Try again."
 msgstr "无法归档此条目。请重试。"
@@ -2066,6 +2067,7 @@ msgstr "无法移除。它已发生变化：请重新查看。"
 msgid "Couldn't restore this backup."
 msgstr "无法恢复此备份。"
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't restore this entry. Try again."
 msgstr "无法恢复此条目。请重试。"

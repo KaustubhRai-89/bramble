@@ -2470,6 +2470,7 @@ msgstr "Impossibile raggiungere l'app desktop."
 msgid "Could not sync with the desktop app."
 msgstr "Impossibile sincronizzare con l'app desktop."
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't archive this entry. Try again."
 msgstr "Impossibile archiviare questa voce. Riprovare."
@@ -2540,6 +2541,7 @@ msgstr "Non è stato possibile rimuoverlo. È cambiato: controlli di nuovo."
 msgid "Couldn't restore this backup."
 msgstr "Impossibile ripristinare questo backup."
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't restore this entry. Try again."
 msgstr "Impossibile ripristinare questa voce. Riprovare."

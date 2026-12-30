@@ -11,6 +11,7 @@ import { type RosterPayload, removedKeys } from "../../../../sync/roster";
 import { OldPasswordError, UnrecognizedDeviceError } from "../../../../sync/sync-enrollment";
 import { syncKeyFor } from "../../../../sync/sync-keys";
 import { relayOrDefault } from "../../../../sync/transport/relay-url";
+import { errorMessage } from "../../../../util/error-message";
 import { formatDate } from "../../../../util/format-date";
 import { isVaultEmpty, readVaultContents } from "../../../../vault/vault-empty";
 import { displayLabel } from "../../../../vault/vault-registry";
@@ -270,6 +271,8 @@ export function BrowserPairingSection() {
 			}
 			setGateOpen(false);
 			setGatePassword("");
+		} catch (e) {
+			setGateError(errorMessage(e));
 		} finally {
 			setGateBusy(false);
 		}

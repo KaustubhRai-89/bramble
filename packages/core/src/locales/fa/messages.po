@@ -1996,6 +1996,7 @@ msgstr "دسترسی به برنامه دسکتاپ ممکن نشد."
 msgid "Could not sync with the desktop app."
 msgstr "همگام‌سازی با برنامه دسکتاپ ممکن نشد."
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't archive this entry. Try again."
 msgstr "بایگانی این مورد ممکن نشد. دوباره تلاش کنید."
@@ -2066,6 +2067,7 @@ msgstr "حذف آن ممکن نشد. تغییر کرده است؛ دوباره �
 msgid "Couldn't restore this backup."
 msgstr "بازیابی این نسخه پشتیبان ممکن نشد."
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't restore this entry. Try again."
 msgstr "بازیابی این مورد ممکن نشد. دوباره تلاش کنید."

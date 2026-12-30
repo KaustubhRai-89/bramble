@@ -23,6 +23,8 @@ const h = vi.hoisted(() => ({
 	syncing: [] as string[],
 	/** Arming the invite waits on this, as deriving the admission key does in the app. */
 	armed: Promise.resolve() as Promise<void>,
+	/** What checking the master password rejects with, when it should. */
+	checkFails: null as unknown,
 	/** How many times preparing the invite fails before it works. */
 	inviteFailures: 0,
 	group: undefined as unknown,
@@ -38,7 +40,10 @@ vi.mock("../../../../hooks/useVault", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../../../../hooks/useVault")>()),
 	useVault: () => ({ hasPasswordSlot: true, entries: h.entries, files: [] }),
 	useVaultActions: () => ({
-		verifyMasterPassword: async () => true,
+		verifyMasterPassword: async () => {
+			if (h.checkFails) throw h.checkFails;
+			return true;
+		},
 		inviteDevice: async () => {
 			if (h.inviteFailures > 0) {
 				h.inviteFailures--;
@@ -134,6 +139,7 @@ afterEach(() => {
 	h.syncing = [];
 	h.onSyncEvent = null;
 	h.armed = Promise.resolve();
+	h.checkFails = null;
 	h.inviteFailures = 0;
 	h.group = undefined;
 });
@@ -265,6 +271,20 @@ describe("connecting a browser by emoji", () => {
 		expect(h.calls).toContain("cancelWindow");
 		expect(screen.queryByText(/press link/i)).toBeNull();
 
+		fireEvent.click(screen.getByRole("button", { name: /^continue$/i }));
+		expect(await screen.findByText("Press Link in your browser")).toBeTruthy();
+	});
+
+	// The desktop's shell rejects with a plain string, not an Error.
+	it("says why when the password can't be checked, and Continue tries again", async () => {
+		h.checkFails = "Input/output error (os error 5)";
+		mount();
+		fireEvent.click(await screen.findByRole("button", { name: /^connect a browser$/i }));
+		fireEvent.change(screen.getByLabelText(/master password/i), { target: { value: "pw" } });
+		fireEvent.click(screen.getByRole("button", { name: /^continue$/i }));
+		expect(await screen.findByText("Input/output error (os error 5)")).toBeTruthy();
+
+		h.checkFails = null;
 		fireEvent.click(screen.getByRole("button", { name: /^continue$/i }));
 		expect(await screen.findByText("Press Link in your browser")).toBeTruthy();
 	});

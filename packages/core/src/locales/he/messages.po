@@ -1996,6 +1996,7 @@ msgstr "לא ניתן היה להתחבר לאפליקציית שולחן העב
 msgid "Could not sync with the desktop app."
 msgstr "לא ניתן היה לבצע סנכרון עם אפליקציית שולחן העבודה."
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't archive this entry. Try again."
 msgstr "לא ניתן היה להעביר את הפריט לארכיון. יש לנסות שוב."
@@ -2066,6 +2067,7 @@ msgstr "לא ניתן היה להסיר. משהו השתנה: יש לבדוק ש
 msgid "Couldn't restore this backup."
 msgstr "לא ניתן היה לשחזר את הגיבוי הזה."
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't restore this entry. Try again."
 msgstr "לא ניתן היה לשחזר את הפריט. יש לנסות שוב."

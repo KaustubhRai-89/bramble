@@ -2470,6 +2470,7 @@ msgstr "No se pudo conectar con la aplicación de escritorio."
 msgid "Could not sync with the desktop app."
 msgstr "No se pudo sincronizar con la aplicación de escritorio."
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't archive this entry. Try again."
 msgstr "No se pudo archivar esta entrada. Inténtelo de nuevo."
@@ -2540,6 +2541,7 @@ msgstr "No se pudo eliminar. Ha cambiado: revíselo."
 msgid "Couldn't restore this backup."
 msgstr "No se pudo restaurar esta copia de seguridad."
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't restore this entry. Try again."
 msgstr "No se pudo restaurar esta entrada. Inténtelo de nuevo."

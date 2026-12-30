@@ -2466,6 +2466,7 @@ msgstr "ডেস্কটপ অ্যাপের সাথে কানেক
 msgid "Could not sync with the desktop app."
 msgstr "ডেস্কটপ অ্যাপের সাথে সিঙ্ক করা যায়নি।"
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't archive this entry. Try again."
 msgstr "এই এন্ট্রিটি আর্কাইভ করা যায়নি। আবার চেষ্টা করুন।"
@@ -2536,6 +2537,7 @@ msgstr "এটি সরানো যায়নি। এটি পরিব�
 msgid "Couldn't restore this backup."
 msgstr "এই ব্যাকআপটি রিস্টোর করা যায়নি।"
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't restore this entry. Try again."
 msgstr "এই এন্ট্রিটি পুনরুদ্ধার করা যায়নি। আবার চেষ্টা করুন।"

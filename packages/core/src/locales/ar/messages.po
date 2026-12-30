@@ -1996,6 +1996,7 @@ msgstr "تعذّر الوصول إلى تطبيق سطح المكتب."
 msgid "Could not sync with the desktop app."
 msgstr "تعذّر المزامنة مع تطبيق سطح المكتب."
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't archive this entry. Try again."
 msgstr "تعذّر أرشفة هذا العنصر. حاول مرة أخرى."
@@ -2066,6 +2067,7 @@ msgstr "تعذّر حذفه. لقد تغيّر: تحقق مرة أخرى."
 msgid "Couldn't restore this backup."
 msgstr "تعذّرت استعادة هذه النسخة الاحتياطية."
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't restore this entry. Try again."
 msgstr "تعذّرت استعادة هذا العنصر. حاول مجددًا."

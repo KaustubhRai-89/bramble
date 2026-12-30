@@ -1996,6 +1996,7 @@ msgstr "Не удалось связаться с настольным прил�
 msgid "Could not sync with the desktop app."
 msgstr "Не удалось синхронизироваться с настольным приложением."
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't archive this entry. Try again."
 msgstr "Не удалось архивировать эту запись. Повторите попытку."
@@ -2066,6 +2067,7 @@ msgstr "Не удалось удалить. Данные изменились: �
 msgid "Couldn't restore this backup."
 msgstr "Не удалось восстановить эту резервную копию."
 
+#: packages/core/src/app/routes/EntryDetailRoute.tsx
 #: packages/core/src/app/routes/VaultHomeRoute.tsx
 msgid "Couldn't restore this entry. Try again."
 msgstr "Не удалось восстановить эту запись. Повторите попытку."
