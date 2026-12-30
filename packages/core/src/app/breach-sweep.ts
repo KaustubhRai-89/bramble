@@ -14,10 +14,10 @@ export const SWEEP_ATTEMPTS = 3;
 const SLEPT_MS = 5_000;
 
 /**
- * A random wait, so someone watching the network can't tell from the checks when the vault was
- * opened or how much is in it. Waits like these (exponential) have no usual length, and as many
- * checks get done over many short sessions as over a long one. One the device slept through would
- * end as it wakes, so it starts over.
+ * A random wait, so the checks don't show someone watching the network the moment the vault was
+ * opened. Waits like these (exponential) have no usual length, and as many checks get done over
+ * many short sessions as over a long one. One the device slept through would end as it wakes, so
+ * it starts over.
  */
 export async function backgroundWait(): Promise<void> {
 	for (;;) {
