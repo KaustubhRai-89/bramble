@@ -30,4 +30,5 @@ Abra una aplicación directamente desde su inicio de sesión.
 - Una llave de seguridad que añada en un dispositivo ahora desbloquea su caja fuerte en todos sus dispositivos sincronizados.
 - Las llaves de seguridad que desbloquean Bramble están mejor protegidas. Las anteriores siguen funcionando. Para sustituir una, elija Añadir de nuevo en Configuración → Seguridad.
 - Cambiar la clave de una caja fuerte con «Rotar secreto» o «Volver a emparejar» mientras Bramble está guardando o sincronizando ya no oculta elementos ni daña los archivos adjuntos.
+- Ahora, un PDF dañado que adjunte se conserva tal cual. Antes, limpiar sus metadatos podía dejar en blanco una página o una imagen.
 - Varias correcciones y mejoras de la interfaz.

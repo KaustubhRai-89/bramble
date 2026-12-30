@@ -34,4 +34,5 @@ Mover entradas entre cajas fuertes es más fiable.
 - Las llaves que desbloquean Bramble (Touch ID, Windows Hello o una llave de seguridad) están mejor protegidas. Las anteriores siguen funcionando. Para sustituir una, elija Añadir de nuevo en Configuración → Seguridad.
 - El icono de Bramble en un campo ahora abre la lista de inicios de sesión en los cuadros emergentes de inicio de sesión que antes bloqueaban el clic.
 - Cambiar la clave de una caja fuerte con «Rotar secreto» o «Volver a emparejar» mientras Bramble está guardando o sincronizando ya no oculta elementos ni daña los archivos adjuntos.
+- Ahora, un PDF dañado que adjunte se conserva tal cual. Antes, limpiar sus metadatos podía dejar en blanco una página o una imagen.
 - Varias correcciones y mejoras de la interfaz.

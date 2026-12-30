@@ -141,8 +141,9 @@ scan data, movie samples and page content can't change. A PDF rewrite is the exc
   the fixture's fake location, names and device, and find none.
 - **Verify, or keep the original.** The scrubbed copy is planned again, and must come back `Clean`.
   ZIP-based files must also list the same entries with the same CRCs apart from the metadata parts
-  and images rewritten on purpose; a PDF must have the same page count and byte-identical page
-  content streams. Any failure is `Kept(Unreadable)`, and the original is attached.
+  and images rewritten on purpose; a PDF must have the same page count, byte-identical page content
+  streams, and every other stream as it was, apart from those images. Any failure is
+  `Kept(Unreadable)`, and the original is attached.
 - **No panics.** These are parsers of untrusted input. The module denies `clippy::indexing_slicing`,
   `unwrap_used`, `expect_used` and `panic`, and every length is checked arithmetic. A truncation
   and bit-flip sweep over every fixture must end in an outcome, never a panic. Native callers also
@@ -152,8 +153,14 @@ scan data, movie samples and page content can't change. A PDF rewrite is the exc
   `META-INF/documentsignatures.xml`. Encrypted: a PDF with `/Encrypt`.
 - **What the parser skipped is a refusal.** The PDF parser logs an object it can't read and carries
   on, so a rewrite would drop it, and verification, which uses the same parser on both sides, can't
-  see that. Every object the cross-reference table lists as in use must have loaded, or the file
-  is kept as it is.
+  see that. It is as quiet about a stream whose length it can't tell, which it loads empty, about a
+  last save it can't follow, where it goes by the one before, and about an object it can't read
+  while an object stream has an older copy, which it takes instead. So every object the
+  cross-reference table lists as in use must have loaded, in its newest version, every object stream
+  must unpack to what went in, every stream reach its `endstream`, and there must be as many pages
+  as the document says, each with its content. Nothing the document refers to may be in the file
+  unread. Otherwise the file is kept as it is. A reference to an object that was deleted, or was
+  never there, is fine.
 - **Orientation survives.** A photo whose EXIF says "rotate 90°" would show sideways without it, so
   where EXIF is removed, a minimal EXIF holding only `Orientation` is written back when it wasn't 1.
   Nothing else in it.

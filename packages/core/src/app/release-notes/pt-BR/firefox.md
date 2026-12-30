@@ -36,4 +36,5 @@ Tocar para desbloquear funciona no primeiro clique.
 - As chaves que desbloqueiam o Bramble (Touch ID, Windows Hello ou uma chave de segurança) têm melhor proteção. As mais antigas continuam funcionando. Para substituir uma, escolha Adicionar novamente em Configurações → Segurança.
 - O ícone do Bramble em um campo agora abre a lista de logins em caixas pop-up de login que antes bloqueavam o clique.
 - Alterar a chave de um cofre com “Rotacionar segredo” ou “Parear novamente” enquanto o Bramble está salvando ou sincronizando não oculta mais itens nem danifica anexos.
+- Agora, um PDF danificado que você anexa é mantido como está. Antes, remover seus metadados podia deixar uma página ou uma imagem em branco.
 - Várias correções e melhorias na interface.

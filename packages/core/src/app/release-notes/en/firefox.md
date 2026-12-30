@@ -38,4 +38,5 @@ Tap to unlock works on the first click.
 - Adding a device is simpler: choose Phone or Computer, then follow three steps.
 - Add a vault now asks first whether to create a vault, join a device, or restore or import.
 - Changing a vault's key with Rotate secret or Pair again while Bramble is saving or syncing no longer hides items or breaks attachments.
+- A damaged PDF you attach is now kept as it is. Before, scrubbing its metadata could leave a page or picture blank.
 - Various fixes and UI improvements.

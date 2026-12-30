@@ -27,4 +27,5 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - As chaves de segurança que desbloqueiam o Bramble estão mais protegidas. As mais antigas continuam funcionando. Para substituir uma, escolha “Adicionar novamente” em Configurações → Segurança.
 - Um backup agendado que não pôde ser enviado não aparece mais como concluído. Agora o Bramble informa o motivo e tenta novamente.
 - Alterar a chave de um cofre com “Rotacionar segredo” ou “Parear novamente” enquanto o Bramble está salvando ou sincronizando não oculta mais itens nem danifica anexos.
+- Agora, um PDF danificado que você anexa é mantido como está. Antes, remover seus metadados podia deixar uma página ou uma imagem em branco.
 - Várias correções e melhorias na interface.

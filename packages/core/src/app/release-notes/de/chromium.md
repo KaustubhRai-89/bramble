@@ -34,4 +34,5 @@ Das Verschieben von Einträgen zwischen Tresoren ist zuverlässiger.
 - Schlüssel, die Bramble entsperren (Touch ID, Windows Hello oder ein Sicherheitsschlüssel), sind besser geschützt. Ältere funktionieren weiterhin. Um einen zu ersetzen, wählen Sie „Erneut hinzufügen“ in Einstellungen → Sicherheit.
 - Das Bramble-Symbol in einem Feld öffnet die Login-Liste jetzt auch in Pop-up-Anmeldemasken, die den Klick bisher blockiert haben.
 - Das Ändern des Schlüssels eines Tresors mit „Geheimnis rotieren“ oder „Erneut koppeln“, während Bramble speichert oder synchronisiert, blendet keine Elemente mehr aus und beschädigt keine Anhänge mehr.
+- Ein beschädigtes PDF, das Sie anhängen, wird jetzt unverändert beibehalten. Zuvor konnte das Bereinigen seiner Metadaten dazu führen, dass eine Seite oder ein Bild leer bleibt.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.
