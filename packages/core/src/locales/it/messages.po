@@ -574,7 +574,7 @@ msgstr "{who} vuole usare le sue chiavi SSH"
 #. placeholder {0}: shown.imported.length
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "<0>{0}</0> items ready to import"
-msgstr "{0} elementi pronti per l'importazione"
+msgstr "<0>{0}</0> elementi pronti per l'importazione"
 
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 #~ msgid "$2 a month"

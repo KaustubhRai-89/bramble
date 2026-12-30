@@ -126,12 +126,13 @@ export async function chat(system, user) {
 	return content.replace(/<think>[\s\S]*?<\/think>/g, "");
 }
 
-// Placeholders that must survive translation unchanged: {x}, %@, %lld, %s, %1$s, etc.
+// Placeholders that must survive translation unchanged: {x}, %@, %lld, %s, %1$s, etc., and the
+// tags that stand for an element, a link or a button among them (<0>, </0>, <1/>).
 // The braced form is deliberately identifier-only, so the inner text of an ICU plural
 // ("{# selected}") reads as translatable copy rather than as a placeholder to preserve. So does a
 // branch that is one word ("one {Supprimer}").
 const PLACEHOLDER =
-	/(?<!\b(?:zero|one|two|few|many|other)\s*|=\d+\s*)\{\s*[\w.$]+\s*\}|%[0-9]*\$?[@a-z]+/gi;
+	/(?<!\b(?:zero|one|two|few|many|other)\s*|=\d+\s*)\{\s*[\w.$]+\s*\}|%[0-9]*\$?[@a-z]+|<\/?\d+\/?>/gi;
 // Which placeholders, not how often: a language with more plural branches than English (Russian's
 // few and many) repeats a branch's placeholder in each.
 export const placeholders = (s) => [...new Set(s.match(PLACEHOLDER) ?? [])].sort().join(",");

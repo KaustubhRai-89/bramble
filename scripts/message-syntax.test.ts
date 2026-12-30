@@ -40,6 +40,11 @@ it("takes a plural's one-word branch as text, not as a placeholder", () => {
 	assert.equal(placeholders("{count, plural, =1{Uno} other{Altri}}"), "");
 	assert.equal(placeholders("Remove {label} from { app }"), "{ app },{label}");
 	assert.equal(placeholders("{n, plural, one {of {name}} other {of {name}}}"), "{name}");
+	assert.equal(
+		placeholders("<1>open</1><2/> <0>{0}</0>"),
+		placeholders("<0>{0}</0>, <1>a</1><2/>"),
+	);
+	assert.notEqual(placeholders("{0} items"), placeholders("<0>{0}</0> items"));
 });
 
 describe("cutShort", () => {
