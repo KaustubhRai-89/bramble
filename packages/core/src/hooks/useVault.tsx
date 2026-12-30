@@ -2157,24 +2157,24 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			);
 
 			const slotIdB64 = await crypto.generateSlotId();
-			const wrapped = await crypto.wrapVekWebauthn({
-				hmacSecretB64: bytesToBase64(hmacSecret),
-				slotIdB64,
-				magicVersion: verifierPrefix(),
-			});
-			const slot: WebauthnSlot = {
-				kind: SLOT_KIND_WEBAUTHN,
-				slotId: base64ToBytes(slotIdB64),
-				credentialId,
-				salt,
-				verifier: base64ToBytes(wrapped.verifier),
-				wrapIv: base64ToBytes(wrapped.wrapIv),
-				wrappedVek: base64ToBytes(wrapped.wrappedVek),
-			};
-
 			// Read after the tap, inside the lock: the ceremony takes seconds, and a save that lands
-			// meanwhile must not be written over.
+			// meanwhile must not be written over. Wrapped there too, where no other window can change the
+			// key.
 			await withVaultWriteLock(async () => {
+				const wrapped = await crypto.wrapVekWebauthn({
+					hmacSecretB64: bytesToBase64(hmacSecret),
+					slotIdB64,
+					magicVersion: verifierPrefix(),
+				});
+				const slot: WebauthnSlot = {
+					kind: SLOT_KIND_WEBAUTHN,
+					slotId: base64ToBytes(slotIdB64),
+					credentialId,
+					salt,
+					verifier: base64ToBytes(wrapped.verifier),
+					wrapIv: base64ToBytes(wrapped.wrapIv),
+					wrappedVek: base64ToBytes(wrapped.wrappedVek),
+				};
 				const { blob } = await readDecodedBlob();
 				await storage.writeVaultBlob(encodeVaultBlob(addWebauthnSlot(blob, slot)));
 			}, saveWait);
@@ -2872,6 +2872,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			// The slow part is done: read and write inside the lock, so a save that landed while the
 			// password was stretched isn't written over, and putting the file back can't undo anyone else's.
 			await withVaultWriteLock(async () => {
+				// Another window may have changed the key meanwhile: these slots open the one before.
+				if (!(await slots.current())) throw notSaved();
 				const { blob } = await readDecodedBlob();
 				await storage.writeVaultBlob(encodeVaultBlob(slots.apply(blob)));
 				try {
@@ -2899,6 +2901,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			activeId,
 			t,
 			saveWait,
+			notSaved,
 		],
 	);
 
@@ -3300,8 +3303,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			throw new Error(t`Unlock the vault before generating an emergency code.`);
 		}
 		const code = makeRecoveryCode();
-		const slot = await wrapRecoverySlot(code);
 		await withVaultWriteLock(async () => {
+			// Inside the lock, where no other window can change the key it wraps.
+			const slot = await wrapRecoverySlot(code);
 			const { blob } = await readDecodedBlob();
 			await storage.writeVaultBlob(encodeVaultBlob(upsertRecoverySlot(blob, slot)));
 		}, saveWait);

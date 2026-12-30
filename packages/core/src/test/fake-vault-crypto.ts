@@ -33,6 +33,8 @@ type Used = Pick<
 	| "wrapVekPassword"
 	| "unwrapVekPassword"
 	| "verifyPasswordSlot"
+	| "wrapVekWebauthn"
+	| "unwrapVekWebauthn"
 	| "unwrapVekTwoFactor"
 	| "verifyTwoFactorPassword"
 	| "rewrapTwoFactorSlots"
@@ -65,6 +67,7 @@ export function fakeVaultCrypto(): CryptoAdapter & {
 		bytes[1] = made & 0xff;
 		return bytes;
 	};
+	/** By slot: what opens it alone, a password or a security key's secret. */
 	const alone = new Map<string, { password: string; vek: string }>();
 	const both = new Map<string, { password: string; secret: string; vek: string }>();
 
@@ -127,6 +130,21 @@ export function fakeVaultCrypto(): CryptoAdapter & {
 		return key;
 	};
 
+	const wrapVek = (password: string, slotIdB64: string) => {
+		alone.set(slotIdB64, { password, vek: loaded() });
+		return {
+			verifier: b64(next(LEN_VERIFIER)),
+			wrapIv: b64(next(LEN_WRAP_IV)),
+			wrappedVek: b64(next(LEN_WRAPPED_VEK)),
+		};
+	};
+	const unwrapVek = (password: string, slotIdB64: string) => {
+		const slot = alone.get(slotIdB64);
+		if (slot?.password !== password) return false;
+		vek = slot.vek;
+		return true;
+	};
+
 	const crypto: Used = {
 		generateVek: async () => {
 			vek = `vek ${bytesToHex(next(2))}`;
@@ -143,22 +161,12 @@ export function fakeVaultCrypto(): CryptoAdapter & {
 		onExternalChange: () => () => {},
 		generateSalt: async () => b64(next(LEN_SALT)),
 		generateSlotId: async () => b64(next(LEN_SLOT_ID)),
-		wrapVekPassword: async ({ password, slotIdB64 }) => {
-			alone.set(slotIdB64, { password, vek: loaded() });
-			return {
-				verifier: b64(next(LEN_VERIFIER)),
-				wrapIv: b64(next(LEN_WRAP_IV)),
-				wrappedVek: b64(next(LEN_WRAPPED_VEK)),
-			};
-		},
-		unwrapVekPassword: async ({ password, slotIdB64 }) => {
-			const slot = alone.get(slotIdB64);
-			if (slot?.password !== password) return false;
-			vek = slot.vek;
-			return true;
-		},
+		wrapVekPassword: async ({ password, slotIdB64 }) => wrapVek(password, slotIdB64),
+		unwrapVekPassword: async ({ password, slotIdB64 }) => unwrapVek(password, slotIdB64),
 		verifyPasswordSlot: async ({ password, slotIdB64 }) =>
 			alone.get(slotIdB64)?.password === password,
+		wrapVekWebauthn: async ({ hmacSecretB64, slotIdB64 }) => wrapVek(hmacSecretB64, slotIdB64),
+		unwrapVekWebauthn: async ({ hmacSecretB64, slotIdB64 }) => unwrapVek(hmacSecretB64, slotIdB64),
 		unwrapVekTwoFactor: async ({ password, payloadB64, secretB64 }) => {
 			const slot = both.get(payloadB64);
 			if (slot?.password !== password || slot.secret !== secretB64) return false;

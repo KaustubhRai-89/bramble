@@ -2,6 +2,7 @@
 // clients/cli/src/session/two-factor.integration.test.ts.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeVaultCrypto } from "../test/fake-vault-crypto";
 import {
 	fill,
 	passwordSlot,
@@ -19,7 +20,12 @@ import {
 	takesLoneKeys,
 	upsertPasswordSlot,
 } from "./slot-policy";
-import { masterPasswordId, secondFactorsOf, withSecondFactor } from "./two-factor";
+import {
+	masterPasswordId,
+	secondFactorsOf,
+	slotsForNewPassword,
+	withSecondFactor,
+} from "./two-factor";
 import {
 	type BackendGetResult,
 	browserBackend,
@@ -185,5 +191,34 @@ describe("a vault several people's passwords open", () => {
 
 	it("asks for nothing more where every password opens it alone", () => {
 		expect(secondFactorsOf(vault(passwordSlot(), robin))).toBeNull();
+	});
+});
+
+describe("the slots of a new master password", () => {
+	const before = vault(passwordSlot());
+
+	it("are current until the vault's key changes or it locks", async () => {
+		const crypto = fakeVaultCrypto();
+		await crypto.generateVek();
+		const slots = await slotsForNewPassword(crypto, before, "new");
+		expect(await slots.current()).toBe(true);
+		await crypto.rotateVek();
+		expect(await slots.current()).toBe(false);
+
+		const again = await slotsForNewPassword(crypto, before, "new");
+		await crypto.lock();
+		expect(await again.current()).toBe(false);
+	});
+
+	it("aren't where the key changed while they were made", async () => {
+		const crypto = fakeVaultCrypto();
+		await crypto.generateVek();
+		const wrapVekPassword: typeof crypto.wrapVekPassword = async (input) => {
+			const wrapped = await crypto.wrapVekPassword(input);
+			await crypto.rotateVek();
+			return wrapped;
+		};
+		const slots = await slotsForNewPassword({ ...crypto, wrapVekPassword }, before, "new");
+		expect(await slots.current()).toBe(false);
 	});
 });

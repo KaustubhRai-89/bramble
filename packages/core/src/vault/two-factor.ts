@@ -294,6 +294,8 @@ function replaceTwoFactor(blob: VaultBlob, next: Map<string, string | null>): Va
 export interface NewPasswordSlots {
 	/** The vault's `masterPasswordId` once they are in. */
 	id: string;
+	/** Whether the key they open is still the loaded one. */
+	current(): Promise<boolean>;
 	/** `blob` with them in. Throws if its two-factor slots aren't the ones these replace. */
 	apply(blob: VaultBlob): VaultBlob;
 }
@@ -303,11 +305,17 @@ export interface NewPasswordSlots {
  * left behind would go on opening with the old password.
  */
 export async function slotsForNewPassword(
-	crypto: Pick<Core, "rewrapTwoFactorSlots"> & VaultBuildCrypto,
+	crypto: Pick<CryptoAdapter, "rewrapTwoFactorSlots" | "decryptWithVek"> & VaultBuildCrypto,
 	before: VaultBlob,
 	password: string,
 ): Promise<NewPasswordSlots> {
 	if (isShared(before)) throw new SecondFactorError("several-people");
+	const sealed = await crypto.encryptWithVek("{}");
+	const current = () =>
+		crypto.decryptWithVek(sealed.iv, sealed.ciphertext).then(
+			() => true,
+			() => false,
+		);
 	const payloads = twoFactorPayloads(before).map(bytesToBase64);
 	const alone =
 		payloads.length === 0 || findPasswordSlot(before)
@@ -327,7 +335,7 @@ export async function slotsForNewPassword(
 	};
 	const id = masterPasswordId(apply(before));
 	if (id === undefined) throw new SecondFactorError("left-behind");
-	return { id, apply };
+	return { id, current, apply };
 }
 
 /** A change an unlock made to the file's slots, which the app says. */

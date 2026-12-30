@@ -126,6 +126,8 @@ function makePlatform(group: { groupKey: string; roster: RosterPayload } | null)
 				return !locked;
 			},
 			decryptEntries: async () => [],
+			encryptWithVek: async () => ({ iv: "", ciphertext: "" }),
+			decryptWithVek: async () => "{}",
 			lock: async () => {
 				locked = true;
 			},

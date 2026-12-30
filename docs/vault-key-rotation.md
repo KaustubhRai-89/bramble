@@ -121,9 +121,15 @@ Both flows run their key change and their one write under the vault write lock, 
 - **Saves wait, and seal under the key they write with.** The extension's background saves (a login
   from the page, a passkey) seal inside the write lock. A sync merge drops, under the lock, any
   version it brings that the loaded key doesn't open (`keepOpenable`): one read before a key change
-  can write after it.
+  can write after it. A window's save seals its entries in its turn, and takes the file's own seals
+  for the siblings and attachments it read earlier (`withSealsOf`). An attachment sealed before its
+  turn is refused if the key changed since.
+- **So do new unlock methods.** An emergency code or a security key is wrapped in its turn. A new
+  master password has to be wrapped before, and is refused if the key changed since
+  (`NewPasswordSlots.current`).
 - **Other windows reload.** After the write, `notifyExternalChange` makes every other window of the
-  vault reload, so none writes back siblings or file keys it still holds under the old key.
+  vault reload. A load the change overlapped starts again (`openEntries`), and what it couldn't open
+  is tried once more before it is set aside (`quarantineEntries`).
 - **Lock when the key change may have put the new key in.** The extension's background can answer a
   key change with an error after installing the new key, when a lock or unlock elsewhere came
   meanwhile, and a page that gives up waiting can't tell whether it still will. Rotate secret stays

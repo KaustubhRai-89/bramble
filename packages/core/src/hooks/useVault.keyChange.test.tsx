@@ -14,10 +14,14 @@ import { mountVault } from "../test/vault-harness";
 import { bytesToBase64 } from "../util/bytes";
 import { buildVaultBytes, wrapPasswordSlot } from "../vault/build-vault";
 import { createEntriesBlobStore } from "../vault/entries-blob";
+import { browserBackend, setWebauthnBackend } from "../vault/webauthn-ceremony";
 import { decodeVaultBlob } from "../vault-format";
 import type { EntryData, VaultActions } from "./useVault";
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	setWebauthnBackend(browserBackend);
+});
 
 const PW = "the password";
 const OLD_GROUP = "b2xkLWdyb3Vw";
@@ -215,9 +219,57 @@ const CHANGES: [string, (actions: () => VaultActions) => Promise<unknown>][] = [
 	],
 ];
 
+/** A way in added by a window, which gives back how it unlocks. */
+const WAYS_IN: [string, (actions: () => VaultActions) => Promise<() => Promise<void>>][] = [
+	[
+		"emergency code",
+		async (actions) => {
+			const code = await actions().generateRecoveryCode();
+			return () => actions().unlockWithRecoveryCode(code);
+		},
+	],
+	[
+		"security key",
+		async (actions) => {
+			const answer = {
+				rawId: new Uint8Array([9]),
+				prfFirst: new Uint8Array(32).fill(1),
+				uv: true,
+				synced: false,
+			};
+			setWebauthnBackend({ create: async () => answer, get: async () => answer });
+			await actions().registerWebauthnKey("Key", "securityKey", { password: PW });
+			return () => actions().unlockWithWebauthnKey();
+		},
+	],
+];
+
 const VERSIONS = ["Bank", "Bank, elsewhere", "Mail"];
 
 describe.each(CHANGES)("%s in one window", (_name, changeKey) => {
+	/** The other window adds a way in while the key is being changed: that gets as far as it can
+	 * before its turn to write. */
+	async function meanwhile<T>(add: (actions: () => VaultActions) => Promise<T>) {
+		const v = await twoWindows();
+		const changing = gate();
+		v.first.hold.entries = changing.pass;
+		const change = changeKey(v.first.actions);
+		await changing.waiting;
+		const done = add(v.second.actions);
+		await new Promise((r) => setTimeout(r));
+		await act(async () => {
+			changing.open();
+			await change;
+			await done.catch(() => {});
+		});
+		const opensWith = async (unlock: () => Promise<void>) => {
+			await act(() => v.second.actions().lock());
+			await act(unlock);
+			return v.second.state().entries.map((e) => e.name);
+		};
+		return { ...v, done, opensWith };
+	}
+
 	it("shows another that was reading the vault all of it, and sets nothing aside", async () => {
 		const v = await twoWindows();
 		const reading = gate();
@@ -273,5 +325,19 @@ describe.each(CHANGES)("%s in one window", (_name, changeKey) => {
 
 		await act(async () => void (await v.second.actions().attachFile(photo)));
 		expect(await v.stored()).toEqual({ versions: VERSIONS, files: ["photo.jpg", "scan.pdf"] });
+	});
+
+	it.each(WAYS_IN)(
+		"leaves a new %s another is adding one that opens the vault",
+		async (_way, add) => {
+			const v = await meanwhile(add);
+			expect(await v.opensWith(await v.done)).toEqual(["Bank", "Mail"]);
+		},
+	);
+
+	it("turns down a master password another is changing, and the one before still opens the vault", async () => {
+		const v = await meanwhile((actions) => actions().changeMasterPassword("a new password", PW));
+		await expect(v.done).rejects.toThrow(/^Not saved\./);
+		expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
 	});
 });

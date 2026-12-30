@@ -98,6 +98,7 @@ function platform(slots: Slot[], opens: [Slot, Opens][]) {
 			if (vek !== right) throw new Error("aes decrypt: aead::Error");
 			return PAYLOAD;
 		},
+		encryptWithVek: async () => ({ iv: "", ciphertext: bytesToBase64(new Uint8Array([1])) }),
 		decryptEntries: async (ps: unknown[]) => ps.map(() => '{"type":"login","name":"Kept"}'),
 		rotateVek: vi.fn(),
 	};
