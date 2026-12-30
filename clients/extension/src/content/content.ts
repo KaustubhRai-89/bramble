@@ -547,11 +547,19 @@ const KIND_WORD: Record<DetailKind, string> = {
 	birthday: "identityPartBirthday",
 };
 
-/** "Fills name, email and address": what a pick on `field` sends, read off its section. */
+/** What the last line of `field`'s menu named: the most a pick from it sends. */
+let named: { field: HTMLInputElement; kinds: ReadonlySet<DetailKind> } | null = null;
+
+/** "Fills name, email and address": what a pick on `field` sends, read off its section. In a menu
+ *  that is already open the line can lose a kind but never gain one the person hasn't read. */
 function fillsLine(field: HTMLInputElement): string | undefined {
 	const section = sectionOf(getPageFields(), field);
-	if (!section) return undefined;
-	const kinds = new Set(section.fields.map((f) => detailKind(f.slot)));
+	const before =
+		pickerIsOpen() && anchorField() === field && named?.field === field ? named.kinds : null;
+	const kinds = new Set(
+		section?.fields.map((f) => detailKind(f.slot)).filter((kind) => !before || before.has(kind)),
+	);
+	named = { field, kinds };
 	const words = KIND_ORDER.filter((kind) => kinds.has(kind)).map((kind) => t(KIND_WORD[kind]));
 	if (words.length === 0) return undefined;
 	let list: string;
@@ -1165,10 +1173,14 @@ function selectMatch(
 	const identity = !!cachedResult?.identities?.some((entry) => entry.id === entryId);
 	const targetKind = target ? currentTargetKind(target, identity) : null;
 	if (!target || !targetKind) return Promise.resolve(false);
-	// An identity pick names the details its section asks for, and the page's languages.
+	// An identity pick names the details its section asks for, of the kinds the menu named, and the
+	// page's languages.
 	const section = identity ? sectionOf(getPageFields(), target) : null;
-	if (identity && !section) return Promise.resolve(false);
-	const slots = section ? [...new Set(section.fields.map((f) => f.slot))] : [];
+	const kinds = named?.field === target ? named.kinds : null;
+	const slots = [...new Set(section?.fields.map((f) => f.slot))].filter((slot) =>
+		kinds?.has(detailKind(slot)),
+	);
+	if (identity && slots.length === 0) return Promise.resolve(false);
 	const langs = pageLanguages();
 	// Manual selection counts as an explicit dismissal; silence auto-redisplay
 	// (e.g. a re-query landing mid-fill) until the user re-engages a field.

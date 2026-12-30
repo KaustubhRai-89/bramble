@@ -3525,13 +3525,14 @@ describe("content: identities", () => {
 		vi.spyOn(document, "hasFocus").mockReturnValue(true);
 	});
 
-	/** The page comes back from the back-forward cache, asks, and gets one identity. */
+	/** The page comes back from the back-forward cache, asks, and gets one identity: its menu opens
+	 *  on the name box. */
 	function answered(): void {
 		const show = new Event("pageshow");
 		Object.defineProperty(show, "persisted", { value: true });
 		window.dispatchEvent(show);
 		send({ type: "AUTOFILL_MATCHES", payload: result({ identities: [JANE] }) });
-		pickerState.anchor = $("n");
+		dispatchTrustedInteraction("focusin", $("n"));
 	}
 
 	it("asks for identities on a page with a contact form", () => {
@@ -3607,7 +3608,7 @@ describe("content: identities", () => {
 		answered();
 		dispatchTrustedInteraction("input", $("e"));
 		// Typing in an identity box opens its menu there; the person goes back to the name to pick.
-		pickerState.anchor = $("n");
+		dispatchTrustedInteraction("focusin", $("n"));
 		pickCb?.("id1", false);
 		replySelect(reply({ kind: "identity", values: VALUES }));
 		expect(fillIdentity).toHaveBeenCalledTimes(1);
@@ -3772,6 +3773,65 @@ describe("content: the identity menu, its marks and the chip", () => {
 			$("n"),
 			expect.objectContaining({ fills: "Fills name, email, phone and address" }),
 		);
+	});
+
+	/** Open the menu on the name box of a form that asks for a name, an email and a phone number. */
+	function openContact(): void {
+		document.body.innerHTML =
+			"<form>" +
+			field("n", "Name", 'autocomplete="name"') +
+			field("e", "Email", 'type="email"') +
+			field("p", "Phone", 'autocomplete="tel"') +
+			"</form>";
+		invalidatePageFields();
+		$("n").focus();
+		answer({ identities: [JANE], trigger: "focus" });
+		dispatchTrustedInteraction("focusin", $("n"));
+	}
+	const lastLine = () =>
+		(showMatches.mock.calls.at(-1)?.[2] as { fills?: string } | undefined)?.fills;
+	const sent = () =>
+		safeRequest.mock.calls
+			.map(([m]) => m as { type: string; payload?: { slots?: string[] } })
+			.filter((m) => m.type === "AUTOFILL_SELECT")
+			.map((m) => m.payload?.slots);
+
+	it("sends only the kinds of detail the menu named, whatever the form asks for by the pick", () => {
+		openContact();
+		expect(lastLine()).toBe("Fills name, email and phone");
+		$("p").setAttribute("autocomplete", "bday");
+		pickCb?.("id1", false);
+		expect(sent()).toEqual([["name.full", "email"]]);
+	});
+
+	it("names no more in an open menu than it did when it opened, and all of it the next time", () => {
+		openContact();
+		document
+			.querySelector("form")
+			?.insertAdjacentHTML(
+				"beforeend",
+				field("a", "Address", 'autocomplete="street-address"') +
+					field("c", "City", 'autocomplete="address-level2"'),
+			);
+		invalidatePageFields();
+		answer({ identities: [JANE, ALEX], trigger: "focus" });
+		expect(showMatches.mock.calls.at(-1)?.[0]).toEqual([JANE, ALEX]);
+		expect(lastLine()).toBe("Fills name, email and phone");
+		pickCb?.("id1", false);
+		expect(sent()).toEqual([["name.full", "email", "phone"]]);
+		// The pick closed that menu. The next one reads the form afresh.
+		dispatchTrustedInteraction("focusin", $("n"));
+		expect(lastLine()).toBe("Fills name, email, phone and address");
+	});
+
+	it("sends nothing when the form asks for none of what the menu named", () => {
+		openContact();
+		$("n").setAttribute("autocomplete", "street-address");
+		$("e").type = "text";
+		$("e").setAttribute("autocomplete", "address-level2");
+		$("p").setAttribute("autocomplete", "postal-code");
+		pickCb?.("id1", false);
+		expect(sent()).toEqual([]);
 	});
 
 	it("doesn't open again on a section a pick filled", async () => {

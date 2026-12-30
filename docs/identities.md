@@ -448,7 +448,11 @@ identity has nothing for don't count.
   there is no address). The identity last used on this site comes first, marked "Used here", then
   the rest by name.
 - **A last line says what the site will get**: "Fills name, email, phone and address", built from
-  the section's slots before the pick, so a form that asks for more than it seems to says so.
+  the section's slots before the pick, so a form that asks for more than it seems to says so. The
+  pick is held to it: the content script remembers the kinds of detail the line named and asks for
+  the slots of those kinds only, whatever the form has become by then. While the menu stays open the
+  line can lose a kind but never gain one, so what the person read is still the most they send. The
+  next menu reads the form afresh.
 - **Focus mode** opens the menu on an identity field while the field is empty and the section hasn't
   been filled in this visit, so tabbing through a long form doesn't reopen it at every box.
 - **Keyboard.** `Alt+ArrowDown` opens it and Enter on a highlighted row fills, as for logins.
@@ -480,7 +484,8 @@ user can see, after the early-click wait for a click. On top of those:
 - **Only visible fields are filled** (above). The hidden-field trick is aimed at exactly this kind
   of fill.
 - **Only what the section asks for leaves the background.** `AUTOFILL_SELECT` for an identity names
-  the section's slots, and the background returns those values and no others. A form that asks for
+  the section's slots, those of the kinds the menu's last line named, and the background returns those
+  values and no others. A form that asks for
   a name and an email never gets the birthday or the address into the page's process, not even into
   the content script's world. Fields that appear after the pick are fetched with its pick token,
   within the kinds of detail the menu named (see "Order, re-renders and the second pass").
