@@ -41,9 +41,17 @@ it("no shell step has an input or an event's text pasted into it", () => {
 	assert.deepEqual(found, []);
 });
 
-/** More than a token to read this repository: a secret, an environment, write access, an identity. */
+/** More than a token to read this repository: a secret, an environment, write access of any kind. */
 const CREDENTIAL =
-	/\bsecrets\.(?!GITHUB_TOKEN\b)\w|^\s+(?:secrets: inherit|environment:|(?:contents|id-token): write)/m;
+	/\bsecrets\.(?!GITHUB_TOKEN\b)\w|^\s+(?:secrets: inherit|environment:)|^[^#\n]*: write(?:-all)?\b/m;
+
+it("any write permission counts as a credential, a comment about one doesn't", () => {
+	assert.match("    permissions:\n      packages: write # the push", CREDENTIAL);
+	assert.match("    permissions: { security-events: write }", CREDENTIAL);
+	assert.match("permissions: write-all", CREDENTIAL);
+	assert.doesNotMatch("    permissions:\n      contents: read", CREDENTIAL);
+	assert.doesNotMatch("# needs packages: write", CREDENTIAL);
+});
 
 // A tag can be moved to other code, a commit can't. The jobs beside the one with the credential and
 // the workflows it calls count too: what they build is what it signs.

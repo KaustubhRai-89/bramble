@@ -504,7 +504,7 @@ until a required reviewer approves it, and environment secrets are injected only
 nothing is decrypted while it waits. That approval is what replaces the YubiKey touch, and it is a
 weaker claim. A touch authorizes specific bytes; an approval authorizes a job whose behaviour is
 whatever the workflow file says at the ref being built. Read the ref before approving, and keep
-that workflow's actions pinned by commit, which is why it alone in this repo does not use tags.
+that workflow's actions pinned by commit, as in every workflow here that holds a credential.
 
 **Credentials live in two different places on purpose.** The App Store Connect key is a GitHub
 environment secret. The signing identity is not: it lives in a private *certificates* repository
