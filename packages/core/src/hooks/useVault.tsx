@@ -1487,14 +1487,14 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	);
 
 	/** Open the vault just unlocked: load it, or lock again so nothing syncs a vault that didn't open.
-	 * `keyFromSlot` when this window unwrapped its key from the file's own slot, rather than taking
-	 * one held from before; `used` is what was typed or tapped for it, and `alone` the slot that a
-	 * password or an emergency code opened without a second factor. */
+	 * `keyFromSlot` when this window unwrapped its key from a slot of the file, rather than taking one
+	 * held from before; `used` is what was typed for it, and `alone` the slot that a password or an
+	 * emergency code opened without a second factor. */
 	const openUnlocked = useCallback(
 		async (
 			vaultId: string | null,
 			keyFromSlot: KeyFromSlot = false,
-			used?: Omit<UnlockedWith, "outOfDate"> & { securityKey?: boolean },
+			used?: Omit<UnlockedWith, "outOfDate">,
 			alone?: { slot: PasswordSlot | RecoverySlot; secret: string },
 		) => {
 			try {
@@ -1502,14 +1502,15 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			} catch (e) {
 				console.error("[vault] vault failed to open after unlock:", e);
 				const wrongKey =
-					(used?.slot || used?.securityKey) &&
+					keyFromSlot &&
+					!alone &&
 					!(await readDecodedBlob().then(
 						({ blob }) => opensWithLoadedKey(blob),
 						() => true,
 					));
 				await (crypto.closeVault?.() ?? crypto.lock()).catch(() => {});
 				if (wrongKey) {
-					if (used.slot) staleSlotsRef.current.add(bytesToBase64(used.slot.payload));
+					if (used?.slot) staleSlotsRef.current.add(bytesToBase64(used.slot.payload));
 					throw refuse("out-of-date");
 				}
 				const undone =
@@ -1811,7 +1812,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			if (!opened) throw new Error(t`Incorrect master password`);
 			await openUnlocked(
 				target,
-				twoFactorSlot ? "two-factor" : true,
+				twoFactorSlot ? "two-factor" : openedBy,
 				{ password, ...(twoFactorSlot ? { slot: twoFactorSlot } : {}) },
 				openedBy && { slot: openedBy, secret: password },
 			);
@@ -1927,7 +1928,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				magicVersion: verifierPrefix(),
 			});
 			if (!ok) throw new VerifierMismatchError(t`Security-key unlock failed (verifier mismatch).`);
-			await openUnlocked(activeId ?? null, true, { securityKey: true });
+			await openUnlocked(activeId ?? null, slot);
 			setIsLocked(false);
 			void shell.flushPendingCornerCapture().catch(() => {});
 		},
@@ -3393,7 +3394,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				}
 			}
 			if (!openedBy) throw new Error(t`Incorrect emergency code`);
-			await openUnlocked(target, true, undefined, { slot: openedBy, secret: normalized });
+			await openUnlocked(target, openedBy, undefined, { slot: openedBy, secret: normalized });
 			markCodeUnlock(target);
 			setIsLocked(false);
 			setUnlockedWithRecoveryCode(true);

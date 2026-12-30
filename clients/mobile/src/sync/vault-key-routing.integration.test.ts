@@ -218,8 +218,7 @@ describe("issue #27 recovery: un-bricking from the pre-write snapshot", () => {
 					readVaultBackup: () => storage.readVaultBackup("A"),
 					restoreVaultFromBackup: () => storage.restoreVaultFromBackup("A"),
 				},
-				// The key was just unwrapped from this file's own password slot.
-				keyFromSlot: true,
+				keyFromSlot: slot,
 			},
 			live,
 		);
@@ -267,7 +266,7 @@ describe("issue #27 recovery: un-bricking from the pre-write snapshot", () => {
 						readVaultBackup: () => storage.readVaultBackup("A"),
 						restoreVaultFromBackup: () => storage.restoreVaultFromBackup("A"),
 					},
-					keyFromSlot: true,
+					keyFromSlot: slot,
 				},
 				stitched,
 			),

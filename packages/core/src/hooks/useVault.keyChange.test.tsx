@@ -301,18 +301,18 @@ const addEmergencyCode: AddWayIn = async (actions) => {
 };
 
 const KEY_SECRET = new Uint8Array(32).fill(1);
+const KEY_ANSWER = {
+	rawId: new Uint8Array([9]),
+	prfFirst: KEY_SECRET,
+	uv: true,
+	synced: false,
+	attachment: "cross-platform",
+};
 
 /** One that travels to the vault's other devices. */
 const addSecurityKey: AddWayIn = async (actions) => {
-	const answer = {
-		rawId: new Uint8Array([9]),
-		prfFirst: KEY_SECRET,
-		uv: true,
-		synced: false,
-		attachment: "cross-platform",
-	};
 	setWebauthnRpId(UNLOCK_RP_ID);
-	setWebauthnBackend({ create: async () => answer, get: async () => answer });
+	setWebauthnBackend({ create: async () => KEY_ANSWER, get: async () => KEY_ANSWER });
 	await actions().registerWebauthnKey("Key", "securityKey", { password: PW });
 	return () => actions().unlockWithWebauthnKey();
 };
@@ -444,6 +444,31 @@ describe.each(CHANGES)("%s in one window", (_name, changeKey) => {
 		await act(async () => void (await changeKey(v.first.actions)));
 		await act(() => v.second.actions().touchEntry("mail"));
 		await listsNoKey(v);
+	});
+
+	it("stays when a security key is tapped later, for an unlock another had begun", async () => {
+		const v = await twoWindows();
+		await act(() => addSecurityKey(v.second.actions));
+		await act(() => v.second.actions().lock());
+		await act(() => v.first.actions().unlock(PW));
+		const tapping = gate();
+		setWebauthnBackend({
+			create: async () => KEY_ANSWER,
+			get: () => tapping.pass().then(() => KEY_ANSWER),
+		});
+		const unlocking = v.second.actions().unlockWithWebauthnKey();
+		const refused = vi.fn();
+		unlocking.catch(refused);
+		await tapping.waiting;
+		await act(async () => void (await changeKey(v.first.actions)));
+		const { file } = v.onDisk();
+		await act(async () => {
+			tapping.open();
+			await unlocking.catch(() => {});
+		});
+		expect(refused.mock.calls[0]?.[0]?.message).toMatch(/out of date/);
+		expect(v.onDisk().file).toEqual(file);
+		expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
 	});
 
 	it("turns down a master password another is changing, and the one before still opens the vault", async () => {

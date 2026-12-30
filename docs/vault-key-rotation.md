@@ -138,6 +138,10 @@ Both flows run their key change and their one write under the vault write lock, 
   the old key again, and whatever was sealed since is under that one. The new key can't come back
   after it, so one look at the end proves everything: the loaded key opens what is about to be
   written, and not the file it replaces.
+- **An unlock that began before the change can't undo it.** Where the file's entries don't open, an unlock
+  puts back the copy from before the last write, and right after a key change that copy is the old
+  vault. So the key has to come from a slot the file still has (`recover-entries.ts`). One tapped late
+  on a security key, for an unlock another window began before, opens nothing.
 - **A slot that opens nothing goes back out.** A version from before these checks could write one,
   with only that slot changed. When its password or emergency code is typed, the copy from before
   that write goes back (`undoDeadSlot`) and the unlock screen says the method is out of date; the one

@@ -18,17 +18,19 @@ import {
 	encodeSlots,
 	type PasswordSlot,
 	type RecoverySlot,
+	type Slot,
 	type VaultBlob,
 } from "../vault-format";
 import { slotOpens } from "./two-factor";
 import { withVaultWriteLock } from "./write-lock";
 
 /**
- * Whether the key was just unwrapped from this file's own slot. "two-factor" when that was a
- * two-factor slot: an older Bramble keeps those through a key change, so one can hold the key from
- * before it, and that key opens a copy which would undo the change. Such a copy has other slots.
+ * The slot of this file that the key was just unwrapped from, or false for a key held from before. The
+ * file must still have it: a slot from before a key change holds the key from before it, and that key
+ * opens a copy which would undo the change. An older Bramble keeps two-factor slots through one, so for
+ * "two-factor" the copy must have the file's own slots.
  */
-export type KeyFromSlot = boolean | "two-factor";
+export type KeyFromSlot = Slot | "two-factor" | false;
 
 export interface RecoverEntriesDeps {
 	crypto: Pick<CryptoAdapter, "decryptWithVek">;
@@ -47,13 +49,13 @@ const outer = (crypto: RecoverEntriesDeps["crypto"], blob: VaultBlob) =>
 async function openStored(
 	crypto: RecoverEntriesDeps["crypto"],
 	read: () => Promise<Uint8Array | null>,
-): Promise<{ slots: Uint8Array | null; payload: string | null }> {
-	let slots: Uint8Array | null = null;
+): Promise<{ slots: Slot[]; payload: string | null }> {
+	let slots: Slot[] = [];
 	try {
 		const bytes = await read();
 		if (!bytes) return { slots, payload: null };
 		const blob = decodeVaultBlob(bytes);
-		slots = encodeSlots(blob.slots);
+		slots = blob.slots;
 		// An empty copy proves nothing and would silently blank the vault.
 		if (blob.entriesCiphertext.length === 0) return { slots, payload: null };
 		return { slots, payload: await outer(crypto, blob) };
@@ -61,6 +63,8 @@ async function openStored(
 		return { slots, payload: null }; // unreadable, undecodable, or equally unopenable
 	}
 }
+
+const sameSlots = (a: Slot[], b: Slot[]) => sameBytes(encodeSlots(a), encodeSlots(b));
 
 /**
  * Decrypt the outer entries payload, falling back to the recovery snapshot when the live blob
@@ -82,12 +86,20 @@ export async function decryptEntriesOrRecover(
 		// Under the vault write lock, and from a fresh read: a save that replaced the live file
 		// since the caller read it is kept, and none can land before the restore.
 		return withVaultWriteLock(async () => {
-			const live = await openStored(crypto, () => storage.readVaultBlob());
+			const readLive = () => openStored(crypto, () => storage.readVaultBlob());
+			let live = await readLive();
 			if (live.payload !== null) return live.payload;
 			const saved = await openStored(crypto, () => readVaultBackup());
 			if (saved.payload === null) throw err;
-			const sameSlots = live.slots && saved.slots && sameBytes(live.slots, saved.slots);
-			if (keyFromSlot === "two-factor" && !sameSlots) throw err;
+			// The key is loaded now. For the first look it may not have been: a lock and an unlock in other
+			// windows can come right before.
+			live = await readLive();
+			if (live.payload !== null) return live.payload;
+			const own =
+				keyFromSlot === "two-factor"
+					? sameSlots(live.slots, saved.slots)
+					: live.slots.some((slot) => sameSlots([slot], [keyFromSlot]));
+			if (!own) throw err;
 			// Refused or gone by now (vault/slot-mark): nothing was swapped, so nothing opens.
 			if (!(await storage.restoreVaultFromBackup())) throw err;
 			onRestored?.();

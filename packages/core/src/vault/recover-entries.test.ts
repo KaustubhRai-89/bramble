@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { emptyEntriesPayload } from "../sync/entries-payload";
 import { fakeVaultCrypto } from "../test/fake-vault-crypto";
-import { fill, testVaultBlob } from "../test/vault-fixtures";
+import { fill, passwordSlot, testVaultBlob } from "../test/vault-fixtures";
 import { base64ToBytes, bytesToBase64 } from "../util/bytes";
 import { encodeVaultBlob, SLOT_KIND_TWO_FACTOR, type VaultBlob } from "../vault-format";
 import { wrapPasswordSlot } from "./build-vault";
@@ -25,7 +25,7 @@ function deps(opts: {
 	/** What the live file holds now, if a write replaced it after the caller's read. */
 	live?: Uint8Array;
 	beforeBackup?: () => Promise<void>;
-	/** The key came from the file's own slot. Default true, the unlock recovery exists for. */
+	/** Default: the file's own password slot, the unlock recovery exists for. */
 	keyFromSlot?: KeyFromSlot;
 }) {
 	const crypto = {
@@ -59,7 +59,7 @@ function deps(opts: {
 	const setLive = (ct: Uint8Array) => {
 		live = encodeVaultBlob(testVaultBlob(ct));
 	};
-	const keyFromSlot = opts.keyFromSlot ?? true;
+	const keyFromSlot = opts.keyFromSlot ?? passwordSlot();
 	return { crypto, storage, onRestored, keyFromSlot, live: () => live, setLive };
 }
 
@@ -97,8 +97,25 @@ describe("decryptEntriesOrRecover", () => {
 
 		await decryptEntriesOrRecover(d, testVaultBlob(LIVE));
 
-		// The caller's copy, the live file read again under the lock, then the snapshot.
-		expect(order).toEqual(["decrypt", "decrypt", "decrypt", "restore"]);
+		// The caller's copy, the live file read again under the lock, the snapshot, then the live file
+		// once more.
+		expect(order).toEqual(["decrypt", "decrypt", "decrypt", "decrypt", "restore"]);
+	});
+
+	it("opens the live file when its key arrives after the first look", async () => {
+		// A lock and an unlock in other windows, while this one opens the vault.
+		const d = deps({ opens: [] });
+		d.crypto.decryptWithVek
+			.mockRejectedValueOnce(new Error("vault locked"))
+			.mockRejectedValueOnce(new Error("vault locked"))
+			.mockImplementation(async (_iv: string, ct: string) => ct);
+
+		await expect(decryptEntriesOrRecover(d, testVaultBlob(LIVE))).resolves.toBe(
+			bytesToBase64(LIVE),
+		);
+
+		expect(d.storage.restoreVaultFromBackup).not.toHaveBeenCalled();
+		expect(d.onRestored).not.toHaveBeenCalled();
 	});
 
 	it("rethrows the original error when the snapshot is equally unopenable", async () => {
@@ -143,6 +160,18 @@ describe("decryptEntriesOrRecover", () => {
 		expect(d.storage.readVaultBackup).not.toHaveBeenCalled();
 		expect(d.storage.restoreVaultFromBackup).not.toHaveBeenCalled();
 		expect(d.onRestored).not.toHaveBeenCalled();
+	});
+
+	it("doesn't undo a key change with a slot the file no longer has", async () => {
+		// Read before the change, and opened after it: a security key tapped late.
+		const old = { ...passwordSlot(), slotId: fill(16, 1) };
+		const d = deps({
+			opens: [SNAPSHOT],
+			backup: encodeVaultBlob({ ...testVaultBlob(SNAPSHOT), slots: [old] }),
+			keyFromSlot: old,
+		});
+		await expect(decryptEntriesOrRecover(d, testVaultBlob(LIVE))).rejects.toThrow(/aead::Error/);
+		expect(d.storage.restoreVaultFromBackup).not.toHaveBeenCalled();
 	});
 
 	it("recovers with a two-factor slot's key from a copy that has the same slots", async () => {
