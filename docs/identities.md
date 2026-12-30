@@ -311,10 +311,15 @@ writes them, because only the page knows each field's limits and options.
 
 ### Which fields are written
 
-- **Visible and real**: `isRendered`, a box at least 8 by 8 CSS pixels, and placed on the page
-  rather than parked outside it (`isOffscreen`, today private to `signup-detect.ts`). A 1-pixel box,
-  a zero-size one and one at `left: -9999px` are skipped. This is what stops a form from showing a
-  name box while collecting the address through boxes nobody sees.
+- **Visible and real**: a box at least 10 by 10 CSS pixels that a person sees or gets to by scrolling
+  down, on the page or in a panel (`isInReach`), with nothing of the page's drawn over it (`isCovered`;
+  both in [autofill.md](autofill.md), "Boxes nobody can see"). A 1-pixel box, one beside the page on
+  either side, one in a collapsed panel and one under a clip or a cover are skipped. This is what
+  stops a form from showing a name box while collecting the address through boxes nobody sees. It
+  goes by layout, not by how a box is painted, so what bounds a pick is still the menu's last line.
+- **What was in plain view when the person picked stays writable**: a checkout may put a sheet over
+  the whole form while it works out shipping for the new country. A box that arrives under such a
+  sheet is written once it lifts, until the second pass ends.
 - **One exception**: a `select` that a dropdown widget has hidden and drawn its own control over
   (the select is visually hidden, `tabindex="-1"` or `aria-hidden`, and a rendered `role=combobox`
   or the widget's container sits beside it, the Select2 and Chosen pattern). The widget follows the
