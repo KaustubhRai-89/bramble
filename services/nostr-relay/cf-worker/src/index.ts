@@ -14,6 +14,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import type { GuardEnv } from "./ice-guard";
+import { mintTurn } from "./ice-mint";
 import { policyFrom, STUN_ONLY, TICKET_ACTIVE_MS, turnAnswer, turnUsernames } from "./ice-policy";
 import {
 	ephemeralEvent,
@@ -88,22 +89,14 @@ async function handleIceServers(req: Request, env: RelayEnv): Promise<Response> 
 		return jsonCors(JSON.stringify(STUN_ONLY));
 	}
 	const { ttlSeconds, reuse } = policyFrom(env as unknown as Record<string, unknown>);
-	const res = await fetch(
-		`https://rtc.live.cloudflare.com/v1/turn/keys/${id}/credentials/generate-ice-servers`,
-		{
-			method: "POST",
-			headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-			body: JSON.stringify({ ttl: ttlSeconds }),
-		},
-	);
-	if (!res.ok) {
+	const mint = await mintTurn(id, token, ttlSeconds);
+	if ("error" in mint) {
 		await guard.count("stun-mint-failed").catch(() => {});
-		return jsonCors(JSON.stringify({ ...STUN_ONLY, error: `turn ${res.status}` }));
+		return jsonCors(JSON.stringify({ ...STUN_ONLY, error: mint.error }));
 	}
-	let minted: unknown;
+	const { minted } = mint;
 	let usernames: string[];
 	try {
-		minted = await res.json();
 		usernames = turnUsernames(minted);
 		await guard.record(ip, usernames, Date.now() + ttlSeconds * 1000, ticketed);
 	} catch (e) {
