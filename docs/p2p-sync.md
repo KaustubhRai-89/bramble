@@ -652,6 +652,11 @@ offline-only). Source of truth is the persisted `sync.group` roster.
   **group VEK rotation** makes revoke a true lockout (then "silently revoke the owner's other
   devices" becomes a takeover move worth gating; reuse the device's existing unlock factor). The
   manual rotation already asks for the master password.
+- **Stop syncing this device asks for the master password** (`StopSyncing`, through `reauthorize`; a
+  vault without one takes a tap of one of its keys, or its emergency code). Nothing on the other
+  devices would tell the owner that this one was cut off. It asks nothing on a device that syncs with
+  nobody: the only one in its group, one the others removed, or one that can't read its sync key. So
+  someone who can't answer removes the device from another one, and stops here after that.
 - **Revoke is not a remote wipe.** Per "Group VEK rotation is deferred", a revoked device still
   holds the VEK + a local vault copy offline. Keeping it out of what comes next takes a rotation
   ([vault-key-rotation.md](vault-key-rotation.md)); doing that without pairing every other device

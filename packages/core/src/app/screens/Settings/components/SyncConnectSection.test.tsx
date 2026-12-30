@@ -12,6 +12,7 @@ import {
 import type { SyncedSettings } from "../../../../sync";
 import { encodePairingCode } from "../../../../sync/enrollment";
 import { SyncKeysLostError } from "../../../../sync/host/device-keys";
+import { ReauthFailedError, type VaultReauth } from "../../../../vault/reauth";
 import { deviceNameKey } from "../../../hooks/useDeviceNames";
 import { SyncConnectSection } from "./SyncConnectSection";
 
@@ -29,10 +30,17 @@ const h = vi.hoisted(() => ({
 	letInWaitingDevice: vi.fn(async (_seen: unknown) => true),
 	vaults: [] as { id: string; label: string; createdAt: number }[],
 	stopSyncSpike: vi.fn(async () => {}),
+	hasRecoveryCode: true,
+	/** What each stop was handed as proof. */
+	reauthorize: vi.fn(async (_auth: VaultReauth) => {}),
+}));
+vi.mock("../../../hooks/useWebauthnHandoff", () => ({
+	useWebauthnHandoff: () => ({ mustHandOff: false, openWindow: () => {} }),
 }));
 vi.mock("../../../../hooks/useVault", () => ({
-	useVault: () => ({ hasPasswordSlot: h.hasPasswordSlot }),
+	useVault: () => ({ hasPasswordSlot: h.hasPasswordSlot, hasRecoveryCode: h.hasRecoveryCode }),
 	useVaultActions: () => ({
+		reauthorize: h.reauthorize,
 		inviteDevice: h.inviteDevice,
 		removeDevice: vi.fn(),
 		verifyMasterPassword: h.verifyMasterPassword,
@@ -63,6 +71,7 @@ afterEach(() => {
 	h.removeWaitingDevice.mockClear();
 	h.confirmSyncPassword.mockClear();
 	h.stopSyncSpike.mockClear();
+	h.reauthorize.mockReset();
 	h.vaults = [];
 });
 
@@ -1016,6 +1025,7 @@ describe("what each device needs", () => {
 	it("disconnecting forgets the admission state and the waiting list", async () => {
 		mount({ group: group(), meta: keyed });
 		fireEvent.click(await screen.findByRole("button", { name: "Stop syncing this device" }));
+		fireEvent.change(screen.getByLabelText("Master password"), { target: { value: "pw" } });
 		fireEvent.click(await screen.findByRole("button", { name: "Stop syncing" }));
 		await vi.waitFor(() =>
 			expect(h.removeMeta.mock.calls.map((c) => (c as unknown[])[0])).toEqual(
@@ -1192,6 +1202,86 @@ describe("what each device needs", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 		await screen.findByText("Something went wrong. Please try again.");
 		expect(screen.getByLabelText("Master password")).toBeTruthy();
+	});
+});
+
+// Anyone at a vault left open could cut this device off, and nothing would say so.
+describe("Stop syncing this device", () => {
+	const ask = async () =>
+		fireEvent.click(await screen.findByRole("button", { name: "Stop syncing this device" }));
+	const confirm = () => screen.getByRole("button", { name: "Stop syncing" }) as HTMLButtonElement;
+	const type = (label: string, value: string) =>
+		fireEvent.change(screen.getByLabelText(label), { target: { value } });
+	const left = () => h.removeMeta.mock.calls.some((c) => (c as unknown[])[0] === "sync.group");
+
+	it("asks for the master password first", async () => {
+		mount({ group: groupOf("me", "peer") });
+		await ask();
+		expect(confirm().disabled).toBe(true);
+		type("Master password", "pw");
+		fireEvent.click(confirm());
+		await waitFor(() => expect(left()).toBe(true));
+		expect(h.reauthorize).toHaveBeenCalledWith({ password: "pw" });
+		expect(h.stopSyncSpike).toHaveBeenCalled();
+	});
+
+	it("keeps syncing on a wrong one, and says another way out", async () => {
+		h.reauthorize.mockRejectedValue(new ReauthFailedError("Incorrect master password"));
+		mount({ group: groupOf("me", "peer") });
+		await ask();
+		expect(screen.queryByText(/Remove this device from another one/)).toBeNull();
+		type("Master password", "guess");
+		fireEvent.click(confirm());
+		await screen.findByText("Incorrect master password");
+		expect(screen.getByText(/Remove this device from another one/)).toBeTruthy();
+		expect(left()).toBe(false);
+		expect(h.stopSyncSpike).not.toHaveBeenCalled();
+	});
+
+	it("forgets what was typed when it is cancelled", async () => {
+		mount({ group: groupOf("me", "peer") });
+		await ask();
+		type("Master password", "pw");
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		await ask();
+		expect((screen.getByLabelText("Master password") as HTMLInputElement).value).toBe("");
+	});
+
+	it("takes one of its keys, or its emergency code, on a vault with no master password", async () => {
+		h.hasPasswordSlot = false;
+		mount({ group: groupOf("me", "peer") });
+		await ask();
+		expect(screen.queryByLabelText("Master password")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Use your emergency code instead" }));
+		type("Emergency code", "ABCD");
+		fireEvent.click(confirm());
+		await waitFor(() => expect(left()).toBe(true));
+		expect(h.reauthorize).toHaveBeenCalledWith({ recoveryCode: "ABCD" });
+	});
+
+	it.each([
+		["this device was removed from the group", groupOf("peer", "other")],
+		["no other device is in the group", groupOf("me")],
+	])("asks nothing when %s: it syncs with nobody", async (_what, group) => {
+		mount({ group });
+		await ask();
+		expect(screen.queryByLabelText("Master password")).toBeNull();
+		fireEvent.click(confirm());
+		await waitFor(() => expect(left()).toBe(true));
+		expect(h.reauthorize).not.toHaveBeenCalled();
+	});
+
+	it("asks nothing when this device's sync key can't be read", async () => {
+		mount({
+			group: groupOf("me", "peer"),
+			syncDevicePublicKey: async () => {
+				throw new Error("keystore");
+			},
+		});
+		await ask();
+		expect(screen.queryByLabelText("Master password")).toBeNull();
+		fireEvent.click(confirm());
+		await waitFor(() => expect(left()).toBe(true));
 	});
 });
 

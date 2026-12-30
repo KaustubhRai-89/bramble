@@ -54,6 +54,7 @@ import { cn } from "../../../components/ui/utils";
 import { useDeviceNames } from "../../../hooks/useDeviceNames";
 import { MailboxCheckIn, useMailboxCheckIns } from "./MailboxSection";
 import { PairAgainButton, PairAgainDialog } from "./PairAgain";
+import { StopSyncing } from "./StopSyncing";
 import { deviceNamer, fingerprint, fullStamp, shortStamp } from "./sync-log";
 
 const inputClass =
@@ -1362,23 +1363,11 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 			</div>
 
 			{inGroup && (
-				<InlineConfirm
-					align="start"
-					variant="destructiveOutline"
+				<StopSyncing
+					asks={paired && !notSyncing}
 					armed={confirmDisconnect}
 					onArmedChange={setConfirmDisconnect}
-					confirmLabel={<Trans>Stop syncing</Trans>}
-					onConfirm={disconnect}
-					note={<Trans>Stops syncing this device. Nothing is deleted.</Trans>}
-					trigger={(arm) => (
-						<button
-							type="button"
-							onClick={arm}
-							className="text-sm font-medium text-destructive hover:underline underline-offset-2"
-						>
-							<Trans>Stop syncing this device</Trans>
-						</button>
-					)}
+					onStop={disconnect}
 				/>
 			)}
 		</div>
