@@ -267,6 +267,11 @@ function cornerCeremonyForTab(tabId: number, requestGone: () => boolean): Ceremo
 			const startedLocked = !isUnlocked();
 			let dismissed = false;
 			let verifiedIn: string | undefined;
+			/** The vault an entry or new login is in; the open one when neither is named. */
+			const vaultAt: (where: { entryId?: string; vaultId?: string }) => string | undefined = ({
+				entryId,
+				vaultId,
+			}) => (entryId === undefined ? vaultId : refOf(entryId).vaultId) ?? openVaultIds()[0];
 			const host: CeremonyHost = {
 				isLocked: () => startedLocked,
 				isOpen: vaultIsOpen,
@@ -276,10 +281,9 @@ function cornerCeremonyForTab(tabId: number, requestGone: () => boolean): Ceremo
 					if (opened) verifiedIn = vaultId ?? openVaultIds()[0];
 					return opened;
 				},
-				unlockVerifies: await getPasskeyConfirmOncePerUnlock(),
-				verifyUser: ({ entryId, vaultId }) => {
-					const where = entryId === undefined ? vaultId : refOf(entryId).vaultId;
-					verifiedIn = where ?? openVaultIds()[0];
+				unlockVerifies: (where) => getPasskeyConfirmOncePerUnlock(vaultAt(where)),
+				verifyUser: (where) => {
+					verifiedIn = vaultAt(where);
 					if (verifiedIn === undefined) throw new Error("vault locked");
 					return verifyUser(req, verifiedIn, remaining(), requestGone);
 				},

@@ -50,12 +50,20 @@ import {
 	PREF_AUTOLOCK_MINUTES,
 	readAutoLockMinutes,
 } from "../vault/auto-lock-minutes";
+import {
+	carrySwitchesToVaults,
+	OWN_SWITCHES,
+	PREF_AUTOFILL_QUICKTYPE,
+	PREF_BREACH_CHECK,
+	PREF_COPY_TOTP_ON_FILL,
+	PREF_PASSKEY_CONFIRM_ONCE,
+	readSwitch,
+} from "../vault/own-switches";
 import { useSyncedSettings } from "./synced-settings";
 import { useVaultRegistry } from "./useVaultRegistry";
 
 // Preference keys persisted via StorageAdapter.getMeta/setMeta. Mirrored in
 // background.ts for the clipboard TTL value the SW reads itself.
-const PREF_BREACH_CHECK = "pref.breachCheckEnabled";
 export const PREF_CLIPBOARD_SECONDS = "pref.clipboardClearSeconds";
 export const PREF_OFFER_TO_SAVE = "pref.offerToSave";
 // Extension only: the master switch for page autofill. Off hides the in-page dropdown entirely
@@ -97,19 +105,9 @@ export const PREF_BIOMETRIC_PASSCODE_FALLBACK = "pref.biometricPasscodeFallback"
 // Desktop on Linux: the switch of a gate that keeps the key in memory only (fprintd), so it
 // cannot be read back from the gate after a restart. See docs/desktop-biometric-unlock.md.
 export const PREF_BIOMETRIC_SESSION_GATE = "pref.biometricSessionGate";
-// Mobile (iOS) only: populate the OS QuickType bar with usernames+domains so logins
-// surface inline in the keyboard. Off by default since it exposes usernames before auth.
-export const PREF_AUTOFILL_QUICKTYPE = "pref.autofillQuickType";
-// Android: filling a login that has an authenticator key copies its code too (#99). Off by
-// default, since it puts a secret on the clipboard. Read natively by TotpCopy.kt.
-export const PREF_COPY_TOTP_ON_FILL = "pref.copyTotpOnFill";
 // Extension only: act as a WebAuthn passkey provider for other sites. Off by default
 // (attaching the proxy intercepts all browser WebAuthn). See docs/passkey-provider.md.
 export const PREF_PASSKEY_PROVIDER = "pref.passkeyProviderEnabled";
-// Extension only: an unlocked vault counts as confirming it's you for passkey sign-ins, so a site
-// that checks doesn't ask again until the vault locks. Off by default. Read by the background
-// (webauthn-provider.ts); see docs/passkey-provider.md.
-export const PREF_PASSKEY_CONFIRM_ONCE = "pref.passkeyConfirmOncePerUnlock";
 // Chromium only: also lock the vault when the OS screen locks, independent of the timeout.
 // On by default (a screen-lock is a reasonable security floor); turned off to stay unlocked
 // on a trusted device even under "Never". See issue #6.
@@ -295,7 +293,8 @@ const META_KEYS: Record<keyof Prefs, string> = {
  * describes ONE vault and is stored at `<key>:<vaultId>`, the convention the sync keys already
  * use (sync-keys.ts, docs/multiple-vaults.md). Anything granting a capability against a vault's
  * data is "vault": the two biometric prefs shipped flat, and a second vault then opened with
- * passcode fallback already on, having never been given it.
+ * passcode fallback already on, having never been given it. Four more were the device's for
+ * longer; own-switches.ts carries what a device had to its vaults.
  *
  * "vault or device" is a vault's own value at that key where it has one, else the device's. Only
  * the auto-lock timeout: see auto-lock-minutes.ts, and `setAutoLockMinutes` for who writes which.
@@ -316,7 +315,7 @@ const META_KEYS: Record<keyof Prefs, string> = {
 type PrefScope = "device" | "vault" | "vault or device" | "synced";
 const PREF_SCOPE: Record<keyof Prefs, PrefScope> = {
 	autoLockMinutes: "vault or device",
-	breachCheckEnabled: "device",
+	breachCheckEnabled: "vault",
 	iconFetchEnabled: "device",
 	clipboardClearSeconds: "device",
 	offerToSave: "device",
@@ -326,10 +325,10 @@ const PREF_SCOPE: Record<keyof Prefs, PrefScope> = {
 	autofillIconHintSeen: "device",
 	neverSaveSites: "device",
 	biometricAutoPrompt: "vault",
-	autofillQuickType: "device",
-	copyTotpOnFill: "device",
+	autofillQuickType: "vault",
+	copyTotpOnFill: "vault",
 	passkeyProviderEnabled: "device",
-	passkeyConfirmOncePerUnlock: "device",
+	passkeyConfirmOncePerUnlock: "vault",
 	lockOnScreenLock: "device",
 	statsCollapsed: "device",
 	vaultSort: "device",
@@ -487,7 +486,8 @@ interface PrefStorage {
  * makes non-adoption permanent rather than deferred.
  */
 async function retireLegacyFlatPrefs(storage: PrefStorage): Promise<void> {
-	await Promise.all(VAULT_SCOPED.map((k) => storage.removeMeta(META_KEYS[k]).catch(() => {})));
+	const flat = VAULT_SCOPED.map((k) => META_KEYS[k]).filter((key) => !OWN_SWITCHES.includes(key));
+	await Promise.all(flat.map((key) => storage.removeMeta(key).catch(() => {})));
 }
 
 async function readVaultPref<T>(
@@ -543,6 +543,8 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 		}));
 		void (async () => {
 			if (retireLegacy) await retireLegacyFlatPrefs(storage);
+			// A failure leaves the device's in place, which the reads below go by, for the next time.
+			if (ready && vaults.length > 0) await carrySwitchesToVaults(storage).catch(() => {});
 			const [
 				a,
 				b,
@@ -575,7 +577,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 				ac,
 			] = await Promise.all([
 				readAutoLockMinutes(storage, vaultId),
-				storage.getMeta<boolean>(PREF_BREACH_CHECK),
+				readSwitch(storage, PREF_BREACH_CHECK, vaultId),
 				storage.getMeta<number>(PREF_CLIPBOARD_SECONDS),
 				storage.getMeta<boolean>(PREF_OFFER_TO_SAVE),
 				storage.getMeta<boolean>(PREF_AUTOFILL_ENABLED),
@@ -586,7 +588,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 					keyFor("biometricAutoPrompt"),
 					adoptLegacy,
 				),
-				storage.getMeta<boolean>(PREF_AUTOFILL_QUICKTYPE),
+				readSwitch(storage, PREF_AUTOFILL_QUICKTYPE, vaultId),
 				storage.getMeta<boolean>(PREF_PASSKEY_PROVIDER),
 				storage.getMeta<boolean>(PREF_LOCK_ON_SCREEN_LOCK),
 				storage.getMeta<boolean>(PREF_STATS_COLLAPSED),
@@ -602,11 +604,11 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 				// New with the mailbox, so there is no flat legacy key to adopt.
 				readVaultPref<boolean>(storage, MAILBOX_OFF_PREF_KEY, keyFor("mailboxOff"), false),
 				storage.getMeta<boolean>(PREF_DEFAULT_MANAGER_PROMPT_DISMISSED),
-				storage.getMeta<boolean>(PREF_PASSKEY_CONFIRM_ONCE),
+				readSwitch(storage, PREF_PASSKEY_CONFIRM_ONCE, vaultId),
 				storage.getMeta<boolean>(PREF_UPDATE_CHECK),
 				storage.getMeta<unknown>(PREF_APP_UPDATE),
 				storage.getMeta<unknown>(PREF_VAULT_SORT),
-				storage.getMeta<boolean>(PREF_COPY_TOTP_ON_FILL),
+				readSwitch(storage, PREF_COPY_TOTP_ON_FILL, vaultId),
 				storage.getMeta<unknown>(PREF_WHATS_NEW),
 				storage.getMeta<unknown>(PREF_SUPPORT_ASK),
 				storage.getMeta<boolean>(PREF_SCREEN_CAPTURE_BLOCKED),
@@ -630,7 +632,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 			setPrefs((prev) => ({
 				...prev,
 				autoLockMinutes: a,
-				breachCheckEnabled: typeof b === "boolean" ? b : DEFAULT_BREACH_CHECK,
+				breachCheckEnabled: b,
 				iconFetchEnabled: ic === true,
 				clipboardClearSeconds: typeof c === "number" ? c : DEFAULT_CLIPBOARD_SECONDS,
 				offerToSave: typeof d === "boolean" ? d : DEFAULT_OFFER_TO_SAVE,
@@ -639,10 +641,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 				autofillDensity: normalizeAutofillDensity(ab),
 				neverSaveSites: Array.isArray(f) ? f : DEFAULT_NEVER_SAVE_SITES,
 				biometricAutoPrompt: typeof g === "boolean" ? g : DEFAULT_BIOMETRIC_AUTO_PROMPT,
-				autofillQuickType: typeof h === "boolean" ? h : DEFAULT_AUTOFILL_QUICKTYPE,
-				copyTotpOnFill: typeof w === "boolean" ? w : DEFAULT_COPY_TOTP_ON_FILL,
+				autofillQuickType: h,
+				copyTotpOnFill: w,
 				passkeyProviderEnabled: typeof i === "boolean" ? i : DEFAULT_PASSKEY_PROVIDER,
-				passkeyConfirmOncePerUnlock: typeof r === "boolean" ? r : DEFAULT_PASSKEY_CONFIRM_ONCE,
+				passkeyConfirmOncePerUnlock: r,
 				lockOnScreenLock: typeof j === "boolean" ? j : DEFAULT_LOCK_ON_SCREEN_LOCK,
 				statsCollapsed: typeof k === "boolean" ? k : DEFAULT_STATS_COLLAPSED,
 				vaultSort: isSortKey(v) ? v : DEFAULT_SEARCH.sort,

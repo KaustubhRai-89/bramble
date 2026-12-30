@@ -49,7 +49,8 @@ object BrambleAutofill {
     const val PREF_VAULT_REGISTRY = "meta:vault.registry"
 
     // Preference keys (usePrefs.tsx), stored under a "meta:" prefix as JSON by storage.ts. A vault may
-    // have an auto-lock timeout of its own, at `<key>:<vaultId>`.
+    // have an auto-lock timeout of its own, at `<key>:<vaultId>`, and has its own keyboard suggestions
+    // and 2FA code copying there (vaultSwitch).
     const val PREF_AUTOLOCK_MINUTES = "meta:pref.autoLockMinutes"
     const val PREF_AUTOFILL_QUICKTYPE = "meta:pref.autofillQuickType"
     const val PREF_OFFER_TO_SAVE = "meta:pref.offerToSave"
@@ -67,6 +68,17 @@ object BrambleAutofill {
     @Suppress("DEPRECATION")
     fun appPrefs(context: Context, name: String): SharedPreferences =
         context.getSharedPreferences(name, Context.MODE_MULTI_PROCESS)
+
+    /** `vaultId`'s own switch for `key`, or the device's from before until the app has given that to each
+     * vault (own-switches.ts). */
+    fun vaultSwitch(context: Context, key: String, vaultId: String?): Boolean {
+        val prefs = appPrefs(context, CAPACITOR_PREFS)
+        return ownSwitch(vaultId?.let { prefs.getString("$key:$it", null) }, prefs.getString(key, null))
+    }
+
+    /** From the two as stored, which is as JSON. */
+    internal fun ownSwitch(own: String?, device: String?): Boolean =
+        own?.trim()?.toBooleanStrictOrNull() ?: (device?.trim() == "true")
 
     /** Whether several vaults may be open here at once. Off, opening one closes the last, and a list's
      * vault menu changes which. */

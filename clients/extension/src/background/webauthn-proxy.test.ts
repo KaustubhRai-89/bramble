@@ -555,7 +555,7 @@ describe("runCreateCeremony", () => {
 			isOpen: () => true,
 			severalOpen: () => false,
 			ensureUnlocked: async () => opts.unlockOk ?? true,
-			unlockVerifies: opts.unlockVerifies ?? false,
+			unlockVerifies: async () => opts.unlockVerifies ?? false,
 			verifyUser: vi.fn(async () => opts.verifyOk ?? true),
 			loadEntries: async () => opts.entries ?? [],
 			showCard: async (o) => {
@@ -761,7 +761,7 @@ describe("runGetCeremony", () => {
 			isOpen: () => true,
 			severalOpen: () => false,
 			ensureUnlocked: async () => opts.unlockOk ?? true,
-			unlockVerifies: opts.unlockVerifies ?? false,
+			unlockVerifies: async () => opts.unlockVerifies ?? false,
 			verifyUser: vi.fn(async () => opts.verifyOk ?? true),
 			loadEntries: async () => opts.entries ?? [],
 			showCard: async (o) => {

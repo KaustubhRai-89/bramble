@@ -410,6 +410,68 @@ describe("adopting the pre-scoping flat value", () => {
 	});
 });
 
+describe("switches that were the device's before each vault had its own", () => {
+	const NAMES = [
+		"breachCheckEnabled",
+		"autofillQuickType",
+		"copyTotpOnFill",
+		"passkeyConfirmOncePerUnlock",
+	] as const;
+
+	/** Settings in `vaultId`, with these vaults here: the four switches, and turning one on or off. */
+	async function settingsIn(p: ReturnType<typeof makePlatform>, vaultId: string, all: string[]) {
+		cleanup();
+		reg.activeId = vaultId;
+		reg.vaults = all.map((id) => ({ id }));
+		p.store.set("vault.registry", {
+			vaults: all.map((id, i) => ({ id, label: "", createdAt: i + 1 })),
+		});
+		let read = {} as ReturnType<typeof usePrefs>;
+		function Reader() {
+			read = usePrefs();
+			return null;
+		}
+		render(
+			<PlatformProvider platform={p.platform}>
+				<PrefsProvider>
+					<Reader />
+				</PrefsProvider>
+			</PlatformProvider>,
+		);
+		await act(async () => {});
+		return {
+			shown: () => NAMES.map((name) => read.prefs[name]),
+			set: (name: (typeof NAMES)[number], on: boolean) => act(() => read.update(name, on)),
+		};
+	}
+
+	it("start in every vault here as the device had them, and off in a vault made later", async () => {
+		const p = makePlatform();
+		for (const name of NAMES) p.store.set(`pref.${name}`, true);
+		expect((await settingsIn(p, "a", ["a", "b"])).shown()).toEqual([true, true, true, true]);
+		expect((await settingsIn(p, "b", ["a", "b"])).shown()).toEqual([true, true, true, true]);
+		for (const name of NAMES) expect(p.store.has(`pref.${name}`)).toBe(false);
+		expect((await settingsIn(p, "c", ["a", "b", "c"])).shown()).toEqual([
+			false,
+			false,
+			false,
+			false,
+		]);
+	});
+
+	it("are set for one vault and no other", async () => {
+		const p = makePlatform();
+		const a = await settingsIn(p, "a", ["a", "b"]);
+		for (const name of NAMES) await a.set(name, true);
+		expect(a.shown()).toEqual([true, true, true, true]);
+		expect((await settingsIn(p, "b", ["a", "b"])).shown()).toEqual([false, false, false, false]);
+	});
+
+	it("go with the vault when it is deleted", () => {
+		for (const name of NAMES) expect(PER_VAULT_PREF_KEYS).toContain(`pref.${name}`);
+	});
+});
+
 describe("the auto-lock timeout", () => {
 	/** Settings in `vaultId`: what it shows, and picking another. */
 	async function settingsIn(platform: Platform, vaultId: string) {

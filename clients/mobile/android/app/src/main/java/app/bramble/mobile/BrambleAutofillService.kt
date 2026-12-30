@@ -148,10 +148,10 @@ class BrambleAutofillService : AutofillService() {
             val now = System.currentTimeMillis()
             val open = openVaults(parsed, hosts, matchPackage, callerCerts, association, now)
             if (open.isEmpty()) return false
-            val copyTotp = TotpCopy.enabled(this)
-            val inlineRows = inline?.rowsEach(open.map { it.matches.size })
+            val inlineRows = inline?.rowsEach(open.map { if (quickTypeEnabled(it.id)) it.matches.size else 0 })
             for ((i, vault) in open.withIndex()) {
                 val named = vault.takeIf { open.size > 1 }
+                val copyTotp = TotpCopy.enabled(this, vault.id)
                 for ((at, login) in vault.matches.withIndex()) {
                     val inlinePres =
                         if (inlineRows == null || at >= inlineRows[i]) null
@@ -317,11 +317,11 @@ class BrambleAutofillService : AutofillService() {
         return PendingIntent.getActivity(this, requestCode.getAndIncrement(), intent, pendingIntentFlags()).intentSender
     }
 
-    // Inline suggestions are opt-in: only built when the keyboard-suggestions pref is on and
-    // the keyboard requested them (API 30+).
+    // Inline suggestions are opt-in: only built when keyboard suggestions are on for the vault these
+    // screens open and the keyboard requested them (API 30+).
     private fun inlineContext(request: FillRequest): InlineContext? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-        if (!quickTypeEnabled()) return null
+        if (!quickTypeEnabled(VaultReader.autofillVaultId(this))) return null
         val inlineRequest = request.inlineSuggestionsRequest ?: return null
         val specs = inlineRequest.inlinePresentationSpecs
         if (specs.isEmpty() || inlineRequest.maxSuggestionCount <= 0) return null
@@ -339,10 +339,8 @@ class BrambleAutofillService : AutofillService() {
         return flags
     }
 
-    private fun quickTypeEnabled(): Boolean {
-        val prefs = BrambleAutofill.appPrefs(this, BrambleAutofill.CAPACITOR_PREFS)
-        return prefs.getString(BrambleAutofill.PREF_AUTOFILL_QUICKTYPE, null)?.trim() == "true"
-    }
+    private fun quickTypeEnabled(vaultId: String?): Boolean =
+        BrambleAutofill.vaultSwitch(this, BrambleAutofill.PREF_AUTOFILL_QUICKTYPE, vaultId)
 
     // The field that was tapped; before Android 10, the parser goes by what has the focus.
     private fun focusedId(context: FillContext): AutofillId? =

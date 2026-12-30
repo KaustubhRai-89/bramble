@@ -1,10 +1,10 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Device } from "@capacitor/device";
 import { flagValue, subscribeFlags } from "@core/dev-flags";
-import { PREF_AUTOFILL_QUICKTYPE } from "@core/hooks/usePrefs";
 import type { AutofillAdapter, IndexEntry } from "@core/index";
 import type { GeneratorSettings } from "@core/util/password-gen";
 import { ownAutoLockKey, readAutoLockMinutes } from "@core/vault/auto-lock-minutes";
+import { anySwitchOn, PREF_AUTOFILL_QUICKTYPE, readSwitch } from "@core/vault/own-switches";
 import {
 	buildProviderMirror,
 	type OneTimeCodeIdentity,
@@ -47,8 +47,8 @@ interface AutofillBridgePlugin {
 		vaultName?: string;
 		/** The vaults the picker lists: a copy of any other vault is pruned. */
 		listedVaultIds: string[];
-		/** Whether keyboard suggestions are on. Off, every vault's login and code suggestions leave the
-		 * store, not only this one's. */
+		/** Whether keyboard suggestions are on in any vault here. Off, every vault's login and code
+		 * suggestions leave the store, not only this one's. */
 		suggestLogins: boolean;
 		slot?: SlotPayload;
 		identities?: QuickTypeIdentity[];
@@ -129,7 +129,7 @@ function mobileAutofillFor(vaultId?: string): AutofillAdapter {
 
 async function syncBundle(entries: IndexEntry[], vaultId: string): Promise<void> {
 	// QuickType identities (cleartext usernames + domains) only when the user opted in.
-	const quickType = (await mobileStorage.getMeta<boolean>(PREF_AUTOFILL_QUICKTYPE)) === true;
+	const quickType = await readSwitch(mobileStorage, PREF_AUTOFILL_QUICKTYPE, vaultId);
 	const m = buildProviderMirror(entries, { quickType });
 	const crypto = cryptoFor(vaultId);
 	// Encrypt the whole list under the VEK. The extension can read no entry data
@@ -149,7 +149,7 @@ async function syncBundle(entries: IndexEntry[], vaultId: string): Promise<void>
 		vaultColor: picker.color,
 		vaultName: picker.name,
 		listedVaultIds: picker.listed,
-		suggestLogins: quickType,
+		suggestLogins: quickType || (await anySwitchOn(mobileStorage, PREF_AUTOFILL_QUICKTYPE)),
 		slot: await readPasswordSlot(vaultId),
 		identities: m.identities,
 		oneTimeCodeIdentities: m.oneTimeCodeIdentities,

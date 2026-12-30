@@ -191,7 +191,7 @@ ground truth of what exists.
     bare host before matching, with a "Show all items" fallback. Previously it only *sorted* by match, and
     since a full URL never equalled a bare host, nothing matched and the whole vault showed.
     **QuickType is now an opt-in setting** ("Keyboard suggestions" in General, off by default; `autofillQuickType`
-    pref): when on, the app populates `ASCredentialIdentityStore` (usernames + domains, never passwords) via
+    pref, each vault's own since 2026-12): when on, the app populates `ASCredentialIdentityStore` (usernames + domains, never passwords) via
     `AutofillBridge` so logins surface inline in the keyboard, and `provideCredentialWithoutUserInteraction`
     fills **silently** when a keep-unlocked session is live (otherwise it asks for auth, then fills the chosen
     record directly). With Auto-lock = "Immediately" every fill still authenticates by design.

@@ -8,7 +8,7 @@ import type {
 	IndexEntry,
 	QueryResult,
 } from "@core/adapters/autofill";
-import { PREF_AUTOFILL_QUICKTYPE } from "@core/hooks/usePrefs";
+import { anySwitchOn, PREF_AUTOFILL_QUICKTYPE, readSwitch } from "@core/vault/own-switches";
 import { buildProviderMirror, passwordSlotPayload } from "@core/vault/provider-mirror";
 import type { SshKeyForAgent } from "@core/vault/ssh-keys";
 import { parseRegistry, providerVault, VAULT_REGISTRY_KEY } from "@core/vault/vault-registry";
@@ -32,7 +32,7 @@ async function pickerView(vaultId: string) {
  * the OS lists. See docs/macos-credential-provider.md.
  */
 async function mirrorForProvider(entries: IndexEntry[], vaultId: string): Promise<void> {
-	const quickType = (await desktopStorage.getMeta<boolean>(PREF_AUTOFILL_QUICKTYPE)) === true;
+	const quickType = await readSwitch(desktopStorage, PREF_AUTOFILL_QUICKTYPE, vaultId);
 	const m = buildProviderMirror(entries, { quickType, includeUnlockKeys: true });
 	const crypto = cryptoFor(vaultId);
 	const enc = await crypto.encryptWithVek(JSON.stringify(m.credentials));
@@ -50,8 +50,8 @@ async function mirrorForProvider(entries: IndexEntry[], vaultId: string): Promis
 			vaultName: picker.name,
 			// The sheet draws in the vault's tint, as the app does; none is Bramble's own.
 			vaultColor: picker.color,
-			// Off, every vault's login and code suggestions leave macOS, not only this vault's.
-			suggestLogins: quickType,
+			// Off in every vault, every vault's login and code suggestions leave macOS.
+			suggestLogins: quickType || (await anySwitchOn(desktopStorage, PREF_AUTOFILL_QUICKTYPE)),
 			listedVaultIds: picker.listed,
 			slot,
 			passkeyIv: encPk.iv,

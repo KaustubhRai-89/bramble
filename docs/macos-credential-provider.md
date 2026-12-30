@@ -345,8 +345,8 @@ to offer.
   See [multiple-vaults.md](multiple-vaults.md), "Mobile autofill and biometric".
 - **Safari's suggestions** under a sign-in field are the same store's login identities, behind
   Settings > General > AutoFill suggestions (`pref.autofillQuickType`, off by default, as on the
-  phone): on, macOS keeps the usernames and sites outside the vault. Off, every vault's login and
-  code identities leave the store. Safari shows one per site and folds the rest away; each carries
+  phone, and each vault's own): on, macOS keeps the vault's usernames and sites outside it. Off, they
+  leave the store, and once every vault has it off, so does every login and code identity. Safari shows one per site and folds the rest away; each carries
   `rank`, the login's last use in seconds, so the one used last is shown. Switching Bramble on in
   AutoFill & Passwords sends the open vault's again within seconds, since macOS drops a provider's
   identities while it is off; other vaults' return as each is opened.

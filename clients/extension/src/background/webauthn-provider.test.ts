@@ -25,7 +25,8 @@ const h = vi.hoisted(() => ({
 	runGet: undefined as ((host: CeremonyHost) => Promise<unknown>) | undefined,
 	runCreate: undefined as ((host: CeremonyHost) => Promise<unknown>) | undefined,
 	/** The stored "Confirm passkeys once per unlock" pref. */
-	confirmOnce: false,
+	/** The vaults set to "Confirm passkeys once per unlock". */
+	confirmOnce: [] as string[],
 	/** App routes the provider opened in a detached window, and the handlers marked extension-only. */
 	openedPaths: [] as string[],
 	extensionOnly: new Set<unknown>(),
@@ -43,7 +44,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("./prefs", () => ({
-	getPasskeyConfirmOncePerUnlock: async () => h.confirmOnce,
+	getPasskeyConfirmOncePerUnlock: async (vaultId?: string) =>
+		vaultId !== undefined && h.confirmOnce.includes(vaultId),
 	getPasskeyProviderEnabled: () =>
 		new Promise<boolean>((resolve) => {
 			h.settlePref = resolve;
@@ -136,7 +138,7 @@ async function load() {
 	h.hookThrows = false;
 	h.runGet = undefined;
 	h.runCreate = undefined;
-	h.confirmOnce = false;
+	h.confirmOnce = [];
 	h.openedPaths = [];
 	h.closedWindows = [];
 	h.cards = [];
@@ -280,12 +282,16 @@ describe("confirm it's you", () => {
 		}
 	});
 
-	it("hands the ceremony the once-per-unlock pref, read when it starts", async () => {
+	it("goes by the once-per-unlock setting of the vault the passkey is in", async () => {
 		const m = await load();
-		h.runGet = async (host) => ({ unlockVerifies: host.unlockVerifies });
-		expect(await m.depsForTab(1).ceremony(req)).toEqual({ unlockVerifies: false });
-		h.confirmOnce = true;
-		expect(await m.depsForTab(1).ceremony(req)).toEqual({ unlockVerifies: true });
+		h.open = ["v1", "v2"];
+		h.confirmOnce = ["v2"];
+		h.runGet = async (host) => ({
+			open: await host.unlockVerifies({}),
+			v1: await host.unlockVerifies({ vaultId: "v1" }),
+			v2: await host.unlockVerifies({ vaultId: "v2" }),
+		});
+		expect(await m.depsForTab(1).ceremony(req)).toEqual({ open: false, v1: false, v2: true });
 	});
 
 	it("a no from the window is a no", async () => {

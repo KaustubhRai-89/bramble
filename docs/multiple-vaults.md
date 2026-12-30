@@ -114,6 +114,7 @@ device setting stays global.
 | `backup.targets` / `backup.config` | `...:<id>` | per vault |
 | `pref.biometricPasscodeFallback` | `pref.biometricPasscodeFallback:<id>` | per vault |
 | `pref.biometricAutoPrompt` | `pref.biometricAutoPrompt:<id>` | per vault |
+| `pref.breachCheckEnabled`, `pref.autofillQuickType`, `pref.copyTotpOnFill`, `pref.passkeyConfirmOncePerUnlock` | `...:<id>` ([since 2026-12](#four-switches-that-moved-from-the-device-to-each-vault)) | per vault |
 | `sync.relay` / `sync.iceUrl` | unchanged | device (signaling endpoints) |
 | `pref.autoLockMinutes` | unchanged, and `pref.autoLockMinutes:<id>` over it for a vault with its own ([What locks](#what-locks)) | device, or per vault |
 | theme, locale | unchanged | device |
@@ -131,6 +132,25 @@ falls out of namespacing and is also the more private choice: a peer in vault A'
 roster cannot correlate this device into vault B's roster. It matches the existing
 reset-on-new-vault behavior, which already treats sync identity as belonging to one
 vault.
+
+### Four switches that moved from the device to each vault
+
+Since 2026-12 each vault has its own (`vault/own-switches.ts`): breach checks, keyboard and
+AutoFill suggestions, copying a 2FA code on a fill, and confirming passkeys once per unlock. Each
+acts on a vault's data (its passwords' hash prefixes, its usernames, its codes, its passkeys), so
+turning one on in one vault said yes for all of them.
+
+The app gives the device's value to **every** vault here, hidden ones included, then deletes it
+(`carrySwitchesToVaults`). The user had seen them apply everywhere, so nothing changes for the
+vaults they have, and a vault made later starts with all four off. Until the app has run once, the
+extension's background and Android's autofill go by the device's value.
+
+- On iOS and macOS the OS keeps the suggestions of every vault that has them on. Turning them off
+  in one vault removes that vault's; turning them off in the last one removes every login and code
+  suggestion, untagged and leftover ones included (`suggestLogins`).
+- On Android with several vaults open, only the logins of the vaults that have keyboard suggestions
+  on get one, and the vault the autofill screens open decides whether there are any.
+- A passkey goes by the vault it is in, or is being saved to.
 
 ### `StorageAdapter` changes
 
@@ -675,9 +695,10 @@ vaults"), sharing its code (`VaultCopies.swift`):
   request that names its vault has no menu. One copy shows no name at the top left.
 - **Suggestions per vault.** On iOS 17.4+ the store reads back, so a write removes that vault's
   tagged suggestions and saves the new ones; below it the store holds the last vault's, as before.
-  With suggestions off, every vault's login and code suggestions go, not only the written one's.
-  A read that takes over five seconds removes nothing, unless some must go (suggestions off, a
-  hidden or deleted vault): then every other vault's go too, and come back when each is next opened.
+  With suggestions off in every vault, all login and code suggestions go, not only the written one's.
+  A read that takes over five seconds removes nothing, unless some must go (suggestions off in every
+  vault, a hidden or deleted vault): then every other vault's go too, and come back when each is next
+  opened. One vault's, turned off during such a read, go the next time its copy is written.
 - **A vault leaves the sheet when it leaves the picker.** Deleting one removes its copy and
   suggestions only (`AutofillBridge.clear` with its id); the handoff queues stay, since another
   vault's sheet may have records waiting there. A copy of a vault the app no longer lists (hidden

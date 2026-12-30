@@ -1,4 +1,6 @@
 /// <reference types="chrome" />
+
+import { syncKeyFor } from "@core/sync/sync-keys";
 import {
 	type AutofillDensity,
 	DEFAULT_AUTOFILL_DENSITY,
@@ -15,6 +17,7 @@ import {
 	ownAutoLockKey,
 	PREF_AUTOLOCK_MINUTES,
 } from "@core/vault/auto-lock-minutes";
+import { ownSwitch, PREF_PASSKEY_CONFIRM_ONCE } from "@core/vault/own-switches";
 import { api } from "../platform-api";
 
 // User preferences, read on demand from chrome.storage.local with defaults.
@@ -28,7 +31,6 @@ const PREF_AUTOFILL_ICON_HINT = "pref.autofillIconHintSeen";
 const PREF_NEVER_SAVE_SITES = "pref.neverSaveSites";
 export const PREF_PASSKEY_PROVIDER = "pref.passkeyProviderEnabled";
 export const PREF_LOCK_ON_SCREEN_LOCK = "pref.lockOnScreenLock";
-const PREF_PASSKEY_CONFIRM_ONCE = "pref.passkeyConfirmOncePerUnlock";
 const PREF_GENERATOR = "pref.generator";
 
 const DEFAULT_CLIPBOARD_SECONDS = 30;
@@ -89,11 +91,16 @@ export async function getAutofillEnabled(): Promise<boolean> {
 	return DEFAULT_AUTOFILL_ENABLED;
 }
 
-/** Off by default: a site that checks it's you gets a fresh confirm on every passkey use. */
-export async function getPasskeyConfirmOncePerUnlock(): Promise<boolean> {
+/** `vaultId`'s own. Off by default: a site that checks it's you gets a fresh confirm on every
+ * passkey use. */
+export async function getPasskeyConfirmOncePerUnlock(
+	vaultId: string | undefined,
+): Promise<boolean> {
+	if (vaultId === undefined) return false;
+	const own = syncKeyFor(PREF_PASSKEY_CONFIRM_ONCE, vaultId);
 	try {
-		const r = await api.storage.local.get(PREF_PASSKEY_CONFIRM_ONCE);
-		if (r[PREF_PASSKEY_CONFIRM_ONCE] === true) return true;
+		const r = await api.storage.local.get([own, PREF_PASSKEY_CONFIRM_ONCE]);
+		return ownSwitch(r[own], r[PREF_PASSKEY_CONFIRM_ONCE]);
 	} catch {}
 	return false;
 }

@@ -1,6 +1,6 @@
 import { clearOverrides, setOverride } from "@core/dev-flags";
-import { PREF_AUTOFILL_QUICKTYPE } from "@core/hooks/usePrefs";
 import type { IndexEntry } from "@core/index";
+import { PREF_AUTOFILL_QUICKTYPE } from "@core/vault/own-switches";
 import { VAULT_REGISTRY_KEY } from "@core/vault/vault-registry";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -111,6 +111,29 @@ describe("setIndex one-time-code identities", () => {
 		const sent = lastSync();
 		expect(sent.oneTimeCodeIdentities).toEqual([]);
 		expect(sent.identities).toEqual([]);
+	});
+
+	it("goes by the vault's own opt-in, not another vault's", async () => {
+		meta.set(VAULT_REGISTRY_KEY, {
+			vaults: [
+				{ id: "v1", label: "Personal", createdAt: 1 },
+				{ id: "v2", label: "Work", createdAt: 2 },
+			],
+		});
+		meta.set(`${PREF_AUTOFILL_QUICKTYPE}:v2`, true);
+		await personal().setIndex([login()]);
+		expect(lastSync().identities).toEqual([]);
+		// Off here, but the other vault's stay in the store: only with every vault off do all go.
+		expect(lastSync().suggestLogins).toBe(true);
+
+		meta.set(`${PREF_AUTOFILL_QUICKTYPE}:v2`, false);
+		await personal().setIndex([login()]);
+		expect(lastSync().suggestLogins).toBe(false);
+
+		meta.set(`${PREF_AUTOFILL_QUICKTYPE}:v1`, true);
+		await personal().setIndex([login()]);
+		expect(lastSync().identities).toHaveLength(1);
+		expect(lastSync().suggestLogins).toBe(true);
 	});
 
 	it("falls back to the entry name when the login has no username", async () => {

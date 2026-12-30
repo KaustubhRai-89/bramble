@@ -1,5 +1,5 @@
-import { PREF_AUTOFILL_QUICKTYPE } from "@core/hooks/usePrefs";
 import type { IndexEntry } from "@core/index";
+import { PREF_AUTOFILL_QUICKTYPE } from "@core/vault/own-switches";
 import { VAULT_REGISTRY_KEY } from "@core/vault/vault-registry";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -249,15 +249,20 @@ describe("desktopAutofill", () => {
 		expect(await desktopAutofill.inlineSuggestionsAvailable?.()).toBe(false);
 	});
 
-	// Off, every vault's login and code suggestions leave macOS, not only the open vault's.
-	it("tells the copy whether login suggestions are on", async () => {
+	it("suggests the logins of the vaults that opted in, and no other's", async () => {
 		onMac(true);
-		await personal().setIndex([login]);
-		expect(mirrorCall()?.mirror.suggestLogins).toBe(false);
-		meta.set(PREF_AUTOFILL_QUICKTYPE, true);
-		invoke.mockClear();
-		await personal().setIndex([login]);
-		expect(mirrorCall()?.mirror.suggestLogins).toBe(true);
+		const sent = async () => {
+			invoke.mockClear();
+			await personal().setIndex([login]);
+			const m = mirrorCall()?.mirror;
+			return { mine: m?.identities.length, any: m?.suggestLogins };
+		};
+		// Off in every vault: everything leaves macOS.
+		expect(await sent()).toEqual({ mine: 0, any: false });
+		meta.set(`${PREF_AUTOFILL_QUICKTYPE}:v0`, true);
+		expect(await sent()).toEqual({ mine: 0, any: true });
+		meta.set(`${PREF_AUTOFILL_QUICKTYPE}:v1`, true);
+		expect(await sent()).toEqual({ mine: 1, any: true });
 	});
 
 	it("hears Bramble being switched on in AutoFill, until unsubscribed", async () => {

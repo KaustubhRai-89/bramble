@@ -131,11 +131,23 @@ describe("getAutofillTrigger", () => {
 });
 
 describe("getPasskeyConfirmOncePerUnlock", () => {
+	const KEY = "pref.passkeyConfirmOncePerUnlock";
+	const read = async (vaultId: string | undefined, local?: Record<string, unknown>) =>
+		(await loadPrefs(local)).prefs.getPasskeyConfirmOncePerUnlock(vaultId);
+
 	it("defaults to asking every time and only honors a boolean", async () => {
-		const read = async (local?: Record<string, unknown>) =>
-			(await loadPrefs(local)).prefs.getPasskeyConfirmOncePerUnlock();
-		expect(await read()).toBe(false);
-		expect(await read({ "pref.passkeyConfirmOncePerUnlock": true })).toBe(true);
-		expect(await read({ "pref.passkeyConfirmOncePerUnlock": "yes" })).toBe(false);
+		expect(await read("a")).toBe(false);
+		expect(await read("a", { [`${KEY}:a`]: true })).toBe(true);
+		expect(await read("a", { [`${KEY}:a`]: "yes" })).toBe(false);
+	});
+
+	it("is the vault's own, not another's", async () => {
+		expect(await read("b", { [`${KEY}:a`]: true })).toBe(false);
+		expect(await read(undefined, { [`${KEY}:a`]: true })).toBe(false);
+	});
+
+	it("goes by the device's from before, until the app has given it to each vault", async () => {
+		expect(await read("a", { [KEY]: true })).toBe(true);
+		expect(await read("a", { [KEY]: true, [`${KEY}:a`]: false })).toBe(false);
 	});
 });

@@ -599,7 +599,7 @@ class AutofillUnlockActivity : BrambleUnlockActivity() {
             ?: return cancelUnlock()
         used(login.vaultId)
         // "Copy 2FA codes when filling" (#99), on the path that unlocked first.
-        if (TotpCopy.enabled(this)) Totp.generate(login.totp, now)?.let { TotpCopy.copy(this, it) }
+        if (TotpCopy.enabled(this, login.vaultId)) Totp.generate(login.totp, now)?.let { TotpCopy.copy(this, it) }
         val result = android.content.Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, dataset)
         setResult(RESULT_OK, result)
         finishCore()

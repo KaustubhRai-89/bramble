@@ -489,7 +489,7 @@ local "which provider made this passkey" UIs. Worth doing for attribution, not l
   PRF force a verification in the ceremony, and a ceremony without one reports UV=0
   ([passkey-security-review.md](passkey-security-review.md)).
   The extension has one opt-in exception, **Confirm passkeys once per unlock**
-  (`pref.passkeyConfirmOncePerUnlock`, off by default): the unlock that opened the vault counts as
+  (`pref.passkeyConfirmOncePerUnlock`, off by default, each vault's own): the unlock that opened the vault counts as
   the verification until it locks, so no confirm window opens and every ceremony reports UV=1. On
   Chrome the only smooth answer to that window is the master password (a key tap ends the request),
   so a site that requires verification otherwise means typing it on every sign-in. Anyone at an

@@ -117,8 +117,9 @@ export interface CeremonyHost {
 	severalOpen: () => boolean;
 	/** Have the user unlock this vault, or any one. */
 	ensureUnlocked: (vaultId?: string) => Promise<boolean>;
-	/** "Confirm passkeys once per unlock": the unlock that opened the vault is the verification. */
-	unlockVerifies: boolean;
+	/** "Confirm passkeys once per unlock", for the vault that entry or new login is in: the unlock
+	 *  that opened it is the verification. */
+	unlockVerifies: (where: { entryId?: string; vaultId?: string }) => Promise<boolean>;
 	/** Ask the user to confirm it's them, with the master password or security key of the open vault
 	 *  that entry or new login is in. */
 	verifyUser: (where: { entryId?: string; vaultId?: string }) => Promise<boolean>;
@@ -174,7 +175,8 @@ async function approve(
 	choice: Omit<Approved, "approved" | "userVerified">,
 	where: { entryId?: string; vaultId?: string },
 ): Promise<CeremonyDecision> {
-	if (unlocked || host.unlockVerifies) return { approved: true, userVerified: true, ...choice };
+	if (unlocked || (await host.unlockVerifies(where)))
+		return { approved: true, userVerified: true, ...choice };
 	if (!req.needsVerification) return { approved: true, userVerified: false, ...choice };
 	if (!(await host.verifyUser(where))) return { approved: false };
 	return { approved: true, userVerified: true, ...choice };
