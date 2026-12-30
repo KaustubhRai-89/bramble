@@ -3,17 +3,20 @@
 // command-line app both open vaults through this. See vault/two-factor-slot.ts for the slots.
 
 import type { CryptoAdapter } from "../adapters/crypto";
+import { portableVaultFile } from "../export/portable-vault";
 import { base64ToBytes, bytesToBase64, sameBytes } from "../util/bytes";
 import {
 	findPasswordSlot,
 	findPasswordSlots,
 	type PasswordSlot,
+	type RecoverySlot,
 	SLOT_KIND_TWO_FACTOR,
 	type Slot,
 	type VaultBlob,
 	verifierPrefix,
 } from "../vault-format";
 import { type VaultBuildCrypto, wrapPasswordSlot } from "./build-vault";
+import { loadedKeyFits } from "./entries-blob";
 import { isLoneKey, upsertPasswordSlot } from "./slot-policy";
 import {
 	changeTwoFactorSlots,
@@ -222,7 +225,7 @@ export async function withSecondFactor<T>(
 
 function verifyAlone(
 	crypto: Pick<Core, "verifyPasswordSlot">,
-	slot: PasswordSlot,
+	slot: PasswordSlot | RecoverySlot,
 	password: string,
 ) {
 	return crypto.verifyPasswordSlot({
@@ -232,6 +235,32 @@ function verifyAlone(
 		verifierB64: bytesToBase64(slot.verifier),
 		magicVersion: verifierPrefix(),
 	});
+}
+
+/** Whether `secret` opens this file through a password's or an emergency code's slot. The slot is
+ * opened: its verifier says nothing about the key in it. The loaded key plays no part. */
+export async function slotOpens(
+	crypto: Pick<CryptoAdapter, "openPortableVault" | "verifyPasswordSlot">,
+	blob: VaultBlob,
+	slot: PasswordSlot | RecoverySlot,
+	secret: string,
+): Promise<boolean> {
+	// A vault that never held an entry has nothing to open.
+	if (blob.entriesCiphertext.length === 0 || !crypto.openPortableVault) {
+		return verifyAlone(crypto, slot, secret);
+	}
+	const opened = await crypto
+		.openPortableVault({
+			file: portableVaultFile(blob, slot),
+			password: secret,
+			magicVersion: verifierPrefix(),
+		})
+		.catch((e: unknown) => {
+			// It holds another key than the file's.
+			if (/aead/.test(String(e))) return null;
+			throw e;
+		});
+	return opened !== null;
 }
 
 /** Whether `password` is the vault's, or one of them where several people open it. Null when nothing
@@ -259,16 +288,22 @@ export async function checkMasterPassword(
 	return !shared || unread || [...answers.values()].includes(null) ? null : false;
 }
 
-/** Whether every slot that takes a password takes this one. For a file just written. */
-export async function everySlotTakes(
-	crypto: Pick<Core, "verifyPasswordSlot" | "verifyTwoFactorPassword">,
+/** Whether every slot that takes a password takes this one and opens the file, its second factor
+ * aside. For a file about to be written. */
+export async function everySlotOpens(
+	crypto: Pick<
+		CryptoAdapter,
+		"openPortableVault" | "verifyPasswordSlot" | "verifyTwoFactorPassword" | "decryptWithVek"
+	>,
 	blob: VaultBlob,
 	password: string,
 ): Promise<boolean> {
 	const alone = findPasswordSlot(blob);
 	const payloads = twoFactorPayloads(blob);
 	if (!alone && payloads.length === 0) return false;
-	if (alone && !(await verifyAlone(crypto, alone, password))) return false;
+	if (alone && !(await slotOpens(crypto, blob, alone, password))) return false;
+	// Without its factor, one can only be held to the loaded key, so that has to be the file's.
+	if (payloads.length > 0 && !(await loadedKeyFits(crypto, blob))) return false;
 	for (const payload of payloads) {
 		if ((await crypto.verifyTwoFactorPassword(password, bytesToBase64(payload))) !== true) {
 			return false;
@@ -294,8 +329,6 @@ function replaceTwoFactor(blob: VaultBlob, next: Map<string, string | null>): Va
 export interface NewPasswordSlots {
 	/** The vault's `masterPasswordId` once they are in. */
 	id: string;
-	/** Whether the key they open is still the loaded one. */
-	current(): Promise<boolean>;
 	/** `blob` with them in. Throws if its two-factor slots aren't the ones these replace. */
 	apply(blob: VaultBlob): VaultBlob;
 }
@@ -305,17 +338,11 @@ export interface NewPasswordSlots {
  * left behind would go on opening with the old password.
  */
 export async function slotsForNewPassword(
-	crypto: Pick<CryptoAdapter, "rewrapTwoFactorSlots" | "decryptWithVek"> & VaultBuildCrypto,
+	crypto: Pick<CryptoAdapter, "rewrapTwoFactorSlots"> & VaultBuildCrypto,
 	before: VaultBlob,
 	password: string,
 ): Promise<NewPasswordSlots> {
 	if (isShared(before)) throw new SecondFactorError("several-people");
-	const sealed = await crypto.encryptWithVek("{}");
-	const current = () =>
-		crypto.decryptWithVek(sealed.iv, sealed.ciphertext).then(
-			() => true,
-			() => false,
-		);
 	const payloads = twoFactorPayloads(before).map(bytesToBase64);
 	const alone =
 		payloads.length === 0 || findPasswordSlot(before)
@@ -335,7 +362,7 @@ export async function slotsForNewPassword(
 	};
 	const id = masterPasswordId(apply(before));
 	if (id === undefined) throw new SecondFactorError("left-behind");
-	return { id, current, apply };
+	return { id, apply };
 }
 
 /** A change an unlock made to the file's slots, which the app says. */

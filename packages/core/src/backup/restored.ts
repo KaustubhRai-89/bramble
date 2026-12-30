@@ -8,7 +8,7 @@ import type { CryptoAdapter } from "../adapters/crypto";
 import type { StorageAdapter } from "../adapters/storage";
 import type { SyncedSettings } from "../sync/entries-payload";
 import { type VaultBuildCrypto, wrapPasswordSlot } from "../vault/build-vault";
-import { checkMasterPassword } from "../vault/two-factor";
+import { slotOpens } from "../vault/two-factor";
 import { readBackupSwitch, UNLOCK_TWO_FACTOR } from "../vault/two-factor-records";
 import { factorIdOf, isShared, isTwoFactor, twoFactorPayloads } from "../vault/two-factor-slot";
 import type { VaultBlob } from "../vault-format";
@@ -39,7 +39,7 @@ export async function ownSlotsAgain(
 	deps: {
 		meta: Meta;
 		crypto: VaultBuildCrypto &
-			Pick<CryptoAdapter, "decryptWithVek" | "verifyPasswordSlot" | "verifyTwoFactorPassword">;
+			Pick<CryptoAdapter, "decryptWithVek" | "openPortableVault" | "verifyPasswordSlot">;
 	},
 	vaultId: string,
 	vault: VaultBlob,
@@ -65,6 +65,6 @@ export async function ownSlotsAgain(
 		...now,
 		slots: [slot, ...now.slots.filter((s) => !isTwoFactor(s))],
 	});
-	if ((await checkMasterPassword(deps.crypto, apply(vault), password)) !== true) return null;
+	if (!(await slotOpens(deps.crypto, vault, slot, password))) return null;
 	return { apply, settled };
 }

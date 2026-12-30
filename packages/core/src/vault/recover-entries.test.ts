@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { emptyEntriesPayload } from "../sync/entries-payload";
+import { fakeVaultCrypto } from "../test/fake-vault-crypto";
 import { fill, testVaultBlob } from "../test/vault-fixtures";
-import { bytesToBase64 } from "../util/bytes";
-import { encodeVaultBlob, SLOT_KIND_TWO_FACTOR } from "../vault-format";
-import { decryptEntriesOrRecover, type KeyFromSlot } from "./recover-entries";
+import { base64ToBytes, bytesToBase64 } from "../util/bytes";
+import { encodeVaultBlob, SLOT_KIND_TWO_FACTOR, type VaultBlob } from "../vault-format";
+import { wrapPasswordSlot } from "./build-vault";
+import { decryptEntriesOrRecover, type KeyFromSlot, undoDeadSlot } from "./recover-entries";
 import { withVaultWriteLock } from "./write-lock";
 
 // Issue #27 recovery. Restoring is destructive — it overwrites the live file, the user's only
@@ -220,5 +222,63 @@ describe("decryptEntriesOrRecover", () => {
 		await Promise.all([recovering, saving]);
 
 		expect(d.live()).toEqual(encodeVaultBlob(testVaultBlob(SAVED)));
+	});
+});
+
+describe("undoDeadSlot", () => {
+	const NEW_PW = "a new password";
+
+	/** A vault whose last write changed the password, with another key loaded than the file's. */
+	async function badWrite() {
+		const crypto = fakeVaultCrypto();
+		await crypto.generateVek();
+		const sealed = await crypto.encryptWithVek(PAYLOAD);
+		const before: VaultBlob = {
+			slots: [await wrapPasswordSlot(crypto, "the password")],
+			entriesIv: base64ToBytes(sealed.iv),
+			entriesCiphertext: base64ToBytes(sealed.ciphertext),
+		};
+		const good = await wrapPasswordSlot(crypto, NEW_PW);
+		const later = await crypto.encryptWithVek("what a later save wrote");
+		await crypto.rotateVek();
+		const dead = await wrapPasswordSlot(crypto, NEW_PW);
+		const files: { live: VaultBlob; saved: VaultBlob | null } = {
+			live: { ...before, slots: [dead] },
+			saved: before,
+		};
+		const storage = {
+			readVaultBlob: async () => encodeVaultBlob(files.live),
+			readVaultBackup: async () => files.saved && encodeVaultBlob(files.saved),
+			restoreVaultFromBackup: vi.fn(async () => true),
+		};
+		return { crypto, storage, files, before, good, dead, later };
+	}
+
+	it("puts back the copy from before the write that put it in", async () => {
+		const d = await badWrite();
+		expect(await undoDeadSlot(d, d.dead, NEW_PW)).toBe(true);
+		expect(d.storage.restoreVaultFromBackup).toHaveBeenCalledTimes(1);
+	});
+
+	it.each<[string, (d: Awaited<ReturnType<typeof badWrite>>) => void]>([
+		["there is no copy", (d) => (d.files.saved = null)],
+		["the copy has the slot too", (d) => (d.files.saved = { ...d.before, slots: [d.dead] })],
+		["the file no longer has the slot", (d) => (d.files.live = { ...d.before, slots: [d.good] })],
+		[
+			"entries were written since",
+			(d) => (d.files.live.entriesCiphertext = base64ToBytes(d.later.ciphertext)),
+		],
+	])("leaves the file alone when %s", async (_when, tweak) => {
+		const d = await badWrite();
+		tweak(d);
+		expect(await undoDeadSlot(d, d.dead, NEW_PW)).toBe(false);
+		expect(d.storage.restoreVaultFromBackup).not.toHaveBeenCalled();
+	});
+
+	it("leaves the file alone when the slot opens it after all", async () => {
+		const d = await badWrite();
+		d.files.live = { ...d.before, slots: [d.good] };
+		expect(await undoDeadSlot(d, d.good, NEW_PW)).toBe(false);
+		expect(d.storage.restoreVaultFromBackup).not.toHaveBeenCalled();
 	});
 });

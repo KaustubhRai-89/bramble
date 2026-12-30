@@ -80,6 +80,7 @@ function makePlatform(group: { groupKey: string; roster: RosterPayload } | null)
 	/** Holds the next write of the stored group until this resolves, once. */
 	const holdGroupWrite: { value: Promise<void> | null } = { value: null };
 	let locked = true;
+	let file = new Uint8Array([1]);
 	const meta = new Map<string, unknown>([
 		[VAULT_REGISTRY_KEY, { vaults: [{ id: "v1", label: "", createdAt: 1 }] }],
 		["sync.deviceId:v1", "device-1"],
@@ -110,9 +111,10 @@ function makePlatform(group: { groupKey: string; roster: RosterPayload } | null)
 			},
 			removeMeta: async (k: string) => void meta.delete(k),
 			hasVault: async () => true,
-			readVaultBlob: async () => new Uint8Array([1]),
-			writeVaultBlob: async () => {
+			readVaultBlob: async () => file,
+			writeVaultBlob: async (bytes: Uint8Array<ArrayBuffer>) => {
 				if (failWrites.value) throw new Error("disk full");
+				file = bytes;
 				if (blob.pending) blob.current = blob.pending;
 			},
 			restoreVaultFromBackup: async () => false,

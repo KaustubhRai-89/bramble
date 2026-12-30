@@ -11,7 +11,7 @@ import type { SyncedSettings } from "../sync/entries-payload";
 import { base64ToBytes, bytesToBase64 } from "../util/bytes";
 import { isUnlockRpId } from "../vault/reserved-rp";
 import { isHeldByBramble } from "../vault/slot-policy";
-import { masterPasswordId, secondFactorsOf } from "../vault/two-factor";
+import { everySlotOpens, masterPasswordId, secondFactorsOf } from "../vault/two-factor";
 import {
 	type FactorRecord,
 	readBackupSwitch,
@@ -304,12 +304,7 @@ export function backupProtectionTyped(
  * need two-factor. That it is on follows from another device; that it is off never does.
  */
 export async function keepBackupSlots(
-	deps: KeptSlotsDeps & {
-		crypto: Pick<
-			CryptoAdapter,
-			"encryptWithVek" | "decryptWithVek" | "makeTwoFactorSlots" | "readKeyFile"
-		>;
-	},
+	deps: KeptSlotsDeps & { crypto: Pick<CryptoAdapter, "encryptWithVek"> & KeptSlotsCrypto },
 	vaultId: string,
 	vault: VaultBlob,
 	settings: SyncedSettings | undefined,
@@ -325,7 +320,8 @@ export async function keepBackupSlots(
 	const have = kept?.madeFor === madeFor ? kept.slots.map(factorIn) : null;
 	// Made again only when something changed: new slots are new bytes, so a new upload.
 	if (have?.length === factors.length && factors.every((f) => have.includes(f.factorId))) return;
-	await store.write({ madeFor, slots: await makeBackupSlots(deps.crypto, password, factors) });
+	const slots = await makeKeptSlots(deps.crypto, vault, password, factors);
+	await store.write({ madeFor, slots });
 }
 
 /** A slot for each second factor, beside the master password. */
@@ -339,4 +335,33 @@ export async function makeBackupSlots(
 		password,
 		await Promise.all(factors.map((f) => toNewFactor(crypto, f.record))),
 	);
+}
+
+/** What making slots to keep takes. */
+export type KeptSlotsCrypto = Pick<
+	CryptoAdapter,
+	| "makeTwoFactorSlots"
+	| "readKeyFile"
+	| "openPortableVault"
+	| "verifyPasswordSlot"
+	| "verifyTwoFactorPassword"
+	| "decryptWithVek"
+>;
+
+/** The same for slots that are kept, which have to open `vault`: another window may change its key
+ * while they are made. */
+export async function makeKeptSlots(
+	crypto: KeptSlotsCrypto,
+	vault: VaultBlob,
+	password: string,
+	factors: { record: FactorRecord }[],
+): Promise<string[]> {
+	const slots = await makeBackupSlots(crypto, password, factors);
+	if (
+		slots.length > 0 &&
+		!(await everySlotOpens(crypto, withBackupSlots(vault, slots), password))
+	) {
+		throw new Error("the vault's key changed while its backups' slots were made");
+	}
+	return slots;
 }

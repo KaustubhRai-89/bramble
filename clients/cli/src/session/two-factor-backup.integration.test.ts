@@ -5,7 +5,7 @@ import type { SlotMarkAdapter } from "@core/adapters/slot-marks";
 import { type AttachmentListCache, type BackupPlan, planBackup } from "@core/backup/archive";
 import type { BackupKey } from "@core/backup/open-with";
 import { checkBackupKey, readPickedBackup } from "@core/backup/restore";
-import { restoredSlotsKeyFor } from "@core/backup/restored";
+import { ownSlotsAgain, restoredSlotsKeyFor } from "@core/backup/restored";
 import {
 	backupProtection,
 	keepBackupSlots,
@@ -42,10 +42,12 @@ import { securityKeyParams } from "@core/vault/two-factor-slot";
 import {
 	decodeVaultBlob,
 	encodeVaultBlob,
+	findPasswordSlot,
 	SLOT_KIND_PASSWORD,
 	SLOT_KIND_RECOVERY,
 	SLOT_KIND_TWO_FACTOR,
 	type VaultBlob,
+	verifierPrefix,
 } from "@core/vault-format";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { type MemoryStorage, memoryStorage } from "../testing/memory-storage";
@@ -120,6 +122,20 @@ async function device(opts: { keys?: SlotMarkAdapter } = {}) {
 				protection: backupProtection(deps, vault.id),
 			}),
 	};
+}
+
+/** Loads the vault's own key again. */
+async function unlockAlone(vault: VaultBlob) {
+	const slot = findPasswordSlot(vault)!;
+	await crypto.unwrapVekPassword({
+		password: PASSWORD,
+		saltB64: bytesToBase64(slot.salt),
+		slotIdB64: bytesToBase64(slot.slotId),
+		verifierB64: bytesToBase64(slot.verifier),
+		wrapIvB64: bytesToBase64(slot.wrapIv),
+		wrappedVekB64: bytesToBase64(slot.wrappedVek),
+		magicVersion: verifierPrefix(),
+	});
 }
 
 async function bytesOf(plan: BackupPlan): Promise<Uint8Array> {
@@ -299,6 +315,28 @@ describe("a backup that can't be protected", () => {
 		expect((await d.plan()).blocked).toBeUndefined();
 		spoil(d);
 		expect((await d.plan()).blocked).toEqual(blocked("password"));
+	});
+
+	// As another window's change of the vault's key, given up on before it was written, can leave them.
+	it("keeps no slots that hold another key than the vault's", async () => {
+		const d = await device();
+		await d.addFactor((await keyFile()).record);
+		await d.turnOn();
+		const vault = decodeVaultBlob(await d.file());
+		const { makeTwoFactorSlots } = crypto;
+		const making = vi.spyOn(crypto, "makeTwoFactorSlots").mockImplementation(async (...input) => {
+			await crypto.rotateVek();
+			const made = await makeTwoFactorSlots(...input);
+			await unlockAlone(vault);
+			return made;
+		});
+		const setup = { ...d.deps, set: d.set, vaultId: d.id, vault, password: PASSWORD };
+		await expect(d.keep()).rejects.toThrow(/key changed/);
+		await expect(turnOnBackupTwoFactor(setup, d.session.settings())).rejects.toThrow(/key changed/);
+		expect((await d.plan()).blocked).toEqual(blocked("password"));
+		making.mockRestore();
+		await d.keep();
+		expect((await d.plan()).blocked).toBeUndefined();
 	});
 
 	// Another device's word never makes this one's backups weaker.
@@ -487,6 +525,25 @@ describe("restoring a backup that needed a second factor", () => {
 		const { emergencyCode } = d;
 		const r = await restored(await bytesOf(await d.plan()), { emergencyCode });
 		expect(kinds(await r.file())).toEqual([SLOT_KIND_RECOVERY, SLOT_KIND_TWO_FACTOR]);
+		expect(r.storage.meta.has(restoredSlotsKeyFor(r.vault.id))).toBe(true);
+	});
+
+	it("goes on asking for both when the slot made for it holds another key", async () => {
+		const d = await device();
+		await d.addFactor((await keyFile()).record);
+		await d.turnOn();
+		await d.keep();
+		const r = await restored(await bytesOf(await d.plan()), { emergencyCode: d.emergencyCode });
+		const { wrapVekPassword } = crypto;
+		const wrapping = vi.spyOn(crypto, "wrapVekPassword").mockImplementation(async (input) => {
+			await crypto.rotateVek();
+			return wrapVekPassword(input);
+		});
+		const deps = { meta: r.storage, crypto };
+		const again = async () =>
+			ownSlotsAgain(deps, r.vault.id, await r.file(), r.session.settings(), PASSWORD);
+		expect(await again()).toBeNull();
+		wrapping.mockRestore();
 		expect(r.storage.meta.has(restoredSlotsKeyFor(r.vault.id))).toBe(true);
 	});
 

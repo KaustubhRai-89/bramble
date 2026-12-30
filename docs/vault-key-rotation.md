@@ -124,9 +124,24 @@ Both flows run their key change and their one write under the vault write lock, 
   can write after it. A window's save seals its entries in its turn, and takes the file's own seals
   for the siblings and attachments it read earlier (`withSealsOf`). An attachment sealed before its
   turn is refused if the key changed since.
-- **So do new unlock methods.** An emergency code or a security key is wrapped in its turn. A new
-  master password has to be wrapped before, and is refused if the key changed since
-  (`NewPasswordSlots.current`).
+- **A new unlock method has to open the file it goes into.** It is wrapped with whatever key is
+  loaded, and a window that closes in the middle of either flow leaves the new key loaded over a file
+  that still has the old one: its lock is gone at once, and the key change it asked for can land
+  after that. So each is checked in its turn, right before the write. A master password's or an
+  emergency code's slot is opened, and its key has to open the file's entries (`slotOpens`,
+  `everySlotOpens`); its verifier says nothing about the key. A security key's can't be opened without
+  another tap, so there the loaded key has to be the file's, once the slot is made (`requireFileKey`).
+  When the loaded key isn't the file's, nothing is written and the vault locks: the next unlock, with
+  what opened it before, loads the right one. The slots of a two-factor backup and those an unlock
+  tidies go by the same checks.
+- **Both flows look once more right before their write.** An unlock in another window meanwhile loads
+  the old key again, and whatever was sealed since is under that one. The new key can't come back
+  after it, so one look at the end proves everything: the loaded key opens what is about to be
+  written, and not the file it replaces.
+- **A slot that opens nothing goes back out.** A version from before these checks could write one,
+  with only that slot changed. When its password or emergency code is typed, the copy from before
+  that write goes back (`undoDeadSlot`) and the unlock screen says the method is out of date; the one
+  it replaced opens the vault again. Only while that write is still the last one.
 - **Other windows reload.** After the write, `notifyExternalChange` makes every other window of the
   vault reload. A load the change overlapped starts again (`openEntries`), and what it couldn't open
   is tried once more before it is set aside (`quarantineEntries`).
@@ -156,6 +171,8 @@ Both flows run their key change and their one write under the vault write lock, 
 
 ## Tests
 
+- `hooks/useVault.keyChange.test.tsx`: two windows, one of them changing the key, and a key loaded
+  that isn't the file's.
 - `hooks/useVault.rotateSecret.test.tsx`, `hooks/useVault.pairAgain.test.tsx`,
   `sync/former-groups.test.ts`, `sync/sync-keys.test.ts`, `sync/apply-remote.test.ts`
   (`keepOpenable`), `sync/transport/enroll-host.test.ts` (the required password exchange),

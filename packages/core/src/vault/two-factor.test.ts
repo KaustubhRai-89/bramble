@@ -11,8 +11,8 @@ import {
 	testVaultBlob,
 	twoFactorSlot,
 } from "../test/vault-fixtures";
-import { bytesToBase64 } from "../util/bytes";
-import type { Slot, VaultBlob } from "../vault-format";
+import { base64ToBytes, bytesToBase64 } from "../util/bytes";
+import { SLOT_KIND_TWO_FACTOR, type Slot, type VaultBlob } from "../vault-format";
 import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "./reserved-rp";
 import {
 	hasTriedWayIn,
@@ -21,6 +21,7 @@ import {
 	upsertPasswordSlot,
 } from "./slot-policy";
 import {
+	everySlotOpens,
 	masterPasswordId,
 	secondFactorsOf,
 	slotsForNewPassword,
@@ -194,31 +195,56 @@ describe("a vault several people's passwords open", () => {
 	});
 });
 
-describe("the slots of a new master password", () => {
-	const before = vault(passwordSlot());
-
-	it("are current until the vault's key changes or it locks", async () => {
+describe("whether every slot opens the file it goes into", () => {
+	const NEW = "a new password";
+	/** A vault with something sealed under the key loaded now. */
+	async function sealedVault(...slots: Slot[]) {
 		const crypto = fakeVaultCrypto();
 		await crypto.generateVek();
-		const slots = await slotsForNewPassword(crypto, before, "new");
-		expect(await slots.current()).toBe(true);
-		await crypto.rotateVek();
-		expect(await slots.current()).toBe(false);
+		const { iv, ciphertext } = await crypto.encryptWithVek("{}");
+		const blob: VaultBlob = {
+			slots,
+			entriesIv: base64ToBytes(iv),
+			entriesCiphertext: base64ToBytes(ciphertext),
+		};
+		return { crypto, blob };
+	}
 
-		const again = await slotsForNewPassword(crypto, before, "new");
-		await crypto.lock();
-		expect(await again.current()).toBe(false);
+	it("doesn't take a password's slot for one because its verifier matches", async () => {
+		const { crypto, blob } = await sealedVault(passwordSlot());
+		const slots = await slotsForNewPassword(crypto, blob, NEW);
+		expect(await everySlotOpens(crypto, slots.apply(blob), NEW)).toBe(true);
+		expect(await everySlotOpens(crypto, slots.apply(blob), "another password")).toBe(false);
+
+		await crypto.rotateVek();
+		const made = await slotsForNewPassword(crypto, blob, NEW);
+		expect(await everySlotOpens(crypto, made.apply(blob), NEW)).toBe(false);
 	});
 
-	it("aren't where the key changed while they were made", async () => {
-		const crypto = fakeVaultCrypto();
-		await crypto.generateVek();
-		const wrapVekPassword: typeof crypto.wrapVekPassword = async (input) => {
-			const wrapped = await crypto.wrapVekPassword(input);
-			await crypto.rotateVek();
-			return wrapped;
-		};
-		const slots = await slotsForNewPassword({ ...crypto, wrapVekPassword }, before, "new");
-		expect(await slots.current()).toBe(false);
+	it("goes by the file, whatever key is loaded by then", async () => {
+		const { crypto, blob } = await sealedVault(passwordSlot());
+		const slots = await slotsForNewPassword(crypto, blob, NEW);
+		await crypto.rotateVek();
+		expect(await everySlotOpens(crypto, slots.apply(blob), NEW)).toBe(true);
+	});
+
+	it("holds one with a second factor to the loaded key, which has to be the file's", async () => {
+		const { crypto, blob } = await sealedVault();
+		const factor = { factor: 3 as const, paramsB64: "", secretB64: "" };
+		const [payload] = await crypto.makeTwoFactorSlots(NEW, [factor]);
+		const both: Slot = { kind: SLOT_KIND_TWO_FACTOR, payload: base64ToBytes(payload!) };
+		expect(await everySlotOpens(crypto, { ...blob, slots: [both] }, NEW)).toBe(true);
+
+		await crypto.rotateVek();
+		const [other] = await crypto.makeTwoFactorSlots(NEW, [factor]);
+		both.payload = base64ToBytes(other!);
+		expect(await everySlotOpens(crypto, { ...blob, slots: [both] }, NEW)).toBe(false);
+	});
+
+	it("goes by the verifier in a vault that never held an entry", async () => {
+		const { crypto } = await sealedVault();
+		const empty = vault(passwordSlot());
+		const slots = await slotsForNewPassword(crypto, empty, NEW);
+		expect(await everySlotOpens(crypto, slots.apply(empty), NEW)).toBe(true);
 	});
 });

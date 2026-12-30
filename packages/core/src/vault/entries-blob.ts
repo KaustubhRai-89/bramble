@@ -39,6 +39,21 @@ export interface EntriesBlobStore {
 	): Promise<void>;
 }
 
+/** Whether the key loaded now opens this file's entries. A file that never held any passes: nothing
+ * in it can tell. */
+export async function loadedKeyFits(
+	crypto: Pick<CryptoAdapter, "decryptWithVek">,
+	blob: VaultBlob,
+): Promise<boolean> {
+	if (blob.entriesCiphertext.length === 0) return true;
+	return crypto
+		.decryptWithVek(bytesToBase64(blob.entriesIv), bytesToBase64(blob.entriesCiphertext))
+		.then(
+			() => true,
+			() => false,
+		);
+}
+
 export function createEntriesBlobStore({
 	crypto,
 	storage,
@@ -60,20 +75,13 @@ export function createEntriesBlobStore({
 		// they belonged together.
 		async writeEntriesBlob(payload, onWritten) {
 			const { blob } = await readDecodedBlob();
-			if (blob.entriesCiphertext.length > 0) {
-				try {
-					await crypto.decryptWithVek(
-						bytesToBase64(blob.entriesIv),
-						bytesToBase64(blob.entriesCiphertext),
-					);
-				} catch {
-					// The loaded key can't open what's already there, so it isn't this vault's key.
-					// Abort before writing: a bad write here is unrecoverable, and refusing costs one
-					// dropped write (a save says so, and a peer sends its merge again).
-					throw new Error(
-						"Refusing to write: the loaded key doesn't match this vault's existing entries.",
-					);
-				}
+			if (!(await loadedKeyFits(crypto, blob))) {
+				// The loaded key can't open what's already there, so it isn't this vault's key.
+				// Abort before writing: a bad write here is unrecoverable, and refusing costs one
+				// dropped write (a save says so, and a peer sends its merge again).
+				throw new Error(
+					"Refusing to write: the loaded key doesn't match this vault's existing entries.",
+				);
 			}
 			const { iv, ciphertext } = await crypto.encryptWithVek(encodeEntriesPayload(payload));
 			const entriesCiphertext = base64ToBytes(ciphertext);

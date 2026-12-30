@@ -133,7 +133,11 @@ function platform(slots: Slot[], opens: [Slot, Opens][]) {
 		clipboard: {},
 	} as unknown as Platform;
 	const slotsNow = () => decodeVaultBlob(files.live).slots;
-	return { p, crypto, files, file, meta, restore, slotsNow };
+	/** As another window of the app does. */
+	const load = (key: string) => {
+		vek = key;
+	};
+	return { p, crypto, files, file, meta, restore, slotsNow, load };
 }
 
 async function mount(d: ReturnType<typeof platform>) {
@@ -226,6 +230,21 @@ describe("a slot that holds the key from before a key change", () => {
 		await waitFor(() => expect(d.meta.has(SLOT_CHANGES_KEY("v1"))).toBe(false));
 	});
 
+	it("stays while another window is changing the vault's key, when any slot looks like one", async () => {
+		const other = keyFileSlot("BBBB");
+		const d = platform([recovery, KEY_FILE, other], [stale, good(other)]);
+		const { actions, state } = await mount(d);
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		await refusal(actions().unlock(PW, undefined, factor("AAAA")));
+		d.crypto.verifyTwoFactorPassword.mockImplementationOnce(async () => {
+			d.load("a new vek");
+			return null;
+		});
+		await act(() => actions().unlock(PW, undefined, factor("BBBB")));
+		expect(d.files.live).toEqual(d.file);
+		expect(state().slotChanges).toBeNull();
+	});
+
 	it("goes after the emergency code opens the vault too", async () => {
 		const d = platform([recovery, KEY_FILE], [stale]);
 		const { actions, state } = await mount(d);
@@ -282,10 +301,23 @@ describe("the master password of a two-factor vault", () => {
 		expect(d.files.live).toEqual(d.file);
 	});
 
-	it("goes back to the old file when what was written doesn't check out", async () => {
+	it("writes nothing when a slot wouldn't take the new one", async () => {
 		const d = platform([recovery, KEY_FILE], [good()]);
 		const { actions } = await unlocked(d);
+		const before = { ...d.files };
 		d.crypto.verifyTwoFactorPassword.mockResolvedValue(false);
+		expect(await refusal(actions().changeMasterPassword(NEW_PW, PW))).toMatch(/^Not saved/);
+		expect(d.files).toEqual(before);
+	});
+
+	it("goes back to the old file when the disk doesn't hold what was written", async () => {
+		const d = platform([recovery, KEY_FILE], [good()]);
+		const { actions } = await unlocked(d);
+		const write = d.p.storage.writeVaultBlob;
+		d.p.storage.writeVaultBlob = async () => {
+			d.p.storage.writeVaultBlob = write;
+			await write(encodeVaultBlob(testVaultBlob()) as Uint8Array<ArrayBuffer>);
+		};
 		expect(await refusal(actions().changeMasterPassword(NEW_PW, PW))).toMatch(/Couldn't save/);
 		expect(d.files.live).toEqual(d.file);
 	});

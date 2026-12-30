@@ -13,7 +13,14 @@
 import type { CryptoAdapter } from "../adapters/crypto";
 import type { StorageAdapter } from "../adapters/storage";
 import { bytesToBase64, sameBytes } from "../util/bytes";
-import { decodeVaultBlob, encodeSlots, type VaultBlob } from "../vault-format";
+import {
+	decodeVaultBlob,
+	encodeSlots,
+	type PasswordSlot,
+	type RecoverySlot,
+	type VaultBlob,
+} from "../vault-format";
+import { slotOpens } from "./two-factor";
 import { withVaultWriteLock } from "./write-lock";
 
 /**
@@ -87,4 +94,36 @@ export async function decryptEntriesOrRecover(
 			return saved.payload;
 		});
 	}
+}
+
+/**
+ * Take back the last write where all it did was put in `dead`, a slot that `secret` opens to another
+ * key than the file's. An older version of the extension could write one after a window closed in
+ * the middle of changing the vault's key. The copy from before that write has the slot it replaced,
+ * so what opened the vault then does again.
+ */
+export async function undoDeadSlot(
+	{
+		crypto,
+		storage,
+	}: {
+		crypto: Pick<CryptoAdapter, "openPortableVault" | "verifyPasswordSlot">;
+		storage: RecoverEntriesDeps["storage"];
+	},
+	dead: PasswordSlot | RecoverySlot,
+	secret: string,
+): Promise<boolean> {
+	return withVaultWriteLock(async () => {
+		const bytes = await storage.readVaultBackup?.();
+		if (!bytes) return false;
+		const [live, saved] = [decodeVaultBlob(await storage.readVaultBlob()), decodeVaultBlob(bytes)];
+		const holds = (blob: VaultBlob) =>
+			blob.slots.some((s) => "slotId" in s && sameBytes(s.slotId, dead.slotId));
+		const onlySlots =
+			sameBytes(live.entriesIv, saved.entriesIv) &&
+			sameBytes(live.entriesCiphertext, saved.entriesCiphertext);
+		if (!onlySlots || !holds(live) || holds(saved)) return false;
+		if (await slotOpens(crypto, live, dead, secret)) return false;
+		return storage.restoreVaultFromBackup();
+	});
 }

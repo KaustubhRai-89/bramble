@@ -11,7 +11,7 @@ import type { Platform } from "../context/PlatformContext";
 import { clearOverrides, setOverride } from "../dev-flags";
 import { fakeVaultCrypto } from "../test/fake-vault-crypto";
 import { mountVault } from "../test/vault-harness";
-import { bytesToBase64 } from "../util/bytes";
+import { base64ToBytes, bytesToBase64 } from "../util/bytes";
 import { keyFileText, makeKeyFileCode } from "../vault/key-file";
 import type { VaultReauth } from "../vault/reauth";
 import { UNLOCK_RP_ID } from "../vault/reserved-rp";
@@ -60,6 +60,7 @@ beforeEach(() => setOverride("twoFactor", true));
 afterEach(() => {
 	cleanup();
 	clearOverrides();
+	vi.restoreAllMocks();
 	key.made = 0;
 	key.asked = [];
 	key.next = {};
@@ -380,6 +381,33 @@ describe("a vault restored from such a backup", () => {
 		cleanup();
 		const notItsBackups = await restored((d) => d.hook().turnOff({ password: PW }));
 		expect(await both(notItsBackups)).toEqual(asksForBoth);
+	});
+
+	it("goes on asking for both when its key changed while the slot was made", async () => {
+		const { d, code } = await restored();
+		const { openPortableVault } = d.crypto;
+		const proving = vi
+			.spyOn(d.crypto, "openPortableVault")
+			.mockImplementationOnce(async (input) => {
+				const proved = await openPortableVault!(input);
+				// Another window's change, written before this one gets to write.
+				await d.crypto.rotateVek();
+				const { iv, ciphertext } = await d.crypto.encryptWithVek('{"entries":[],"tombstones":[]}');
+				d.put({
+					...d.vault(),
+					entriesIv: base64ToBytes(iv),
+					entriesCiphertext: base64ToBytes(ciphertext),
+				});
+				return proved;
+			});
+		const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+		await act(async () => {
+			await d.actions().unlock(PW, undefined, { kind: "key-file", text: keyFileText(code) });
+		});
+		expect(proving).toHaveBeenCalled();
+		expect(warned).toHaveBeenCalled();
+		expect(kinds(d.vault())).toEqual([SLOT_KIND_RECOVERY, SLOT_KIND_TWO_FACTOR]);
+		expect(d.meta.has(restoredSlotsKeyFor(d.id))).toBe(true);
 	});
 
 	it("does after the emergency code and a new password too", async () => {

@@ -25,6 +25,8 @@ const b64 = (n: number) => btoa(String.fromCharCode(...new Uint8Array(n).fill(7)
 let blobForRead: unknown = null;
 /** Every blob written, before encoding, so a test can see which entries a write carried. */
 const encoded: { entriesCiphertext: Uint8Array }[] = [];
+/** What seals the file before the key changes: the old key alone opens it. */
+const OLD_IV = new Uint8Array(12).fill(6);
 
 vi.mock("../vault-format", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../vault-format")>()),
@@ -94,9 +96,11 @@ function makePlatform(
 				wrappedVek: new Uint8Array(48).fill(5),
 			},
 		],
-		entriesIv: new Uint8Array(12).fill(6),
+		entriesIv: OLD_IV,
 		entriesCiphertext: new Uint8Array(32).fill(7),
 	};
+	let bytes = new Uint8Array([1]);
+	let before: unknown = null;
 	const storage = {
 		hasVaultHandle: vi.fn(async () => true),
 		getMeta: vi.fn(async (k: string) => (k === VAULT_REGISTRY_KEY ? registry : meta[k])),
@@ -108,16 +112,20 @@ function makePlatform(
 			delete meta[k];
 			h.steps.push(`remove:${k}`);
 		}),
-		readVaultBlob: vi.fn(async () => new Uint8Array([1])),
-		writeVaultBlob: vi.fn(async () => {
+		readVaultBlob: vi.fn(async () => bytes),
+		writeVaultBlob: vi.fn(async (written: Uint8Array<ArrayBuffer>) => {
 			h.writes++;
 			h.steps.push("write");
+			before = blobForRead;
 			if (over.failWrite) throw new Error("disk full");
+			bytes = written;
+			blobForRead = encoded.at(-1);
 		}),
 		restoreVaultFromBackup: vi.fn(async () => {
 			h.restores++;
 			h.steps.push("restore");
 			if (over.restoreFails) throw new Error("disk full");
+			blobForRead = before;
 			return true;
 		}),
 	};
@@ -162,7 +170,8 @@ function makePlatform(
 			h.steps.push("seal");
 			return { iv: b64(12), ciphertext: b64(32) };
 		}),
-		decryptWithVek: vi.fn(async () => {
+		decryptWithVek: vi.fn(async (iv: string) => {
+			if (h.rotated && iv === bytesToBase64(OLD_IV)) throw new Error("aes decrypt: aead::Error");
 			// After a verified write, the reload that follows fails once: a display problem, not a
 			// rollback. Only once, since a save reads the disk to merge into it, and a vault that can
 			// never be read again is a different failure (a save then refuses to write blind).
@@ -525,12 +534,6 @@ describe("rotateSecret", () => {
 			if (keyChanged) h.rotated++;
 			h.steps.push("rotate");
 			throw new Error(error);
-		});
-		const decrypt = crypto.decryptWithVek;
-		// The old file opens only under the old key.
-		crypto.decryptWithVek = vi.fn(async (iv: string, ct: string) => {
-			if (h.rotated > 0) throw new Error("aead::Error");
-			return decrypt(iv, ct);
 		});
 	}
 

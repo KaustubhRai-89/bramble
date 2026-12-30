@@ -14,7 +14,7 @@ import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "@core/vault/reserved-rp";
 import { takesLoneKeys } from "@core/vault/slot-policy";
 import {
 	checkMasterPassword,
-	everySlotTakes,
+	everySlotOpens,
 	hasMasterPassword,
 	masterPasswordId,
 	type SecondFactor,
@@ -314,7 +314,7 @@ describe("tidying after an unlock", () => {
 		const tidy = await tidySlots(crypto, blob, { password: made.password, outOfDate: nothing });
 		expect(tidy!.changes).toEqual(["moved-to-password"]);
 		const after = tidy!.apply(blob);
-		expect(await everySlotTakes(crypto, after, made.password)).toBe(true);
+		expect(await everySlotOpens(crypto, after, made.password)).toBe(true);
 		await crypto.lock();
 		expect(await unlock(after, made.oldPassword, KEY_FILE)).toBeNull();
 		expect(await unlock(after, made.password, KEY_FILE)).not.toBeNull();
@@ -364,14 +364,34 @@ describe("the master password", () => {
 		expect(after.slots).toHaveLength(blob.slots.length);
 		expect(masterPasswordId(after)).toBe(next.id);
 		expect(next.id).not.toBe(masterPasswordId(blob));
-		expect(await everySlotTakes(crypto, after, NEW_PASSWORD)).toBe(true);
-		expect(await everySlotTakes(crypto, after, made.password)).toBe(false);
+		expect(await everySlotOpens(crypto, after, NEW_PASSWORD)).toBe(true);
+		expect(await everySlotOpens(crypto, after, made.password)).toBe(false);
 		await crypto.lock();
 		expect(await unlock(after, made.password, KEY_FILE)).toBeNull();
 		expect(await unlock(after, NEW_PASSWORD, KEY_FILE)).not.toBeNull();
 		expect(await names(after)).toEqual([made.login.name]);
 		// Only over the slots it was made from.
 		expect(() => next.apply(fileOf("old-password"))).toThrow(/changed meanwhile/);
+	});
+
+	// Another window can change the vault's key while a slot is made, and its verifier only knows the
+	// password.
+	it("opens the file with a new slot, or the slot isn't taken for one", async () => {
+		const slots = fileOf("mixed").slots.filter((s) => s.kind === SLOT_KIND_RECOVERY);
+		const blob: VaultBlob = {
+			...fileOf("mixed"),
+			slots: [findPasswordSlot(fileOf("mixed"))!, ...slots],
+		};
+		await unlockAlone(blob, made.password);
+		const good = await slotsForNewPassword(crypto, blob, NEW_PASSWORD);
+		await crypto.rotateVek();
+		const dead = await slotsForNewPassword(crypto, blob, NEW_PASSWORD);
+		expect(await checkMasterPassword(crypto, dead.apply(blob), NEW_PASSWORD)).toBe(true);
+		for (const loadFileKey of [false, true]) {
+			if (loadFileKey) await unlockAlone(blob, made.password);
+			expect(await everySlotOpens(crypto, good.apply(blob), NEW_PASSWORD)).toBe(true);
+			expect(await everySlotOpens(crypto, dead.apply(blob), NEW_PASSWORD)).toBe(false);
+		}
 	});
 
 	it("doesn't change while a slot can't come along", async () => {

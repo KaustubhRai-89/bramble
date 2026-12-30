@@ -1,7 +1,6 @@
 // Turning two-factor for backups on and off, and changing its second factors. What the settings
 // screen shows is read the way a backup reads it, so it can't say "on" where the next one isn't.
 
-import type { CryptoAdapter } from "../adapters/crypto";
 import type { SyncedSettings } from "../sync/entries-payload";
 import { masterPasswordId, SecondFactorError, secondFactorsOf } from "../vault/two-factor";
 import {
@@ -20,15 +19,16 @@ import { openBackupWith } from "./open-with";
 import {
 	backupFactors,
 	backupProtection,
+	type KeptSlotsCrypto,
 	type KeptSlotsDeps,
 	keptSlotsStore,
 	makeBackupSlots,
+	makeKeptSlots,
 	withBackupSlots,
 } from "./two-factor";
 
 export interface BackupTwoFactorDeps extends KeptSlotsDeps {
-	crypto: KeptSlotsDeps["crypto"] &
-		Pick<CryptoAdapter, "makeTwoFactorSlots" | "readKeyFile" | "openPortableVault">;
+	crypto: KeptSlotsDeps["crypto"] & KeptSlotsCrypto;
 	/** Write one of the open vault's synced settings; null clears it. */
 	set(name: string, value: unknown): Promise<void>;
 }
@@ -97,7 +97,8 @@ export async function turnOnBackupTwoFactor(
 	if (isShared(deps.vault)) throw new SecondFactorError("several-people");
 	const factors = await backupFactors(deps.crypto, settings);
 	if (factors.length === 0) throw new FactorNotProvenError();
-	await switchOn(deps, await makeBackupSlots(deps.crypto, deps.password, factors));
+	const { crypto, password, vault } = deps;
+	await switchOn(deps, await makeKeptSlots(crypto, vault, password, factors));
 }
 
 /**
