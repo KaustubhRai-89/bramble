@@ -251,8 +251,8 @@ is forwarded. On such a connection:
   since 7.2, and turned SHA-1 `ssh-rsa` off by default in 8.8.
 - **Prompts stay calm.** One card or unlock line per vault at a time; a request that arrives while
   one is showing joins it rather than raising the window again. Never a confirm card, though: with
-  Ask before each use every use gets its own, and an unlock approves only the request that brought
-  it up. At most 8 requests wait and 64 connections are open; past that, requests fail at once.
+  Ask before each use every use gets its own, and an unlock approves only the request whose line was
+  up. At most 8 requests wait and 64 connections are open; past that, requests fail at once.
 - **A request always shows what it now needs.** One waiting on an unlock that finds another vault
   opened asks again, as the switch card. A window opened after a request was asked (rebuilt after
   a close, or reloaded) fetches the requests already waiting. While locked, the key's vault is put

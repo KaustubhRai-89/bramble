@@ -166,7 +166,7 @@ pub fn cancel_waiting() {
 #[cfg(target_os = "macos")]
 pub fn unlocked_elsewhere() {
     if let Some(agent) = AGENT.get() {
-        agent.store.set_shown(None, false);
+        agent.store.set_shown(None, true);
     }
 }
 

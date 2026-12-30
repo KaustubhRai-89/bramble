@@ -432,10 +432,12 @@ impl Store {
         self.changed.notify_all();
     }
 
-    /// The unlock screen has this ask's line up, or none. One that comes up with a vault open
-    /// already doesn't count: that unlock was for what was there before.
+    /// The unlock screen has this ask's line up, or none. What was up as the vault opened stays:
+    /// that is what the unlock was for.
     pub fn set_shown(&self, id: Option<String>, locked: bool) {
-        self.state().shown = id.filter(|_| locked);
+        if locked {
+            self.state().shown = id;
+        }
     }
 
     #[cfg(test)]
@@ -479,10 +481,14 @@ impl Store {
                 }
             }
             // A yes, or an unlock or switch the request waited on, approves it. Under Ask before
-            // each use only the request that brought the card up counts it as its own yes.
+            // each use only the request that brought the card up counts it as its own yes, and an
+            // unlock only if the screen had its line up.
+            let own = mine.as_ref().is_some_and(|(id, created)| {
+                *created && (asked == Some(Mode::Switch) || st.shown.as_ref() == Some(id))
+            });
             let approved = answer == Some(true)
                 || (matches!(asked, Some(Mode::Unlock | Mode::Switch))
-                    && (created || !st.ask_each_use));
+                    && (own || !st.ask_each_use));
             match decide(&st, &target, conn, locked, answer, approved) {
                 Decision::Proceed(key) => break Some(key),
                 Decision::Fail => break None,
@@ -1334,6 +1340,8 @@ mod tests {
             (Mode::Unlock, Some("bastion"))
         );
         store.set_shown(Some(ask.id), true);
+        // The screen may go before the keys arrive.
+        store.set_shown(None, false);
         hooks.unlock(&store);
         assert_eq!(lister.join().unwrap(), 1);
         assert!(store
@@ -1626,7 +1634,7 @@ mod tests {
             let (store, hooks) = (store.clone(), hooks.clone());
             thread::spawn(move || store.sign(&blob(ED), b"d", 0, &local(), &*hooks, LONG))
         };
-        hooks.wait_ask();
+        store.set_shown(Some(hooks.wait_ask().id), true);
         let second = {
             let (store, hooks) = (store.clone(), hooks.clone());
             thread::spawn(move || store.sign(&blob(ED), b"d", 0, &local(), &*hooks, SHORT))
@@ -1639,6 +1647,27 @@ mod tests {
         assert!(second.join().unwrap().is_none(), "it needed its own yes");
         let asks = hooks.asks();
         assert_eq!(asks.last().map(|a| a.mode), Some(Mode::Confirm));
+    }
+
+    #[test]
+    fn under_ask_each_use_an_unlock_approves_no_request_the_screen_did_not_show() {
+        let lists = vec![list_of("A", &[("K", blob(ED))])];
+        let store = Arc::new(Store::new(lists, true, true));
+        let hooks = TestHooks::locked();
+        let sign = |conn: Conn| {
+            let (store, hooks) = (store.clone(), hooks.clone());
+            thread::spawn(move || store.sign(&blob(ED), b"d", 0, &conn, &*hooks, LONG))
+        };
+        let shown = sign(forwarded(b"HK"));
+        store.set_shown(Some(hooks.wait_ask().id), true);
+        let hidden = sign(local());
+        hooks.wait_asks(2);
+        hooks.unlock(&store);
+        assert!(shown.join().unwrap().is_some());
+        let card = hooks.wait_asks(3)[2].clone();
+        assert_eq!((card.mode, card.server), (Mode::Confirm, None));
+        store.answer(&card.id, true);
+        assert!(hidden.join().unwrap().is_some());
     }
 
     #[test]
