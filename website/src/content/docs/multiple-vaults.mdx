@@ -19,6 +19,7 @@ keywords:
   - remove vault
   - Create another vault
   - Create new vault
+  - Create a new vault
   - Add a vault
   - Vault name
   - Choose a vault to unlock
@@ -43,16 +44,16 @@ One device can hold several vaults, for example one for work and one for persona
 
 ## Create another vault
 
-1. Lock your vault with the lock button at the top of Bramble.
-2. On the unlock screen, choose **Create another vault**. If you already have several vaults, choose **Choose a different vault**, then **Create new vault** at the end of the list.
-3. On **Add a vault**, give it a **Vault name** if you like, then set its master password.
+1. <Since commit="14e96465">Choose the open vault's name at the top of Bramble, then **Add a vault**.</Since><Until commit="14e96465">Lock your vault with the lock button at the top of Bramble.</Until>
+2. <Since commit="14e96465">Choose **Create a new vault**.</Since><Until commit="14e96465">On the unlock screen, choose **Create another vault**. If you already have several vaults, choose **Choose a different vault**, then **Create new vault** at the end of the list.</Until>
+3. <Since commit="14e96465">Give</Since><Until commit="14e96465">On **Add a vault**, give</Until> it a **Vault name** if you like<Since commit="14e96465"> and pick its color</Since>, then set its master password.
 4. Choose **Create vault** and save the new vault's emergency code.
 
-With a vault open, you can also choose its name at the top of Bramble, then **Add a vault**.
+<Since commit="14e96465">**Add a vault** is on the unlock screen and at the end of the list of vaults too.</Since><Until commit="14e96465">With a vault open, you can also choose its name at the top of Bramble, then **Add a vault**.</Until>
 
-The other tabs work here too:
+The other <Since commit="14e96465">choices</Since><Until commit="14e96465">tabs</Until> work here too:
 
-- <Since commit="ba7ed892">**Restore or import** adds a Bramble backup as a new, locked vault. It never replaces a vault you already have. Unlock it with the backup's master password. Another app's export becomes a new vault too, under the master password you set there.</Since><Until commit="ba7ed892">**Restore from backup** adds the backup as a new, locked vault. It never replaces a vault you already have. Unlock it with the backup's master password.</Until><Since commit="04a4e86d"> An export with several vaults, like 1Password's, becomes one Bramble vault for each one you keep.</Since>
+- **Restore or import** adds a Bramble backup as a new, locked vault. It never replaces a vault you already have. Unlock it with the backup's master password. Another app's export becomes a new vault too, under the master password you set there. An export with several vaults, like 1Password's, becomes one Bramble vault for each one you keep.
 - **Join a device** adds a vault from another device. If this device already has that vault, Bramble opens it instead of adding a copy.
 
 ## Switch vaults

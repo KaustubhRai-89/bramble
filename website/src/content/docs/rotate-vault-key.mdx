@@ -52,7 +52,7 @@ On the device where you changed the key, or one you've already paired again, ope
 
 1. Open **Settings → Sync → Devices**, expand **Advanced**, and choose **Pair again**.
 2. Scan or paste the code, enter your **Master password**, and choose **Pair again**.
-3. Check that both devices show the same symbols, then choose **They match, approve** on the first one.
+3. Check that both devices show the same symbols, then choose <Since commit="14e96465">**Yes, approve**</Since><Until commit="14e96465">**They match, approve**</Until> on the first one.
 
 The device keeps its vault, and anything you changed on it that hadn't synced comes along. It takes the new key and the new emergency code, and its security keys and biometric unlock are turned off, as on the first device.
 
@@ -69,4 +69,4 @@ The lost device still has the vault as it was before you changed the key. Anyone
 ## "That code is for…"
 
 - **That code is for a different vault**: the code came from a device with another vault. Pair again only takes a code from a device that has this vault's new key.
-- **That code is for (a vault), whose key was changed on another device**: you used **Join a device** from the vault list. Open that vault instead and choose **Pair again** under **Settings → Sync → Devices → Advanced**, so what you changed on this device comes along.
+- **That code is for (a vault), whose key was changed on another device**: you used **Join a device** <Since commit="14e96465">under **Add a vault**</Since><Until commit="14e96465">from the vault list</Until>. Open that vault instead and choose **Pair again** under **Settings → Sync → Devices → Advanced**, so what you changed on this device comes along.
