@@ -5,11 +5,21 @@ import { APP_ID, adbShell, deleteActiveVault, expect, test, toCreateNew } from "
 // name an installed app, draw its icon and open it, and find nothing for one that isn't there.
 // Makes a vault of its own and deletes it.
 
-const CLOCK = "com.google.android.deskclock";
+/** The phone's Clock: Google's, or Android's own on a phone without Google's apps. */
+function clockPackage(): string {
+	const installed = adbShell("pm list packages deskclock").split(/\s+/);
+	const clock = ["com.google.android.deskclock", "com.android.deskclock"].find((name) =>
+		installed.includes(`package:${name}`),
+	);
+	if (!clock) throw new Error("this phone has no Clock app to link");
+	return clock;
+}
 
-const resumed = () => adbShell("dumpsys activity activities | grep topResumedActivity");
+/** The app in front, or "" while one gives way to another: Android then has none, and grep fails. */
+const resumed = () => adbShell("dumpsys activity activities | grep topResumedActivity || true");
 
 test("a login's linked app shows its icon and name, and opens", async ({ page }) => {
+	const clock = clockPackage();
 	let created = false;
 	try {
 		await toCreateNew(page);
@@ -31,7 +41,7 @@ test("a login's linked app shows its icon and name, and opens", async ({ page })
 		await page.getByLabel("Name", { exact: true }).fill("Alarm");
 		const urls = [
 			"https://example.com",
-			`androidapp://${CLOCK}`,
+			`androidapp://${clock}`,
 			"androidapp://com.example.gone",
 			"iosapp://com.example.phone",
 			// Named by its certificate too, as "Fill and save" saves one. WebView's URL reads no host in it.
@@ -60,7 +70,7 @@ test("a login's linked app shows its icon and name, and opens", async ({ page })
 			.toBe(144);
 
 		await open.click();
-		await expect.poll(resumed).toContain(CLOCK);
+		await expect.poll(resumed).toContain(clock);
 	} finally {
 		adbShell(`am start -n ${APP_ID}/.MainActivity`);
 		if (created) await deleteActiveVault(page, STRONG_PW);
