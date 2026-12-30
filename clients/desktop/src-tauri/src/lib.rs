@@ -15,6 +15,7 @@ mod capture_menu;
 mod crypto;
 mod display;
 mod files;
+mod held_key;
 mod host_open;
 mod i18n;
 mod index_store;
@@ -378,7 +379,7 @@ pub fn run() {
             crypto::crypto_open_vaults,
             crypto::crypto_generate_vek,
             crypto::crypto_unlock_with_vek,
-            crypto::crypto_export_vek,
+            crypto::crypto_hold_vek,
             crypto::crypto_rotate_vek,
             crypto::crypto_generate_salt,
             crypto::crypto_generate_slot_id,

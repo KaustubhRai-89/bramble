@@ -2,8 +2,8 @@
 //!
 //! Every command is a thin wrapper over `vault_crypto`, which this crate links as an
 //! ordinary cargo dependency. The VEK therefore lives in this process, which is the desktop
-//! equivalent of the extension's offscreen document and mobile's native plugin. It crosses into
-//! the webview only while pairing a device. See docs/desktop-port.md.
+//! equivalent of the extension's offscreen document and mobile's native plugin. Pairing a device
+//! hands the webview only a stand-in for it (held_key.rs). See docs/desktop-port.md.
 //!
 //! Every command that uses a key takes the vault it is for, and gets only that vault's. Without
 //! one it uses the key a joining device was sent, before its vault has an id.
@@ -19,7 +19,7 @@ use vault_crypto::{
 };
 use zeroize::Zeroizing;
 
-use crate::open_vaults;
+use crate::{held_key, open_vaults};
 
 /// Errors ride to JS as a plain string, which `invoke` rejects with. The core already
 /// sanitizes these (no key material in a message), so passing Display through is safe.
@@ -69,12 +69,14 @@ pub fn crypto_generate_vek(vault_id: Option<String>) -> CmdResult<()> {
 
 #[tauri::command]
 pub fn crypto_unlock_with_vek(vek_b64: String, vault_id: Option<String>) -> CmdResult<()> {
-    map(vault_crypto::unlock_with_vek(vek_b64, vault_id))
+    let key = held_key::joining(&vek_b64).map_or(vek_b64, |mut key| std::mem::take(&mut *key));
+    map(vault_crypto::unlock_with_vek(key, vault_id))
 }
 
+/// Hold a vault's key for an invite, and return what stands in for it in the webview.
 #[tauri::command]
-pub fn crypto_export_vek(vault_id: Option<String>) -> CmdResult<String> {
-    map(vault_crypto::export_vek(vault_id))
+pub fn crypto_hold_vek(vault_id: Option<String>) -> CmdResult<String> {
+    held_key::for_invite(vault_id)
 }
 
 #[tauri::command]

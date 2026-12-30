@@ -22,7 +22,7 @@ import {
 
 const host = createEnrollmentHost({
 	crypto: {
-		exportVek: (vaultId) => cryptoFor(vaultId).exportVek(),
+		exportVek: (vaultId) => cryptoFor(vaultId).holdVek(),
 	},
 	syncCrypto: () => desktopSyncCrypto,
 	deviceKeypair: () => deviceKeypair(),

@@ -89,7 +89,7 @@ vi.mock("../adapters/crypto", () => ({
 		encryptWithVek: async () => ({ iv: "AAAA", ciphertext: "BBBB" }),
 		decryptWithVek: async () => JSON.stringify({ entries: [], tombstones: [] }),
 	},
-	cryptoFor: (vaultId: string) => ({ exportVek: async () => `VEK of ${vaultId}` }),
+	cryptoFor: (vaultId: string) => ({ holdVek: async () => `VEK of ${vaultId}` }),
 }));
 
 vi.mock("../adapters/vault-session", () => ({

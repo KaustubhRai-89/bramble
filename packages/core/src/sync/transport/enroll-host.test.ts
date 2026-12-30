@@ -146,7 +146,6 @@ function mockWasm(overrides: Partial<EnrollWasm> = {}): EnrollWasm {
 		handshake_decrypt: (_sid: number, ct: string) => ct,
 		handshake_read: () => ({ done: true }),
 		handshake_remote_static: () => "",
-		export_vek: () => b64(32),
 		unlock_with_vek: vi.fn(),
 		generate_salt: () => b64(16),
 		generate_slot_id: () => b64(16),
@@ -495,18 +494,16 @@ describe("sendBundle — inviter ships its password verifier", () => {
 		expect(JSON.parse(out).primaryPasswordCheck).toBeUndefined();
 	});
 
-	it("ships the injected vekB64, not export_vek (scratch slot could be the wrong vault)", async () => {
-		const wasm = mockWasm({ export_vek: () => b64(1) }); // a wrong-length scratch export
-		const out = await captureBundle(inviterOpts({ wasm, vekB64: b64(32) }));
+	it("ships the key the invite was started with", async () => {
+		const out = await captureBundle(inviterOpts({ vekB64: b64(32) }));
 		expect(JSON.parse(out).vek).toBe(b64(32));
 	});
 
-	// Issue #27: the ambient export_vek() fallback read whichever key was loaded at SEND time. An
+	// Issue #27: a fallback used to read whichever key was loaded at SEND time. An
 	// invite outliving a vault switch would ship the wrong vault's key, and the joiner would rebuild
 	// a vault nothing could open. Callers now capture the key when the invite starts; refusing to
 	// send without one costs a retry, sending the wrong one costs the vault.
-	it("refuses to send a bundle without an explicit vekB64, rather than exporting the ambient key", async () => {
-		const wasm = mockWasm({ export_vek: () => b64(32) });
+	it("refuses to send a bundle without an explicit vekB64, rather than sending whichever is loaded", async () => {
 		const sent: string[] = [];
 		const channel: Channel = {
 			send: (d) => void sent.push(d),
@@ -515,9 +512,9 @@ describe("sendBundle — inviter ships its password verifier", () => {
 
 		// Asserted against sendBundle directly: captureBundle turns any failure into "bundle was
 		// not sent", which would pass even if it broke for an unrelated reason.
-		await expect(
-			sendBundle(inviterOpts({ wasm, vekB64: undefined }), channel, sess),
-		).rejects.toThrow(/without an explicit VEK/i);
+		await expect(sendBundle(inviterOpts({ vekB64: undefined }), channel, sess)).rejects.toThrow(
+			/without an explicit VEK/i,
+		);
 		expect(sent).toEqual([]);
 	});
 });

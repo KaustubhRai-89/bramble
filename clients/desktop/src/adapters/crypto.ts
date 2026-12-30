@@ -54,9 +54,10 @@ function notWired(what: string): never {
 	throw new Error(`${what} is not wired on desktop yet`);
 }
 
-/** `exportVek` is for pairing, which reads the key in this webview (../sync/transport.ts). */
+/** `holdVek` is for pairing: the shell keeps the vault's key for the invite and hands back a
+ * stand-in, which it swaps for the key as the bundle is encrypted (src-tauri/src/held_key.rs). */
 export interface DesktopCrypto extends CryptoAdapter {
-	exportVek(): Promise<string>;
+	holdVek(): Promise<string>;
 }
 
 /**
@@ -89,7 +90,7 @@ function desktopCryptoFor(vaultId?: string): DesktopCrypto {
 			await withKey<void>("crypto_unlock_with_vek", { vekB64 });
 			opened(vaultId);
 		},
-		exportVek: () => withKey<string>("crypto_export_vek"),
+		holdVek: () => withKey<string>("crypto_hold_vek"),
 		rotateVek: async () => {
 			await withKey<void>("crypto_rotate_vek");
 		},

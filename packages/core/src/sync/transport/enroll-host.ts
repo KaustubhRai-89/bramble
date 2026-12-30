@@ -116,7 +116,6 @@ interface EnrollHandshakeWasm extends PumpWasm, ShortCodeKemWasm {
 
 /** The vault-crypto slice enrollment needs (the VEK is loaded in the wasm). */
 interface CryptoWasm {
-	export_vek(): Awaitable<string>;
 	unlock_with_vek(vekB64: string): Awaitable<void>;
 	/** Drops the key unlock_with_vek loaded, where the core keeps one per open vault: joining opens
 	 * no vault, the unlock after it does. */
@@ -169,9 +168,9 @@ export interface EnrollOptions {
 	/** Inviter: the bundle's non-secret parts (the VEK is added from the wasm here). */
 	roster?: RosterPayload;
 	entries?: EntriesPayload;
-	/** Inviter: this vault's VEK (base64), captured when the invite starts. REQUIRED, with no
-	 * export_vek() fallback: that reads whatever is loaded at SEND time, so an invite outliving a
-	 * vault switch ships the wrong key. See docs/multiple-vaults.md "Enrollment". */
+	/** Inviter: this vault's VEK (base64), or on desktop what stands in for it, captured when the
+	 * invite starts. REQUIRED, with no fallback to whatever is loaded at SEND time: an invite
+	 * outliving a vault switch would ship the wrong key. See docs/multiple-vaults.md "Enrollment". */
 	vekB64?: string;
 	/** Inviter: this device's own password-slot fields (base64), shipped so the joiner
 	 * can prove its typed password matches. Omitted when there is no password slot. */
@@ -832,9 +831,9 @@ export async function sendBundle(
 	channel: Channel,
 	sess: Session,
 ): Promise<void> {
-	// No ambient export_vek() fallback: it reads whatever key is loaded at THIS moment, so an
-	// invite that outlived a vault switch would ship the wrong vault's key. Refusing is safe (the
-	// user retries the invite); sending is not (the joiner rebuilds a vault nothing can open).
+	// No fallback to whichever key is loaded at THIS moment: an invite that outlived a vault switch
+	// would ship the wrong vault's key. Refusing is safe (the user retries the invite); sending is
+	// not (the joiner rebuilds a vault nothing can open).
 	if (!opts.vekB64) throw new Error("enroll: refusing to send a bundle without an explicit VEK");
 	const bundle = encodeEnrollmentBundle({
 		vek: opts.vekB64,

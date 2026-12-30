@@ -3,7 +3,7 @@
 // Sync runs in this webview, not in a separate host: macOS WKWebView exposes
 // RTCPeerConnection, RTCDataChannel and WebSocket, so @core's transport, relay client and
 // merge engine all run unchanged. What cannot run here is the crypto, because the VEK lives in
-// the Rust process and reaches this webview only while pairing. So this mirrors mobile's
+// the Rust process and never reaches this webview. So this mirrors mobile's
 // `nativeSyncCrypto`: the same snake_case names @core/sync calls, each one an invoke.
 //
 // Named to match the wasm exports rather than the repo's usual camelCase on purpose. @core's
@@ -37,7 +37,6 @@ interface ReadResult {
  * no second path to the same command that could drift from the first.
  */
 const cryptoSlice = {
-	export_vek: () => desktopCrypto.exportVek(),
 	// Not the adapter's: joining puts the key it was sent in the shell only long enough to build
 	// the vault's file, so nothing opened, and nothing locked when it's dropped.
 	unlock_with_vek: (vekB64: string) => invoke<void>("crypto_unlock_with_vek", { vekB64 }),
