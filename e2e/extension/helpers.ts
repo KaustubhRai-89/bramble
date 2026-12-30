@@ -705,6 +705,13 @@ export async function markPartSize(
 	});
 }
 
+/** Whether the mark drawn on `field` (a top-frame field) holds a node matching `selector`. */
+export async function markHas(page: Page, field: Locator, selector: string): Promise<boolean> {
+	const id = await markHostId(field);
+	if (!id) return false;
+	return withShadowNode(page, id, selector, async (_cdp, nodeId) => nodeId !== 0);
+}
+
 /** Send a real mouse click to the centre of the corner prompt's `selector`. */
 export async function clickCornerElement(page: Page, selector: string) {
 	await withCornerNode(page, selector, async (cdp, nodeId) => {

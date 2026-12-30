@@ -1557,8 +1557,8 @@ on(
 	}),
 );
 
-// The one-time hint was shown on a page. Stored here rather than read by the content script so
-// the pref has one writer, and a page that never shows the hint cannot make it vanish elsewhere.
+// The one-time hint was seen on a page. Stored here rather than read by the content script so the
+// pref has one writer, and a page that keeps the hint out of sight cannot make it vanish elsewhere.
 on("AUTOFILL_HINT_SEEN", async (_message, sender) => {
 	if (!pageSenderHostname(sender)) return { ok: false, error: "forbidden" };
 	await markAutofillIconHintSeen();

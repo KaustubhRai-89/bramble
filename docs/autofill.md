@@ -500,11 +500,15 @@ typing in the field starts a new filter.
 
 The first time the user is in a marked field or points at one on an install, a one-time hint says
 what the mark is ("Saved logins for this site", "Locked: click to unlock and fill"). It waits for
-that moment rather than the page load, so the user is looking at the field when it shows. The
-content script reports that it was shown;
-the background owns `pref.autofillIconHintSeen` and stops sending `hint` after that, so the hint
-cannot follow the user from site to site and a page that never draws it cannot suppress it
-elsewhere.
+that moment rather than the page load, so the user is looking at the field when it shows. A page's
+own pointer events don't count as the user pointing. Each page draws it once, for five seconds, and
+the content script reports it as seen when it has been in view for two of them without a break: not
+hidden, faded, covered or off screen, and vouched for by the browser where it can (see "Threat
+model"). A click on a mark counts too, since whoever clicks it needs no
+introduction, and on a page that filters its colours the browser never vouches for the hint. The
+background owns `pref.autofillIconHintSeen` and stops sending `hint` after that, so the hint cannot
+follow the user from site to site, and a page that keeps it out of sight cannot use it up for the
+others.
 
 ### The keyboard
 

@@ -166,7 +166,7 @@ export interface QueryResult {
 	trigger?: AutofillTrigger;
 	/** The in-page list's row layout (Settings -> General). Extension only. */
 	density?: AutofillDensity;
-	/** Show the one-time "what is this mark?" hint. Sent until the page reports it was shown,
+	/** Show the one-time "what is this mark?" hint. Sent until the page reports it was seen,
 	 * then never again. Extension only. */
 	hint?: boolean;
 	/** A password shaped by the user's generator settings, for a signup form's suggestion. Sent

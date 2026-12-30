@@ -75,7 +75,7 @@ export interface QueryResult {
 	// The in-page list's row layout. Absent from an older background, where the content script
 	// falls back to the comfortable rows.
 	density?: AutofillDensity;
-	// Show the one-time "what is this mark?" hint. Absent once it has been shown.
+	// Show the one-time "what is this mark?" hint. Absent once it has been seen.
 	hint?: boolean;
 }
 

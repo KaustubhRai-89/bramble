@@ -8,6 +8,7 @@ import {
 	drawnMarks,
 	extensionSees,
 	markCenter,
+	markHas,
 	markOn,
 	openPopup,
 	pickerStillUp,
@@ -265,6 +266,15 @@ async function setTrigger(popup: Page, trigger: "icon" | "focus" | "shortcut"): 
 	);
 }
 
+/** Whether the one-time introduction to the mark counts as seen, so no page draws it again. */
+function hintSeen(popup: Page): Promise<unknown> {
+	return popup.evaluate(() =>
+		chrome.storage.local
+			.get("pref.autofillIconHintSeen")
+			.then((r) => r["pref.autofillIconHintSeen"]),
+	);
+}
+
 async function fillShortcut(context: import("@playwright/test").BrowserContext) {
 	const sw = context.serviceWorkers()[0];
 	expect(sw).toBeDefined();
@@ -321,17 +331,9 @@ test("quiet mode: Tab keeps its native focus move, and the menu keeps Bramble's 
 	await expect(drawnMarks(page)).toHaveCount(2);
 	await page.locator("#user").click();
 
-	// The one-time introduction was shown when the user came into the field and reported back, so
-	// it will not follow the user to every site.
-	await expect
-		.poll(() =>
-			popup.evaluate(() =>
-				chrome.storage.local
-					.get("pref.autofillIconHintSeen")
-					.then((r) => r["pref.autofillIconHintSeen"]),
-			),
-		)
-		.toBe(true);
+	// The one-time introduction stayed up when the user came into the field, long enough to read,
+	// and reported back, so it will not follow the user to every site.
+	await expect.poll(() => hintSeen(popup)).toBe(true);
 	// The mark is parked exactly over the field.
 	const fieldBox = await page.locator("#user").boundingBox();
 	const markBox = await (await markOn(page.locator("#user"))).boundingBox();
@@ -377,6 +379,66 @@ test("quiet mode: Tab keeps its native focus move, and the menu keeps Bramble's 
 	await frame.locator("[data-entry-id]").click();
 	await expect(page.locator("#user")).toHaveValue("alice@example.com");
 	await expect(page.locator("#pass")).toHaveValue("s3cr3t-pw-01");
+});
+
+test("the one-time hint stays due until a user could have read it", async ({
+	context,
+	extensionId,
+}) => {
+	const popup = await context.newPage();
+	await createVault(popup, extensionId);
+	await openPopup(popup, extensionId);
+	await seedExampleLogin(popup);
+	await setTrigger(popup, "icon");
+
+	// A page that fades the marks away, hint and all.
+	const page = await context.newPage();
+	await serve(
+		page,
+		SQUARE_LOGIN.replace("</style>", 'div[id^="bmk-"] { opacity: 0 !important; }</style>'),
+	);
+	await page.goto("https://example.com/");
+	await expect(drawnMarks(page)).toHaveCount(2);
+	const user = page.locator("#user");
+	const shown = () => markHas(page, user, ".hint.show");
+	// The page's own pointer events are not the user coming to the field.
+	await user.dispatchEvent("pointerover");
+	expect(await shown()).toBe(false);
+	await user.hover();
+	await expect.poll(shown).toBe(true);
+	await expect.poll(shown).toBe(false);
+	expect(await hintSeen(popup)).toBeUndefined();
+
+	// The next page that lets it be read is the one that counts.
+	await context.unrouteAll();
+	await serve(page, SQUARE_LOGIN);
+	await page.goto("https://example.com/");
+	await expect(drawnMarks(page)).toHaveCount(2);
+	await user.hover();
+	await expect.poll(() => hintSeen(popup)).toBe(true);
+});
+
+test("a click on a mark is introduction enough, on a page that filters its colours", async ({
+	context,
+	extensionId,
+}) => {
+	const popup = await context.newPage();
+	await createVault(popup, extensionId);
+	await openPopup(popup, extensionId);
+	await seedExampleLogin(popup);
+	await setTrigger(popup, "icon");
+
+	const page = await context.newPage();
+	await serve(
+		page,
+		SQUARE_LOGIN.replace("</style>", "html { filter: invert(1); background: #fff; }</style>"),
+	);
+	await page.goto("https://example.com/");
+	const user = page.locator("#user");
+	await markOn(user);
+	const mark = await markCenter(user);
+	await page.mouse.click(mark.x, mark.y);
+	await expect.poll(() => hintSeen(popup)).toBe(true);
 });
 
 test("a fully typed username keeps Enter as the form's submit", async ({

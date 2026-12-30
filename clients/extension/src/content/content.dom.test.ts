@@ -151,7 +151,11 @@ vi.mock("./corner-prompt", () => ({
 	queryCornerPrompt: vi.fn(),
 }));
 let frameIsLegible = true;
-vi.mock("./legibility", () => ({ hostIsTrustworthy: () => frameIsLegible, EARLY_CLICK_MS: 500 }));
+vi.mock("./legibility", () => ({
+	hostIsTrustworthy: () => frameIsLegible,
+	isLegible: () => true,
+	EARLY_CLICK_MS: 500,
+}));
 const noteGeneratedPassword = vi.fn();
 vi.mock("./capture", () => ({
 	maybeCommitCapture: vi.fn(),
@@ -249,6 +253,7 @@ document.addEventListener = ((
 			type === "input" ||
 			type === "keydown" ||
 			type === "focusin" ||
+			type === "pointerover" ||
 			type === "click") &&
 		typeof listener === "function"
 	) {
@@ -266,7 +271,7 @@ const askedLiveAtLoad = safeRequest.mock.calls.some(
 );
 
 function dispatchTrustedInteraction(
-	type: "pointerdown" | "mousedown" | "input" | "keydown" | "focusin" | "click",
+	type: "pointerdown" | "mousedown" | "input" | "keydown" | "focusin" | "pointerover" | "click",
 	target: HTMLElement,
 	init?: {
 		inputType?: string;
@@ -3237,6 +3242,50 @@ describe("content: icon mode marks every field with something to offer", () => {
 		send({ type: "AUTOFILL_TRIGGER", payload: { trigger: "shortcut" } });
 		expect(field("user").hasAttribute("aria-haspopup")).toBe(false);
 		expect(field("pass").hasAttribute("aria-haspopup")).toBe(false);
+	});
+});
+
+// The hint is shown once per install, so what a page's script can do alone must not use it up.
+describe("content: the one-time hint", () => {
+	const logins = [{ id: "1", name: "GitHub", secondary: "alice@example.com" }];
+	const user = () => document.getElementById("user") as HTMLInputElement;
+	const seen = () =>
+		safeSendMessage.mock.calls.filter(
+			([m]) => (m as { type?: string }).type === "AUTOFILL_HINT_SEEN",
+		).length;
+	let hint: ReturnType<typeof vi.spyOn>;
+
+	beforeEach(() => {
+		safeSendMessage.mockClear();
+		pendingQueryResponses.length = 0;
+		document.body.innerHTML = `<form>
+			<input id="user" name="username" autocomplete="username" />
+			<input id="pass" type="password" name="password" autocomplete="current-password" />
+		</form>`;
+		invalidatePageFields();
+		// jsdom lays nothing out, so the real mark is never drawn.
+		hint = vi.spyOn(affordance, "hint").mockReturnValue(true);
+		send({ type: "AUTOFILL_ENABLED", payload: { enabled: false } });
+		send({ type: "AUTOFILL_ENABLED", payload: { enabled: true } });
+		pendingQueryResponses.pop()?.({
+			ok: true,
+			data: result({ trigger: "icon", logins, hint: true }),
+		});
+	});
+
+	afterEach(() => {
+		hint.mockRestore();
+		send({ type: "AUTOFILL_TRIGGER", payload: { trigger: "focus" } });
+	});
+
+	it("ignores a pointer event the page made up, is drawn once, and is not seen for that", () => {
+		user().dispatchEvent(new MouseEvent("pointerover", { bubbles: true, composed: true }));
+		expect(hint).not.toHaveBeenCalled();
+
+		dispatchTrustedInteraction("pointerover", user());
+		dispatchTrustedInteraction("pointerover", user());
+		expect(hint).toHaveBeenCalledTimes(1);
+		expect(seen()).toBe(0);
 	});
 });
 

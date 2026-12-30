@@ -139,10 +139,11 @@ function isAutofillTrigger(value: unknown): value is AutofillTrigger {
 function isAutofillDensity(value: unknown): value is AutofillDensity {
 	return value === "compact" || value === "comfortable";
 }
-// The one-time "what is this mark?" hint is due. Cleared the first time it is shown, and
-// `autofillHintShown` keeps an in-flight query from setting the hint due again after the ack.
+// The one-time "what is this mark?" hint is due. Cleared the first time it is drawn, and
+// `autofillHintShown` keeps the next answer on this page from setting it due again.
 let autofillHintDue = false;
 let autofillHintShown = false;
+let autofillHintSeen = false;
 // Set when the user explicitly closes the popover; suppresses redisplay from
 // re-queries until they re-engage (focus, type, or mousedown on a field).
 let silenceAutoOpen = false;
@@ -1568,7 +1569,10 @@ function engageMark(field: HTMLInputElement): void {
 	// thing on screen. In focus mode the panel already announced itself.
 	if (autofillHintDue) {
 		const offer = offerFor(field);
-		if (offer) affordance.hint(field, offer.hint);
+		if (offer && affordance.hint(field, offer.hint)) {
+			autofillHintDue = false;
+			autofillHintShown = true;
+		}
 	}
 	// The mark is the entry point; warm the iframe now so its first click does not wait on a cold
 	// UI load (the `probe` state). A field whose picker will be relayed has no local iframe to
@@ -2146,18 +2150,24 @@ function openMenuFor(field: HTMLInputElement): void {
 	silenceAutoOpen = false;
 	showFor(field, { explicit: true });
 }
-affordance.onOpen(openMenuFor);
+affordance.onOpen((field) => {
+	// Whoever clicks a mark needs no introduction to it.
+	hintSeen();
+	openMenuFor(field);
+});
 // Our own menu over a field does not hide that field's mark: the mark is under the menu anyway,
 // and has to be there the moment the menu closes.
 affordance.setOwnUi((node) => !!picker.activeHost()?.contains(node) || relayHostContains(node));
-// The one-time introduction was actually shown. Reported once; the background owns the flag so a
-// page that never draws the hint cannot suppress it elsewhere.
-affordance.onHintShown(() => {
-	if (!autofillHintDue) return;
+/** The one-time introduction is done with. Reported once; the background owns the flag so a page
+ *  that never lets the hint be seen cannot suppress it elsewhere. */
+function hintSeen(): void {
 	autofillHintDue = false;
+	if (autofillHintSeen || !cachedResult?.hint) return;
+	autofillHintSeen = true;
 	autofillHintShown = true;
 	safeSendMessage({ type: "AUTOFILL_HINT_SEEN" });
-});
+}
+affordance.onHintSeen(hintSeen);
 
 // The top frame lends its document to descendants that have no room to draw; every
 // other frame keeps its own conversation with the UI it borrows. Only one of these
@@ -2563,7 +2573,7 @@ function bootstrap(): void {
 			// A click on the mark retargets to its host element. Leave it alone: the mark's own
 			// listener is the one that opens the panel, and hiding here would remove it mid-click.
 			if (target instanceof Node && affordance.ownsNode(target)) return;
-			affordance.dismissHint();
+			affordance.dismissHint(target);
 			if (e.isTrusted && !isPickerInteractionTarget(target)) cancelSubmit();
 			if (e.isTrusted && activeFill && !isPickerInteractionTarget(target)) {
 				if (target !== activeFill.target) cancelOperations();
@@ -2608,7 +2618,7 @@ function bootstrap(): void {
 	document.addEventListener(
 		"pointerover",
 		(e) => {
-			if (!marksDrawn()) return;
+			if (!e.isTrusted || !marksDrawn()) return;
 			const target = composedTarget(e);
 			const field =
 				target instanceof HTMLInputElement
