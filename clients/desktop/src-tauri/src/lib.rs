@@ -25,6 +25,7 @@ mod index_store;
 #[allow(dead_code)]
 mod ipc;
 mod lifetime;
+mod log_text;
 mod manifest;
 mod menu;
 mod navigation;
@@ -63,7 +64,7 @@ mod window_permissions;
 
 use tauri::{Manager, RunEvent, WindowEvent};
 use tauri_plugin_global_shortcut::ShortcutState;
-use tauri_plugin_log::{Target, TargetKind};
+use tauri_plugin_log::TargetKind;
 use vault_crypto::totp;
 
 /// Whether this install can replace itself, which is not the same question as "is there an
@@ -216,8 +217,8 @@ pub fn run() {
                     // authenticator-rs logs PIN-token bytes at Debug; never let them reach a log.
                     .level_for("authenticator", log::LevelFilter::Info)
                     .targets([
-                        Target::new(TargetKind::Stdout),
-                        Target::new(TargetKind::LogDir {
+                        log_text::target(TargetKind::Stdout),
+                        log_text::target(TargetKind::LogDir {
                             file_name: Some("bramble".into()),
                         }),
                     ])
