@@ -10,6 +10,7 @@ import {
 	CORNER_HANDOFF_KEY,
 	LAST_OPENED_VAULT_KEY,
 	OPENED_VAULT_KEY,
+	POPUP_ROUTE_KEY,
 } from "../session-keys";
 import { SyncVaultMsgSchema } from "../sync/messages";
 import { clearIndex, forgetVault } from "./autofill-index";
@@ -284,11 +285,15 @@ async function broadcastLockState(
 	} catch {}
 }
 
+/** What the vault on screen left for the next view: a draft on its way to a pop-out, and the
+ * popup's route, which carries what was typed in the search box. */
+const viewKeys = () => [POPOUT_HANDOFF_KEY, POPUP_ROUTE_KEY];
+
 /** Drop every session item holding a plaintext handoff (corner captures, popout, corner handoff). */
 async function removeHandoffKeys(): Promise<void> {
 	try {
 		const all = await api.storage.session.get(null);
-		const toRemove: string[] = [POPOUT_HANDOFF_KEY, CORNER_HANDOFF_KEY];
+		const toRemove: string[] = [...viewKeys(), CORNER_HANDOFF_KEY];
 		for (const key of Object.keys(all)) {
 			if (key.startsWith(CAPTURE_KEY_PREFIX)) toRemove.push(key);
 		}
@@ -355,7 +360,7 @@ async function lockVault(vaultId: string): Promise<void> {
 		await vekStore.removeVek(vaultId);
 		// A re-unlock must reopen before it syncs again.
 		if (vekStore.getActiveVaultId() === vaultId) {
-			await api.storage.session.remove(OPENED_VAULT_KEY).catch(() => {});
+			await api.storage.session.remove([OPENED_VAULT_KEY, ...viewKeys()]).catch(() => {});
 		}
 		void clearHandoffs(HANDOFF_STALE_MS).catch(() => {});
 		void api.alarms.clear(autoLockAlarm(vaultId));

@@ -122,6 +122,7 @@ describe("CRYPTO_ session state sync", () => {
 				"capture.pending.5.example.com": { hostname: "example.com" },
 				"cornerPrompt.handoff": { intent: "save" },
 				"popout.handoff": { draft: 1 },
+				"popup.route": "/vault?q=bank",
 			},
 		});
 		await bg.send({ type: "CRYPTO_GENERATE_VEK" }); // ensure alarm exists
@@ -132,6 +133,7 @@ describe("CRYPTO_ session state sync", () => {
 		expect(bg.state.session["capture.pending.5.example.com"]).toBeUndefined();
 		expect(bg.state.session["cornerPrompt.handoff"]).toBeUndefined();
 		expect(bg.state.session["popout.handoff"]).toBeUndefined();
+		expect(bg.state.session["popup.route"]).toBeUndefined();
 		expect(bg.state.alarms[AUTOLOCK]).toBeUndefined();
 	});
 
@@ -489,6 +491,17 @@ describe("several vaults open", () => {
 		expect(bg.state.session["sync.openedVault"]).toBeUndefined();
 		// Pages still fill from the other.
 		expect(bg.state.tabMessages.some((m) => m.message.payload?.locked === true)).toBe(false);
+	});
+
+	it("forgets what the view on screen was showing when its vault closes, not another's", async () => {
+		const shown = { "popup.route": "/vault?q=bank", "popout.handoff": { draft: 1 } };
+		const behind = await bothOpen({ sessionSeed: shown });
+		await behind.send({ type: "CRYPTO_CLOSE_VAULT", vaultId: "v2" });
+		expect(behind.state.session).toMatchObject(shown);
+		const onScreen = await bothOpen({ sessionSeed: shown });
+		await onScreen.send({ type: "CRYPTO_CLOSE_VAULT", vaultId: "v1" });
+		expect(onScreen.state.session["popup.route"]).toBeUndefined();
+		expect(onScreen.state.session["popout.handoff"]).toBeUndefined();
 	});
 
 	it("switching to a vault that's open has pages ask again, as an unlock does", async () => {

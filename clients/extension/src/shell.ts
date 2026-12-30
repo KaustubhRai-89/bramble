@@ -15,7 +15,7 @@ import { registrableDomain } from "./dedupe";
 import { pageBehind } from "./normal-window";
 import { api } from "./platform-api";
 import { isExtensionSender } from "./sender";
-import { ACTIVE_VAULT_SESSION_KEY } from "./session-keys";
+import { ACTIVE_VAULT_SESSION_KEY, POPUP_ROUTE_KEY } from "./session-keys";
 import {
 	PendingEnrollApprovalSchema,
 	SyncEventMsgSchema,
@@ -46,11 +46,6 @@ async function currentTabUrl(): Promise<string | null> {
 		return null;
 	}
 }
-
-// Where the normal popup stashes its current route so a close+reopen (session still
-// unlocked) resumes where it was. chrome.storage.session clears on browser restart, so a
-// stale route never outlives the session that could unlock into it.
-const POPUP_ROUTE_KEY = "popup.route";
 
 // When the passkey provider proxy is attached it intercepts all browser WebAuthn,
 // which would hijack Bramble's own security-key (PRF) unlock. Pause it around our
