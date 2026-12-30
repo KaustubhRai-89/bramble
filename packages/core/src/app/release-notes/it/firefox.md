@@ -20,4 +20,13 @@ version: 1.50.0
 - In un accesso, un indirizzo di sito web molto lungo mostra ora sempre il nome completo del sito.
 - Per disattivare la password principale, ora deve inserirla prima.
 - Nulla in una pagina può più coprire l'elenco degli accessi e Bramble compila un accesso solo quando l'elenco è visibile.
+- Le identità e i campi personalizzati ora riempiono solo le caselle visibili o raggiungibili con lo scorrimento.
+- In un campo del codice 2FA, l'elenco ora mostra tutti gli accessi per il sito e indica quali non hanno un codice 2FA.
+- Collegare l'app desktop non sostituisce più una cassaforte del browser con backup su cloud o una casella configurata.
+- Con il blocco automatico impostato su «Immediato», Bramble ora si blocca sempre quando lo chiude.
+- Una richiesta di passkey lasciata aperta per un po' di tempo non fallisce più.
+- I controlli delle violazioni e «Confermare le passkey una volta per sblocco» sono ora impostati per ciascuna cassaforte.
+- I controlli settimanali delle violazioni sono ora distribuiti nel tempo.
+- Interrompere la sincronizzazione su un dispositivo ora richiede la password principale.
+- Bramble ora avverte prima di salvare una password per un server di backup a un indirizzo http://, che non è cifrato.
 - Diverse correzioni e miglioramenti dell'interfaccia.

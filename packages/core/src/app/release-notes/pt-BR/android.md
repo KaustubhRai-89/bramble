@@ -21,4 +21,9 @@ Abra um app direto do seu login.
 - O Bramble agora limpa um código de emergência copiado da área de transferência após o tempo definido em Configurações.
 - Um endereço de website longo em um login agora sempre mostra o nome do site completo.
 - Outros aplicativos de preenchimento automático não oferecem mais preencher ou salvar dentro do Bramble.
+- Preencher e salvar agora vincula um login ao desenvolvedor do aplicativo, e não apenas ao seu nome.
+- Sugestões de teclado, cópia de códigos 2FA e verificações de vazamento agora são definidas para cada cofre.
+- As verificações semanais de vazamento agora são distribuídas ao longo do tempo.
+- Interromper a sincronização em um dispositivo agora solicita sua Senha Mestra.
+- O Bramble agora avisa você antes de salvar uma senha para um servidor de backup em um endereço http://, que não é criptografado.
 - Várias correções e melhorias na interface.

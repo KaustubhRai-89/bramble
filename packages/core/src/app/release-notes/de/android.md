@@ -21,4 +21,9 @@ version: 0.44.0
 - Bramble entfernt jetzt einen kopierten Notfallcode nach der in „Einstellungen“ festgelegten Zeit aus der Zwischenablage.
 - Eine lange Website-Adresse in einem Login zeigt jetzt immer den gesamten Website-Namen.
 - Andere Autofill-Apps bieten das Ausfüllen oder Speichern in Bramble nicht mehr an.
+- Ausfüllen und Speichern verknüpft ein Login jetzt mit dem Entwickler der App und nicht nur mit deren Namen.
+- Tastaturenvorschläge, das Kopieren von 2FA-Codes und die Prüfung auf Datenlecks werden jetzt pro Tresor festgelegt.
+- Wöchentliche Prüfungen auf Datenlecks sind jetzt über die Zeit verteilt.
+- Wenn Sie die Synchronisierung auf einem Gerät beenden, wird jetzt Ihr Master-Passwort abgefragt.
+- Bramble warnt Sie jetzt, bevor es ein Passwort für einen Backup-Server mit einer http://-Adresse speichert, die nicht verschlüsselt ist.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

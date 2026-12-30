@@ -20,4 +20,13 @@ Tocar para desbloquear funciona no primeiro clique.
 - Um endereço de website longo em um login agora sempre mostra o nome do site completo.
 - Para desativar a Senha Mestra, agora você precisa digitá-la primeiro.
 - Nada em uma página pode mais cobrir a lista de logins, e o Bramble preenche um login somente quando a lista está visível.
+- Identidades e campos personalizados agora preenchem apenas os campos que você pode ver ou alcançar rolando a página.
+- Em um campo de Código 2FA, a lista agora mostra todos os logins do site e indica quais não têm Código 2FA.
+- Vincular o aplicativo de desktop não substitui mais um cofre do navegador que tem backups na nuvem ou uma caixa de correio configurada.
+- Com o bloqueio automático definido como “Imediato”, o Bramble agora sempre bloqueia quando você o fecha.
+- Uma solicitação de passkey deixada aberta por um tempo não falha mais.
+- As verificações de vazamento e “Confirmar passkeys uma vez por desbloqueio” agora são configuradas para cada cofre.
+- As verificações semanais de vazamento agora são distribuídas ao longo do tempo.
+- Interromper a sincronização em um dispositivo agora solicita sua Senha Mestra.
+- O Bramble agora avisa você antes de salvar uma senha para um servidor de backup em um endereço http://, que não é criptografado.
 - Várias correções e melhorias na interface.

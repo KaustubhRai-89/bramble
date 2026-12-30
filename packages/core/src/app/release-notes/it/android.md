@@ -21,4 +21,9 @@ Apra un'app direttamente dal suo accesso.
 - Bramble ora cancella dagli appunti un codice di emergenza copiato, dopo il tempo impostato in Impostazioni.
 - In un accesso, un indirizzo di sito web molto lungo mostra ora sempre il nome completo del sito.
 - Le altre app di riempimento automatico non offrono più di compilare o salvare all'interno di Bramble.
+- Riempi e salva ora collega un accesso allo sviluppatore dell'app, non solo al suo nome.
+- Suggerimenti per la tastiera, copia dei codici 2FA e controlli delle violazioni sono ora impostati per ciascuna cassaforte.
+- I controlli settimanali delle violazioni sono ora distribuiti nel tempo.
+- Interrompere la sincronizzazione su un dispositivo ora richiede la password principale.
+- Bramble ora avverte prima di salvare una password per un server di backup a un indirizzo http://, che non è cifrato.
 - Diverse correzioni e miglioramenti dell'interfaccia.

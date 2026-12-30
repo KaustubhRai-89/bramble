@@ -14,4 +14,9 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Salvi il sito web di un accesso senza digitare https://.
 - Bramble ora cancella dagli appunti un codice di emergenza copiato, dopo il tempo impostato in Impostazioni.
 - In un accesso, un indirizzo di sito web molto lungo mostra ora sempre il nome completo del sito.
+- Importare da un'altra app mentre «Importa» è aperto ora chiede quale cassaforte utilizzare.
+- Suggerimenti per la tastiera e controlli delle violazioni sono ora impostati per ciascuna cassaforte.
+- I controlli settimanali delle violazioni sono ora distribuiti nel tempo.
+- Interrompere la sincronizzazione su un dispositivo ora richiede la password principale.
+- Bramble ora avverte prima di salvare una password per un server di backup a un indirizzo http://, che non è cifrato.
 - Diverse correzioni e miglioramenti dell'interfaccia.

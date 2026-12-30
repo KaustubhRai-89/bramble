@@ -14,4 +14,9 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Speichern Sie die Website eines Logins, ohne https:// einzugeben.
 - Bramble entfernt jetzt einen kopierten Notfallcode nach der in „Einstellungen“ festgelegten Zeit aus der Zwischenablage.
 - Eine lange Website-Adresse in einem Login zeigt jetzt immer den gesamten Website-Namen.
+- Beim Import aus einer anderen App, solange „Importieren“ geöffnet ist, wird jetzt gefragt, welcher Tresor verwendet werden soll.
+- Tastaturenvorschläge und die Prüfung auf Datenlecks werden jetzt pro Tresor festgelegt.
+- Wöchentliche Prüfungen auf Datenlecks sind jetzt über die Zeit verteilt.
+- Wenn Sie die Synchronisierung auf einem Gerät beenden, wird jetzt Ihr Master-Passwort abgefragt.
+- Bramble warnt Sie jetzt, bevor es ein Passwort für einen Backup-Server mit einer http://-Adresse speichert, die nicht verschlüsselt ist.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

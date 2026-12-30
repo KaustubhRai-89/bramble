@@ -19,4 +19,13 @@ Das Verschieben von Einträgen zwischen Tresoren ist zuverlässiger.
 - Eine lange Website-Adresse in einem Login zeigt jetzt immer den gesamten Website-Namen.
 - Um Ihr Master-Passwort auszuschalten, müssen Sie es jetzt zuerst eingeben.
 - Nichts auf einer Seite kann die Login-Liste mehr verdecken, und Bramble füllt ein Login nur aus, wenn die Liste sichtbar ist.
+- Identitäten und benutzerdefinierte Felder füllen jetzt nur Eingabefelder, die Sie sehen oder zu denen Sie scrollen können.
+- In einem 2FA-Code-Feld zeigt die Liste jetzt jedes Login für die Website und gibt an, welche kein 2FA-Code haben.
+- Das Verknüpfen der Desktop-App ersetzt keinen Browser-Tresor mehr, für den Cloud-Backups oder ein Postfach eingerichtet sind.
+- Ist die automatische Sperre auf „Sofort“ eingestellt, sperrt Bramble jetzt immer, wenn Sie es schließen.
+- Ein Passkey-Dialog, der eine Weile offen bleibt, schlägt jetzt nicht mehr fehl.
+- Prüfungen auf Datenlecks und „Passkeys einmal pro Entsperren bestätigen“ werden jetzt pro Tresor festgelegt.
+- Wöchentliche Prüfungen auf Datenlecks sind jetzt über die Zeit verteilt.
+- Wenn Sie die Synchronisierung auf einem Gerät beenden, wird jetzt Ihr Master-Passwort abgefragt.
+- Bramble warnt Sie jetzt, bevor es ein Passwort für einen Backup-Server mit einer http://-Adresse speichert, die nicht verschlüsselt ist.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

@@ -14,4 +14,9 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - Salve o website de um login sem digitar https://.
 - O Bramble agora limpa um código de emergência copiado da área de transferência após o tempo definido em Configurações.
 - Um endereço de website longo em um login agora sempre mostra o nome do site completo.
+- Importar de outro aplicativo com “Importar” aberto agora pergunta qual cofre usar.
+- Sugestões de teclado e verificações de vazamento agora são definidas para cada cofre.
+- As verificações semanais de vazamento agora são distribuídas ao longo do tempo.
+- Interromper a sincronização em um dispositivo agora solicita sua Senha Mestra.
+- O Bramble agora avisa você antes de salvar uma senha para um servidor de backup em um endereço http://, que não é criptografado.
 - Várias correções e melhorias na interface.

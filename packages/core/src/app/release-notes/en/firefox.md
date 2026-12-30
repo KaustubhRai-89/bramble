@@ -20,4 +20,13 @@ Tap to unlock works on the first click.
 - A long website address in a login now always shows the whole site name.
 - To turn off your master password, you now have to enter it first.
 - Nothing on a page can cover the login list any more, and Bramble fills in a login only when the list is visible.
+- Identities and custom fields now fill only boxes you can see or scroll to.
+- On a 2FA code box, the list now shows every login for the site and says which ones have no 2FA code.
+- Linking the desktop app no longer replaces a browser vault that has cloud backups or a mailbox set up.
+- With auto-lock set to Immediate, Bramble now always locks when you close it.
+- A passkey prompt left open for a while no longer fails.
+- Breach checks and Confirm passkeys once per unlock are now set for each vault.
+- Weekly breach checks are now spread out over time.
+- Stopping sync on a device now asks for your master password.
+- Bramble now warns you before it saves a password for a backup server at an http:// address, which isn't encrypted.
 - Various fixes and UI improvements.

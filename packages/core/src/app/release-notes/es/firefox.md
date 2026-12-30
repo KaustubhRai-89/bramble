@@ -20,4 +20,13 @@ version: 1.50.0
 - Una dirección web larga en un inicio de sesión ahora muestra siempre el nombre completo del sitio.
 - Para desactivar la contraseña maestra, ahora debe introducirla primero.
 - Nada en una página puede volver a cubrir la lista de inicios de sesión, y Bramble rellena un inicio de sesión solo cuando la lista está visible.
+- Las identidades y los campos personalizados ahora solo rellenan los campos que puede ver o a los que puede desplazarse.
+- En un campo de Código 2FA, la lista ahora muestra todos los inicios de sesión del sitio y dice cuáles no tienen Código 2FA.
+- Vincular la aplicación de escritorio ya no sustituye una caja fuerte del navegador que tenga copias de seguridad en la nube o un buzón configurado.
+- Con el bloqueo automático configurado en «Inmediato», Bramble ahora siempre se bloquea cuando lo cierra.
+- Una solicitud de passkey que permaneció abierta durante un tiempo ya no falla.
+- Las comprobaciones de filtraciones y «Confirmar passkeys una vez por desbloqueo» ahora se configuran para cada caja fuerte.
+- Las comprobaciones semanales de filtraciones ahora se distribuyen a lo largo del tiempo.
+- Detener la sincronización en un dispositivo ahora le pide su contraseña maestra.
+- Ahora Bramble le avisa antes de guardar una contraseña para un servidor de respaldo en una dirección http://, que no está cifrada.
 - Varias correcciones y mejoras de la interfaz.

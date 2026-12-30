@@ -21,4 +21,9 @@ Ouvrir une application directement depuis sa connexion.
 - Bramble efface désormais un code d'urgence copié du presse-papiers après le délai défini dans les paramètres.
 - Une adresse de site web longue dans un identifiant affiche désormais toujours le nom du site en entier.
 - Les autres applications de remplissage automatique ne proposent plus de remplir ou d'enregistrer dans Bramble.
+- Remplir et enregistrer lie désormais un identifiant au développeur de l'application, et non seulement à son nom.
+- Les suggestions de clavier, la copie des codes 2FA et les vérifications de fuites sont désormais définies pour chaque coffre-fort.
+- Les vérifications de fuites hebdomadaires sont désormais réparties dans le temps.
+- L'arrêt de la synchronisation sur un appareil demande désormais votre mot de passe maître.
+- Bramble vous avertit désormais avant d'enregistrer un mot de passe pour un serveur de sauvegarde à une adresse http://, qui n'est pas chiffrée.
 - Diverses corrections et améliorations de l'interface.

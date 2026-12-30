@@ -10,6 +10,11 @@ Nouveautés de cette version :
 - Enregistrez le site web d'un identifiant sans saisir https://.
 - Bramble efface désormais un code d'urgence copié du presse-papiers après le délai défini dans les paramètres.
 - Une adresse de site web longue dans un identifiant affiche désormais toujours le nom du site en entier.
+- L'importation depuis une autre application pendant qu'« Importer » est ouvert demande désormais quel coffre-fort utiliser.
+- Les suggestions de clavier et les vérifications de fuites sont désormais définies pour chaque coffre-fort.
+- Les vérifications de fuites hebdomadaires sont désormais réparties dans le temps.
+- L'arrêt de la synchronisation sur un appareil demande désormais votre mot de passe maître.
+- Bramble vous avertit désormais avant d'enregistrer un mot de passe pour un serveur de sauvegarde à une adresse http://, qui n'est pas chiffrée.
 - Diverses corrections et améliorations de l'interface.
 
 Aucun compte n’est nécessaire, et tout ce qui quitte votre appareil est chiffré de bout en bout.

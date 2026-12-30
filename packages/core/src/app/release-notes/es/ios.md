@@ -14,4 +14,9 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - Guarde el sitio web de un inicio de sesión sin escribir https://.
 - Bramble ahora borra del portapapeles el código de emergencia copiado después del tiempo definido en «Configuración».
 - Una dirección web larga en un inicio de sesión ahora muestra siempre el nombre completo del sitio.
+- Importar desde otra aplicación mientras «Importar» está abierto ahora pregunta qué caja fuerte usar.
+- Las sugerencias del teclado y las comprobaciones de filtraciones ahora se configuran para cada caja fuerte.
+- Las comprobaciones semanales de filtraciones ahora se distribuyen a lo largo del tiempo.
+- Detener la sincronización en un dispositivo ahora le pide su contraseña maestra.
+- Ahora Bramble le avisa antes de guardar una contraseña para un servidor de respaldo en una dirección http://, que no está cifrada.
 - Varias correcciones y mejoras de la interfaz.

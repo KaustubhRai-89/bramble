@@ -21,4 +21,9 @@ Abra una aplicación directamente desde su inicio de sesión.
 - Bramble ahora borra del portapapeles el código de emergencia copiado después del tiempo definido en «Configuración».
 - Una dirección web larga en un inicio de sesión ahora muestra siempre el nombre completo del sitio.
 - Otras apps de autorrelleno ya no ofrecen rellenar ni guardar dentro de Bramble.
+- Rellenar y guardar ahora vincula un inicio de sesión con el desarrollador de la aplicación, no solo con su nombre.
+- Las sugerencias del teclado, la copia de códigos 2FA y las comprobaciones de filtraciones ahora se configuran para cada caja fuerte.
+- Las comprobaciones semanales de filtraciones ahora se distribuyen a lo largo del tiempo.
+- Detener la sincronización en un dispositivo ahora le pide su contraseña maestra.
+- Ahora Bramble le avisa antes de guardar una contraseña para un servidor de respaldo en una dirección http://, que no está cifrada.
 - Varias correcciones y mejoras de la interfaz.

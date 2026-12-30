@@ -21,4 +21,9 @@ Open an app straight from its login.
 - Bramble now clears a copied emergency code from the clipboard after the time set in Settings.
 - A long website address in a login now always shows the whole site name.
 - Other autofill apps no longer offer to fill or save inside Bramble.
+- Fill and save now links a login to the app's developer, not only its name.
+- Keyboard suggestions, copying 2FA codes and breach checks are now set for each vault.
+- Weekly breach checks are now spread out over time.
+- Stopping sync on a device now asks for your master password.
+- Bramble now warns you before it saves a password for a backup server at an http:// address, which isn't encrypted.
 - Various fixes and UI improvements.

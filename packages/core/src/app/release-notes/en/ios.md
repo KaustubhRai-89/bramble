@@ -14,4 +14,9 @@ The last sync time is right when you use the mailbox.
 - Save a login's website without typing https://.
 - Bramble now clears a copied emergency code from the clipboard after the time set in Settings.
 - A long website address in a login now always shows the whole site name.
+- Importing from another app while Import is open now asks which vault to use.
+- Keyboard suggestions and breach checks are now set for each vault.
+- Weekly breach checks are now spread out over time.
+- Stopping sync on a device now asks for your master password.
+- Bramble now warns you before it saves a password for a backup server at an http:// address, which isn't encrypted.
 - Various fixes and UI improvements.

@@ -14,4 +14,11 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Speichern Sie die Website eines Logins, ohne https:// einzugeben.
 - Bramble entfernt jetzt einen kopierten Notfallcode nach der in „Einstellungen“ festgelegten Zeit aus der Zwischenablage.
 - Eine lange Website-Adresse in einem Login zeigt jetzt immer den gesamten Website-Namen.
+- Die temporäre Kopie eines Anhangs, den Sie geöffnet haben, wird jetzt gelöscht, wenn sein Tresor gesperrt wird – auch wenn das Bramble-Fenster geschlossen ist.
+- Wenn Sie das Connect-Fenster schließen, wird eine noch laufende Browser-Verknüpfung jetzt abgebrochen.
+- Unter Linux entsperrt der Fingerabdrucksensor nach dem Wechsel zu einem anderen Tresor jetzt diesen Tresor und nicht den vorherigen.
+- Die Prüfung auf Datenlecks und die AutoFill-Vorschläge auf einem Mac werden jetzt pro Tresor festgelegt.
+- Wöchentliche Prüfungen auf Datenlecks sind jetzt über die Zeit verteilt.
+- Wenn Sie die Synchronisierung auf einem Gerät beenden, wird jetzt Ihr Master-Passwort abgefragt.
+- Bramble warnt Sie jetzt, bevor es ein Passwort für einen Backup-Server mit einer http://-Adresse speichert, die nicht verschlüsselt ist.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

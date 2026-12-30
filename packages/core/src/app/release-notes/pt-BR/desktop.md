@@ -14,4 +14,11 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - Salve o website de um login sem digitar https://.
 - O Bramble agora limpa um código de emergência copiado da área de transferência após o tempo definido em Configurações.
 - Um endereço de website longo em um login agora sempre mostra o nome do site completo.
+- A cópia temporária de um anexo que você abriu agora é excluída quando o cofre é bloqueado, mesmo com a janela do Bramble fechada.
+- Fechar a janela Connect agora cancela uma vinculação de navegador ainda em andamento.
+- No Linux, depois de mudar para outro cofre, o leitor de impressões digitais agora desbloqueia aquele cofre, e não o anterior.
+- Verificações de vazamento e, no Mac, as sugestões do AutoFill agora são definidas para cada cofre.
+- As verificações semanais de vazamento agora são distribuídas ao longo do tempo.
+- Interromper a sincronização em um dispositivo agora solicita sua Senha Mestra.
+- O Bramble agora avisa você antes de salvar uma senha para um servidor de backup em um endereço http://, que não é criptografado.
 - Várias correções e melhorias na interface.
