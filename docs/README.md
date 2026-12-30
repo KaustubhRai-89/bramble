@@ -36,7 +36,7 @@ comments point here instead of repeating it.
 | [field-detection.md](field-detection.md) | Page field detection heuristics and fixtures |
 | [field-inventory.md](field-inventory.md) | Plan: collapse the repeated whole-page detector walks into one composed-preorder inventory per parse, without moving any detector result |
 | [identities.md](identities.md) | Design: the Identity entry type (#175) and filling forms with it: slots, sections, the gate, fitting each value to its field, the public corpus that scores detection, and a guard release so older apps survive a new entry type |
-| [storage.md](storage.md) | The chrome.storage.local vault backend, crash recovery, legacy FSA migration, durability |
+| [storage.md](storage.md) | The chrome.storage.local vault backend, crash recovery, legacy FSA migration, durability; the desktop app's folder and why it stays in Roaming on Windows |
 | [setup-import.md](setup-import.md) | Setting up a vault from another app's export on the "Restore or import" tab: the write that waits for the new vault, and an export's several vaults made one each under one master password and one emergency code |
 | [encrypted-import.md](encrypted-import.md) | Encrypted imports: the `.bramble` portable vault, KDBX4 internals, Bitwarden encrypted-JSON handling, and the dedup every import shares |
 | [firefox-import.md](firefox-import.md) | The Firefox CSV export: every value quoted, epoch-ms dates, the HTTP realm, and Firefox's own account row (its Sync key) left out |
