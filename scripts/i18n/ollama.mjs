@@ -72,6 +72,7 @@ const GUIDANCE =
 	`Words this app uses in one sense only: an entry's "name" (a login's, a card's) is the title the user gave it, like "Facebook", never a person's name (in Chinese "名称", never "姓名"), and so is an app's name (in Russian "название", never "имя"); in Arabic "each app's icon and name" is "أيقونة كل تطبيق واسمه", the pronoun agreeing with the app; a "bucket" is S3 cloud storage, never a trash bin; the "save card" is the prompt that offers to save a login, not a payment card; "auto-renew" is a subscription renewing, not a software update; a "tip" is money given to support the app; an SSH key's "fingerprint" is its key fingerprint; a "relay" is a network relay server. ` +
 	`"That device" or "that browser" is the other one, not the one in use: keep "that" apart from "this". ` +
 	`A "key file" is a file and a "security key" is a small USB or NFC device: never one for the other. ` +
+	`A "key" alone that unlocks a vault is a security key or a passkey: in Spanish "llave", never "clave"; in Bengali "কী", never "কি". ` +
 	`A "second factor" is what a vault asks for beside its master password, and "two-factor" uses the same word for factor: ` +
 	`"zweiter Faktor" and "Zwei-Faktor-" in German, "두 번째 인증 수단" and "이중 인증" in Korean, "第二因素" and "双因素" in Simplified Chinese, ` +
 	`"второй фактор" and "двухфакторный" in Russian, "العامل الثاني" and "بعاملين" in Arabic, "عامل دوم" and "دو عاملی" in Persian (it describes the unlocking, not the vault), "הגורם השני" and "דו־גורמי" in Hebrew. ` +
