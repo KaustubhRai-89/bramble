@@ -39,6 +39,7 @@ import {
 	revokeDevice,
 	signRosterEntry,
 	staleSelves,
+	withinCaps,
 } from ".";
 import {
 	ADMISSION_STATE_KEY,
@@ -805,7 +806,7 @@ export function createSyncEnrollment(deps: SyncEnrollmentDeps): SyncEnrollment {
 		await oneGroupWriteAtATime(async () => {
 			await storage.setMeta(syncKey("sync.group"), {
 				groupKey: code.groupKey,
-				roster: mergeRosters(roster, {
+				roster: mergeRosters(withinCaps(emptyRoster(), roster), {
 					devices: [ownEntry],
 					revoked: [],
 					...(ownRecord ? { records: [ownRecord] } : {}),

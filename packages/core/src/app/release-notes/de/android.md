@@ -31,4 +31,5 @@ version: 0.44.0
 - Sicherheitsschlüssel, die Bramble entsperren, sind besser geschützt. Ältere funktionieren weiterhin. Um einen zu ersetzen, wählen Sie „Erneut hinzufügen“ in Einstellungen → Sicherheit.
 - Das Ändern des Schlüssels eines Tresors mit „Geheimnis rotieren“ oder „Erneut koppeln“, während Bramble speichert oder synchronisiert, blendet keine Elemente mehr aus und beschädigt keine Anhänge mehr.
 - Ein beschädigtes PDF, das Sie anhängen, wird jetzt unverändert beibehalten. Zuvor konnte das Bereinigen seiner Metadaten dazu führen, dass eine Seite oder ein Bild leer bleibt.
+- Das Entfernen eines Geräts erreicht jetzt immer Ihre anderen Geräte.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

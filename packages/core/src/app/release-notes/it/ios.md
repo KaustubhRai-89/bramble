@@ -24,4 +24,5 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Le chiavi di sicurezza che sbloccano Bramble sono più protette. Quelle più vecchie funzionano ancora. Per sostituirne una, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
 - La modifica della chiave di una cassaforte con “Ruotare segreto” o “Abbinare di nuovo” mentre Bramble sta salvando o sincronizzando non nasconde più gli elementi né danneggia gli allegati.
 - Ora un PDF danneggiato che allega viene conservato così com'è. In precedenza, la rimozione dei suoi metadati poteva lasciare una pagina o un'immagine vuota.
+- La rimozione di un dispositivo ora raggiunge sempre i suoi altri dispositivi.
 - Diverse correzioni e miglioramenti dell'interfaccia.

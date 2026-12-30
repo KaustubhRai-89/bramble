@@ -20,6 +20,7 @@ Novidades nesta versão:
 - As chaves de segurança que desbloqueiam o Bramble estão mais protegidas. As mais antigas continuam funcionando. Para substituir uma, escolha “Adicionar novamente” em Configurações → Segurança.
 - Alterar a chave de um cofre com “Rotacionar segredo” ou “Parear novamente” enquanto o Bramble está salvando ou sincronizando não oculta mais itens nem danifica anexos.
 - Agora, um PDF danificado que você anexa é mantido como está. Antes, remover seus metadados podia deixar uma página ou uma imagem em branco.
+- A remoção de um dispositivo agora sempre chega aos seus outros dispositivos.
 - Várias correções e melhorias na interface.
 
 Não é necessário criar conta, e tudo o que sai do seu dispositivo é criptografado de ponta a ponta.

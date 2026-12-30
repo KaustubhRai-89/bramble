@@ -35,4 +35,5 @@ Le déplacement des entrées entre les coffres-forts est plus fiable.
 - L'icône Bramble dans un champ ouvre désormais la liste des identifiants dans les fenêtres contextuelles de connexion qui bloquaient le clic.
 - Le changement de la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau » pendant que Bramble enregistre ou synchronise ne masque plus d'éléments et n'endommage plus de pièces jointes.
 - Un PDF endommagé que vous joignez est désormais conservé tel quel. Auparavant, le nettoyage de ses métadonnées pouvait laisser une page ou une image vide.
+- La suppression d'un appareil est désormais toujours répercutée sur vos autres appareils.
 - Diverses corrections et améliorations de l'interface.

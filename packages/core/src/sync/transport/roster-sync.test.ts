@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { identityWasm, peerPipe, rosterOf } from "../../test/transport-fakes";
 import { bytesToBase64 } from "../../util/bytes";
-import { decodeRoster, encodeRoster, type RosterEntry, type RosterPayload } from "..";
+import {
+	decodeRoster,
+	encodeRoster,
+	isActiveDevice,
+	mergeRemoteRoster,
+	type RosterEntry,
+	type RosterPayload,
+	revokeDevice,
+} from "..";
 import type { AdmissionRecord } from "../admission";
 import { deriveKkPsk } from "../nostr";
 import type { Channel } from "./channel";
@@ -784,6 +792,39 @@ describe("what each tick sends", () => {
 		vaultA.payload = "a-2";
 		await vi.advanceTimersByTimeAsync(2 * TICK);
 		expect(gotC.at(-1)).toBe("b+a-2");
+	});
+
+	it("stops sending to a device another one removed, however many were removed before", async () => {
+		const ab = pipe("aaaa", "bbbb");
+		const bc = pipe("bbbb", "cccc");
+		const held: RosterPayload = {
+			...rosterOf(["aaaa", "bbbb", "cccc"]),
+			revoked: Array.from({ length: 4096 }, (_, i) => ({
+				id: `gone${i}`,
+				hlc: { wall: i, counter: 0, node: "d0" },
+			})),
+		};
+		const rosters: Record<string, RosterPayload> = { aaaa: held, bbbb: held, cccc: held };
+		const storing = (pub: string) => ({
+			wasm: { ...identityWasm(), roster_verify: () => true },
+			fetchLocalRoster: async () => encodeRoster(rosters[pub]!),
+			pushRemoteRoster: async (json: string) => {
+				rosters[pub] = mergeRemoteRoster(rosters[pub]!, decodeRoster(json));
+			},
+		});
+		const vaultB = { payload: "b-1" };
+		await device("aaaa", [ab.aaaa!], { payload: "a" }, undefined, storing("aaaa"));
+		await device("bbbb", [ab.bbbb!, bc.bbbb!], vaultB, undefined, storing("bbbb"));
+		const gotC = await device("cccc", [bc.cccc!], { payload: "c" }, undefined, storing("cccc"));
+		await vi.advanceTimersByTimeAsync(TICK);
+		expect(gotC).toEqual(["b-1"]);
+
+		rosters.aaaa = revokeDevice(held, "d2", { wall: Date.now(), counter: 0, node: "d0" });
+		await vi.advanceTimersByTimeAsync(2 * TICK);
+		vaultB.payload = "b-2";
+		await vi.advanceTimersByTimeAsync(2 * TICK);
+		expect(gotC).toEqual(["b-1"]);
+		expect(isActiveDevice(rosters.bbbb!, "d2")).toBe(false);
 	});
 
 	it("sends everything again when a merge fails", async () => {

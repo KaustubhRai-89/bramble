@@ -28,4 +28,5 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Une sauvegarde planifiée qui n'a pas pu être envoyée n'est plus marquée comme effectuée. Bramble indique maintenant pourquoi et réessaie.
 - Le changement de la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau » pendant que Bramble enregistre ou synchronise ne masque plus d'éléments et n'endommage plus de pièces jointes.
 - Un PDF endommagé que vous joignez est désormais conservé tel quel. Auparavant, le nettoyage de ses métadonnées pouvait laisser une page ou une image vide.
+- La suppression d'un appareil est désormais toujours répercutée sur vos autres appareils.
 - Diverses corrections et améliorations de l'interface.

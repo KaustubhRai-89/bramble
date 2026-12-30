@@ -615,9 +615,11 @@ past the bounds below.
   never write one, and the screens show a date that still can't be formatted as nothing rather than
   failing.
 - **How big a member's roster may make this one.** 256 devices, 4096 removals by id and as many by
-  key, 1024 records: far past any group's (a mailbox lists 64). A roster that would take this
-  device's past one is refused whole, as one that fails its checks is: ours stays as it was and its
-  entries still merge. One already past a cap isn't frozen, only kept from growing.
+  key, 1024 records: far past any group's (a mailbox lists 64). Each is counted on its own, and past
+  its cap a roster brings only what this device holds already, the newest removals first; the rest of
+  it merges as usual. The removal of a device this one lists always lands, by id and by key, however
+  many there are: one per device, and listing a device takes the master password. The roster a
+  pairing brings is held to the same counts.
 - **What is read.** At most 16 MiB of the first message, a frame at a time, and a roster of at most
   1 MiB. Its first frame must come within ten seconds of the handshake, and the rest at 16 KiB a
   second on average, two minutes at most: every version sends at once, a released one its whole vault

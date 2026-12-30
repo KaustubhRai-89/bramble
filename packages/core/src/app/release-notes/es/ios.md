@@ -24,4 +24,5 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - Las llaves de seguridad que desbloquean Bramble están mejor protegidas. Las anteriores siguen funcionando. Para sustituir una, elija Añadir de nuevo en Configuración → Seguridad.
 - Cambiar la clave de una caja fuerte con «Rotar secreto» o «Volver a emparejar» mientras Bramble está guardando o sincronizando ya no oculta elementos ni daña los archivos adjuntos.
 - Ahora, un PDF dañado que adjunte se conserva tal cual. Antes, limpiar sus metadatos podía dejar en blanco una página o una imagen.
+- Al eliminar un dispositivo, el cambio ahora siempre llega a sus otros dispositivos.
 - Varias correcciones y mejoras de la interfaz.
