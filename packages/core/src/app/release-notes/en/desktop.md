@@ -17,6 +17,7 @@ The last sync time is right when you use the mailbox.
 - The temporary copy of an attachment you opened is now deleted when its vault locks, even with Bramble's window closed.
 - Closing the Connect window now cancels a browser link still in progress.
 - On Linux, after you switch to another vault, the fingerprint reader now unlocks that vault, not the one before it.
+- On Windows, Bramble's own forms no longer suggest what you typed in them before, and those old suggestions are now deleted.
 - Breach checks, and AutoFill suggestions on a Mac, are now set for each vault.
 - Weekly breach checks are now spread out over time.
 - Stopping sync on a device now asks for your master password.

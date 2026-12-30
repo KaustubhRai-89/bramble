@@ -17,6 +17,7 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - La copia temporanea di un allegato che ha aperto viene ora eliminata quando la sua cassaforte si blocca, anche con la finestra di Bramble chiusa.
 - Chiudere la finestra di Connect ora annulla un collegamento al browser ancora in corso.
 - Su Linux, dopo il passaggio a un'altra cassaforte, il lettore di impronte digitali ora sblocca quella cassaforte e non quella precedente.
+- Su Windows, i moduli di Bramble non suggeriscono più ciò che vi aveva digitato in precedenza e ora quelle vecchie proposte sono state eliminate.
 - I controlli delle violazioni e, su un Mac, i suggerimenti AutoFill sono ora impostati per ciascuna cassaforte.
 - I controlli settimanali delle violazioni sono ora distribuiti nel tempo.
 - Interrompere la sincronizzazione su un dispositivo ora richiede la password principale.

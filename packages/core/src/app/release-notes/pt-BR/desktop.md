@@ -17,6 +17,7 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - A cópia temporária de um anexo que você abriu agora é excluída quando o cofre é bloqueado, mesmo com a janela do Bramble fechada.
 - Fechar a janela Connect agora cancela uma vinculação de navegador ainda em andamento.
 - No Linux, depois de mudar para outro cofre, o leitor de impressões digitais agora desbloqueia aquele cofre, e não o anterior.
+- No Windows, os formulários do próprio Bramble não sugerem mais o que você digitou neles antes, e essas antigas sugestões já foram excluídas.
 - Verificações de vazamento e, no Mac, as sugestões do AutoFill agora são definidas para cada cofre.
 - As verificações semanais de vazamento agora são distribuídas ao longo do tempo.
 - Interromper a sincronização em um dispositivo agora solicita sua Senha Mestra.

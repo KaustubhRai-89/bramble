@@ -17,6 +17,7 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - La copie temporaire d'une pièce jointe que vous avez ouverte est désormais supprimée lorsque son coffre-fort se verrouille, même si la fenêtre de Bramble est fermée.
 - Fermer la fenêtre Connect annule désormais une liaison avec le navigateur encore en cours.
 - Sur Linux, après avoir changé de coffre-fort, le lecteur d'empreintes déverrouille désormais ce coffre-fort, et non celui d'avant.
+- Sur Windows, les formulaires de Bramble ne proposent plus ce que vous y avez saisi auparavant, et ces anciennes suggestions sont désormais supprimées.
 - Les vérifications de fuites, et les Suggestions AutoFill sur un Mac, sont désormais définies pour chaque coffre-fort.
 - Les vérifications de fuites hebdomadaires sont désormais réparties dans le temps.
 - L'arrêt de la synchronisation sur un appareil demande désormais votre mot de passe maître.

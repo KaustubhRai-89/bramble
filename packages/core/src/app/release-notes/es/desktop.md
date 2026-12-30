@@ -17,6 +17,7 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - La copia temporal de un archivo adjunto que abrió ahora se elimina cuando su caja fuerte se bloquea, incluso con la ventana de Bramble cerrada.
 - Cerrar la ventana de Connect ahora cancela una vinculación con el navegador que aún esté en curso.
 - En Linux, después de cambiar a otra caja fuerte, el lector de huellas ahora desbloquea esa caja fuerte, no la anterior.
+- En Windows, los propios formularios de Bramble ya no sugieren lo que antes escribía en ellos, y esas antiguas sugerencias ahora se han eliminado.
 - Las comprobaciones de filtraciones y, en un Mac, las sugerencias de AutoFill ahora se configuran para cada caja fuerte.
 - Las comprobaciones semanales de filtraciones ahora se distribuyen a lo largo del tiempo.
 - Detener la sincronización en un dispositivo ahora le pide su contraseña maestra.

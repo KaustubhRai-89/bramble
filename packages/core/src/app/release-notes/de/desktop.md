@@ -17,6 +17,7 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Die temporäre Kopie eines Anhangs, den Sie geöffnet haben, wird jetzt gelöscht, wenn sein Tresor gesperrt wird – auch wenn das Bramble-Fenster geschlossen ist.
 - Wenn Sie das Connect-Fenster schließen, wird eine noch laufende Browser-Verknüpfung jetzt abgebrochen.
 - Unter Linux entsperrt der Fingerabdrucksensor nach dem Wechsel zu einem anderen Tresor jetzt diesen Tresor und nicht den vorherigen.
+- Unter Windows schlagen Brambles eigene Formulare nicht mehr das vor, was Sie dort früher eingegeben haben, und diese alten Vorschläge sind jetzt gelöscht.
 - Die Prüfung auf Datenlecks und die AutoFill-Vorschläge auf einem Mac werden jetzt pro Tresor festgelegt.
 - Wöchentliche Prüfungen auf Datenlecks sind jetzt über die Zeit verteilt.
 - Wenn Sie die Synchronisierung auf einem Gerät beenden, wird jetzt Ihr Master-Passwort abgefragt.
