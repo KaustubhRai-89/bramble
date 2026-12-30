@@ -56,10 +56,13 @@ export interface ChromeMockOptions {
 	/** Session reads wait on this, so a test can send while hydration is still in flight. */
 	holdSessionReads?: Promise<unknown>;
 	/** The extension's documents, by URL, as runtime.getContexts reports them (HarnessState.documents). */
-	documents?: string[];
+	documents?: ExtensionDocument[];
 	/** Change the mock before the background loads, e.g. to take an API away. */
 	beforeStart?: (chrome: any) => void;
 }
+
+/** A document by its URL, or with the tab it is in. */
+type ExtensionDocument = string | { documentUrl: string; tabId: number };
 
 export interface BackgroundHarness {
 	chrome: any;
@@ -155,7 +158,7 @@ interface HarnessState {
 	messageListeners: Array<(...args: any[]) => any>;
 	pendingSessionStorageChanges: Array<Record<string, unknown>>;
 	/** Documents of the extension on screen, by URL. */
-	documents: string[];
+	documents: ExtensionDocument[];
 }
 
 // Node's URL gives chrome-extension:// an opaque "null" origin, so use an https
@@ -338,7 +341,10 @@ function makeChrome(opts: ChromeMockOptions): { chrome: any; state: HarnessState
 			getManifest: () => ({ name: "Bramble" }),
 			getContexts: vi.fn(async () => [
 				{ contextType: "BACKGROUND" },
-				...state.documents.map((documentUrl) => ({ contextType: "TAB", documentUrl })),
+				...state.documents.map((shown) => ({
+					contextType: "TAB",
+					...(typeof shown === "string" ? { documentUrl: shown } : shown),
+				})),
 			]),
 			onMessage: {
 				// Chrome supports multiple onMessage listeners; keep them all (the mock used to keep

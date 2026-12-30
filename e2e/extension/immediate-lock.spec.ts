@@ -111,6 +111,41 @@ test("Immediate locks when the last view closed while the worker was stopped", a
 	await expect.poll(() => unlocked(context)).toBe(false);
 });
 
+test("Immediate locks after a close nobody heard over a finished setup tab", async ({
+	context,
+	extensionId,
+}) => {
+	const setup = await context.newPage();
+	await createVault(setup, extensionId);
+	await lockImmediately(context);
+	const popup = await context.newPage();
+	await openPopup(popup, extensionId);
+	await expectUnlocked(popup);
+
+	// Neither page connects to another worker until the popup has closed.
+	await popup.evaluate(() => {
+		chrome.runtime.connect = () => {
+			throw new Error("no worker");
+		};
+	});
+	await setup.evaluate(() => {
+		const w = window as unknown as { __letGo: () => void };
+		const later = window.setTimeout.bind(window);
+		const held: TimerHandler[] = [];
+		window.setTimeout = ((run: TimerHandler) => held.push(run)) as typeof window.setTimeout;
+		w.__letGo = () => {
+			window.setTimeout = later as typeof window.setTimeout;
+			for (const run of held) later(run, 0);
+		};
+	});
+	await stopBackgroundWorker(popup);
+	await popup.close();
+	await setup.evaluate(() => (window as unknown as { __letGo: () => void }).__letGo());
+
+	await expect.poll(() => unlocked(context)).toBe(false);
+	await expect(setup.getByRole("heading", { name: /Vault ready/i })).toBeVisible();
+});
+
 test("Immediate keeps the vault open for a view the worker stopped under", async ({
 	context,
 	extensionId,

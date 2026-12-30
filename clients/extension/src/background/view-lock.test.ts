@@ -274,7 +274,10 @@ describe("view-lock: a worker starts with a vault open", () => {
 	const SETUP = "https://extension.example/options.html?screen=import";
 
 	/** The worker that follows one stopped with the vault open, and these documents on screen. */
-	async function restarted(documents: string[], minutes = -1) {
+	async function restarted(
+		documents: NonNullable<Parameters<typeof loadBackground>[0]>["documents"],
+		minutes = -1,
+	) {
 		const before = await unlocked(minutes);
 		return loadBackground({
 			localSeed: { ...before.state.local },
@@ -378,6 +381,40 @@ describe("view-lock: a worker starts with a vault open", () => {
 		const background = { location: { href: "https://extension.example/_generated.html" } };
 		expect(await start([background, { location: { href: POPUP } }])).toBe("VEK_GENERATED");
 		expect(await start([background])).toBeUndefined();
+	});
+
+	// "Vault ready" stays on screen, but nobody is using Bramble in it.
+	describe("with a setup tab left on its finished screen", () => {
+		const TAB = { documentUrl: "https://extension.example/options.html", tabId: 5 };
+
+		it("locks once the tab has told the new worker that it is finished", async () => {
+			const bg = await restarted([TAB]);
+			bg.fireConnect("tp-view", 5).post("finished");
+			await vi.advanceTimersByTimeAsync(1_000);
+			expect(bg.state.session[VEK_KEY]).toBeUndefined();
+		});
+
+		it("locks when the alarm finds no other view", async () => {
+			const bg = await unlocked(-1);
+			bg.state.documents = [TAB];
+			bg.fireConnect("tp-view", 5).post("finished");
+			bg.fireAlarm(VIEW_CHECK);
+			await vi.advanceTimersByTimeAsync(0);
+			expect(bg.state.session[VEK_KEY]).toBeUndefined();
+		});
+
+		it("counts the tab again once it goes on to another page", async () => {
+			const bg = await unlocked(-1);
+			bg.state.documents = [TAB];
+			const setup = bg.fireConnect("tp-view", 5);
+			setup.post("finished");
+			bg.state.tabStatus[5] = "loading";
+			setup.disconnect();
+			bg.fireConnect("tp-view", 5);
+			bg.fireAlarm(VIEW_CHECK);
+			await vi.advanceTimersByTimeAsync(5_000);
+			expect(bg.state.session[VEK_KEY]).toBe("VEK_GENERATED");
+		});
 	});
 
 	// Nothing else may wake it for hours, so an unlock sets an alarm that does.

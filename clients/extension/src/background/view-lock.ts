@@ -24,7 +24,8 @@ import { CLOSE_DEBOUNCE_MS } from "./view-lock-windows";
 //
 // A setup tab on its finished screen ("Vault ready") posts VIEW_FINISHED and stops counting as
 // open, or it would hold off the lock until someone closed it. The vault isn't locked there and
-// then, so whoever just typed a password isn't asked for it again: the next view to close locks.
+// then, so whoever just typed a password isn't asked for it again: the next view to close locks, or
+// checkViews when it finds no other view.
 //
 // A view in a tab that reloads, or goes on to another of Bramble's pages (setup's "Vault ready" to
 // Import), closes its port before the new page connects, and a slow machine can take longer than
@@ -46,6 +47,8 @@ const openViews = new Set<chrome.runtime.Port>();
 let graceUntil = 0;
 // Tabs whose view closed its port and hasn't come back, with when it went.
 const reloadingTabs = new Map<number, number>();
+// Tabs on a finished screen: still among the browser's documents, but no longer a view.
+const finishedTabs = new Set<number>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 async function lockEveryVault(): Promise<void> {
@@ -90,12 +93,15 @@ async function lockVaults(due: string[]): Promise<void> {
 	else for (const id of due) await closeVault(id);
 }
 
-/** Whether the browser shows a view, connected to this worker or not. True where it can't say. */
+/** Whether the browser shows a view, connected to this worker or not. True where it can't say. A
+ * finished one counts until it has connected and said so. */
 async function viewOnScreen(): Promise<boolean> {
 	try {
 		// Safari has no getContexts, but its background is a page, which can list the others.
 		const urls = api.runtime.getContexts
-			? (await api.runtime.getContexts({})).map((context) => context.documentUrl)
+			? (await api.runtime.getContexts({}))
+					.filter((context) => !finishedTabs.has(context.tabId))
+					.map((context) => context.documentUrl)
 			: api.extension.getViews().map((view) => view.location.href);
 		const pages = VIEW_PAGES.map((page) => api.runtime.getURL(page));
 		return urls.some((url) => pages.some((page) => url?.startsWith(page)));
@@ -148,13 +154,18 @@ export function startViewLock(): void {
 		if (port.name !== VIEW_PORT) return;
 		openViews.add(port);
 		const tabId = port.sender?.tab?.id;
-		if (tabId !== undefined) reloadingTabs.delete(tabId);
+		if (tabId !== undefined) {
+			reloadingTabs.delete(tabId);
+			finishedTabs.delete(tabId);
+		}
 		if (timer) {
 			clearTimeout(timer); // a view is open again: cancel any pending close -> lock
 			timer = undefined;
 		}
 		port.onMessage.addListener((message) => {
-			if (message === VIEW_FINISHED) openViews.delete(port);
+			if (message !== VIEW_FINISHED) return;
+			openViews.delete(port);
+			if (tabId !== undefined) finishedTabs.add(tabId);
 		});
 		port.onDisconnect.addListener(() => {
 			openViews.delete(port);
