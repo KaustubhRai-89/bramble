@@ -61,7 +61,12 @@ export function BrowserPairingSection() {
 	 * moment: as state it would re-arm the watcher on every list change and lose the baseline. */
 	const knownBefore = useRef<Set<string>>(new Set());
 	/** A browser waiting on this screen's answer, with the emoji both screens show. */
-	const [linkPending, setLinkPending] = useState<{ sas: PairingSas; label: string } | null>(null);
+	const [linkPending, setLinkPending] = useState<{
+		sas: PairingSas;
+		/** Names this link when it is answered. */
+		sasHashB64: string;
+		label: string;
+	} | null>(null);
 	/** This screen said yes; the link completes once the browser does too. */
 	const [approved, setApproved] = useState(false);
 	/** Both screens confirmed this browser; it is listed once it holds the vault. */
@@ -152,7 +157,7 @@ export function BrowserPairingSection() {
 		const offPending = pairing.onLinkPending(({ sasHashB64, label }) => {
 			setApproved(false);
 			pendingLabel.current = label;
-			void linkSas(sasHashB64).then((sas) => setLinkPending({ sas, label }));
+			void linkSas(sasHashB64).then((sas) => setLinkPending({ sas, sasHashB64, label }));
 		});
 		const offDone = pairing.onLinkDone((paired) => {
 			setLinkPending(null);
@@ -400,13 +405,16 @@ export function BrowserPairingSection() {
 					actions={
 						!approved && (
 							<>
-								<Button variant="secondary" onClick={() => void pairing.answerLink?.(false)}>
+								<Button
+									variant="secondary"
+									onClick={() => void pairing.answerLink?.(false, linkPending.sasHashB64)}
+								>
 									<Trans>They don't match</Trans>
 								</Button>
 								<Button
 									onClick={() => {
 										setApproved(true);
-										void pairing.answerLink?.(true);
+										void pairing.answerLink?.(true, linkPending.sasHashB64);
 									}}
 								>
 									<Trans>Approve</Trans>

@@ -25,6 +25,8 @@ const h = vi.hoisted(() => ({
 	/** How many times preparing the invite fails before it works. */
 	inviteFailures: 0,
 	group: undefined as unknown,
+	/** Which link's emoji the last answer was about. */
+	answeredFor: null as string | null,
 }));
 
 vi.mock("../../../../hooks/useVaultRegistry", () => ({
@@ -64,8 +66,9 @@ const pairing = {
 	cancelLinkWindow: async () => {
 		h.calls.push("cancelWindow");
 	},
-	answerLink: async (approved: boolean) => {
+	answerLink: async (approved: boolean, sasHashB64: string) => {
 		h.calls.push(`answer:${approved}`);
+		h.answeredFor = sasHashB64;
 	},
 	onLinkPending: (cb: (p: { sasHashB64: string; label: string }) => void) => {
 		h.onPending = cb;
@@ -282,6 +285,13 @@ describe("connecting a browser by emoji", () => {
 		expect(await screen.findByText(/chrome on mac/i)).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: /^approve$/i }));
 		await waitFor(() => expect(h.calls).toContain("answer:true"));
+	});
+
+	it("answers for the emoji on screen, not for whichever link came last", async () => {
+		await connect();
+		h.onPending?.({ sasHashB64: HASH, label: "Chrome on Mac" });
+		fireEvent.click(await screen.findByRole("button", { name: /^approve$/i }));
+		await waitFor(() => expect(h.answeredFor).toBe(HASH));
 	});
 
 	it("waits for the browser once approved, rather than looking unchanged", async () => {

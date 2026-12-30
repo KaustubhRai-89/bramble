@@ -21,7 +21,10 @@ use std::{
     collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Mutex,
+    },
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -114,28 +117,47 @@ pub const LINK_WINDOW_MS: u64 = 3 * 60 * 1000;
 
 /// An open Connect dialog: emoji links are accepted until it closes or expires, one at a time.
 struct LinkWindow {
+    /// Which dialog this is. A link keeps the one it came in under, so one that outlives its dialog
+    /// can neither reach the next one's screen nor free its place.
+    id: u64,
     expires_at: u64,
     in_flight: bool,
 }
 
 static LINK_WINDOW: Mutex<Option<LinkWindow>> = Mutex::new(None);
+static NEXT_WINDOW: AtomicU64 = AtomicU64::new(1);
 
 /// Open the dialog's window for an emoji link. Replaces any window already open.
 pub fn begin_link_window() {
     *LINK_WINDOW.lock().unwrap() = Some(LinkWindow {
+        id: NEXT_WINDOW.fetch_add(1, Ordering::Relaxed),
         expires_at: now_ms() + LINK_WINDOW_MS,
         in_flight: false,
     });
 }
 
-/// A link attempt ended before reaching the user's screen: free the window for the next one.
-pub fn end_link_attempt() {
-    if let Some(window) = LINK_WINDOW.lock().unwrap().as_mut() {
+/// Whether the dialog with this id is still open.
+pub fn link_window_open(id: u64) -> bool {
+    LINK_WINDOW
+        .lock()
+        .unwrap()
+        .as_ref()
+        .is_some_and(|w| w.id == id)
+}
+
+/// A link attempt ended before reaching the user's screen: free its window for the next one.
+pub fn end_link_attempt(id: u64) {
+    if let Some(window) = LINK_WINDOW.lock().unwrap().as_mut().filter(|w| w.id == id) {
         window.in_flight = false;
     }
 }
 
-/// Close the window: the dialog went away, a link failed, or one succeeded.
+/// A link failed or succeeded: close the window it came in under.
+pub fn close_link_window(id: u64) {
+    LINK_WINDOW.lock().unwrap().take_if(|w| w.id == id);
+}
+
+/// The dialog went away: close whichever window is open.
 pub fn cancel_link_window() {
     *LINK_WINDOW.lock().unwrap() = None;
 }
@@ -656,19 +678,27 @@ pub fn pin_link(root: &Path, public_key: &str, vault_id: &str) -> Res<bool> {
 // protocol is testable end to end without it, which is where the security-critical logic wants
 // its tests anyway.
 
+/// An emoji link being made.
+pub struct LinkAttempt {
+    /// The Connect dialog it came in under.
+    pub window: u64,
+    /// What the browser calls itself.
+    pub label: String,
+}
+
 /// A handshake in flight, before it has earned a place in the allowlist.
 pub struct Handshake {
     pub session_id: u32,
-    /// Set only for an emoji link handshake: the label the browser gave itself.
-    link_label: Option<String>,
+    /// Set only for an emoji link handshake.
+    link: Option<LinkAttempt>,
     /// Set for a browser that is refused: what it is told once the handshake is done.
     refused: Option<&'static str>,
 }
 
 impl Handshake {
-    /// The browser's label when this is an emoji link handshake.
-    pub fn link_label(&self) -> Option<&str> {
-        self.link_label.as_deref()
+    /// The link this handshake makes, when it is an emoji link's.
+    pub fn link(&self) -> Option<&LinkAttempt> {
+        self.link.as_ref()
     }
 
     /// What a browser that is refused is told, sealed, once the handshake is done.
@@ -688,7 +718,7 @@ pub fn accept_known(root: &Path, peer_public_key: &str) -> Res<Handshake> {
             .map_err(|e| format!("start responder: {e:?}"))?;
     Ok(Handshake {
         session_id,
-        link_label: None,
+        link: None,
         refused: None,
     })
 }
@@ -703,7 +733,7 @@ pub fn accept_refused(root: &Path, peer_public_key: &str) -> Res<Handshake> {
             .map_err(|e| format!("start responder: {e:?}"))?;
     Ok(Handshake {
         session_id,
-        link_label: None,
+        link: None,
         refused: Some(refusal(root, peer_public_key)),
     })
 }
@@ -711,7 +741,7 @@ pub fn accept_refused(root: &Path, peer_public_key: &str) -> Res<Handshake> {
 /// Begin answering an emoji link. Only inside an open Connect dialog, and one at a time, so
 /// nothing can put a prompt in front of the user that they did not open the dialog for.
 pub fn accept_link(root: &Path, label: &str) -> Res<Handshake> {
-    {
+    let window = {
         let mut window = LINK_WINDOW.lock().unwrap();
         let open = window
             .as_mut()
@@ -721,7 +751,8 @@ pub fn accept_link(root: &Path, label: &str) -> Res<Handshake> {
             return Err("a link is already in progress".into());
         }
         open.in_flight = true;
-    }
+        open.id
+    };
     let started = identity(root).and_then(|(priv_key, _)| {
         handshake::handshake_link_responder(priv_key)
             .map_err(|e| format!("start link responder: {e:?}"))
@@ -729,20 +760,22 @@ pub fn accept_link(root: &Path, label: &str) -> Res<Handshake> {
     match started {
         Ok(session_id) => Ok(Handshake {
             session_id,
-            link_label: Some(label.to_string()),
+            link: Some(LinkAttempt {
+                window,
+                label: label.to_string(),
+            }),
             refused: None,
         }),
         Err(e) => {
-            cancel_link_window();
+            close_link_window(window);
             Err(e)
         }
     }
 }
 
-/// Hold a browser both sides confirmed as pending, and close the window behind it. It is listed
-/// once it reports its pairing complete (`complete_link`).
+/// Hold a browser both sides confirmed as pending. It is listed once it reports its pairing
+/// complete (`complete_link`).
 pub fn finish_link(root: &Path, public_key: &str, label: &str) -> Res<()> {
-    cancel_link_window();
     let vault_id = open_vault_id(root)?.ok_or("no vault is open to link a browser to")?;
     *PENDING.lock().unwrap() = Some(PendingLink {
         public_key: public_key.to_string(),
@@ -1429,7 +1462,11 @@ pub fn pairing_forget_in_vault(
 /// Pin an old app-wide link to the vault open now (`pin_link`), once that browser has passed
 /// sync's check over the link.
 #[tauri::command]
-pub fn pairing_pin_link(app: AppHandle, public_key: String, vault_id: String) -> Result<bool, String> {
+pub fn pairing_pin_link(
+    app: AppHandle,
+    public_key: String,
+    vault_id: String,
+) -> Result<bool, String> {
     pin_link(&data_dir(&app)?, &public_key, &vault_id)
 }
 

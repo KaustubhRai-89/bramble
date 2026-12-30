@@ -1048,11 +1048,11 @@ fn drive(
         // A link that stops before its emoji are shown frees the window for the real browser:
         // nothing reached the user's screen, and a stray probe must not close their dialog.
         let abandon = || {
-            if handshake.link_label().is_some() {
-                pairing::end_link_attempt();
+            if let Some(link) = handshake.link() {
+                pairing::end_link_attempt(link.window);
             }
         };
-        let frame = if handshake.link_label().is_some() {
+        let frame = if handshake.link().is_some() {
             read_frame_within(stream, Duration::from_millis(LINK_STEP_MS), || false)
         } else {
             read_frame(stream).map_err(|e| format!("read: {e}"))?
@@ -1086,8 +1086,8 @@ fn drive(
                 ipc::shutdown(stream);
                 return Err(NOT_LINKED.into());
             }
-            if let Some(label) = handshake.link_label() {
-                return confirm_link(root, handshake.session_id, stream, label);
+            if let Some(link) = handshake.link() {
+                return confirm_link(root, handshake.session_id, stream, link);
             }
             // Authenticated from here, so the same connection carries application traffic,
             // sealed under the session the handshake just established.
@@ -1177,6 +1177,8 @@ pub struct PendingLinkView {
 /// off the main thread, so a browser installed since launch can reach the app (#218).
 #[tauri::command(async)]
 pub fn link_window_begin() {
+    pairing::cancel_link_window();
+    drop_prompt();
     pairing::begin_link_window();
     crate::manifest::refresh();
 }
@@ -1185,6 +1187,12 @@ pub fn link_window_begin() {
 #[tauri::command]
 pub fn link_window_cancel() {
     pairing::cancel_link_window();
+    drop_prompt();
+    link_clear_sync_invite();
+}
+
+/// Refuse the link on screen, once its window is closed: none can take its place then.
+fn drop_prompt() {
     let (lock, cvar) = pending_link();
     if let Ok(mut slot) = lock.lock() {
         if let Some(pending) = slot.as_mut() {
@@ -1193,15 +1201,15 @@ pub fn link_window_cancel() {
             cvar.notify_all();
         }
     }
-    link_clear_sync_invite();
 }
 
-/// The desktop user's answer to the emoji comparison.
+/// The desktop user's answer to the emoji comparison, named by the hash their emoji derive from.
+/// It counts for no other link.
 #[tauri::command]
-pub fn link_pair_answer(approved: bool) {
+pub fn link_pair_answer(approved: bool, sas_hash_b64: String) {
     let (lock, cvar) = pending_link();
     if let Ok(mut slot) = lock.lock() {
-        if let Some(pending) = slot.as_mut() {
+        if let Some(pending) = slot.as_mut().filter(|p| p.sas_hash_b64 == sas_hash_b64) {
             pending.answer.get_or_insert(approved);
             cvar.notify_all();
         }
@@ -1218,19 +1226,24 @@ pub fn link_pair_pending() -> Option<PendingLinkView> {
     })
 }
 
-/// Wait for the desktop user's answer. No answer within the window is a refusal.
-fn await_desktop_answer() -> bool {
+/// Wait for the desktop user's answer to this link. No answer within the window is a refusal, and so
+/// is another link in its place.
+fn await_desktop_answer(generation: u64) -> bool {
     let (lock, cvar) = pending_link();
     let Ok(slot) = lock.lock() else {
         return false;
     };
     let wait = Duration::from_millis(pairing::LINK_WINDOW_MS);
     let Ok((slot, _)) = cvar.wait_timeout_while(slot, wait, |s| {
-        s.as_ref().is_some_and(|p| p.answer.is_none())
+        s.as_ref()
+            .is_some_and(|p| p.generation == generation && p.answer.is_none())
     }) else {
         return false;
     };
-    slot.as_ref().and_then(|p| p.answer).unwrap_or(false)
+    slot.as_ref()
+        .filter(|p| p.generation == generation)
+        .and_then(|p| p.answer)
+        .unwrap_or(false)
 }
 
 /// What the link emoji derive from: the handshake hash and both nonces. Must match
@@ -1256,11 +1269,13 @@ fn read_sealed_op(session_id: u32, stream: &ipc::Stream, op: &str) -> Option<ser
 
 /// The browser commits to a nonce, learns ours, then reveals its own. Neither side can pick its
 /// nonce after seeing the other's, so a relay in the middle cannot make both screens' emoji
-/// agree. Returns what the emoji derive from, or None when the browser broke the exchange.
-fn exchange_nonces(session_id: u32, stream: &mut ipc::Stream) -> Option<String> {
+/// agree. Returns what the emoji derive from, or None when the browser broke the exchange or its
+/// dialog closed meanwhile, which is said before the browser shows any.
+fn exchange_nonces(session_id: u32, stream: &mut ipc::Stream, window: u64) -> Option<String> {
     use base64::{engine::general_purpose::STANDARD, Engine};
     use sha2::{Digest, Sha256};
-    let commit = read_sealed_op(session_id, stream, "linkCommit")?["commit"]
+    let open = |_: &serde_json::Value| pairing::link_window_open(window);
+    let commit = read_sealed_op(session_id, stream, "linkCommit").filter(open)?["commit"]
         .as_str()
         .and_then(|c| STANDARD.decode(c).ok())?;
     let mut ours = [0u8; 32];
@@ -1271,7 +1286,7 @@ fn exchange_nonces(session_id: u32, stream: &mut ipc::Stream) -> Option<String> 
         serde_json::json!({ "ok": true, "nonce": STANDARD.encode(ours) }),
     )
     .ok()?;
-    let theirs = read_sealed_op(session_id, stream, "linkReveal")?["nonce"]
+    let theirs = read_sealed_op(session_id, stream, "linkReveal").filter(open)?["nonce"]
         .as_str()
         .and_then(|n| STANDARD.decode(n).ok())?;
     if Sha256::digest(&theirs).as_slice() != commit.as_slice() {
@@ -1325,32 +1340,41 @@ fn confirm_link(
     root: &Path,
     session_id: u32,
     stream: &mut ipc::Stream,
-    label: &str,
+    link: &pairing::LinkAttempt,
 ) -> Result<(), String> {
+    let label = &link.label;
     let peer = handshake::handshake_remote_static(session_id)
         .map_err(|e| format!("remote static: {e:?}"))?;
-    let Some(hash) = exchange_nonces(session_id, stream) else {
-        pairing::cancel_link_window();
+    let refuse = |stream: &mut ipc::Stream| {
         let _ = write_sealed(
             session_id,
             stream,
             serde_json::json!({ "ok": false, "error": "refused" }),
         );
         ipc::shutdown(stream);
-        return Ok(());
+        Ok(())
+    };
+    let Some(hash) = exchange_nonces(session_id, stream, link.window) else {
+        pairing::close_link_window(link.window);
+        return refuse(stream);
     };
     let generation = NEXT_PENDING.fetch_add(1, Ordering::Relaxed);
-    {
-        let (lock, _) = pending_link();
-        if let Ok(mut slot) = lock.lock() {
+    let shown = pending_link().0.lock().is_ok_and(|mut slot| {
+        // Asked with the slot held: a dialog closes its window first, then drops the link here.
+        let open = pairing::link_window_open(link.window);
+        if open {
             *slot = Some(PendingLink {
                 generation,
                 sas_hash_b64: hash.clone(),
-                label: label.to_string(),
+                label: label.clone(),
                 answer: None,
                 cancelled: false,
             });
         }
+        open
+    });
+    if !shown {
+        return refuse(stream);
     }
     emit(
         "link-pair-pending",
@@ -1358,36 +1382,29 @@ fn confirm_link(
     );
     bring_forward();
 
-    let confirmed = await_desktop_answer()
-        && browser_confirms(session_id, stream, generation)
-        && link_still_wanted(generation);
+    let confirmed =
+        await_desktop_answer(generation) && browser_confirms(session_id, stream, generation);
     // Still the dialog's own link? A cancelled one, or one a newer link replaced, must not close
-    // the window or clear the prompt that now belongs to someone else.
+    // the window or clear the prompt that now belongs to someone else. Finished with the slot held,
+    // so a dialog closing now either stops this or finds the link to drop.
     let mut current = false;
     if let Ok(mut slot) = pending_link().0.lock() {
-        if let Some(p) = slot.as_ref().filter(|p| p.generation == generation) {
+        if let Some(p) = slot.take_if(|p| p.generation == generation) {
             current = !p.cancelled;
-            *slot = None;
+        }
+        if current {
+            pairing::close_link_window(link.window);
+            if confirmed {
+                pairing::finish_link(root, &peer, label)?;
+            }
         }
     }
-    if !confirmed {
+    if !confirmed || !current {
         if current {
-            pairing::cancel_link_window();
             emit("link-pair-done", serde_json::json!({ "paired": false }));
         }
-        let _ = write_sealed(
-            session_id,
-            stream,
-            serde_json::json!({ "ok": false, "error": "refused" }),
-        );
-        ipc::shutdown(stream);
-        return Ok(());
+        return refuse(stream);
     }
-    if !current {
-        ipc::shutdown(stream);
-        return Ok(());
-    }
-    pairing::finish_link(root, &peer, label)?;
     // Rust alone decides which browser the invite is for; the webview follows the event.
     if bind_invite(&peer) {
         emit("link-paired", serde_json::json!({ "peerId": peer }));
@@ -2978,8 +2995,18 @@ mod tests {
         Sha256::digest(bytes).to_vec()
     }
 
+    /// The browser's half of what the emoji derive from.
+    const NONCE: [u8; 32] = [7; 32];
+
     impl LinkClient {
         fn start(dir: &TempDir) -> Result<Self, serde_json::Value> {
+            let mut this = Self::shake_hands(dir)?;
+            this.show_emoji()?;
+            Ok(this)
+        }
+
+        /// Up to the end of the handshake: nothing is on the desktop's screen yet.
+        fn shake_hands(dir: &TempDir) -> Result<Self, serde_json::Value> {
             let kp = handshake::handshake_generate_keypair().unwrap();
             let start = handshake::handshake_link_initiator(kp.private_key.clone()).unwrap();
             let mut client = Client::connect(dir.path());
@@ -2996,28 +3023,39 @@ mod tests {
                 .expect("msg3");
             client.send(serde_json::json!({ "message": msg3 }));
             assert_eq!(client.recv()["done"], true);
-            let mut this = Self {
+            Ok(Self {
                 client,
                 session_id: start.session_id,
                 public_key: kp.public_key,
                 material: String::new(),
-            };
-            // Commit to a nonce, learn the app's, then reveal ours.
-            let nb = [7u8; 32];
-            this.send(serde_json::json!({ "op": "linkCommit", "commit": b64(&sha(&nb)) }));
-            let answer = this.recv();
-            let nd = answer["nonce"].as_str().ok_or(answer.clone())?.to_string();
-            this.send(serde_json::json!({ "op": "linkReveal", "nonce": b64(&nb) }));
-            let ack = this.recv();
+            })
+        }
+
+        fn show_emoji(&mut self) -> Result<(), serde_json::Value> {
+            let nd = self.commit()?;
+            self.reveal(nd)
+        }
+
+        /// Commit to a nonce and learn the app's.
+        fn commit(&mut self) -> Result<String, serde_json::Value> {
+            self.send(serde_json::json!({ "op": "linkCommit", "commit": b64(&sha(&NONCE)) }));
+            let answer = self.recv();
+            Ok(answer["nonce"].as_str().ok_or(answer.clone())?.to_string())
+        }
+
+        /// Reveal ours: the emoji derive from both.
+        fn reveal(&mut self, nd: String) -> Result<(), serde_json::Value> {
+            self.send(serde_json::json!({ "op": "linkReveal", "nonce": b64(&NONCE) }));
+            let ack = self.recv();
             if ack["ok"] != true {
                 return Err(ack);
             }
             use base64::{engine::general_purpose::STANDARD, Engine};
             let h = STANDARD
-                .decode(handshake::handshake_hash(this.session_id).unwrap())
+                .decode(handshake::handshake_hash(self.session_id).unwrap())
                 .unwrap();
-            this.material = b64(&sas_material(&h, &STANDARD.decode(nd).unwrap(), &nb));
-            Ok(this)
+            self.material = b64(&sas_material(&h, &STANDARD.decode(nd).unwrap(), &NONCE));
+            Ok(())
         }
 
         fn send(&mut self, body: serde_json::Value) {
@@ -3055,6 +3093,111 @@ mod tests {
         panic!("pending link never became {want}");
     }
 
+    /// The desktop user's answer to the emoji on their screen.
+    fn answer_shown(approved: bool) {
+        let shown = link_pair_pending()
+            .expect("a prompt on screen")
+            .sas_hash_b64;
+        link_pair_answer(approved, shown);
+    }
+
+    #[test]
+    fn a_link_from_a_closed_dialog_never_reaches_the_next_ones_screen() {
+        let _g = pairing::test_lock();
+        let dir = started();
+        link_window_begin();
+        let mut old = LinkClient::shake_hands(&dir).expect("handshake");
+        link_window_cancel();
+        link_window_begin();
+
+        assert_eq!(old.show_emoji().err().expect("refused")["ok"], false);
+        assert!(link_pair_pending().is_none());
+
+        // The new dialog is untouched, and takes its own browser.
+        let new = LinkClient::start(&dir).expect("the next link");
+        await_pending(true);
+        assert_eq!(link_pair_pending().unwrap().sas_hash_b64, new.material);
+        link_window_cancel();
+        handshake::handshake_close(old.session_id);
+        handshake::handshake_close(new.session_id);
+    }
+
+    #[test]
+    fn a_link_whose_dialog_closes_as_it_agrees_on_emoji_is_not_shown() {
+        let _g = pairing::test_lock();
+        let dir = started();
+        link_window_begin();
+        let mut old = LinkClient::shake_hands(&dir).expect("handshake");
+        let nonce = old.commit().expect("the app's nonce");
+        link_window_cancel();
+        link_window_begin();
+
+        assert_eq!(old.reveal(nonce).err().expect("refused")["ok"], false);
+        assert!(link_pair_pending().is_none());
+        link_window_cancel();
+        handshake::handshake_close(old.session_id);
+    }
+
+    #[test]
+    fn a_link_that_stalls_after_its_dialog_closed_does_not_free_the_next_ones_place() {
+        let _g = pairing::test_lock();
+        let dir = started();
+        link_window_begin();
+        let mut stalled = Client::connect(dir.path());
+        stalled.send(serde_json::json!({ "kind": "link", "v": 1, "label": "slow" }));
+        std::thread::sleep(std::time::Duration::from_millis(LINK_STEP_MS / 3));
+        link_window_cancel();
+        link_window_begin();
+        let shown = LinkClient::start(&dir).expect("link");
+        await_pending(true);
+
+        // The stalled one is given up on, which it sees as its connection closing.
+        let mut byte = [0u8; 1];
+        let _ = stalled.stream.read(&mut byte);
+
+        assert!(LinkClient::start(&dir).is_err(), "one at a time");
+        assert_eq!(link_pair_pending().unwrap().sas_hash_b64, shown.material);
+        link_window_cancel();
+        handshake::handshake_close(shown.session_id);
+    }
+
+    #[test]
+    fn opening_the_dialog_again_drops_the_prompt_of_the_one_before() {
+        let _g = pairing::test_lock();
+        let dir = started();
+        link_window_begin();
+        let mut old = LinkClient::start(&dir).expect("link");
+        await_pending(true);
+
+        link_window_begin();
+
+        assert_eq!(old.recv()["ok"], false);
+        await_pending(false);
+        let new = LinkClient::start(&dir).expect("the next link");
+        await_pending(true);
+        link_window_cancel();
+        handshake::handshake_close(old.session_id);
+        handshake::handshake_close(new.session_id);
+    }
+
+    #[test]
+    fn an_answer_counts_only_for_the_emoji_it_was_given_to() {
+        let _g = pairing::test_lock();
+        let dir = started();
+        link_window_begin();
+        let mut a = LinkClient::start(&dir).expect("link");
+        await_pending(true);
+
+        link_pair_answer(true, "another link's emoji".into());
+        a.send(serde_json::json!({ "op": "linkConfirm" }));
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        assert!(link_pair_pending().is_some(), "still waiting for an answer");
+
+        answer_shown(true);
+        assert_eq!(a.recv()["paired"], true);
+        handshake::handshake_close(a.session_id);
+    }
+
     #[test]
     fn a_link_hello_with_no_window_open_is_refused() {
         let _g = pairing::test_lock();
@@ -3088,7 +3231,7 @@ mod tests {
         link_window_begin();
         let a = LinkClient::start(&dir).expect("link");
         await_pending(true);
-        link_pair_answer(true);
+        answer_shown(true);
         let a_key = a.public_key.clone();
         drop(a);
         await_pending(false);
@@ -3102,7 +3245,7 @@ mod tests {
         let mut b = LinkClient::start(&dir).expect("link");
         await_pending(true);
         b.send(serde_json::json!({ "op": "linkConfirm" }));
-        link_pair_answer(false);
+        answer_shown(false);
         assert_eq!(b.recv()["ok"], false);
         assert!(!pairing::paired_peers(dir.path())
             .unwrap()
@@ -3142,7 +3285,7 @@ mod tests {
         let mut a = LinkClient::start(&dir).expect("link");
         await_pending(true);
         a.send(serde_json::json!({ "op": "linkConfirm" }));
-        link_pair_answer(true);
+        answer_shown(true);
 
         let done = a.recv();
         assert_eq!(done["ok"], true, "{done}");
@@ -3177,7 +3320,7 @@ mod tests {
         let mut a = LinkClient::start(&dir).expect("link");
         await_pending(true);
         a.send(serde_json::json!({ "op": "linkConfirm" }));
-        link_pair_answer(true);
+        answer_shown(true);
         assert_eq!(a.recv()["paired"], true);
         let (key, session) = (a.public_key.clone(), a.session_id);
         assert!(pairing::admitted(dir.path(), &key));
@@ -3301,7 +3444,7 @@ mod tests {
         link_window_begin();
         let mut a = LinkClient::start(&dir).expect("link");
         await_pending(true);
-        link_pair_answer(true);
+        answer_shown(true);
         link_window_cancel();
 
         a.confirm_late();
@@ -3321,7 +3464,7 @@ mod tests {
         link_window_begin();
         let mut a = LinkClient::start(&dir).expect("link");
         await_pending(true);
-        link_pair_answer(true);
+        answer_shown(true);
         link_window_cancel();
 
         // B: a new dialog and a new link, waiting on its own answers.
@@ -3353,7 +3496,7 @@ mod tests {
         link_window_begin();
         let mut deaf = LinkClient::start(&dir).expect("link");
         await_pending(true);
-        link_pair_answer(true);
+        answer_shown(true);
         pause();
         link_window_cancel();
         pause();

@@ -462,6 +462,9 @@ stays in it and says so.
 - **The desktop's invite.** It is prepared before the link window opens. If that fails, the window
   does not open: the password dialog shows the error, and Continue tries again. Today a failed
   invite still opens the window, for a link without the copy; that goes.
+- **One Connect window, one link.** A link belongs to the window it came in under. If that window
+  closes first, the desktop refuses the link before any symbols show, even when another window has
+  opened since, and an answer counts only for the symbols it was given to.
 - **The copy step.** It offers no "Not now". Leaving it (closing it, going back, closing the tab)
   abandons the link: nothing is attached in the browser, and the desktop forgets that browser. The
   link in progress rides a pipe the page lends, even to a background with its own, so it lives
