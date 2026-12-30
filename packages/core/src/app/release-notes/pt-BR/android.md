@@ -26,4 +26,5 @@ Abra um app direto do seu login.
 - As verificações semanais de vazamento agora são distribuídas ao longo do tempo.
 - Interromper a sincronização em um dispositivo agora solicita sua Senha Mestra.
 - O Bramble agora avisa você antes de salvar uma senha para um servidor de backup em um endereço http://, que não é criptografado.
+- Se o salvamento de uma nova chave de acesso no seu cofre falhar, o Bramble agora tentará novamente mais tarde em vez de perdê-la.
 - Várias correções e melhorias na interface.

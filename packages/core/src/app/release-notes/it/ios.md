@@ -19,4 +19,5 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - I controlli settimanali delle violazioni sono ora distribuiti nel tempo.
 - Interrompere la sincronizzazione su un dispositivo ora richiede la password principale.
 - Bramble ora avverte prima di salvare una password per un server di backup a un indirizzo http://, che non è cifrato.
+- Se il salvataggio di una nuova chiave di accesso nella cassaforte non riesce, ora Bramble riprova più tardi invece di perderla.
 - Diverse correzioni e miglioramenti dell'interfaccia.

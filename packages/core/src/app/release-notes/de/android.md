@@ -26,4 +26,5 @@ version: 0.44.0
 - Wöchentliche Prüfungen auf Datenlecks sind jetzt über die Zeit verteilt.
 - Wenn Sie die Synchronisierung auf einem Gerät beenden, wird jetzt Ihr Master-Passwort abgefragt.
 - Bramble warnt Sie jetzt, bevor es ein Passwort für einen Backup-Server mit einer http://-Adresse speichert, die nicht verschlüsselt ist.
+- Wenn das Speichern eines neuen Passkeys in Ihrem Tresor fehlschlägt, versucht Bramble es jetzt später erneut, statt ihn zu verlieren.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

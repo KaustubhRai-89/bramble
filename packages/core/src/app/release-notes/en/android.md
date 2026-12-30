@@ -26,4 +26,5 @@ Open an app straight from its login.
 - Weekly breach checks are now spread out over time.
 - Stopping sync on a device now asks for your master password.
 - Bramble now warns you before it saves a password for a backup server at an http:// address, which isn't encrypted.
+- If saving a new passkey to your vault fails, Bramble now tries again later instead of losing it.
 - Various fixes and UI improvements.

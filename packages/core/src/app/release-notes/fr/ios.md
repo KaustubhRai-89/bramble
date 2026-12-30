@@ -19,4 +19,5 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Les vérifications de fuites hebdomadaires sont désormais réparties dans le temps.
 - L'arrêt de la synchronisation sur un appareil demande désormais votre mot de passe maître.
 - Bramble vous avertit désormais avant d'enregistrer un mot de passe pour un serveur de sauvegarde à une adresse http://, qui n'est pas chiffrée.
+- Si l'enregistrement d'une nouvelle clé de passe dans votre coffre-fort échoue, Bramble réessaie plus tard au lieu de la perdre.
 - Diverses corrections et améliorations de l'interface.
