@@ -32,4 +32,5 @@ Apra un'app direttamente dal suo accesso.
 - La modifica della chiave di una cassaforte con “Ruotare segreto” o “Abbinare di nuovo” mentre Bramble sta salvando o sincronizzando non nasconde più gli elementi né danneggia gli allegati.
 - Ora un PDF danneggiato che allega viene conservato così com'è. In precedenza, la rimozione dei suoi metadati poteva lasciare una pagina o un'immagine vuota.
 - La rimozione di un dispositivo ora raggiunge sempre i suoi altri dispositivi.
+- Il trasferimento della casella dal suo server a quello di Bramble non si blocca più.
 - Diverse correzioni e miglioramenti dell'interfaccia.

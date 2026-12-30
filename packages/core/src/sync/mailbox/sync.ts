@@ -4,7 +4,7 @@
 
 import { type TransportRefusal, transportRefusal } from "../../adapters/http";
 import { activeSigKeys, type RosterPayload } from "../roster";
-import { MailboxApiError } from "./api";
+import { isUnlisted, MailboxApiError } from "./api";
 import type { MailboxContext } from "./context";
 import { syncWants, uploadWanted } from "./files";
 import { ensureAccount, ensureActive, pruneMembers, reconcileMembers, switchOff } from "./members";
@@ -51,12 +51,17 @@ async function activate(
 	}
 }
 
-/** Queue a snapshot for each of `members`, and forget when this device last asked or answered:
- * a server that lost its data lost those exchanges too. */
-function resendAll(state: MailboxState, members: string[]): void {
-	for (const key of members) state.toAnswer[key] ??= null;
+/** Forget what this device settled with a server that no longer lists it as active (removed, an
+ * old deactivation replayed, lost data), or that its group left for another. What it posted there
+ * may never have been delivered, and nobody can tell, so it sends every member a snapshot, once. */
+function startOver(ctx: MailboxContext, state: MailboxState, roster: RosterPayload): null {
+	state.active = false;
+	state.reconciled = null;
+	state.wants = [];
 	state.requested = {};
 	state.answered = {};
+	for (const key of rosterRecipients(ctx, roster)) state.toAnswer[key] ??= null;
+	return null;
 }
 
 export interface MailboxSync {
@@ -83,12 +88,17 @@ export function mailboxSync(
 	let running: Promise<MailboxStatus> | null = null;
 	let caughtUp = false;
 
-	async function round(state: MailboxState): Promise<MailboxStatus> {
+	/** null: the server turned out not to list this device as active, so it goes round again. */
+	async function round(state: MailboxState): Promise<MailboxStatus | null> {
 		let local = await ctx.vault.readLocal();
+		if (state.server !== null && state.server !== ctx.api.server)
+			startOver(ctx, state, local.roster);
 		const joined = await activate(ctx, state, local.roster, local.waiting);
 		if (joined !== "active") return joined;
+		state.server = ctx.api.server;
 		// A new number the service refuses leaves the mailbox on its old account: this round still runs.
 		const account = await ensureAccount(ctx, state);
+		if (account === "unlisted") return startOver(ctx, state, local.roster);
 
 		// Under collect-only or a full quota nothing can be posted, but collecting goes on.
 		let refused: PostOutcome | null = null;
@@ -103,20 +113,18 @@ export function mailboxSync(
 		};
 
 		if (state.catchUp) {
-			await posting(async () => {
-				await requestSnapshot(ctx, state, null, local.roster);
-				state.catchUp = false;
-			});
+			try {
+				await posting(async () => {
+					await requestSnapshot(ctx, state, null, local.roster);
+					state.catchUp = false;
+				});
+			} catch (err) {
+				if (isUnlisted(err)) return startOver(ctx, state, local.roster);
+				throw err;
+			}
 		}
 		const drain = await drainInbox(ctx, state);
-		if (drain.deactivated) {
-			// Removed, an old deactivation replayed, or a server that lost its data: activate again
-			// and finish next round. What this device posted may never have been delivered, and
-			// nobody can tell, so it sends every member a snapshot, once.
-			await activate(ctx, state, local.roster, local.waiting);
-			resendAll(state, rosterRecipients(ctx, local.roster));
-			return "retry";
-		}
+		if (drain.deactivated) return startOver(ctx, state, local.roster);
 		if (drain.interrupted) return "retry";
 
 		local = await ctx.vault.readLocal();
@@ -157,7 +165,7 @@ export function mailboxSync(
 		caughtUp = false;
 		const state = await store.load();
 		try {
-			return await round(state);
+			return (await round(state)) ?? (await round(state)) ?? "retry";
 		} catch (err) {
 			// Your own server wants an access token this group doesn't send: say so, not "can't reach".
 			if (err instanceof MailboxApiError && err.code === "token_required") return "token_required";

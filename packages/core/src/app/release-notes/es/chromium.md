@@ -36,4 +36,5 @@ Mover entradas entre cajas fuertes es más fiable.
 - Cambiar la clave de una caja fuerte con «Rotar secreto» o «Volver a emparejar» mientras Bramble está guardando o sincronizando ya no oculta elementos ni daña los archivos adjuntos.
 - Ahora, un PDF dañado que adjunte se conserva tal cual. Antes, limpiar sus metadatos podía dejar en blanco una página o una imagen.
 - Al eliminar un dispositivo, el cambio ahora siempre llega a sus otros dispositivos.
+- El buzón ya no se queda atascado al pasarlo de su propio servidor al de Bramble.
 - Varias correcciones y mejoras de la interfaz.

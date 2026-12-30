@@ -38,4 +38,5 @@ Tocar para desbloquear funciona no primeiro clique.
 - Alterar a chave de um cofre com “Rotacionar segredo” ou “Parear novamente” enquanto o Bramble está salvando ou sincronizando não oculta mais itens nem danifica anexos.
 - Agora, um PDF danificado que você anexa é mantido como está. Antes, remover seus metadados podia deixar uma página ou uma imagem em branco.
 - A remoção de um dispositivo agora sempre chega aos seus outros dispositivos.
+- Mover sua caixa de correio do seu próprio servidor para o do Bramble não trava mais.
 - Várias correções e melhorias na interface.

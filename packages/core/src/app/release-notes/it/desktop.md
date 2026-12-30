@@ -30,4 +30,5 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Ora un PDF danneggiato che allega viene conservato così com'è. In precedenza, la rimozione dei suoi metadati poteva lasciare una pagina o un'immagine vuota.
 - La rimozione di un dispositivo ora raggiunge sempre i suoi altri dispositivi.
 - Dopo lo sblocco, Bramble ora chiede conferma prima che un server raggiunto con ssh -A usi le sue chiavi SSH, a meno che la schermata di sblocco non ne abbia già mostrato il nome.
+- Il trasferimento della casella dal suo server a quello di Bramble non si blocca più.
 - Diverse correzioni e miglioramenti dell'interfaccia.

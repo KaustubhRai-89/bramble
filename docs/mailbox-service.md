@@ -175,12 +175,16 @@ would never acknowledge, and everything addressed to it would sit against the qu
 activated, and enrollment gave it only the inviter's state at that moment. So activating sends a
 snapshot request (see "Gaps and self-healing"), and it merges the snapshots that answer it.
 
-**Rejoining is an exchange.** A device whose inbox says it is not active, not a member or not
-found (removed and added back, or a server that lost its data) may have posted messages that were
-never delivered, and nobody can tell which: the server's record of deliveries is what went. So on
-rejoining it also queues one snapshot for every member, and forgets when it last asked or
-answered, so the hourly limit doesn't hold the exchange back. A group already in step sends one
-snapshot per device and goes quiet, since merging what a device already has posts nothing.
+**Rejoining is an exchange.** A device its server no longer lists as active (removed and added
+back, or a server that lost its data), or whose group moved to another server, may have posted
+messages that were never delivered, and nobody can tell which: the server's record of deliveries is
+what went. So on rejoining, in the same round, it also queues one snapshot for every member. It
+forgets when it last asked or answered, so the hourly limit doesn't hold the exchange back, which
+files it asked for, and when it last checked the list. The device that creates the mailbox queues
+none, since every other one asks for a catch-up as it activates. The state names the server it was
+last active on, so a move is noticed even where the new server still lists the device. A group
+already in step sends one snapshot per device and goes quiet, since merging what a device already
+has posts nothing.
 
 ### Messages
 

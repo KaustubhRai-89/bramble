@@ -27,4 +27,5 @@ The last sync time is right when you use the mailbox.
 - Changing a vault's key with Rotate secret or Pair again while Bramble is saving or syncing no longer hides items or breaks attachments.
 - A damaged PDF you attach is now kept as it is. Before, scrubbing its metadata could leave a page or picture blank.
 - Removing a device now always reaches your other devices.
+- Moving your mailbox from your own server to Bramble's no longer gets stuck.
 - Various fixes and UI improvements.

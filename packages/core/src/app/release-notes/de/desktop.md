@@ -30,4 +30,5 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Ein beschädigtes PDF, das Sie anhängen, wird jetzt unverändert beibehalten. Zuvor konnte das Bereinigen seiner Metadaten dazu führen, dass eine Seite oder ein Bild leer bleibt.
 - Das Entfernen eines Geräts erreicht jetzt immer Ihre anderen Geräte.
 - Nach dem Entsperren fragt Bramble jetzt nach, bevor ein Server, den Sie mit ssh -A erreicht haben, Ihre SSH-Schlüssel verwendet, es sei denn, der Entsperrbildschirm hat seinen Namen bereits angezeigt.
+- Das Verschieben Ihres Postfachs von Ihrem eigenen Server zu Bramble hängt nicht mehr fest.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

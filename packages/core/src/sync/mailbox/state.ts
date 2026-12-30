@@ -31,6 +31,8 @@ export const MailboxStateSchema = z.object({
 		}),
 	),
 	active: z.boolean(),
+	/** The server this device was last active on: what it was sent and asked for is with that one. */
+	server: z.string().nullable().default(null),
 	/** Ask everyone for a snapshot on the next sync. */
 	catchUp: z.boolean(),
 	/** By sender sigKey. */
@@ -121,6 +123,7 @@ export function freshState(random: (n: number) => Uint8Array): MailboxState {
 		posted: {},
 		log: [],
 		active: false,
+		server: null,
 		catchUp: false,
 		senders: {},
 		snapshots: {},

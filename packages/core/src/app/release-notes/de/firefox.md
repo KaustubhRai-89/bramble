@@ -38,4 +38,5 @@ version: 1.50.0
 - Das Ändern des Schlüssels eines Tresors mit „Geheimnis rotieren“ oder „Erneut koppeln“, während Bramble speichert oder synchronisiert, blendet keine Elemente mehr aus und beschädigt keine Anhänge mehr.
 - Ein beschädigtes PDF, das Sie anhängen, wird jetzt unverändert beibehalten. Zuvor konnte das Bereinigen seiner Metadaten dazu führen, dass eine Seite oder ein Bild leer bleibt.
 - Das Entfernen eines Geräts erreicht jetzt immer Ihre anderen Geräte.
+- Das Verschieben Ihres Postfachs von Ihrem eigenen Server zu Bramble hängt nicht mehr fest.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

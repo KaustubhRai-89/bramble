@@ -10,7 +10,7 @@
 import { bytesToBase64 } from "../../util/bytes";
 import type { QuarantinedMessage } from "../../vault/quarantine";
 import { activeSigKeys } from "../roster";
-import { MailboxApiError } from "./api";
+import { isUnlisted } from "./api";
 import { limit, type MailboxContext } from "./context";
 import { MailboxOpenError, openMessage } from "./envelope";
 import { collectBlobs } from "./files";
@@ -193,10 +193,7 @@ export async function drainInbox(ctx: MailboxContext, state: MailboxState): Prom
 		try {
 			page = await ctx.api.inbox(wantedAfter);
 		} catch (err) {
-			if (
-				err instanceof MailboxApiError &&
-				(err.code === "not_active" || err.code === "not_member" || err.code === "not_found")
-			) {
+			if (isUnlisted(err)) {
 				state.active = false;
 				result.deactivated = true;
 				return result;

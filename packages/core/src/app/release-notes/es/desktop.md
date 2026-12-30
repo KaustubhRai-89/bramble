@@ -30,4 +30,5 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - Ahora, un PDF dañado que adjunte se conserva tal cual. Antes, limpiar sus metadatos podía dejar en blanco una página o una imagen.
 - Al eliminar un dispositivo, el cambio ahora siempre llega a sus otros dispositivos.
 - Después de desbloquear, Bramble ahora pide confirmación antes de que un servidor al que accedió con ssh -A use sus claves SSH, salvo que la pantalla de desbloqueo ya haya mostrado su nombre.
+- El buzón ya no se queda atascado al pasarlo de su propio servidor al de Bramble.
 - Varias correcciones y mejoras de la interfaz.
