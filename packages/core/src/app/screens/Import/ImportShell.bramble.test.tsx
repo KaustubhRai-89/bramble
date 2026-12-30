@@ -79,14 +79,16 @@ const type = (label: string | RegExp, value: string) =>
 	fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const press = (text: string) => act(async () => void fireEvent.click(screen.getByText(text)));
 
-async function pickBramble(bytes: Uint8Array) {
+async function pickBramble(bytes: Uint8Array, size?: number) {
 	const view = mount();
 	const row = [...view.container.querySelectorAll("label")].find((l) =>
 		l.textContent?.includes(".bramble"),
 	);
+	const file = new File([bytes as BlobPart], "old.bramble");
+	if (size !== undefined) Object.defineProperty(file, "size", { value: size });
 	await act(async () => {
 		fireEvent.change(row?.querySelector("input[type=file]") as HTMLInputElement, {
-			target: { files: [new File([bytes as BlobPart], "old.bramble")] },
+			target: { files: [file] },
 		});
 	});
 }
@@ -106,6 +108,11 @@ it("opens a backup with its password or its emergency code", async () => {
 	await press("Open file");
 	expect(vault.openBrambleFile.mock.calls[1]?.[1]).toEqual({ emergencyCode: "ABCDE" });
 	expect(screen.getByText("Incorrect emergency code")).toBeTruthy();
+});
+
+it("takes a backup larger than any other file it imports", async () => {
+	await pickBramble(withSlots([passwordSlot()]), 300 * 1024 * 1024);
+	expect(screen.getByLabelText(/^Password for the file/)).toBeTruthy();
 });
 
 it("asks for a backup's second factor, and says when it's the wrong one", async () => {

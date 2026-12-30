@@ -10,6 +10,8 @@ import {
 	BackupIncompleteError,
 	backupFingerprint,
 	buildBackup,
+	layoutSource,
+	MAX_ATTACHMENT_BYTES,
 	openBackup,
 	planBackup,
 	restoreAttachments,
@@ -613,7 +615,6 @@ describe("ZIP64, for archives past 4 GB", () => {
 			],
 			{ forceZip64: true },
 		);
-		const { layoutSource } = await import("./archive");
 		const src = layoutSource(layout, store);
 		const opened = await openBackup(src);
 		expect(opened.vault).toEqual(vault);
@@ -621,6 +622,58 @@ describe("ZIP64, for archives past 4 GB", () => {
 		const target = memoryBlobStore().store;
 		await restoreAttachments(target, src, opened.attachments);
 		expect(await target.read(a.hash)).toEqual(a.bytes);
+	});
+});
+
+describe("openBackup reads only what it needs", () => {
+	const MB = 1024 * 1024;
+	/** A file of `size` that starts with `head`, and the length of every read of it. */
+	function startsWith(head: Uint8Array, size: number) {
+		const reads: number[] = [];
+		const src: RandomAccessSource = {
+			size,
+			read: async (offset, length) => {
+				reads.push(length);
+				return head.slice(offset, offset + length);
+			},
+		};
+		return { src, reads };
+	}
+
+	it("refuses a file that isn't a vault from its first bytes", async () => {
+		const { src, reads } = startsWith(te.encode("ftypqt  "), 400 * MB);
+		await expect(openBackup(src)).rejects.toThrow(/not a vault/);
+		expect(reads).toEqual([4]);
+	});
+
+	it("refuses a vault past its ceiling before reading it", async () => {
+		const { src, reads } = startsWith(vaultWith(payload()), 513 * MB);
+		await expect(openBackup(src)).rejects.toThrow(/too large/);
+		expect(reads).toEqual([4]);
+	});
+
+	it("opens a backup of several gigabytes without touching an attachment", async () => {
+		const vault = vaultWith(payload());
+		const crc = crc32();
+		crc.update(vault);
+		const layout = layoutZip([
+			{
+				name: VAULT_ENTRY,
+				size: vault.length,
+				crc: crc.value,
+				data: { kind: "bytes", bytes: vault },
+			},
+			...Array.from({ length: 60 }, (_, i) => {
+				const hash = i.toString(16).padStart(64, "0");
+				const size = MAX_ATTACHMENT_BYTES;
+				return { name: `blobs/${hash}`, size, crc: 0, data: { kind: "blob" as const, hash, size } };
+			}),
+		]);
+		expect(layout.size).toBeGreaterThan(5000 * MB);
+		// With no store behind it, reading any attachment throws.
+		const opened = await openBackup(layoutSource(layout, null));
+		expect(opened.vault).toEqual(vault);
+		expect(opened.kind === "archive" && opened.attachments.length).toBe(60);
 	});
 });
 

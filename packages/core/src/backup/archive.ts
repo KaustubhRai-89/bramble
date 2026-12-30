@@ -26,7 +26,7 @@ import {
 import { liveFiles } from "../sync/vault-merge";
 import { bytesToBase64 } from "../util/bytes";
 import type { BlobStore } from "../vault/blob-store";
-import { decodeVaultBlob, encodeVaultBlob, type VaultBlob } from "../vault-format";
+import { decodeVaultBlob, encodeVaultBlob, MAGIC, type VaultBlob } from "../vault-format";
 import { sha256Hex } from "./sigv4";
 import {
 	type ArchiveLayout,
@@ -386,7 +386,8 @@ function isZipMagic(head: Uint8Array): boolean {
 export async function openBackup(src: RandomAccessSource): Promise<BackupContents> {
 	const head = await src.read(0, Math.min(4, src.size));
 	if (!isZipMagic(head)) {
-		// Refused before any of it is read: too large to be a plain vault backup.
+		// Refused before the rest of it is read: some other file, or too large to be a vault.
+		if (!MAGIC.every((byte, i) => head[i] === byte)) throw new Error("not a vault");
 		if (src.size > MAX_VAULT_BYTES) throw new Error("too large to be a vault");
 		return { kind: "vault", vault: await src.read(0, src.size) };
 	}

@@ -2,7 +2,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { usePlatform } from "../../../../context/PlatformContext";
-import { bytesToBase64 } from "../../../../util/bytes";
 import { Button } from "../../../components/ui/button";
 import { PasswordField } from "../../../components/ui/password-field";
 import { Header } from "./Header";
@@ -15,7 +14,7 @@ export function KdbxUnlock({
 	onBack,
 }: {
 	providerLabel: string;
-	onOpen: (password: string, keyfileB64?: string) => Promise<void>;
+	onOpen: (password: string, keyfile?: File) => Promise<void>;
 	onBack: () => void;
 }) {
 	const { t } = useLingui();
@@ -30,10 +29,7 @@ export function KdbxUnlock({
 		setError(null);
 		setBusy(true);
 		try {
-			const keyfileB64 = keyfile
-				? bytesToBase64(new Uint8Array(await keyfile.arrayBuffer()))
-				: undefined;
-			await onOpen(password, keyfileB64);
+			await onOpen(password, keyfile ?? undefined);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t`Couldn't open this database.`);
 		} finally {

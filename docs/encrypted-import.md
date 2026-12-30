@@ -156,6 +156,8 @@ Following KeePass rules exactly:
   wrong key.
 - **Key file** resolution: an XML key file (v2.0 hex, v1.0 base64), else raw 32
   bytes, else 64 hex characters, else `SHA-256` of the file contents.
+  KeePass takes any file at all, so the app refuses only one over 200 MB, the cap on
+  the database itself, and says so without reading it.
 - **Transform**: Argon2 (d or id, per the KDF `$UUID`) over the composite key with
   the parameters from the header's VariantDictionary.
 - **Final keys**: `cipher_key = SHA256(master_seed || transformed)`;

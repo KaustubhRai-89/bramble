@@ -32,7 +32,6 @@ import { BrambleFileError, DamagedAttachmentError } from "../../../import/brambl
 import { ParseCrashed, parseOffThread } from "../../../import/parse-off-thread";
 import { tagImport } from "../../../import/tag-import";
 import type { FileRecord } from "../../../sync/entries-payload";
-import { base64ToBytes } from "../../../util/bytes";
 import { splitAlreadyImported } from "../../../vault/entry-identity";
 import {
 	AttachmentEntryGoneError,
@@ -630,13 +629,17 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 		setKdbxPending(null);
 	};
 
-	const openKdbxFile = async (password: string, keyfileB64?: string) => {
+	const openKdbxFile = async (password: string, keyfile?: File) => {
 		if (!kdbxPending) throw new Error("no pending file");
+		if (keyfile && keyfile.size > MAX_IMPORT_FILE_BYTES) {
+			const sizeMb = (keyfile.size / 1024 / 1024).toFixed(1);
+			throw new Error(t`This key file is too large (${sizeMb} MB; max ${MAX_IMPORT_FILE_MB} MB).`);
+		}
 		try {
 			const opened = await crypto.openKdbx({
 				file: new Uint8Array(await kdbxPending.file.arrayBuffer()),
 				password,
-				keyfile: keyfileB64 ? base64ToBytes(keyfileB64) : undefined,
+				keyfile: keyfile?.size ? new Uint8Array(await keyfile.arrayBuffer()) : undefined,
 			});
 			releaseRef.current = opened.release;
 			return await kdbxEntriesToResult(opened, parserContext);
@@ -918,7 +921,7 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 		) : (
 			<KdbxUnlock
 				providerLabel={kdbxPending.provider.label}
-				onOpen={(password, keyfileB64) => openPending(() => openKdbxFile(password, keyfileB64))}
+				onOpen={(password, keyfile) => openPending(() => openKdbxFile(password, keyfile))}
 				onBack={onBack}
 			/>
 		);
