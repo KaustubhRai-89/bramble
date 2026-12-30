@@ -120,10 +120,15 @@ pub fn screen_capture_paused_until() -> u64 {
     }
 }
 
-/// Allow capture for `ms`; returns when that ends, in ms since the epoch.
+/// When a pause of `ms` ends: never later than one from the menus.
+fn pause_end(now: u64, ms: u64) -> u64 {
+    now + ms.min(PAUSE_MS)
+}
+
+/// Allow capture for `ms`, at most `PAUSE_MS`; returns when that ends, in ms since the epoch.
 #[tauri::command]
 pub fn screen_capture_pause(app: AppHandle, ms: u64) -> u64 {
-    let until = now_ms() + ms;
+    let until = pause_end(now_ms(), ms);
     PAUSED_UNTIL.store(until, Ordering::Relaxed);
     apply(&app);
     // Polls the wall clock rather than sleeping `ms`: the monotonic clock a sleep uses stops
@@ -159,6 +164,14 @@ mod tests {
         assert!(secure(true, 1_000, 1_000));
         assert!(secure(true, 0, 5));
         assert!(!secure(false, 0, 5));
+    }
+
+    #[test]
+    fn no_pause_lasts_longer_than_the_menus_say() {
+        assert_eq!(pause_end(5, 1_000), 1_005);
+        assert_eq!(pause_end(5, PAUSE_MS), 5 + PAUSE_MS);
+        assert_eq!(pause_end(5, PAUSE_MS + 1), 5 + PAUSE_MS);
+        assert_eq!(pause_end(5, u64::MAX), 5 + PAUSE_MS);
     }
 
     #[test]

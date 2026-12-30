@@ -399,14 +399,15 @@ fn armed() -> &'static Mutex<Option<ArmedInvite>> {
     ARMED_INVITE.get_or_init(|| Mutex::new(None))
 }
 
-/// Arm the invite a browser can claim, for `ttl_ms`. Replaces any previous one: a new invite
-/// supersedes, so an abandoned one cannot be claimed later.
+/// Arm the invite a browser can claim, for `ttl_ms` and no longer than a Connect dialog stays
+/// open. Replaces any previous one: a new invite supersedes, so an abandoned one cannot be claimed
+/// later.
 #[tauri::command]
 pub fn link_arm_sync_invite(payload: String, ttl_ms: u64) -> Result<(), String> {
     let mut slot = armed().lock().map_err(|_| "invite lock poisoned")?;
     *slot = Some(ArmedInvite {
         payload,
-        expires_at: Instant::now() + Duration::from_millis(ttl_ms),
+        expires_at: Instant::now() + Duration::from_millis(ttl_ms.min(pairing::LINK_WINDOW_MS)),
         bound: None,
     });
     Ok(())
@@ -3600,6 +3601,20 @@ mod tests {
         assert!(!bind_invite("second"));
         link_clear_sync_invite();
         assert!(!bind_invite("third"));
+    }
+
+    #[test]
+    fn an_invite_outlives_no_connect_dialog() {
+        let _g = pairing::test_lock();
+        let armed_for = |ttl_ms: u64| {
+            link_arm_sync_invite("the-invite".into(), ttl_ms).unwrap();
+            let left = armed().lock().unwrap().take().unwrap().expires_at - Instant::now();
+            left.as_millis() as u64
+        };
+        assert!(armed_for(60_000) <= 60_000);
+        assert!(armed_for(pairing::LINK_WINDOW_MS) > 60_000);
+        assert!(armed_for(pairing::LINK_WINDOW_MS * 2) <= pairing::LINK_WINDOW_MS);
+        assert!(armed_for(u64::MAX) <= pairing::LINK_WINDOW_MS);
     }
 
     #[test]
