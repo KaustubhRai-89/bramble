@@ -3995,6 +3995,10 @@ msgstr "غير موجود على هذا الجهاز بعد. في انتظار �
 msgid "Not on this site"
 msgstr "ليس على هذا الموقع"
 
+#: packages/core/src/hooks/useVault.tsx
+msgid "Not saved. Bramble is still writing another change to this vault. Try again in a moment."
+msgstr "لم يتم الحفظ. لا يزال Bramble يكتب تغييرًا آخر في هذه الخزنة. أعد المحاولة بعد لحظات."
+
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 #: packages/core/src/app/screens/VaultHome/StatusBar.tsx

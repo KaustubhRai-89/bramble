@@ -4856,6 +4856,10 @@ msgstr "Ainda não está neste dispositivo. Aguardando um dispositivo que o tenh
 msgid "Not on this site"
 msgstr "Não neste site"
 
+#: packages/core/src/hooks/useVault.tsx
+msgid "Not saved. Bramble is still writing another change to this vault. Try again in a moment."
+msgstr "Não salvo. O Bramble ainda está gravando outra alteração neste cofre. Tente novamente em instantes."
+
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 #: packages/core/src/app/screens/VaultHome/StatusBar.tsx

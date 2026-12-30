@@ -4856,6 +4856,10 @@ msgstr "এই ডিভাইসে এখনো নেই। যে ডিভ�
 msgid "Not on this site"
 msgstr "এই সাইটে নয়"
 
+#: packages/core/src/hooks/useVault.tsx
+msgid "Not saved. Bramble is still writing another change to this vault. Try again in a moment."
+msgstr "সংরক্ষিত হয়নি। Bramble এখনও এই ভল্টটিতে আরেকটি পরিবর্তন লিখছে। একটু পরে আবার চেষ্টা করুন।"
+
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 #: packages/core/src/app/screens/VaultHome/StatusBar.tsx

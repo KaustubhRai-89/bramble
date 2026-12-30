@@ -4872,6 +4872,10 @@ msgstr "Not on this device yet. Waiting for a device that has it."
 msgid "Not on this site"
 msgstr "Not on this site"
 
+#: packages/core/src/hooks/useVault.tsx
+msgid "Not saved. Bramble is still writing another change to this vault. Try again in a moment."
+msgstr "Not saved. Bramble is still writing another change to this vault. Try again in a moment."
+
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 #: packages/core/src/app/screens/VaultHome/StatusBar.tsx

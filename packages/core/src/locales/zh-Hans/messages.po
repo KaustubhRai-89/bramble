@@ -3995,6 +3995,10 @@ msgstr "此设备上尚无此项。正在等待拥有它的设备。"
 msgid "Not on this site"
 msgstr "不用于此网站"
 
+#: packages/core/src/hooks/useVault.tsx
+msgid "Not saved. Bramble is still writing another change to this vault. Try again in a moment."
+msgstr "未保存。Bramble 仍在将另一项更改写入此保险库。请稍后重试。"
+
 #: packages/core/src/app/components/VaultChoiceList.tsx
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 #: packages/core/src/app/screens/VaultHome/StatusBar.tsx
