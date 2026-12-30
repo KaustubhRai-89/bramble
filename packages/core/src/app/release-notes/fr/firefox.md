@@ -32,7 +32,7 @@ version: 1.50.0
 - Lorsque vous déverrouillez Bramble, il affiche désormais la liste de vos éléments, et non le dernier écran ou la dernière recherche d'avant son verrouillage.
 - Si une autre fenêtre Bramble est toujours en cours d'enregistrement, l'enregistrement signale désormais cette situation et conserve ce que vous avez saisi.
 - Une clé de sécurité que vous ajoutez sur un appareil déverrouille désormais votre coffre-fort sur tous vos appareils synchronisés.
-- Sur un Mac, l'ajout d'une clé de sécurité ne s'arrête plus après le premier appui.
+- Sur un Mac, l'ajout d'une clé de sécurité ne s'arrête plus après le premier appui, et le déverrouillage avec une clé ne la demande plus deux fois.
 - Les clés qui déverrouillent Bramble (Touch ID, Windows Hello ou une clé de sécurité) sont mieux protégées. Les plus anciennes fonctionnent toujours. Pour en remplacer une, choisissez « Ajouter à nouveau » dans Paramètres → Sécurité.
 - L'icône Bramble dans un champ ouvre désormais la liste des identifiants dans les fenêtres contextuelles de connexion qui bloquaient le clic.
 - Diverses corrections et améliorations de l'interface.
