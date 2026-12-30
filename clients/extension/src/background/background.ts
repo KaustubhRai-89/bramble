@@ -21,6 +21,7 @@ import {
 import "./backup-connect";
 import "./browser-saving";
 import "./corner-prompt";
+import "./page-settings";
 import "./password-gen";
 import "./popout";
 import "./qr";

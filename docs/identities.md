@@ -261,7 +261,7 @@ section, and of twin forms the one on screen is taken ([field-detection.md](fiel
 ### When a section is an identity form
 
 Until an identity has reached this device's autofill index (`pref.identityAutofillSeen`), a page
-whose only fillable fields are identity fields asks the background nothing; it asks the moment one
+whose only fillable fields are identity fields asks for no matches; it asks the moment one
 arrives. A section is offered when its rendered fields have:
 
 - two different address slots (street, city, region, postal code, country), or

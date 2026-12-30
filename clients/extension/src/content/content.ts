@@ -55,6 +55,7 @@ import { cancelIdentityFill, endIdentityFillPass, fillIdentity } from "./identit
 import { hostIsTrustworthy } from "./legibility";
 import { onTeardown, safeRequest, safeSendMessage } from "./lifecycle";
 import { menuSchemeFor } from "./menu-scheme";
+import { askPageSettings, pushPageSettings } from "./page-settings";
 import {
 	holdGeneratedPassword,
 	requestGeneratedPassword,
@@ -1794,6 +1795,7 @@ function queryAutofill(): void {
 	const hasLogin = !!(fields.login.username || fields.login.password);
 	const hasCard = cardFieldsPresent(fields.card);
 	const hasOtp = fields.otp.length > 0;
+	if (fields.identity.length > 0 || hasLogin || hasCard || hasOtp) askPageSettings();
 	const hasIdentity = identitiesSeen() && fields.identity.length > 0;
 	if (!hasLogin && !hasCard && !hasOtp && !hasIdentity) return;
 
@@ -2364,6 +2366,12 @@ try {
 		if (message?.type === "AUTOFILL_DENSITY") {
 			// The density-only push from Settings, same contract as the trigger push above.
 			pushAutofillDensity((message.payload as { density?: unknown } | undefined)?.density);
+			sendResponse({ ok: true });
+			return false;
+		}
+
+		if (message?.type === "PAGE_SETTINGS") {
+			pushPageSettings(message.payload);
 			sendResponse({ ok: true });
 			return false;
 		}

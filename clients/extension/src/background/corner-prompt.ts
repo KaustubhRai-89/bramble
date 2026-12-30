@@ -34,7 +34,7 @@ import {
 import { sendToOffscreen } from "./offscreen-client";
 import { openUnlockView } from "./popout";
 import { appendNeverSaveSite, getNeverSaveSites, getOfferToSavePref, isMutedSite } from "./prefs";
-import { type MessageEnvelope, on } from "./router";
+import { extensionOnly, type MessageEnvelope, on } from "./router";
 import { vaultChoice, vaultForNew } from "./save-vault";
 import { scheduleAutoLock, vaultIsOpen } from "./session";
 import { nextStamp } from "./sync-clock";
@@ -605,5 +605,5 @@ async function cornerFieldRelay(
 on("CORNER_PROMPT_CAPTURE", cornerPromptCapture);
 on("CORNER_PROMPT_QUERY", cornerPromptQuery);
 on("CORNER_PROMPT_RESPONSE", cornerPromptResponse);
-on("CORNER_FLUSH_HANDOFF", cornerFlushHandoff);
+on("CORNER_FLUSH_HANDOFF", extensionOnly(cornerFlushHandoff));
 on("CORNER_FIELD", cornerFieldRelay);

@@ -101,6 +101,22 @@ describe("router dispatch", () => {
 		}
 	});
 
+	it("takes what only the extension's own pages send from nowhere else", async () => {
+		const bg = await loadBackground();
+		for (const type of [
+			"PASSKEY_PROVIDER_SET_ENABLED",
+			"PASSKEY_PROXY_PAUSE",
+			"PASSKEY_PROXY_RESUME",
+			"POPOUT_CONSUME_HANDOFF",
+			"CORNER_FLUSH_HANDOFF",
+			"CAPTURE_QR_SCAN",
+			"CLIPBOARD_SCHEDULE_CLEAR",
+		]) {
+			const { resp } = await bg.send({ type, payload: {} }, pageSender("example.com", 3));
+			expect([type, resp]).toEqual([type, { ok: false, error: "forbidden" }]);
+		}
+	});
+
 	it("awaits hydration before running handlers (seeded VEK is visible)", async () => {
 		// Session reads are held, so the message lands while the seeded VEK is still loading.
 		let release = () => {};

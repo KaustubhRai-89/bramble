@@ -121,6 +121,7 @@ vi.mock("./lifecycle", () => ({
 	// synchronously so existing DOM assertions stay focused on picker policy.
 	safeRequest: (m: { type?: string }) => {
 		safeRequest(m);
+		if (m.type === "PAGE_SETTINGS") return Promise.resolve(pageSettings);
 		if (m.type === "GENERATE_PASSWORD") return Promise.resolve(generateResponse);
 		if (m.type === "ALIAS_CREATE") return Promise.resolve(aliasResponse);
 		if (m.type === "AUTOFILL_REVALIDATE_SUBMIT") {
@@ -206,13 +207,9 @@ vi.mock("./identity-fill", () => ({
 	endIdentityFillPass: () => endIdentityFillPass(),
 }));
 
-/** Local storage as the content script sees it: an identity has reached this device. */
+/** What the background answers PAGE_SETTINGS with: an identity has reached this device. */
 const SEEN = "pref.identityAutofillSeen";
-type StorageListener = (changes: Record<string, { newValue?: unknown }>, area: string) => void;
-const storageListeners: StorageListener[] = [];
-function storageChanged(key: string, newValue: unknown): void {
-	for (const listener of storageListeners) listener({ [key]: { newValue } }, "local");
-}
+const pageSettings = { ok: true, data: { [SEEN]: true } };
 
 type MessageListener = (
 	message: unknown,
@@ -232,10 +229,6 @@ let onMessage: MessageListener | null = null;
 		},
 		sendMessage: vi.fn(),
 		getURL: (p: string) => p,
-	},
-	storage: {
-		local: { get: async (key: string) => (key === SEEN ? { [SEEN]: true } : {}) },
-		onChanged: { addListener: (fn: StorageListener) => storageListeners.push(fn) },
 	},
 	i18n: { getMessage: (key: string) => key },
 };
@@ -3660,7 +3653,7 @@ describe("content: identities", () => {
 			'<form><label for="n">Name</label><input id="n"><label for="a">Address</label><input id="a">' +
 			'<label for="c">City</label><input id="c"><label for="z">Postal code</label><input id="z"></form>';
 		invalidatePageFields();
-		storageChanged(SEEN, undefined);
+		send({ type: "PAGE_SETTINGS", payload: {} });
 		try {
 			safeRequest.mockClear();
 			const show = new Event("pageshow");
@@ -3670,7 +3663,7 @@ describe("content: identities", () => {
 				expect.objectContaining({ type: "AUTOFILL_QUERY" }),
 			);
 		} finally {
-			storageChanged(SEEN, true);
+			send({ type: "PAGE_SETTINGS", payload: { [SEEN]: true } });
 		}
 		expect(safeRequest).toHaveBeenCalledWith(
 			expect.objectContaining({ type: "AUTOFILL_QUERY", hasIdentity: true }),

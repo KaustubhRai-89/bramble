@@ -27,6 +27,7 @@ vi.mock("./lifecycle", () => ({
 	isExtensionAlive: () => true,
 	markExtensionDead: vi.fn(),
 	onTeardown: vi.fn(),
+	safeRequest: async () => undefined,
 	safeSendMessage: (m: unknown) => h.sent.push(m),
 }));
 vi.mock("./content-api", () => ({

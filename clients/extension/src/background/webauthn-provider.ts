@@ -385,19 +385,22 @@ on("PASSKEY_PROMPT_RESPONSE", async (message) => {
 
 // Settings toggle: persist happens in usePrefs; this applies it live. The flag gates
 // both deliveries; the hook does the Chrome-only attach/detach.
-on("PASSKEY_PROVIDER_SET_ENABLED", async (message) => {
-	const { enabled } = (message.payload ?? {}) as { enabled?: boolean };
-	const previous = providerEnabled;
-	providerEnabled = !!enabled;
-	flagSetExplicitly = true;
-	try {
-		await applyHook(!!enabled);
-	} catch (e) {
-		// Chrome's attach() can fail outright when another extension holds the proxy. Restore the
-		// old value rather than reordering the assignment, because Firefox's hook is a no-op and
-		// the flag alone is what gates its transport there.
-		providerEnabled = previous;
-		throw e;
-	}
-	return { ok: true, data: null };
-});
+on(
+	"PASSKEY_PROVIDER_SET_ENABLED",
+	extensionOnly(async (message) => {
+		const { enabled } = (message.payload ?? {}) as { enabled?: boolean };
+		const previous = providerEnabled;
+		providerEnabled = !!enabled;
+		flagSetExplicitly = true;
+		try {
+			await applyHook(!!enabled);
+		} catch (e) {
+			// Chrome's attach() can fail outright when another extension holds the proxy. Restore the
+			// old value rather than reordering the assignment, because Firefox's hook is a no-op and
+			// the flag alone is what gates its transport there.
+			providerEnabled = previous;
+			throw e;
+		}
+		return { ok: true, data: null };
+	}),
+);

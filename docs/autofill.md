@@ -540,13 +540,14 @@ colour as the tint. The menu uses the same palette and tint, but its light or da
 the field it opens from (see below), not from Mode. The popup's root hands all three to
 `shell.shareColors`, which keeps them in extension storage as `display.colors`, as
 `shareTextSize` keeps `display.textSize`.
-Everything that draws over pages reads the key itself and follows changes. The save card follows
+Everything that draws over pages follows changes to it. The save card follows
 an OS scheme change under System; a menu that has a field scheme keeps it. `content/theme-colors.ts`
-serves the shadow menu and the save card, with twins in `autofill-ui.ts` (the iframe menu) and
-`corner-field.ts` (the card's Username box). A menu passes the shared colours with `mode` replaced
-by its field scheme, so `paintColors` stays the same in all three; the save card passes the stored
-colours unchanged and follows Mode. `paintColors`
-sets the `.tp-dark` class, a `.tp-tint-*` class for the vault's colour, and lays the palette's
+serves the shadow menu and the save card, with the value from the background, as a content script
+can't read extension storage ([storage.md](storage.md)). Its twins, `autofill-ui.ts` (the iframe
+menu) and `corner-field.ts` (the card's Username box), are extension pages and read the key
+themselves. A menu passes the shared colours with `mode` replaced by its field scheme, so
+`paintColors` stays the same in all three; the save card passes the stored colours unchanged and
+follows Mode. `paintColors` sets the `.tp-dark` class, a `.tp-tint-*` class for the vault's colour, and lays the palette's
 colours for that scheme over Bramble's: card and card text for the surface and ink, then muted
 text, border, primary and destructive. Only hex values reach a declaration, as palettes are hex
 only. With nothing stored, it is Bramble's colours under the OS scheme, in Bramble's own tint.

@@ -1497,7 +1497,10 @@ watchActiveTab();
  */
 /** Push a message to every tab, best-effort: a tab that is gone or errors is skipped, never a
  *  failure. The switch, the trigger and the row density are the same push, so they share this. */
-async function broadcastToTabs(type: string, payload: Record<string, unknown>): Promise<void> {
+export async function broadcastToTabs(
+	type: string,
+	payload: Record<string, unknown>,
+): Promise<void> {
 	try {
 		const tabs = await api.tabs.query({});
 		for (const tab of tabs) {

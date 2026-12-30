@@ -9,6 +9,7 @@ import { updateLoginBody } from "./html/update-login-body";
 import { t, uiDir } from "./i18n";
 import { EARLY_CLICK_MS, hostIsTrustworthy } from "./legibility";
 import { isExtensionAlive, markExtensionDead, onTeardown, safeSendMessage } from "./lifecycle";
+import { askPageSettings } from "./page-settings";
 import { styleShadow } from "./shadow-style";
 import { html, nest } from "./template";
 import { applyTextScale, watchTextScale } from "./text-scale";
@@ -192,6 +193,8 @@ function removeCornerPrompt(): void {
 export function queryCornerPrompt(): void {
 	if (!isTopFrame()) return;
 	if (!isExtensionAlive()) return;
+	// This wakes the background anyway, and a card or a framed form's menu is drawn from here.
+	askPageSettings();
 	try {
 		api.runtime
 			.sendMessage({ type: "CORNER_PROMPT_QUERY" })

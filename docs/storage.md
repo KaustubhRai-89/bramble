@@ -16,6 +16,23 @@ The **format is location-independent**: the exact same VLT1 bytes were previousl
 written to a File System Access file; only *where* they are stored changed. See
 `vault-format.md` for the layout.
 
+### Only the extension's own pages read it
+
+The background limits `chrome.storage.local` to trusted contexts each time it starts
+(`setAccessLevel`, `background/page-settings.ts`): the background and the extension's own pages,
+including the menu and the Username box framed in web pages. A page's content script gets neither
+the vault file nor the settings. It needs three values for what it draws there (the text size, the
+colours, and whether an identity has reached this device's autofill), so it asks the background for
+them with `PAGE_SETTINGS`, and the background pushes the same message to every tab when one changes.
+
+It asks before anything is drawn: in a top frame as the page loads, which wakes the background
+anyway for the save card, and in any other frame once it finds a field Bramble fills. A new value the
+content script needs goes through `PAGE_SETTINGS` too, never `storage.local`.
+
+`setAccessLevel` covers `storage.local` from Chrome and Edge 140 and Safari 27.2 (looked up
+2026-12-29). Older versions refuse the call, which is ignored, and Firefox has no such limit. The
+content script works the same way in all of them.
+
 ### Why not a real file (File System Access)
 
 Earlier builds stored the vault in a real file the user picked, via the File

@@ -3,7 +3,7 @@
 import { api } from "../platform-api";
 import { sendToOffscreen } from "./offscreen-client";
 import { getClipboardSeconds } from "./prefs";
-import { type MessageEnvelope, on } from "./router";
+import { extensionOnly, type MessageEnvelope, on } from "./router";
 
 export const CLIPBOARD_ALARM = "vault:clipboard-clear";
 
@@ -23,4 +23,4 @@ async function clipboardScheduleClear(): Promise<MessageEnvelope> {
 	return { ok: true, data: null };
 }
 
-on("CLIPBOARD_SCHEDULE_CLEAR", clipboardScheduleClear);
+on("CLIPBOARD_SCHEDULE_CLEAR", extensionOnly(clipboardScheduleClear));

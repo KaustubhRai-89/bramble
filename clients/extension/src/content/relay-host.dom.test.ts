@@ -15,7 +15,7 @@ vi.mock("./content-api", () => ({
 }));
 
 const EXT_ORIGIN = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
-vi.mock("./lifecycle", () => ({ onTeardown: vi.fn() }));
+vi.mock("./lifecycle", () => ({ onTeardown: vi.fn(), safeRequest: async () => undefined }));
 
 import { resetHostOffsetForTest } from "./host-offset";
 import { closeRelayHost, destroyRelayHost, hostedFrameForTest, showRelayHost } from "./relay-host";

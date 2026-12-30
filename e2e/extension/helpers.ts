@@ -998,7 +998,7 @@ export async function stopBackgroundWorker(page: Page): Promise<void> {
 
 /** Runs `expression` in the extension's content script world of `page`'s top frame, through
  *  CDP: the page's own script can't see that world, and neither can Playwright's evaluate. */
-async function inContentScript<T>(page: Page, expression: string): Promise<T> {
+export async function inContentScript<T>(page: Page, expression: string): Promise<T> {
 	const cdp = await page.context().newCDPSession(page);
 	try {
 		const contexts: {

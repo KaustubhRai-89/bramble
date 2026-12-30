@@ -14,7 +14,7 @@ import {
 import { extensionStorage } from "../storage";
 import { extensionTarget } from "../target";
 import { getAutoLockMinutes } from "./prefs";
-import { type MessageEnvelope, on } from "./router";
+import { extensionOnly, type MessageEnvelope, on } from "./router";
 import { splitRowId } from "./vault-rows";
 import { getActiveVaultId, openVaultIds, resolveActiveVaultId } from "./vek-store";
 import { armViewGrace } from "./view-lock";
@@ -343,7 +343,7 @@ async function restoreNormalBounds(win: chrome.windows.Window): Promise<void> {
 on("POPOUT_OPEN", popoutOpen);
 on("POPOUT_BOUNDS_CHANGED", popoutBoundsChanged);
 on("POPOUT_BOUNDS_SETTLED", popoutBoundsSettled);
-on("POPOUT_CONSUME_HANDOFF", popoutConsumeHandoff);
+on("POPOUT_CONSUME_HANDOFF", extensionOnly(popoutConsumeHandoff));
 // Only Firefox's pop-out reports its bounds, so Chrome needn't wake for every new window.
 if (extensionTarget === "firefox") {
 	api.windows.onCreated.addListener((win) => void restoreNormalBounds(win));

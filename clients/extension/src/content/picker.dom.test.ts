@@ -45,6 +45,7 @@ vi.mock("./lifecycle", () => ({
 	onTeardown: (cb: () => void) => {
 		teardown = cb;
 	},
+	safeRequest: async () => undefined,
 }));
 
 const { picker } = await import("./picker");
