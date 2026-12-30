@@ -266,6 +266,27 @@ A new `VaultRegistryProvider` sits above `VaultProvider` and owns the vault list
   Keystore key wrapping its session in `KeepUnlockedStore`, so it can't outlive the vault. The
   others' sessions stay.
 
+### Deleting from the list of vaults asks for no password
+
+Decided for #261. **Delete a vault** in the picker erases a closed vault
+once its name is typed (`deleteLockedVault`). Deleting from **Settings**, inside an open vault, asks
+for the master password or a security key; the picker doesn't, on purpose:
+
+- **It is for the vaults a password can't be asked for**: one that won't open, one whose password is
+  gone, and one deleted on another device that stays listed on this one. Before it, none of them
+  could be removed.
+- **Nothing it shows or opens is at stake.** The vault stays encrypted until it is gone, and no key
+  or entry is read. The vault on screen is refused while it is open.
+- **A password here would keep nobody out.** The file is in the browser profile or the app's own
+  storage, and whoever is at the device can remove the extension or the app, or clear its data, and
+  lose every vault at once.
+- **Nothing else fits in its place.** Each vault stands alone, so another vault's password should
+  have no say over this one, and the picker runs where there is no device check to ask for.
+
+What it does ask for is the vault's name, typed, so a stray click deletes nothing, and the dialog
+says it can't be undone. Only this device's copy goes: other devices and backups keep theirs, which
+is what brings back a vault deleted by mistake or by someone else.
+
 ## Switching from the header
 
 The open vault's name in the app header is a menu: every listed vault, the open one ticked,
