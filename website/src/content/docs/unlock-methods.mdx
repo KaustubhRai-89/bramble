@@ -54,6 +54,12 @@ keywords:
   - security key Linux udev
   - security key iPhone
   - security key Android
+  - security key on all devices
+  - security key other device
+  - this browser only
+  - this device only
+  - Remove from all devices
+  - Add again to use it on all your devices
   - YubiKey NFC
   - Lift your key, then hold it to the phone again
   - Hold the key still until it's done
@@ -110,7 +116,7 @@ Every vault has a master password, and it unlocks your vault on any device. Each
 | Security key | Chromium browsers, Firefox | iPhone (iOS 26.4 or later), Android | Mac, Linux, Windows |
 | Emergency code | Yes | Yes | Yes |
 
-All of them are under **Settings → Security**, and each is set up on one device at a time.
+All of them are under **Settings → Security**, and each is set up on one device at a time.<Since commit="7cd2c3aa"> A security key is the exception: add it once and it works on every device your vault syncs with.</Since>
 
 ## Master password
 
@@ -201,6 +207,14 @@ Name each key so you can tell them apart later. Add a second key as a spare. Eve
 In Firefox on a Mac, a security key needs macOS 26.4 or later. If Firefox says it didn't let Bramble register a key, open `about:addons`, choose Bramble, open **Permissions** and turn on **Access your data for all websites**. If your organization manages Firefox, its policy may block this.
 
 A key marked **PIN not used** unlocks with a touch alone. Add it again so it asks for its PIN, then remove the old one.<Since commit="73d53181"> A key marked **Older key** still works too. Choose **Add again** next to it for better protection: Bramble removes the old one once the new one is in.</Since>
+
+<Since commit="7cd2c3aa">
+A security key you add works on every device your vault syncs with, marked **all your devices**. Another device can use it once it has synced while unlocked, so unlock there with your master password first if the key isn't offered yet. **Added on** shows which device it came from. **Remove from all devices** removes it everywhere. A device where the key is the only way in keeps it, and says so, until you turn on a master password there. Up to 8 keys work everywhere. Any more stay on the device that added them.
+</Since>
+
+<Since commit="7cd2c3aa" on="chromium">
+A key you added in Chrome or another Chromium browser before this works only in that browser, marked **this browser only**. Choose **Add again to use it on all your devices** and tap the key twice: Bramble adds it again for every device, then removes the old one.
+</Since>
 
 In the desktop app, open **Settings → Security** and choose **Add** under **Security keys**. Enter the key's PIN under **Security key PIN**, choose **Add key** and touch the key. If Bramble asks you to touch it again, do: some keys, YubiKeys among them, need a second touch. Bramble only uses the PIN to add the key and never stores it. A key with no PIN yet asks you to choose one, and a key that's already added isn't added twice.
 
