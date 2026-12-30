@@ -904,23 +904,45 @@ option matches, **nothing is written**. A select holding a value it never offere
 placeholder to the form and shows the user no error, which is worse than leaving it alone.
 `input` and `change` are both dispatched, since a form's own validation listens for the latter.
 
-### Card and custom fills never write into a hidden field
+### Boxes nobody can see
 
-`fillCard` and `fillCustomFields` skip any field `isRendered` rejects. A form that
-hides a box has taken it out of the flow, and filling it anyway can put a secret
-somewhere the page never asked for one. The case that prompted the rule: the
-Semafone capture frame (see [field-detection.md](field-detection.md)) tokenises
-the PAN only, but keeps a `display:none` cvc box whose submit handler still
-appends `sf.req.card.securityCode` when it holds a value — so filling it would
-send a CVV in a request that was not collecting one. It also stops us feeding the
-`data-honeypot-field` inputs Shopify ships alongside its real card number, which
-carry genuine `cc-*` tokens and are visually hidden.
+What each writer does with a box the page keeps out of sight:
 
-`fillForm` is deliberately **not** subject to this. A two-step login can keep its
-password field in the DOM but hidden on the identifier step, and filling it there
-is the point: the value is waiting when step two renders. The exposure that
-motivates the card rule doesn't apply, because a login form isn't assembling a
-request out of boxes it has disabled.
+| writer | hidden (`display: none`, transparent, under 10 px) | off the page, or cut off | covered |
+| --- | --- | --- | --- |
+| identity (`identity-fill.ts`) | left alone | left alone | left alone |
+| custom fields (`fillCustomFields`) | left alone | left alone | filled |
+| card (`fillCard`) | left alone | **filled** | filled |
+| login (`fillForm`) | **filled** | filled | filled |
+| one-time code (`fillOtp`) | **filled** | filled | filled |
+
+"Off the page, or cut off" is `isInReach` (`in-reach.ts`): a box beside the page on either side or
+above it, in a collapsed panel, under a clip, or below a page or a panel that doesn't scroll. A box
+a person gets to by scrolling down counts as seen, in the page or in a panel, because address forms
+are long. "Covered" is `isCovered`: a hit test at the box's centre, as `anchorIsReachable` makes for
+the picker. A label for the box and a bar the box scrolls out from under (a header, a cookie notice)
+don't cover it. Where there is no hit test (jsdom) neither refuses on it.
+
+**Cards and custom fields skip a hidden box** because a form that hides one has taken it out of the
+flow, and filling it anyway can put a secret somewhere the page never asked for one. The case that
+prompted the rule: the Semafone capture frame (see [field-detection.md](field-detection.md))
+tokenises the PAN only, but keeps a `display:none` cvc box whose submit handler still appends
+`sf.req.card.securityCode` when it holds a value, so filling it would send a CVV in a request that
+was not collecting one. It also stops us feeding the `data-honeypot-field` inputs Shopify ships
+alongside its real card number, which carry genuine `cc-*` tokens and are visually hidden.
+
+**A card still goes into boxes parked off the page.** Shopify's card frame keeps the name, expiry and
+CVV there and reads them to hand the card to its other frames, so one pick has to fill them
+(`picker-relay.spec.ts`). A **custom field** has no such reason: it goes into the first box people see
+that matches its name, and into none if there is no such box. One covered by a consent notice is
+still filled, because a launch fills the login underneath it at the same moment.
+
+**A login and a lone code box are filled while hidden.** A two-step login can keep its password field
+or its code box in the DOM but hidden on the first step, and filling it there is the point: the
+value is waiting when the next step renders. A segmented code widget's hidden mirror is written for
+the reason above. The exposure that motivates the card rule doesn't apply, because a login form isn't
+assembling a request out of boxes it has disabled, and a login's values go only to the sites it is
+saved for.
 
 `autoFilledFields` carries the other half of the write policy. A value **we**
 wrote is off-limits to auto-fill (so a re-query can't re-clobber a field the user

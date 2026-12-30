@@ -11,12 +11,15 @@ import {
 } from "./helpers";
 
 // Custom field types end to end (docs/custom-fields.md): a Login ID, pasted recovery codes and a
-// Link, reordered from the keyboard, then a code marked used and the Login ID filled on a page.
+// Link, reordered from the keyboard, then a code marked used, and the Login ID and the Link filled on
+// a page, the Link in the box people see rather than the one parked beside the page.
 
 const LOGIN_PAGE = `<!doctype html><html><head><title>login</title></head><body>
 	<form>
 		<input id="user" name="username" type="text" autocomplete="username" />
 		<input id="pass" name="password" type="password" autocomplete="current-password" />
+		<input id="parked" name="site" type="text" style="position: absolute; left: 6000px" />
+		<input id="site" name="site" type="text" />
 		<button type="submit">Sign in</button>
 	</form>
 </body></html>`;
@@ -137,4 +140,6 @@ test("a login's Login ID, recovery codes and link, from the form to the page", a
 	await frame.locator("[data-entry-id]").click();
 	await expect(page.locator("#user")).toHaveValue("a@example.org");
 	await expect(page.locator("#pass")).toHaveValue("s3cr3t-pw-01");
+	await expect(page.locator("#site")).toHaveValue("aeinstein@example.org");
+	await expect(page.locator("#parked")).toHaveValue("");
 });

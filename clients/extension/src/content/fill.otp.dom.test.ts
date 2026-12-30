@@ -243,6 +243,17 @@ describe("fillOtp: a UniFi OS console's boxes", () => {
 	});
 });
 
+describe("fillOtp: a sign-in that keeps its code box hidden until the next step", () => {
+	it("leaves the code waiting in it", () => {
+		document.body.innerHTML =
+			'<form><input type="password" name="password"><div style="display: none">' +
+			'<input id="code" type="text" autocomplete="one-time-code"></div></form>';
+		invalidatePageFields();
+		expect(fillOtp("123456")).toBe(true);
+		expect(document.querySelector<HTMLInputElement>("#code")?.value).toBe("123456");
+	});
+});
+
 describe("fillOtp: cloudflare fixture", () => {
 	it("puts one digit in each box and the whole code in the mirror", () => {
 		loadFixture("cloudflare-2fa");
