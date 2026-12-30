@@ -30,4 +30,5 @@ Mover entradas entre cofres é mais confiável.
 - O Bramble agora avisa você antes de salvar uma senha para um servidor de backup em um endereço http://, que não é criptografado.
 - Ao desbloquear o Bramble, ele agora mostra a lista dos seus itens, e não a última tela ou busca de antes do bloqueio.
 - Se outra janela do Bramble ainda estiver salvando, uma tentativa de salvar agora avisa isso e mantém o que você digitou.
+- As chaves que desbloqueiam o Bramble (Touch ID, Windows Hello ou uma chave de segurança) têm melhor proteção. As mais antigas continuam funcionando. Para substituir uma, escolha Adicionar novamente em Configurações → Segurança.
 - Várias correções e melhorias na interface.

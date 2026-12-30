@@ -31,4 +31,5 @@ version: 1.50.0
 - Bramble vous avertit désormais avant d'enregistrer un mot de passe pour un serveur de sauvegarde à une adresse http://, qui n'est pas chiffrée.
 - Lorsque vous déverrouillez Bramble, il affiche désormais la liste de vos éléments, et non le dernier écran ou la dernière recherche d'avant son verrouillage.
 - Si une autre fenêtre Bramble est toujours en cours d'enregistrement, l'enregistrement signale désormais cette situation et conserve ce que vous avez saisi.
+- Les clés qui déverrouillent Bramble (Touch ID, Windows Hello ou une clé de sécurité) sont mieux protégées. Les plus anciennes fonctionnent toujours. Pour en remplacer une, choisissez « Ajouter à nouveau » dans Paramètres → Sécurité.
 - Diverses corrections et améliorations de l'interface.

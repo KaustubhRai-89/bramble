@@ -27,4 +27,5 @@ Abra um app direto do seu login.
 - Interromper a sincronização em um dispositivo agora solicita sua Senha Mestra.
 - O Bramble agora avisa você antes de salvar uma senha para um servidor de backup em um endereço http://, que não é criptografado.
 - Se o salvamento de uma nova chave de acesso no seu cofre falhar, o Bramble agora tentará novamente mais tarde em vez de perdê-la.
+- As chaves de segurança que desbloqueiam o Bramble estão mais protegidas. As mais antigas continuam funcionando. Para substituir uma, escolha “Adicionar novamente” em Configurações → Segurança.
 - Várias correções e melhorias na interface.

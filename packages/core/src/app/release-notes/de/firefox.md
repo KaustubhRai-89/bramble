@@ -31,4 +31,5 @@ version: 1.50.0
 - Bramble warnt Sie jetzt, bevor es ein Passwort für einen Backup-Server mit einer http://-Adresse speichert, die nicht verschlüsselt ist.
 - Wenn Sie Bramble entsperren, wird jetzt die Liste Ihrer Elemente angezeigt, nicht der letzte Bildschirm oder die letzte Suche von vor dem Sperren.
 - Wenn ein anderes Bramble-Fenster noch speichert, weist ein Speichervorgang jetzt darauf hin und behält Ihre Eingaben bei.
+- Schlüssel, die Bramble entsperren (Touch ID, Windows Hello oder ein Sicherheitsschlüssel), sind besser geschützt. Ältere funktionieren weiterhin. Um einen zu ersetzen, wählen Sie „Erneut hinzufügen“ in Einstellungen → Sicherheit.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

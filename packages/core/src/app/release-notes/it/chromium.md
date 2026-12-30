@@ -30,4 +30,5 @@ Lo spostamento di voci tra casseforti è più affidabile.
 - Bramble ora avverte prima di salvare una password per un server di backup a un indirizzo http://, che non è cifrato.
 - Quando sblocca Bramble, ora mostra l'elenco dei suoi elementi, non l'ultima schermata o ricerca precedente al blocco.
 - Se un'altra finestra di Bramble sta ancora salvando, ora un salvataggio lo indica e conserva ciò che ha digitato.
+- Le chiavi che sbloccano Bramble (Touch ID, Windows Hello o una chiave di sicurezza) sono protette meglio. Quelle più vecchie funzionano ancora. Per sostituirne una, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
 - Diverse correzioni e miglioramenti dell'interfaccia.

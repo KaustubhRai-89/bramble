@@ -27,4 +27,5 @@ Abra una aplicación directamente desde su inicio de sesión.
 - Detener la sincronización en un dispositivo ahora le pide su contraseña maestra.
 - Ahora Bramble le avisa antes de guardar una contraseña para un servidor de respaldo en una dirección http://, que no está cifrada.
 - Si guardar una nueva clave de acceso en su caja fuerte falla, Bramble ahora lo intenta de nuevo más tarde en lugar de perderla.
+- Las llaves de seguridad que desbloquean Bramble están mejor protegidas. Las anteriores siguen funcionando. Para sustituir una, elija Añadir de nuevo en Configuración → Seguridad.
 - Varias correcciones y mejoras de la interfaz.

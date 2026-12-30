@@ -31,4 +31,5 @@ version: 1.50.0
 - Ahora Bramble le avisa antes de guardar una contraseña para un servidor de respaldo en una dirección http://, que no está cifrada.
 - Cuando desbloquea Bramble, ahora muestra la lista de sus elementos, no la última pantalla o búsqueda de antes de que se bloqueara.
 - Si otra ventana de Bramble sigue guardando, ahora el guardado lo indica y conserva lo que haya escrito.
+- Las llaves que desbloquean Bramble (Touch ID, Windows Hello o una llave de seguridad) están mejor protegidas. Las anteriores siguen funcionando. Para sustituir una, elija Añadir de nuevo en Configuración → Seguridad.
 - Varias correcciones y mejoras de la interfaz.
