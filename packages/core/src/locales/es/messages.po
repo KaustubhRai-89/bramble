@@ -1738,6 +1738,10 @@ msgstr "Cactus"
 msgid "Cake"
 msgstr "Pastel"
 
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
+msgid "Can't confirm? Remove this device from another one instead."
+msgstr "¿No puede confirmarlo? En su lugar, elimine este dispositivo desde otro."
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Can't reach Bramble right now."
 msgstr "No se puede contactar con Bramble ahora mismo."
@@ -1782,6 +1786,7 @@ msgstr "No se puede usar {0}: {1}"
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
@@ -3681,6 +3686,18 @@ msgstr "Reloj de arena"
 #~ msgid "How will you unlock on this device?"
 #~ msgstr "¿Cómo desea desbloquear en este dispositivo?"
 
+#: packages/core/src/app/screens/Settings/components/AliasSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this API key."
+msgstr "http:// no está cifrado. Cualquier persona de la red puede leer esta clave API."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this password."
+msgstr "http:// no está cifrado. Cualquier persona de la red puede leer esta contraseña."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can see and change what is sent."
+msgstr "http:// no está cifrado. Cualquier persona de la red puede ver y modificar lo que se envía."
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Hyphen (-)"
 msgstr "Guion (-)"
@@ -3959,6 +3976,10 @@ msgstr "Sus credenciales se introdujeron en otra caja fuerte, por lo que esta no
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #~ msgid "Its light is blinking. Touch it to continue."
 #~ msgstr "Su luz parpadea. Tóquela para continuar."
+
+#: packages/core/src/app/screens/Settings/components/CombineResult.tsx
+msgid "Its mailbox wasn't brought over. It is still set up in the old vault."
+msgstr "Su buzón no se ha transferido. Sigue configurado en la caja fuerte anterior."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -6153,6 +6174,10 @@ msgstr "Guarde una copia .bramble cifrada de su caja fuerte."
 #~ msgid "Save an encrypted .bramble copy of your vault. It still needs your master password to open."
 #~ msgstr "Guarde una copia cifrada .bramble de su caja fuerte. Aún necesita su contraseña maestra para abrirla."
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "Save anyway"
+msgstr "Guardar de todos modos"
+
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 #~ msgid "Save as a new login"
 #~ msgstr "Guardar como nuevo inicio de sesión"
@@ -6865,7 +6890,7 @@ msgstr "Todavía se está guardando. Esto está tardando más de lo que debería
 msgid "Stop"
 msgstr "Detener"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing"
 msgstr "Dejar de sincronizar"
 
@@ -6873,7 +6898,7 @@ msgstr "Dejar de sincronizar"
 msgid "Stop syncing them"
 msgstr "Dejar de sincronizarlas"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing this device"
 msgstr "Dejar de sincronizar este dispositivo"
 
@@ -6902,7 +6927,7 @@ msgstr "Deteniendo…"
 #~ msgid "Stops syncing this device and keeps it offline-only. Your entries stay here; your other devices aren't affected."
 #~ msgstr "Detiene la sincronización de este dispositivo y lo mantiene solo para uso sin conexión. Sus entradas permanecen aquí; sus otros dispositivos no se ven afectados."
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stops syncing this device. Nothing is deleted."
 msgstr "Deja de sincronizar este dispositivo. No se elimina nada."
 
@@ -7858,6 +7883,10 @@ msgstr "Este archivo contenía {0} {noun}, pero ninguno coincidió con un format
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "This file is too large to import ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
 msgstr "Este archivo es demasiado grande para importar ({sizeMb} MB; máximo {MAX_IMPORT_FILE_MB} MB)."
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "This key file is too large ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
+msgstr "Este archivo de clave es demasiado grande ({sizeMb} MB; máx. {MAX_IMPORT_FILE_MB} MB)."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "This key has a PIN now. Enter it to add the key."

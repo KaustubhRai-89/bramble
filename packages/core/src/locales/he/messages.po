@@ -1354,6 +1354,10 @@ msgstr "קקטוס"
 msgid "Cake"
 msgstr "עוגה"
 
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
+msgid "Can't confirm? Remove this device from another one instead."
+msgstr "לא ניתן לאשר? במקום זאת, יש להסיר את המכשיר הזה באמצעות מכשיר אחר."
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Can't reach Bramble right now."
 msgstr "אין כרגע חיבור ל־Bramble."
@@ -1398,6 +1402,7 @@ msgstr "אי אפשר להשתמש ב־{0}: {1}"
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
@@ -3001,6 +3006,18 @@ msgstr "מארחים"
 msgid "Hourglass"
 msgstr "שעון חול"
 
+#: packages/core/src/app/screens/Settings/components/AliasSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this API key."
+msgstr "http:// אינו מוצפן. כל אחד ברשת יכול לקרוא את מפתח ה־API הזה."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this password."
+msgstr "http:// אינו מוצפן. כל אחד ברשת יכול לקרוא את הסיסמה הזו."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can see and change what is sent."
+msgstr "http:// אינו מוצפן. כל אחד ברשת יכול לראות ולשנות את מה שנשלח."
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Hyphen (-)"
 msgstr "מקף (-)"
@@ -3232,6 +3249,10 @@ msgstr "פרטי ההתחברות שלו הוזנו בכספת אחרת, ולכ�
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #~ msgid "Its light is blinking. Touch it to continue."
 #~ msgstr "הנורית שלו מהבהבת. יש לגעת בו כדי להמשיך."
+
+#: packages/core/src/app/screens/Settings/components/CombineResult.tsx
+msgid "Its mailbox wasn't brought over. It is still set up in the old vault."
+msgstr "תיבת הדואר שלו לא הובאה לכאן. היא עדיין מוגדרת בכספת הישנה."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -5010,6 +5031,10 @@ msgstr "שמירת כרטיס"
 msgid "Save an encrypted .bramble copy of your vault."
 msgstr "שמירת עותק .bramble מוצפן של הכספת."
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "Save anyway"
+msgstr "שמירה בכל זאת"
+
 #: packages/core/src/app/entry-modes/attachments.tsx
 msgid "Save attachment"
 msgstr "שמירת הקובץ המצורף"
@@ -5602,7 +5627,7 @@ msgstr "השמירה עדיין מתבצעת. זה לוקח יותר זמן מה
 msgid "Stop"
 msgstr "הפסקה"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing"
 msgstr "הפסקת הסנכרון"
 
@@ -5610,7 +5635,7 @@ msgstr "הפסקת הסנכרון"
 msgid "Stop syncing them"
 msgstr "הפסקת הסנכרון שלהן"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing this device"
 msgstr "הפסקת הסנכרון של המכשיר הזה"
 
@@ -5627,7 +5652,7 @@ msgstr "הפסקת השימוש בתיבת הדואר"
 msgid "Stopping…"
 msgstr "מפסיק…"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stops syncing this device. Nothing is deleted."
 msgstr "הסנכרון של המכשיר הזה נפסק. שום דבר לא נמחק."
 
@@ -6354,6 +6379,10 @@ msgstr "הקובץ הזה הכיל {0} {noun}, אך אף אחד מהם לא תא
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "This file is too large to import ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
 msgstr "הקובץ הזה גדול מדי לייבוא ({sizeMb} MB; המרבי הוא {MAX_IMPORT_FILE_MB} MB)."
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "This key file is too large ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
+msgstr "קובץ המפתח הזה גדול מדי ({sizeMb} MB; מקסימום {MAX_IMPORT_FILE_MB} MB)."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "This key has a PIN now. Enter it to add the key."

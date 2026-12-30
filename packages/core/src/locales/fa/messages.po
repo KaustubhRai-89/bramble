@@ -1354,6 +1354,10 @@ msgstr "کاکتوس"
 msgid "Cake"
 msgstr "کیک"
 
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
+msgid "Can't confirm? Remove this device from another one instead."
+msgstr "نمی‌توانید تأیید کنید؟ در عوض، این دستگاه را از دستگاه دیگری حذف کنید."
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Can't reach Bramble right now."
 msgstr "در حال حاضر نمی‌توان به Bramble دسترسی پیدا کرد."
@@ -1398,6 +1402,7 @@ msgstr "نمی‌توان از {0} استفاده کرد: {1}"
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
@@ -3001,6 +3006,18 @@ msgstr "میزبان‌ها"
 msgid "Hourglass"
 msgstr "ساعت شنی"
 
+#: packages/core/src/app/screens/Settings/components/AliasSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this API key."
+msgstr "http:// رمزگذاری نشده است. هر کسی روی شبکه می‌تواند این کلید API را بخواند."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this password."
+msgstr "http:// رمزگذاری نشده است. هر کسی روی شبکه می‌تواند این رمز عبور را بخواند."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can see and change what is sent."
+msgstr "http:// رمزگذاری نشده است. هر کسی روی شبکه می‌تواند آنچه ارسال می‌شود را ببیند و تغییر دهد."
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Hyphen (-)"
 msgstr "نیم‌خط (-)"
@@ -3232,6 +3249,10 @@ msgstr "اعتبارنامه آن در گاوصندوق دیگری وارد شد
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #~ msgid "Its light is blinking. Touch it to continue."
 #~ msgstr "چراغ آن چشمک می‌زند. برای ادامه، آن را لمس کنید."
+
+#: packages/core/src/app/screens/Settings/components/CombineResult.tsx
+msgid "Its mailbox wasn't brought over. It is still set up in the old vault."
+msgstr "صندوق پیام آن منتقل نشده است. هنوز در گاوصندوق قدیمی تنظیم شده است."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -5010,6 +5031,10 @@ msgstr "ذخیره کارت"
 msgid "Save an encrypted .bramble copy of your vault."
 msgstr "ذخیره یک نسخه .bramble رمزگذاری‌شده از گاوصندوق شما."
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "Save anyway"
+msgstr "ذخیره در هر حال"
+
 #: packages/core/src/app/entry-modes/attachments.tsx
 msgid "Save attachment"
 msgstr "ذخیره پیوست"
@@ -5602,7 +5627,7 @@ msgstr "هنوز در حال ذخیره است. این کار بیش از حد �
 msgid "Stop"
 msgstr "توقف"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing"
 msgstr "توقف همگام‌سازی"
 
@@ -5610,7 +5635,7 @@ msgstr "توقف همگام‌سازی"
 msgid "Stop syncing them"
 msgstr "توقف همگام‌سازی آن‌ها"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing this device"
 msgstr "توقف همگام‌سازی این دستگاه"
 
@@ -5627,7 +5652,7 @@ msgstr "توقف استفاده از صندوق پیام"
 msgid "Stopping…"
 msgstr "در حال توقف…"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stops syncing this device. Nothing is deleted."
 msgstr "همگام‌سازی این دستگاه را متوقف می‌کند. چیزی حذف نمی‌شود."
 
@@ -6354,6 +6379,10 @@ msgstr "این فایل {0} {noun} داشت، اما هیچ‌کدام با قا
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "This file is too large to import ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
 msgstr "این فایل برای درون‌ریزی بیش از حد بزرگ است ({sizeMb} مگابایت؛ حداکثر {MAX_IMPORT_FILE_MB} مگابایت)."
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "This key file is too large ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
+msgstr "این فایل کلید بیش از حد بزرگ است ({sizeMb} MB؛ حداکثر {MAX_IMPORT_FILE_MB} MB)."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "This key has a PIN now. Enter it to add the key."

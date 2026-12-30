@@ -1354,6 +1354,10 @@ msgstr "仙人掌"
 msgid "Cake"
 msgstr "蛋糕"
 
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
+msgid "Can't confirm? Remove this device from another one instead."
+msgstr "无法确认？请改为在另一台设备上移除此设备。"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Can't reach Bramble right now."
 msgstr "目前无法连接到 Bramble。"
@@ -1398,6 +1402,7 @@ msgstr "无法使用 {0}：{1}"
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
@@ -3001,6 +3006,18 @@ msgstr "主机"
 msgid "Hourglass"
 msgstr "沙漏"
 
+#: packages/core/src/app/screens/Settings/components/AliasSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this API key."
+msgstr "http:// 未加密。网络上的任何人都可以读取此 API 密钥。"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this password."
+msgstr "http:// 未加密。网络上的任何人都可以读取此密码。"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can see and change what is sent."
+msgstr "http:// 未加密。网络上的任何人都可以查看和修改发送的内容。"
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Hyphen (-)"
 msgstr "连字符（-）"
@@ -3232,6 +3249,10 @@ msgstr "其凭据是在另一个保险库中输入的，因此此保险库无法
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #~ msgid "Its light is blinking. Touch it to continue."
 #~ msgstr "指示灯正在闪烁。请触摸以继续。"
+
+#: packages/core/src/app/screens/Settings/components/CombineResult.tsx
+msgid "Its mailbox wasn't brought over. It is still set up in the old vault."
+msgstr "它的邮箱中转未被转移过来，仍在旧保险库中设置。"
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -5010,6 +5031,10 @@ msgstr "保存卡片"
 msgid "Save an encrypted .bramble copy of your vault."
 msgstr "保存一份加密的 .bramble 保险库副本。"
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "Save anyway"
+msgstr "仍然保存"
+
 #: packages/core/src/app/entry-modes/attachments.tsx
 msgid "Save attachment"
 msgstr "保存附件"
@@ -5602,7 +5627,7 @@ msgstr "仍在保存。所需时间比预期更长。"
 msgid "Stop"
 msgstr "停止"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing"
 msgstr "停止同步"
 
@@ -5610,7 +5635,7 @@ msgstr "停止同步"
 msgid "Stop syncing them"
 msgstr "停止同步它们"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing this device"
 msgstr "停止同步此设备"
 
@@ -5627,7 +5652,7 @@ msgstr "停止使用邮箱中转"
 msgid "Stopping…"
 msgstr "正在停止…"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stops syncing this device. Nothing is deleted."
 msgstr "停止同步此设备。不会删除任何内容。"
 
@@ -6354,6 +6379,10 @@ msgstr "此文件包含 {0} {noun}，但没有一个符合支持的格式。"
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "This file is too large to import ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
 msgstr "此文件过大，无法导入（{sizeMb} MB；上限 {MAX_IMPORT_FILE_MB} MB）。"
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "This key file is too large ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
+msgstr "此密钥文件过大（{sizeMb} MB；最大 {MAX_IMPORT_FILE_MB} MB）。"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "This key has a PIN now. Enter it to add the key."

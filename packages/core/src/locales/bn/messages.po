@@ -1734,6 +1734,10 @@ msgstr "ক্যাকটাস"
 msgid "Cake"
 msgstr "কেক"
 
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
+msgid "Can't confirm? Remove this device from another one instead."
+msgstr "নিশ্চিত করতে পারছেন না? পরিবর্তে অন্য একটি ডিভাইস থেকে এই ডিভাইসটি সরান।"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Can't reach Bramble right now."
 msgstr "Bramble-এ এখনই পৌঁছানো যাচ্ছে না।"
@@ -1778,6 +1782,7 @@ msgstr "{0} ব্যবহার করা যাবে না: {1}"
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
@@ -3681,6 +3686,18 @@ msgstr "বালুঘড়ি"
 #~ msgid "How will you unlock on this device?"
 #~ msgstr "How will you unlock on this device?"
 
+#: packages/core/src/app/screens/Settings/components/AliasSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this API key."
+msgstr "http:// এনক্রিপ্ট করা নয়। নেটওয়ার্কের যেকেউ এই API কি পড়তে পারে।"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this password."
+msgstr "http:// এনক্রিপ্ট করা নয়। নেটওয়ার্কের যেকেউ এই পাসওয়ার্ডটি পড়তে পারে।"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can see and change what is sent."
+msgstr "http:// এনক্রিপ্ট করা নয়। নেটওয়ার্কের যেকেউ পাঠানো তথ্য দেখতে ও পরিবর্তন করতে পারে।"
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Hyphen (-)"
 msgstr "হাইফেন (-)"
@@ -3959,6 +3976,10 @@ msgstr "এর লগইন তথ্য অন্য একটি ভল্ট�
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #~ msgid "Its light is blinking. Touch it to continue."
 #~ msgstr "এটির আলো মিটমিট করছে। চালিয়ে যেতে এটি স্পর্শ করুন।"
+
+#: packages/core/src/app/screens/Settings/components/CombineResult.tsx
+msgid "Its mailbox wasn't brought over. It is still set up in the old vault."
+msgstr "এর মেইলবক্স আনা যায়নি। এটি এখনও পুরনো ভল্টে সেট করা আছে।"
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -6153,6 +6174,10 @@ msgstr "আপনার ভল্টের একটি এনক্রিপ্
 #~ msgid "Save an encrypted .bramble copy of your vault. It still needs your master password to open."
 #~ msgstr "আপনার ভল্টের একটি এনক্রিপ্ট করা .bramble কপি সেভ করুন। এটি খুলতেও আপনার মাস্টার পাসওয়ার্ড লাগবে।"
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "Save anyway"
+msgstr "তবুও সংরক্ষণ করুন"
+
 #: packages/core/src/app/entry-modes/attachments.tsx
 msgid "Save attachment"
 msgstr "সংযুক্তি সেভ করুন"
@@ -6857,7 +6882,7 @@ msgstr "এখনো সেভ হচ্ছে। স্বাভাবিকে
 msgid "Stop"
 msgstr "থামান"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing"
 msgstr "সিঙ্ক বন্ধ করুন"
 
@@ -6865,7 +6890,7 @@ msgstr "সিঙ্ক বন্ধ করুন"
 msgid "Stop syncing them"
 msgstr "সেগুলোর সিঙ্ক বন্ধ করুন"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing this device"
 msgstr "এই ডিভাইসের সিঙ্ক বন্ধ করুন"
 
@@ -6894,7 +6919,7 @@ msgstr "বন্ধ হচ্ছে…"
 #~ msgid "Stops syncing this device and keeps it offline-only. Your entries stay here; your other devices aren't affected."
 #~ msgstr "এই ডিভাইসে সিঙ্ক বন্ধ করে শুধু অফলাইনে রাখে। আপনার এন্ট্রিগুলো এখানেই থাকবে; অন্য ডিভাইসে কোনো প্রভাব পড়বে না।"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stops syncing this device. Nothing is deleted."
 msgstr "এই ডিভাইসের সিঙ্কিং বন্ধ করে। কিছুই মুছে ফেলা হয় না।"
 
@@ -7854,6 +7879,10 @@ msgstr "এই ফাইলে {0}টি {noun} ছিল, কিন্তু �
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "This file is too large to import ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
 msgstr "ইমপোর্ট করার জন্য এই ফাইলটি খুব বড় ({sizeMb} MB; সর্বোচ্চ {MAX_IMPORT_FILE_MB} MB)।"
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "This key file is too large ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
+msgstr "এই কি ফাইলটি খুব বড় ({sizeMb} MB; সর্বোচ্চ {MAX_IMPORT_FILE_MB} MB)।"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "This key has a PIN now. Enter it to add the key."

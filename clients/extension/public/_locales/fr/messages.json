@@ -235,6 +235,10 @@
 		"message": "Codes à usage unique enregistrés",
 		"description": "One-time hint beside the in-field Bramble mark on a one-time-code field."
 	},
+	"otpNoCode": {
+		"message": "Aucun code 2FA",
+		"description": "Shown beside a login's username in the list under a one-time-code field, when that login has no 2FA code saved."
+	},
 	"hintGeneratedPassword": {
 		"message": "Un mot de passe fort est prêt",
 		"description": "One-time hint beside the in-field Bramble mark on a signup password field."

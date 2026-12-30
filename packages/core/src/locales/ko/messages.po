@@ -1638,6 +1638,10 @@ msgstr "선인장"
 msgid "Cake"
 msgstr "케이크"
 
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
+msgid "Can't confirm? Remove this device from another one instead."
+msgstr "확인할 수 없나요? 대신 다른 기기에서 이 기기를 제거하세요."
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Can't reach Bramble right now."
 msgstr "지금 Bramble에 연결할 수 없습니다."
@@ -1682,6 +1686,7 @@ msgstr "{0} 사용할 수 없습니다: {1}"
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
@@ -3509,6 +3514,18 @@ msgstr "호스트"
 msgid "Hourglass"
 msgstr "모래시계"
 
+#: packages/core/src/app/screens/Settings/components/AliasSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this API key."
+msgstr "http://는 암호화되지 않습니다. 같은 네트워크를 사용하는 사람이라면 누구든 이 API 키를 읽을 수 있습니다."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this password."
+msgstr "http://는 암호화되지 않습니다. 같은 네트워크를 사용하는 사람이라면 누구든 이 비밀번호를 읽을 수 있습니다."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can see and change what is sent."
+msgstr "http://는 암호화되지 않습니다. 같은 네트워크를 사용하는 사람이라면 누구든 전송되는 내용을 보고 변경할 수 있습니다."
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Hyphen (-)"
 msgstr "하이픈(-)"
@@ -3766,6 +3783,10 @@ msgstr "이 항목의 자격 증명은 다른 보관함에 입력되어 있어 �
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #~ msgid "Its light is blinking. Touch it to continue."
 #~ msgstr "표시등이 깜박입니다. 계속하려면 터치하십시오."
+
+#: packages/core/src/app/screens/Settings/components/CombineResult.tsx
+msgid "Its mailbox wasn't brought over. It is still set up in the old vault."
+msgstr "메일함이 이전되지 않았습니다. 여전히 예전 보관함에 설정되어 있습니다."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -5852,6 +5873,10 @@ msgstr "보관함의 암호화된 .bramble 사본을 저장합니다."
 #~ msgid "Save an encrypted .bramble copy of your vault. It still needs your master password to open."
 #~ msgstr "볼트의 암호화된 .bramble 사본을 저장합니다. 열려면 마스터 비밀번호가 여전히 필요합니다."
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "Save anyway"
+msgstr "그래도 저장"
+
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 #~ msgid "Save as a new login"
 #~ msgstr "새 로그인으로 저장"
@@ -6548,7 +6573,7 @@ msgstr "아직 저장 중입니다. 예상보다 오래 걸리고 있습니다."
 msgid "Stop"
 msgstr "중지"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing"
 msgstr "동기화 중지"
 
@@ -6556,7 +6581,7 @@ msgstr "동기화 중지"
 msgid "Stop syncing them"
 msgstr "동기화 중지"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing this device"
 msgstr "이 기기 동기화 중지"
 
@@ -6585,7 +6610,7 @@ msgstr "중지 중…"
 #~ msgid "Stops syncing this device and keeps it offline-only. Your entries stay here; your other devices aren't affected."
 #~ msgstr "이 기기의 동기화를 중지하고 오프라인 전용으로 유지합니다. 항목은 이 기기에 그대로 남으며 다른 기기에는 영향을 주지 않습니다."
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stops syncing this device. Nothing is deleted."
 msgstr "이 기기의 동기화를 중지합니다. 삭제되는 항목은 없습니다."
 
@@ -7477,6 +7502,10 @@ msgstr "이 파일에는 {0} {noun}이(가) 들어 있었지만 지원되는 형
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "This file is too large to import ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
 msgstr "이 파일은 너무 커서 가져올 수 없습니다({sizeMb}MB, 최대 {MAX_IMPORT_FILE_MB}MB)."
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "This key file is too large ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
+msgstr "이 키 파일이 너무 큽니다({sizeMb} MB; 최대 {MAX_IMPORT_FILE_MB} MB)."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "This key has a PIN now. Enter it to add the key."

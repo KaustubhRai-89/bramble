@@ -1354,6 +1354,10 @@ msgstr "Кактус"
 msgid "Cake"
 msgstr "Торт"
 
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
+msgid "Can't confirm? Remove this device from another one instead."
+msgstr "Не удаётся подтвердить? Вместо этого удалите это устройство на другом устройстве."
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Can't reach Bramble right now."
 msgstr "Сейчас не удаётся связаться с Bramble."
@@ -1398,6 +1402,7 @@ msgstr "Не удаётся использовать {0}: {1}"
 #: packages/core/src/app/screens/Settings/components/RecoveryCodeSection.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
@@ -3001,6 +3006,18 @@ msgstr "Хосты"
 msgid "Hourglass"
 msgstr "Песочные часы"
 
+#: packages/core/src/app/screens/Settings/components/AliasSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this API key."
+msgstr "http:// не шифруется. Любой в сети может прочитать этот API-ключ."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can read this password."
+msgstr "http:// не шифруется. Любой в сети может прочитать этот пароль."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "http:// isn't encrypted. Anyone on the network can see and change what is sent."
+msgstr "http:// не шифруется. Любой в сети может видеть и изменять отправляемые данные."
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Hyphen (-)"
 msgstr "Дефис (-)"
@@ -3232,6 +3249,10 @@ msgstr "Учётные данные были введены в другом хр
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #~ msgid "Its light is blinking. Touch it to continue."
 #~ msgstr "Индикатор мигает. Коснитесь его, чтобы продолжить."
+
+#: packages/core/src/app/screens/Settings/components/CombineResult.tsx
+msgid "Its mailbox wasn't brought over. It is still set up in the old vault."
+msgstr "Почтовый ящик не был перенесён. Он по-прежнему настроен в старом хранилище."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Its password is different from the version shown."
@@ -5010,6 +5031,10 @@ msgstr "Сохранить карту"
 msgid "Save an encrypted .bramble copy of your vault."
 msgstr "Сохранить зашифрованную копию вашего хранилища в формате .bramble."
 
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "Save anyway"
+msgstr "Всё равно сохранить"
+
 #: packages/core/src/app/entry-modes/attachments.tsx
 msgid "Save attachment"
 msgstr "Сохранить вложение"
@@ -5602,7 +5627,7 @@ msgstr "Всё ещё идёт сохранение. Это занимает б�
 msgid "Stop"
 msgstr "Остановить"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing"
 msgstr "Прекратить синхронизацию"
 
@@ -5610,7 +5635,7 @@ msgstr "Прекратить синхронизацию"
 msgid "Stop syncing them"
 msgstr "Прекратить их синхронизацию"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stop syncing this device"
 msgstr "Прекратить синхронизацию этого устройства"
 
@@ -5627,7 +5652,7 @@ msgstr "Прекратить использование почтового ящ�
 msgid "Stopping…"
 msgstr "Остановка…"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/StopSyncing.tsx
 msgid "Stops syncing this device. Nothing is deleted."
 msgstr "Синхронизация этого устройства прекратится. Ничего не будет удалено."
 
@@ -6354,6 +6379,10 @@ msgstr "В этом файле было {0} {noun}, но ни одна не со
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "This file is too large to import ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
 msgstr "Этот файл слишком большой для импорта ({sizeMb} МБ; максимум {MAX_IMPORT_FILE_MB} МБ)."
+
+#: packages/core/src/app/screens/Import/ImportShell.tsx
+msgid "This key file is too large ({sizeMb} MB; max {MAX_IMPORT_FILE_MB} MB)."
+msgstr "Этот файл ключа слишком большой ({sizeMb} МБ; максимум {MAX_IMPORT_FILE_MB} МБ)."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "This key has a PIN now. Enter it to add the key."
