@@ -59,7 +59,7 @@ keywords:
   - New login
   - Bramble icon
   - icon in the field
-updatedDate: 2026-12-19
+updatedDate: 2026-12-29
 ---
 
 The Bramble browser extension fills logins, 2FA codes and payment cards on web pages. Nothing goes into a page until you pick an entry.
@@ -95,11 +95,11 @@ Click a card field at checkout. Bramble lists all your cards, on any site.
 
 - Bramble offers cards when it sees two of card number, expiry and security code together, or a field the site marks as a card field.
 - Some checkouts put each box in its own frame. After you fill one box, the card you used is marked **Used here** at the top of the list in the next box.
-- Bramble never fills a card field the page hides.
+- Bramble doesn't fill a card field the page hides, but it can't always tell when a page has moved one out of sight.
 
 ## Custom fields
 
-When you fill a login or card, its **Custom fields** go into page fields with a matching name, such as "Postal code". Bramble never puts a custom field into a password or email field. A login's **Login ID** goes in the username box instead of its username, and recovery codes are never filled. See [Custom fields](/docs/custom-fields).
+When you fill a login or card, its **Custom fields** go into page fields with a matching name<Since commit="f6249129" on="chromium firefox"> that you can see or scroll to</Since>, such as "Postal code". Bramble never puts a custom field into a password or email field. A login's **Login ID** goes in the username box instead of its username, and recovery codes are never filled. See [Custom fields](/docs/custom-fields).
 
 ## Create a password on a sign-up form
 

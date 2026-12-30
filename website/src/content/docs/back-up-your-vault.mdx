@@ -58,7 +58,7 @@ keywords:
   - Use this account
   - wrong Google account
   - Couldn't tell which account signed in
-updatedDate: 2026-12-15
+updatedDate: 2026-12-29
 ---
 
 Sync keeps your devices in step, but it isn't a backup: delete an entry and it's gone from every device. A backup is a copy you can go back to.
@@ -105,6 +105,8 @@ iCloud Drive and Proton Drive aren't built in. [Save a backup file](#save-a-back
 <Callout type="tip" title="Limit what Bramble can reach">
 For S3, make a key for that one bucket that can upload and list, but not delete. A WebDAV app password reaches every file in the account, so a separate account just for backups is safest.
 </Callout>
+
+Use a server address that starts with `https://` if you can. With `http://`, anyone on the same network can read your WebDAV password<Since commit="a55cf478">, so Bramble asks before saving one</Since>.
 
 Each vault has its own destinations and its own folder.
 
