@@ -85,6 +85,17 @@ pub(crate) fn can_self_update() -> bool {
     !cfg!(target_os = "linux") || std::env::var_os("APPIMAGE").is_some()
 }
 
+/// What a debug build's windows may call beyond capabilities/, which a release keeps to: the
+/// devtools shortcut Tauri adds to one, and whether the vault window is on screen, which
+/// e2e/desktop-link asks.
+#[cfg(debug_assertions)]
+fn debug_capability() -> tauri::ipc::CapabilityBuilder {
+    tauri::ipc::CapabilityBuilder::new("debug")
+        .windows([lifetime::MAIN, spotlight::LABEL])
+        .permission("core:webview:allow-internal-toggle-devtools")
+        .permission("core:window:allow-is-visible")
+}
+
 #[tauri::command]
 fn self_updatable() -> bool {
     can_self_update()
@@ -178,6 +189,8 @@ pub fn run() {
 
     builder
         .setup(|app| {
+            #[cfg(debug_assertions)]
+            app.add_capability(debug_capability())?;
             // The window is visible from creation and a login launch hides it again, rather than
             // the other way round. Creating it hidden and showing it later is tidier and cost a
             // working close button: on Wayland, GTK draws the decorations itself, and a surface

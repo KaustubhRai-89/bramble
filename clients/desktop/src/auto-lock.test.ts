@@ -17,7 +17,8 @@ vi.mock("@tauri-apps/api/event", () => ({
 	},
 }));
 
-const { reportActivity, startAutoLock } = await import("./auto-lock");
+const { reportActivity } = await import("./activity");
+const { startAutoLock } = await import("./auto-lock");
 /** An event as the user's input makes it; one a script dispatches isn't trusted. */
 const input = (type: string) =>
 	Object.defineProperty(new Event(type), "isTrusted", { value: true });

@@ -87,7 +87,11 @@ own WebRTC, the browser link, and the whole release and packaging story below.
   window gets all of them, through a `main-window` set build.rs generates, so a new command
   needs no edit there. The spotlight panel gets only the ones it calls: one it starts calling
   needs its `allow-` permission in `capabilities/spotlight.json`, which `src/capabilities.test.ts`
-  and `src-tauri/src/window_permissions.rs` check.
+  and `src-tauri/src/window_permissions.rs` check. Tauri's own and the plugins' commands are
+  granted one by one, never by a `default` set: the vault window gets the ones its code calls, the
+  panel none. The panel can't listen to events either, since a listener gets every one whoever it
+  was sent to: the shell tells it it opened with a line of script (`ANNOUNCE_SHOWN`). A debug build
+  adds two for development (`debug_capability` in lib.rs).
 - **The browser link works end to end.** Verified in Vivaldi through both UIs: the desktop
   app shows a code, the extension takes it, and `Test` then reconnects over KK with no code.
   (The code has since given way to an emoji link: see desktop-link-onboarding.md.)
@@ -182,10 +186,9 @@ that is simply not doing what you expected.
 
 **Debugging note.** `console.log` from the webview does not reach the `tauri dev` terminal,
 and both `osascript` and Quartz window queries need Accessibility permission the terminal will
-not have. The way to get diagnostics out is `@tauri-apps/plugin-log` (the Rust half is already
-registered for debug builds) plus `"log:default"` in `capabilities/default.json`; `info()` then
-prints to the dev terminal. Worth re-adding for the duration of a debugging session and
-removing afterwards.
+not have. The way to get diagnostics out is `@tauri-apps/plugin-log`: the vault window's console
+already goes through it (`log-forward.ts`). The panel would need `"log:allow-log"` in
+`capabilities/spotlight.json` for the duration of a debugging session.
 
 ## Why Tauri, and why the mobile Tauri rejection does not transfer
 

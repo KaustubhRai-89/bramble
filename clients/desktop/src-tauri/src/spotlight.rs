@@ -42,8 +42,9 @@ const MAX_HEIGHT: f64 = 560.0;
 /// Must match the window label in tauri.conf.json.
 pub const LABEL: &str = "spotlight";
 
-/// Sent to the panel each time it opens, so it starts with an empty field and focus in it.
-const SHOWN_EVENT: &str = "spotlight://shown";
+/// Run in the panel each time it opens, so it starts with an empty field and focus in it. A DOM
+/// event of the page's own: the panel may not listen to Tauri's, which reach every listener.
+const ANNOUNCE_SHOWN: &str = r#"window.dispatchEvent(new Event("bramble:panel-shown"))"#;
 
 /// Toggled with Cmd+Shift+Space on macOS, Ctrl+Shift+Space elsewhere. Deliberately not
 /// Cmd+Space, which is Spotlight's; this is the binding 1Password's quick access uses.
@@ -209,7 +210,7 @@ pub fn toggle(app: &AppHandle) {
     let _ = window.set_focus();
     // Told rather than left to the webview's focus event, which did not fire again after Cmd+O
     // raised the vault window from the panel: the next open kept the old search.
-    let _ = app.emit_to(LABEL, SHOWN_EVENT, ());
+    let _ = window.eval(ANNOUNCE_SHOWN);
 }
 
 /// Place the panel on the display the user is actually looking at, a little above centre.

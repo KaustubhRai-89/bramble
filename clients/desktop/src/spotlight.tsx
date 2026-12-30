@@ -8,11 +8,10 @@ import { showLastTint } from "@core/app/tint";
 import { cardSite } from "@core/entry-icons/builtin";
 import { vaultColorClass } from "@core/vault/vault-colors";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { ArrowDown, ArrowUp, CornerDownLeft, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { reportActivity } from "./auto-lock";
+import { reportActivity } from "./activity";
 import "./styles/index.css";
 import "./styles/spotlight.css";
 
@@ -124,8 +123,9 @@ const entryOf = ({ vaultId, id }: Match) => ({ vaultId, id });
 const resultSite = (match: Match) =>
 	match.site ?? (match.brand ? cardSite({ brand: match.brand, number: "" }) : undefined);
 
-/** The shell sends this each time the panel opens (src-tauri/src/spotlight.rs). */
-const SHOWN_EVENT = "spotlight://shown";
+/** The shell dispatches this on the page each time the panel opens (src-tauri/src/spotlight.rs).
+ * Not one of Tauri's events: a window allowed to listen to those gets all of them. */
+const SHOWN_EVENT = "bramble:panel-shown";
 
 /** Enough to fill the panel without turning it into a vault browser. */
 const MAX_RESULTS = 8;
@@ -362,11 +362,11 @@ function Spotlight() {
 		};
 		// The window can turn key after the opening was announced; the field takes focus then too.
 		const onFocus = () => input.current?.focus();
-		const stop = listen(SHOWN_EVENT, onShown);
+		window.addEventListener(SHOWN_EVENT, onShown);
 		window.addEventListener("focus", onFocus);
 		onShown();
 		return () => {
-			void stop.then((off) => off());
+			window.removeEventListener(SHOWN_EVENT, onShown);
 			window.removeEventListener("focus", onFocus);
 		};
 	}, []);
