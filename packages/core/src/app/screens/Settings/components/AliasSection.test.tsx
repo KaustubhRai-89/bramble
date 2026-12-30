@@ -178,6 +178,30 @@ describe("AliasSection persistence", () => {
 		vi.unstubAllGlobals();
 	});
 
+	// Nothing on this screen shows a server for Fastmail, so one in the synced config isn't used.
+	it("checks a Fastmail token at Fastmail, whatever server the synced config names", async () => {
+		const asked: string[] = [];
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (url: string | URL) => {
+				asked.push(new URL(url).host);
+				return new Response("{}", { status: 401 });
+			}),
+		);
+		mount(
+			stored({
+				provider: "fastmail",
+				options: {},
+				apiKey: "fmu1-stored",
+				baseUrl: "https://alias.example.com",
+			}),
+		);
+		await waitFor(() => expect(providerSelect().value).toBe("fastmail"));
+		fireEvent.click(screen.getByRole("button", { name: /check key/i }));
+		await waitFor(() => expect(asked).toEqual(["api.fastmail.com"]));
+		vi.unstubAllGlobals();
+	});
+
 	// A key belongs to the provider it was typed for. Carrying it across a switch meant the next
 	// "Check key" sent one provider's secret in an Authorization header to another provider's
 	// server, and the next blur saved it as that provider's key. Found testing DuckDuckGo: a

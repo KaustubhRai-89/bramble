@@ -10,6 +10,7 @@ import {
 	describeProvider,
 	isAliasConfig,
 	missingRequiredFields,
+	serverOf,
 } from "../aliases";
 import { usePlatform } from "../context/PlatformContext";
 import { syncKeyFor } from "../sync/sync-keys";
@@ -127,7 +128,7 @@ export function useAliasProvider() {
 			if (needsKey && !apiKey) throw new AliasError("config", "Enter your API key.");
 			const next: AliasConfig = {
 				provider: input.provider,
-				baseUrl: input.baseUrl || undefined,
+				baseUrl: serverOf(input.provider, input.baseUrl),
 				options: input.options,
 				...(apiKey ? { apiKey } : {}),
 			};

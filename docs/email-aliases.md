@@ -621,7 +621,8 @@ would be ceremony, not consent. What is owed instead:
 
 - The settings copy names the exact host that will be contacted, including the
   self-hosted case where the user named it themselves. A plain `http://` server that isn't this
-  device gets a warning beside it, since the key goes out in every request.
+  device gets a warning beside it, since the key goes out in every request. A provider without a
+  server field is always asked at its own server, whatever address the synced config holds.
 - Another provider starts with no server address, as it does with no key: the key typed next would
   go to the server left over from the last one.
 - The website privacy policy gains this egress alongside HIBP.
