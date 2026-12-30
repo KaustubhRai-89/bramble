@@ -32,6 +32,10 @@ mod webauthn_bindings;
 
 const STATUS_EVENT: &str = "security-key-status";
 
+/// The one relying party a key is asked for: `UNLOCK_RP_ID` in @core's vault/reserved-rp.ts, which
+/// every key this app adds or reads is under.
+const UNLOCK_RP_ID: &str = "bramble.sh";
+
 /// How long a ceremony waits for the key: about what the browsers give a WebAuthn prompt.
 #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
 const TIMEOUT_MS: u64 = 120_000;
@@ -194,6 +198,17 @@ fn decode(b64: &str) -> Result<Vec<u8>, KeyError> {
         .map_err(|_| KeyError::new("Internal", "Malformed security key request."))
 }
 
+/// `rp_id`, refused unless it is Bramble's own.
+fn unlock_rp_id(rp_id: String) -> Result<String, KeyError> {
+    if rp_id != UNLOCK_RP_ID {
+        return Err(KeyError::new(
+            "Internal",
+            "Security keys here only unlock Bramble.",
+        ));
+    }
+    Ok(rp_id)
+}
+
 fn secret_pin(pin: Option<String>) -> Option<Zeroizing<String>> {
     pin.map(Zeroizing::new)
 }
@@ -280,6 +295,51 @@ pub async fn security_key_present() -> bool {
     false
 }
 
+fn create_req(
+    rp_id: String,
+    user_name: String,
+    user_id_b64: String,
+    salt_b64: String,
+    pin: Option<String>,
+    new_pin: Option<String>,
+    exclude_b64: Option<Vec<String>>,
+) -> Result<CreateReq, KeyError> {
+    let (pin, new_pin) = (secret_pin(pin), secret_pin(new_pin));
+    Ok(CreateReq {
+        rp_id: unlock_rp_id(rp_id)?,
+        user_name,
+        user_id: decode(&user_id_b64)?,
+        salt: decode(&salt_b64)?,
+        pin,
+        new_pin,
+        exclude: exclude_b64
+            .unwrap_or_default()
+            .iter()
+            .map(|id| decode(id))
+            .collect::<Result<_, _>>()?,
+    })
+}
+
+fn get_req(
+    rp_id: String,
+    allow: Vec<AllowIn>,
+    salt_b64: String,
+    user_verification: String,
+    pin: Option<String>,
+) -> Result<GetReq, KeyError> {
+    let pin = secret_pin(pin);
+    Ok(GetReq {
+        rp_id: unlock_rp_id(rp_id)?,
+        allow: allow
+            .iter()
+            .map(|a| Ok((decode(&a.credential_id_b64)?, decode(&a.salt_b64)?)))
+            .collect::<Result<_, KeyError>>()?,
+        salt: decode(&salt_b64)?,
+        user_verification,
+        pin,
+    })
+}
+
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn security_key_create(
@@ -292,19 +352,15 @@ pub async fn security_key_create(
     new_pin: Option<String>,
     exclude_b64: Option<Vec<String>>,
 ) -> Result<CreateOut, KeyError> {
-    let req = CreateReq {
+    let req = create_req(
         rp_id,
         user_name,
-        user_id: decode(&user_id_b64)?,
-        salt: decode(&salt_b64)?,
-        pin: secret_pin(pin),
-        new_pin: secret_pin(new_pin),
-        exclude: exclude_b64
-            .unwrap_or_default()
-            .iter()
-            .map(|id| decode(id))
-            .collect::<Result<_, _>>()?,
-    };
+        user_id_b64,
+        salt_b64,
+        pin,
+        new_pin,
+        exclude_b64,
+    )?;
     let cx = Context::of(app);
     run_blocking(move || create_here(cx, req)).await
 }
@@ -318,18 +374,7 @@ pub async fn security_key_get(
     user_verification: String,
     pin: Option<String>,
 ) -> Result<GetOut, KeyError> {
-    let pin = secret_pin(pin);
-    let allow = allow
-        .iter()
-        .map(|a| Ok((decode(&a.credential_id_b64)?, decode(&a.salt_b64)?)))
-        .collect::<Result<Vec<_>, KeyError>>()?;
-    let req = GetReq {
-        rp_id,
-        allow,
-        salt: decode(&salt_b64)?,
-        user_verification,
-        pin,
-    };
+    let req = get_req(rp_id, allow, salt_b64, user_verification, pin)?;
     let cx = Context::of(app);
     run_blocking(move || get_here(cx, req)).await
 }
@@ -439,6 +484,42 @@ mod tests {
             serde_json::json!({ "state": "choose" })
         );
         assert_eq!(json(Status::Done), serde_json::json!({ "state": "done" }));
+    }
+
+    #[test]
+    fn a_key_is_asked_only_for_brambles_own_rp_id() {
+        let create = |rp_id: &str| {
+            let b64 = || B64.encode([1, 2]);
+            create_req(rp_id.into(), "Key".into(), b64(), b64(), None, None, None)
+                .map(|req| req.rp_id)
+                .map_err(|e| e.code)
+        };
+        let get = |rp_id: &str| {
+            get_req(
+                rp_id.into(),
+                Vec::new(),
+                B64.encode([1, 2]),
+                "required".into(),
+                None,
+            )
+            .map(|req| req.rp_id)
+            .map_err(|e| e.code)
+        };
+        assert_eq!(create("bramble.sh"), Ok("bramble.sh".into()));
+        assert_eq!(get("bramble.sh"), Ok("bramble.sh".into()));
+        for other in [
+            "example.com",
+            "www.bramble.sh",
+            "bramble.sh.",
+            "BRAMBLE.SH",
+            "",
+        ] {
+            assert_eq!(create(other), Err("Internal"), "create for {other:?}");
+            assert_eq!(get(other), Err("Internal"), "get for {other:?}");
+        }
+        // Core asks for its own copy of the id.
+        let core = include_str!("../../../../../packages/core/src/vault/reserved-rp.ts");
+        assert!(core.contains(&format!("UNLOCK_RP_ID = \"{UNLOCK_RP_ID}\"")));
     }
 
     #[test]
