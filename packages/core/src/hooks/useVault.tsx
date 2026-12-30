@@ -475,6 +475,7 @@ import type { VaultColor } from "../vault/vault-colors";
 import { displayLabel } from "../vault/vault-registry";
 import { visibleEntries } from "../vault/visible";
 import {
+	allowKey,
 	createPrfCredential,
 	getPrfSecretAcrossRpIds,
 	rpIdFor,
@@ -1903,17 +1904,18 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			// vault cost this one an extra prompt. `storedLabels` comes from readKeyLabels.
 			const answered =
 				(await storage.getMeta<Record<string, string>>(WEBAUTHN_KEY_RP_IDS_PREF)) ?? {};
-			const rpIds = slots.map((s) => {
+			const keys = slots.map((s) => {
 				const id = bytesToBase64(s.slotId);
-				const rpId = slotRpId(storedLabels[id]);
-				return rpId === null && id in answered ? answered[id] || undefined : rpId;
+				const key = allowKey(s, storedLabels[id]);
+				if (key.rpId === null && id in answered) key.rpId = answered[id] || undefined;
+				return key;
 			});
 
 			// Slots carry their salts, so whichever key is tapped answers with its own: one prompt.
 			const attempt = await getPrfSecretAcrossRpIds(
-				slots,
-				slots[0]!.salt,
-				unlockRpIdOrder(rpIds),
+				keys,
+				keys[0]!.salt,
+				unlockRpIdOrder(keys.map((k) => k.rpId)),
 				userVerification,
 				pin,
 			);
@@ -2019,7 +2021,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				// The repair above asks it alone too.
 				if (!repairable && slots.length < 2) throw e;
 				const retry = await getPrfSecretAcrossRpIds(
-					[used],
+					[allowKey(used, label)],
 					used.salt,
 					[attempt.rpId],
 					repairable ? "discouraged" : userVerification,
@@ -2134,15 +2136,24 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			if (!takesLoneKeys(before)) throw refuse("needs-update");
 			// The keys this vault already has: one of them is refused rather than added twice. Not the
 			// one being added again, which may be under the same rpID (a key read without its PIN).
-			const exclude = findWebauthnSlots(before)
-				.filter((slot) => bytesToBase64(slot.slotId) !== replaces)
-				.map((slot) => slot.credentialId);
+			const others = findWebauthnSlots(before).filter(
+				(slot) => bytesToBase64(slot.slotId) !== replaces,
+			);
+			const exclude = others.map((slot) => slot.credentialId);
+			// The salt they use, so one prompt can ask for all of them (askOrder): that of a key under
+			// today's rpID first, or two older keys added again one by one would never share one.
+			const keyLabels = await readKeyLabels();
+			const today = rpIdFor(kind);
+			const shares =
+				others.find((slot) => slotRpId(keyLabels[bytesToBase64(slot.slotId)]) === today) ??
+				others[0];
 			const { credentialId, salt, hmacSecret, synced, uv, roaming } = await createPrfCredential(
 				label,
 				{
 					kind,
 					...opts,
 					exclude,
+					salt: shares?.salt,
 				},
 			);
 
@@ -2170,7 +2181,6 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			}, saveWait);
 
 			const labels = { ...latestRef.current.webauthnKeyLabels };
-			const rpId = rpIdFor(kind);
 			labels[slotIdB64] = {
 				label: label.trim() || (kind === "platform" ? "This device" : "Security key"),
 				addedAt: Date.now(),
@@ -2178,7 +2188,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				synced,
 				uv,
 				roaming,
-				...(rpId ? { rpId } : {}),
+				...(today ? { rpId: today } : {}),
 			};
 			await storage.setMeta(WEBAUTHN_KEY_LABELS_PREF, labels);
 
@@ -2186,7 +2196,17 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			// once this refresh shows it.
 			await refreshSlotMetadata();
 		},
-		[crypto, readDecodedBlob, storage, refreshSlotMetadata, reauthorize, t, refuse, saveWait],
+		[
+			crypto,
+			readDecodedBlob,
+			readKeyLabels,
+			storage,
+			refreshSlotMetadata,
+			reauthorize,
+			t,
+			refuse,
+			saveWait,
+		],
 	);
 
 	/** Remove a security-key slot and its stored label. A key that travels is removed on every

@@ -546,6 +546,49 @@ describe("adding a key again", () => {
 	});
 });
 
+describe("the salt a new key is added with", () => {
+	const NEWER = key(0x40);
+	async function saltFor(
+		slots: WebauthnSlot[],
+		labels: Record<string, StoredKeyLabel>,
+		replaces?: string,
+	) {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		const create = vi.fn(async (_: { salt: Uint8Array }) => ({
+			rawId: new Uint8Array([9]),
+			prfFirst: fill(32, 1),
+			uv: true,
+			synced: false,
+		}));
+		installKey({ create });
+		const d = device({ slots: [passwordSlot(), ...slots], labels });
+		const vault = await open(d);
+		await act(() =>
+			vault.actions().registerWebauthnKey("Spare", "securityKey", MASTER, { replaces }),
+		);
+		return create.mock.calls[0]![0].salt;
+	}
+
+	it("is the one its newer keys share, not an older key's", async () => {
+		const salt = await saltFor([KEY, NEWER], {
+			[id(KEY)]: travelling({ rpId: OLD_UNLOCK_RP_ID }),
+			[id(NEWER)]: travelling(),
+		});
+		expect(salt).toEqual(NEWER.salt);
+	});
+
+	it("is the other key's when one of two older keys is added again, so both end up with it", async () => {
+		const older = travelling({ rpId: OLD_UNLOCK_RP_ID });
+		const labels = { [id(KEY)]: older, [id(NEWER)]: older };
+		expect(await saltFor([KEY, NEWER], labels, id(KEY))).toEqual(NEWER.salt);
+	});
+
+	it("is new for a vault's first key", async () => {
+		expect(await saltFor([], {})).toHaveLength(LEN_HMAC_SECRET_SALT);
+		expect(await saltFor([KEY], { [id(KEY)]: travelling() }, id(KEY))).not.toEqual(KEY.salt);
+	});
+});
+
 describe("removing a key this device hasn't published yet", () => {
 	it("records a removal, so the publish under way doesn't bring it back", async () => {
 		setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });

@@ -310,6 +310,24 @@ whichever key the user taps answers with the right secret on the first prompt.
 The tapped slot is identified by matching the response `rawId` against the
 stored `credentialId` (`matchSlotByCredentialId`).
 
+**Apple's code picks the wrong salt.** On iOS (#387) and in Firefox on a Mac, a security key gets the
+`evalByCredential` entry of the first credential in the list, whichever one it holds
+(`continueGetAssertionAfterCheckAllowCredentials` in WebKit's `CtapAuthenticator.cpp`). Its secret
+then doesn't open the vault, and unlock asks that key once more, alone. Measured 2026-12-29 on macOS
+27.3.1 and Firefox 162 with a Touch ID key and a YubiKey: two prompts at every unlock. So:
+
+- A new key is added with the salt the vault's other keys use (`registerWebauthnKey`), one under
+  today's rpID first. The salt isn't secret, and each credential still gives its own secret for it.
+- Keys are named in the order they are likely to answer (`askOrder`): those added under the rpID
+  being asked for, then those nothing describes, a security key before this machine's own.
+
+Two security keys with different salts (added on two devices before they synced, or before this) can
+still cost the second prompt until one is added again.
+
+**Transports.** `allowKey` tells the browser that a security key is one (`usb`, `nfc`, `ble`), so it
+doesn't offer a QR code for it. Firefox on a Mac asks macOS for passkeys and security keys at once
+whatever is given, so its sheet can still list both.
+
 This used to pass only slot[0]'s salt and re-prompt, narrowed to the tapped key,
 whenever another key answered. A mixed vault can still cost two prompts, but only
 for the rpID split above: one `get()` names a single rpID, so a security key

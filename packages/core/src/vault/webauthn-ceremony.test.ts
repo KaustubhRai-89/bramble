@@ -3,6 +3,7 @@ import { SecurityKeyError } from "../adapters/security-key";
 import { clearOverrides, setOverride } from "../dev-flags";
 import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "./reserved-rp";
 import {
+	allowKey,
 	askableRpId,
 	browserBackend,
 	createPrfCredential,
@@ -264,6 +265,132 @@ describe("several keys, one prompt", () => {
 		await getPrfSecret([{ credentialId: new Uint8Array([9]) }], new Uint8Array(32));
 
 		expect(publicKeyArg(api.get).extensions.prf.evalByCredential).toBeUndefined();
+	});
+
+	// Apple's code gives whichever security key answers the salt of the first key named, on iOS and
+	// for Firefox on a Mac, so the order decides whether one prompt is enough.
+	describe("names first the key most likely to answer", () => {
+		const slot = (n: number) => ({
+			credentialId: new Uint8Array([n]),
+			salt: new Uint8Array(32).fill(n),
+		});
+		const key = (label: { kind: "platform" | "securityKey"; rpId?: string }) => ({
+			label: "",
+			addedAt: 1,
+			...label,
+		});
+		const asked = (get: ReturnType<typeof vi.fn>, call = 0) => {
+			const { allowCredentials, extensions } = publicKeyArg(get, call);
+			return {
+				ids: allowCredentials.map((c: { id: Uint8Array }) => c.id[0]),
+				salt: extensions.prf.eval.first[0],
+			};
+		};
+
+		it("puts security keys before this machine's own", async () => {
+			const api = stubCredentials();
+			setWebauthnRpId(UNLOCK_RP_ID);
+			const allow = [
+				allowKey(slot(1), key({ kind: "platform", rpId: UNLOCK_RP_ID })),
+				allowKey(slot(2), key({ kind: "securityKey", rpId: UNLOCK_RP_ID })),
+			];
+			await getPrfSecretAcrossRpIds(allow, allow[0]!.salt!, [UNLOCK_RP_ID]);
+
+			expect(asked(api.get)).toEqual({ ids: [2, 1], salt: 2 });
+		});
+
+		it("puts the keys added under the rpID being asked for before the rest", async () => {
+			const get = vi
+				.fn(async () => credential({ prf: { results: { first: SECRET } } }))
+				.mockRejectedValueOnce(Object.assign(new Error(""), { name: "NotAllowedError" }));
+			stubCredentials({ get });
+			setWebauthnRpId(UNLOCK_RP_ID);
+			const allow = [
+				allowKey(slot(1), key({ kind: "securityKey", rpId: OLD_UNLOCK_RP_ID })),
+				allowKey(slot(2), undefined),
+				allowKey(slot(3), key({ kind: "platform", rpId: UNLOCK_RP_ID })),
+			];
+			await getPrfSecretAcrossRpIds(allow, allow[0]!.salt!, [UNLOCK_RP_ID, OLD_UNLOCK_RP_ID]);
+
+			expect(asked(get, 0)).toEqual({ ids: [3, 2, 1], salt: 3 });
+			expect(asked(get, 1)).toEqual({ ids: [1, 2, 3], salt: 1 });
+		});
+
+		it("keeps the order of keys nothing tells apart", async () => {
+			const api = stubCredentials();
+			await getPrfSecretAcrossRpIds([slot(3), slot(1), slot(2)], slot(3).salt, [undefined]);
+
+			expect(asked(api.get)).toEqual({ ids: [3, 1, 2], salt: 3 });
+		});
+	});
+});
+
+describe("how a key is reached", () => {
+	const FIREFOX_ON_MAC =
+		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0";
+	const CHROME_ON_MAC =
+		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36";
+	const slot = { credentialId: new Uint8Array([1]), salt: new Uint8Array(32) };
+	const held = { ...slot, credentialId: new Uint8Array([0x42, 0x52, 0x4d, 0x55, 1]) };
+	const label = (over: object) => ({ label: "", addedAt: 1, ...over });
+	const SECURITY_KEY = label({ kind: "securityKey", roaming: true });
+
+	async function transportsAsked(userAgent: string, ...keys: Parameters<typeof allowKey>[]) {
+		const api = stubCredentials();
+		vi.stubGlobal("navigator", { credentials: api, userAgent });
+		await getPrfSecret(
+			keys.map((k) => allowKey(...k)),
+			slot.salt,
+		);
+		return publicKeyArg(api.get).allowCredentials.map(
+			(c: { transports?: string[] }) => c.transports,
+		);
+	}
+
+	it("says a security key is one, so the browser doesn't offer a QR code for it", async () => {
+		for (const browser of [FIREFOX_ON_MAC, CHROME_ON_MAC]) {
+			expect(await transportsAsked(browser, [slot, SECURITY_KEY])).toEqual([["usb", "nfc", "ble"]]);
+		}
+	});
+
+	it("says nothing of a key that something else may have answered for, or that nothing describes", async () => {
+		expect(
+			await transportsAsked(
+				FIREFOX_ON_MAC,
+				[slot, label({ kind: "securityKey", roaming: false })],
+				[slot, label({ kind: "securityKey" })],
+				[slot, undefined],
+			),
+		).toEqual([undefined, undefined, undefined]);
+	});
+
+	it("says this machine's own key is one only to Firefox on a Mac, which would offer the QR code", async () => {
+		const own = label({ kind: "platform", synced: false });
+		const inBramble = label({ kind: "platform", synced: true });
+		expect(await transportsAsked(FIREFOX_ON_MAC, [slot, own], [held, inBramble])).toEqual([
+			["internal"],
+			["internal"],
+		]);
+		expect(await transportsAsked(CHROME_ON_MAC, [slot, own], [held, inBramble])).toEqual([
+			undefined,
+			undefined,
+		]);
+	});
+
+	it("leaves the QR code for a passkey Apple syncs, which an iPhone can answer for", async () => {
+		expect(
+			await transportsAsked(FIREFOX_ON_MAC, [slot, label({ kind: "platform", synced: true })]),
+		).toEqual([undefined]);
+	});
+
+	it("asks a new security key for its secret as one", async () => {
+		const create = vi.fn(async () =>
+			credential({ prf: { enabled: true } }, UP_UV, "cross-platform"),
+		);
+		const api = stubCredentials({ create });
+		await createPrfCredential("K");
+
+		expect(publicKeyArg(api.get).allowCredentials[0].transports).toEqual(["usb", "nfc", "ble"]);
 	});
 });
 

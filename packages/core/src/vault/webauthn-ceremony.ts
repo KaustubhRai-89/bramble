@@ -7,7 +7,7 @@ import { flagValue } from "../dev-flags";
 import { bytesToBase64Url } from "../util/bytes";
 import { LEN_HMAC_SECRET_SALT } from "../vault-format";
 import { OLD_UNLOCK_RP_ID } from "./reserved-rp";
-import { isHeldByBramble } from "./slot-policy";
+import { isHeldByBramble, type StoredKeyLabel } from "./slot-policy";
 
 /** True where the platform can do WebAuthn at all (false in mobile webviews, etc.). */
 export function isWebauthnAvailable(): boolean {
@@ -365,6 +365,7 @@ export const browserBackend: WebauthnBackend = {
 			allowCredentials: allow.map((s) => ({
 				type: "public-key",
 				id: s.credentialId as BufferSource,
+				...(s.transports ? { transports: s.transports } : {}),
 			})),
 			userVerification,
 			extensions: {
@@ -492,6 +493,54 @@ const UNLOCK_FAILED_HELD =
 export interface PrfAllow {
 	credentialId: Uint8Array;
 	salt?: Uint8Array;
+	/** What `allowKey` knows of the key: where it was added (`slotRpId`), whether it is this machine's
+	 * own, and how to reach it. */
+	rpId?: string | null;
+	platform?: boolean;
+	transports?: AuthenticatorTransport[];
+}
+
+const SECURITY_KEY_TRANSPORTS: AuthenticatorTransport[] = ["usb", "nfc", "ble"];
+
+/**
+ * How to reach a key, only where that is certain, so the browser doesn't offer every way it knows (a
+ * QR code for a YubiKey). Firefox on a Mac offers the QR code unless each key says otherwise, and
+ * does nothing else with this, so this machine's own keys say so there alone: another browser could
+ * stop looking for one that a different app holds.
+ */
+function transportsOf(
+	credentialId: Uint8Array,
+	label: StoredKeyLabel | undefined,
+): AuthenticatorTransport[] | undefined {
+	if (label?.kind === "securityKey" && label.roaming) return SECURITY_KEY_TRANSPORTS;
+	if (!firefoxOnMac()) return undefined;
+	const onlyHere = label?.kind === "platform" && label.synced === false;
+	return onlyHere || isHeldByBramble(credentialId) ? ["internal"] : undefined;
+}
+
+/** A slot as get() is to ask for it, with what its label says. */
+export function allowKey(
+	slot: { credentialId: Uint8Array; salt: Uint8Array },
+	label: StoredKeyLabel | undefined,
+): PrfAllow & { salt: Uint8Array } {
+	return {
+		credentialId: slot.credentialId,
+		salt: slot.salt,
+		rpId: slotRpId(label),
+		platform: label?.kind === "platform" || isHeldByBramble(slot.credentialId),
+		transports: transportsOf(slot.credentialId, label),
+	};
+}
+
+/**
+ * The order to name keys in under one rpID: those added under it, then those nothing describes, and
+ * a security key before this machine's own. Apple's code (iOS, and Firefox on a Mac) gives whichever
+ * security key answers the salt of the first key named, so with another first, unlock asks twice.
+ */
+function askOrder(allow: PrfAllow[], rpId: string | undefined): PrfAllow[] {
+	const rank = (key: PrfAllow) =>
+		(key.rpId === rpId ? 0 : key.rpId === null ? 2 : 4) + (key.platform ? 1 : 0);
+	return [...allow].sort((a, b) => rank(a) - rank(b));
 }
 
 function unlockFailed(allow: PrfAllow[]): string {
@@ -582,7 +631,8 @@ export async function getPrfSecretAcrossRpIds(
 		const rpId = candidates[i];
 		const isLast = i === candidates.length - 1;
 		try {
-			const got = await getPrfSecret(allow, salt, {
+			const keys = askOrder(allow, rpId);
+			const got = await getPrfSecret(keys, keys[0]?.salt ?? salt, {
 				rpId,
 				forUnlock: isLast,
 				userVerification,
@@ -629,14 +679,25 @@ export async function createPrfCredential(
 		// `enabled: false` is the provider saying it has no PRF for this credential, so a
 		// second tap would only fail. Bail now rather than asking for one.
 		if (!created.prfFirst && created.prfEnabled === false) throw noPrfError(opts.kind);
+		// What answered the create: the second read only confirms the same credential.
+		const roaming = isRoaming(created.attachment, created.synced);
 		const read = created.prfFirst
 			? { hmacSecret: created.prfFirst, uv: created.uv }
-			: await getPrfSecret([{ credentialId: created.rawId }], salt, {
-					rpId,
-					kind: opts.kind,
-					userVerification: selection.userVerification,
-					pin: opts.newPin ?? opts.pin,
-				});
+			: await getPrfSecret(
+					[
+						{
+							credentialId: created.rawId,
+							...(roaming ? { transports: SECURITY_KEY_TRANSPORTS } : {}),
+						},
+					],
+					salt,
+					{
+						rpId,
+						kind: opts.kind,
+						userVerification: selection.userVerification,
+						pin: opts.newPin ?? opts.pin,
+					},
+				);
 		if (opts.kind === "securityKey" && !read.uv) throw new Error(NO_PIN);
 		return {
 			credentialId: created.rawId,
@@ -644,8 +705,7 @@ export async function createPrfCredential(
 			hmacSecret: read.hmacSecret,
 			synced: created.synced,
 			uv: read.uv,
-			// What answered the create: the second read only confirms the same credential.
-			roaming: isRoaming(created.attachment, created.synced),
+			roaming,
 		};
 	} catch (e) {
 		// The browser would not let this origin claim the rpID; see RP_ID_REFUSED_FIREFOX.
