@@ -21,6 +21,7 @@ import {
 	type NostrFilter,
 	validEventFields,
 	validReq,
+	withSub,
 } from "./nostr-filter";
 import { relayInfoResponse, wantsRelayInfo } from "./relay-info";
 
@@ -184,9 +185,9 @@ export class Relay extends DurableObject {
 					return;
 				}
 				const state = stateOf(ws);
-				if (!(subId in state.subs) && Object.keys(state.subs).length >= MAX_SUBS_PER_CONN) return;
-				state.subs[subId] = filters as NostrFilter[];
-				ws.serializeAttachment(state);
+				const subs = withSub(state.subs, subId, filters as NostrFilter[], MAX_SUBS_PER_CONN);
+				if (!subs) return;
+				ws.serializeAttachment({ ...state, subs } satisfies SocketState);
 				ws.send(JSON.stringify(["EOSE", subId])); // no stored events: ephemeral only
 				return;
 			}
