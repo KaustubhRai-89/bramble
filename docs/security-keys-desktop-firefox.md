@@ -45,7 +45,7 @@ Non-goals:
 
 - **Keys roaming between devices.** Slots never traveled between devices
   ([p2p-sync.md](p2p-sync.md), "Slots: NOT merged"), so each browser and each desktop app added its
-  own key. With the `securityKeySync` flag on (built 2026-12, off) a key travels:
+  own key. With the `securityKeySync` flag on (it is, since 2026-12-29) a key travels:
   [security-key-sync.md](security-key-sync.md).
 - **Touch ID or Windows Hello as a slot on desktop.** The desktop app keeps its own OS-gated unlock
   ([desktop-biometric-unlock.md](desktop-biometric-unlock.md)). Its list offers security keys
@@ -93,6 +93,10 @@ Two harness facts for whoever repeats this: a Firefox started from a background 
 focus, and WebAuthn then fails at once with `NotAllowedError: CredentialsContainer request is not
 allowed` (raise the window first). And the FIDO HID device was reachable from an unsigned binary
 started from a terminal, with no macOS permission prompt.
+
+The same refusal meets a request made right after another one: on macOS, Firefox's window gets its
+focus back about 0.3 s after the system's prompt has answered (measured 2026-12-29). `ceremony()` in
+`webauthn-ceremony.ts` waits for it, or adding a key fails after its first tap.
 
 ## Approaches
 

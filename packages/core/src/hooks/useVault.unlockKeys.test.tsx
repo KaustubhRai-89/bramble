@@ -643,7 +643,7 @@ describe("a key nothing here describes (a restored vault)", () => {
 
 describe("while keys don't travel (the flag off)", () => {
 	it("publishes nothing and brings nothing in", async () => {
-		clearOverrides();
+		setOverride("securityKeySync", false);
 		setWebauthnRpId(UNLOCK_RP_ID);
 		installKey();
 		const d = device({ slots: [passwordSlot()], settings: addRecord(KEY) });
@@ -659,7 +659,7 @@ describe("while keys don't travel (the flag off)", () => {
 	});
 
 	it("doesn't mark Chrome's keys as working in this browser only", async () => {
-		clearOverrides();
+		setOverride("securityKeySync", false);
 		setWebauthnRpId(UNLOCK_RP_ID);
 		const d = device({
 			slots: [passwordSlot(), KEY],

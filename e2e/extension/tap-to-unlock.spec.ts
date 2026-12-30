@@ -4,7 +4,7 @@ import {
 	addVirtualAuthenticator,
 	backgroundWorker,
 	createVault,
-	enableSecurityKeySync,
+	disableSecurityKeySync,
 	expectUnlocked,
 	gotoSync,
 	lock,
@@ -129,7 +129,7 @@ for (const travels of [false, true]) {
 		// whether a roaming authenticator answered.
 		const setup = await context.newPage();
 		await createVault(setup, extensionId);
-		if (travels) await enableSecurityKeySync(setup);
+		if (!travels) await disableSecurityKeySync(setup);
 
 		const popup = await context.newPage();
 		await addVirtualAuthenticator(popup, { hasPrf: true, transport: "usb" });

@@ -173,6 +173,7 @@ describe("explicit rpID (Firefox)", () => {
 	});
 
 	it("keeps Chromium's security keys on the implicit rpID while keys don't travel", async () => {
+		setOverride("securityKeySync", false);
 		const api = stubCredentials();
 		setWebauthnRpId("bramble.sh");
 		await createPrfCredential("YubiKey", { kind: "securityKey" });
@@ -484,7 +485,8 @@ describe("a second request right after the first", () => {
 });
 
 describe("unlock failures across browsers", () => {
-	it("explains that keys are per browser when nothing matched", async () => {
+	it("explains that keys are per browser when nothing matched, while keys don't travel", async () => {
+		setOverride("securityKeySync", false);
 		// A vault synced between Chrome and Firefox holds slots under two different rpIDs, so
 		// the local authenticator can match none of them. WebAuthn reports that identically to
 		// a dismissed prompt, so the message has to cover both.
@@ -548,7 +550,7 @@ describe("unlock failures across browsers", () => {
 			getPrfSecret([{ credentialId: new Uint8Array([9]) }], new Uint8Array(32), {
 				forUnlock: true,
 			}),
-		).rejects.toThrow(/registered per browser/);
+		).rejects.toThrow(/No key was used to unlock/);
 	});
 });
 
@@ -583,6 +585,7 @@ describe("a browser that refuses passkeys in this window", () => {
 
 describe("rpID selection", () => {
 	it("routes platform keys to the shared rpID and security keys to the implicit one, keys not travelling", () => {
+		setOverride("securityKeySync", false);
 		setWebauthnRpId(UNLOCK_RP_ID);
 		expect(rpIdFor("platform")).toBe(UNLOCK_RP_ID);
 		expect(rpIdFor("securityKey")).toBeUndefined();
@@ -729,14 +732,14 @@ describe("unlocking across both rpIDs", () => {
 		expect(firstCall.publicKey.rpId).toBeUndefined();
 	});
 
-	it("reports the cross-browser message only once every rpID has been tried", async () => {
+	it("says no key was used only once every rpID has been tried", async () => {
 		const get = vi.fn(async () => {
 			throw notAllowed();
 		});
 		stubCredentials({ get });
 
 		await expect(getPrfSecretAcrossRpIds(ALLOW, SALT, [undefined, "bramble.sh"])).rejects.toThrow(
-			/registered per browser/,
+			/No key was used to unlock/,
 		);
 		expect(get).toHaveBeenCalledTimes(2);
 	});

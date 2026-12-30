@@ -558,23 +558,26 @@ export async function seedExampleCard(popup: Page) {
 	await expect(popup.getByText("Personal Visa")).toBeVisible();
 }
 
-/** Turn security keys that travel between devices on for this install (the securityKeySync flag
- *  ships off), from any extension page. Windows opened after this read it. */
-export const enableSecurityKeySync = (page: Page) => turnOnFlag(page, "securityKeySync");
+/** Keep security keys on the device that added them for this install (the securityKeySync flag
+ *  ships on), from any extension page. Windows opened after this read it. */
+export const disableSecurityKeySync = (page: Page) => setFlag(page, "securityKeySync", false);
 
-/** The same for two-factor (the twoFactor flag ships off). */
-export const enableTwoFactor = (page: Page) => turnOnFlag(page, "twoFactor");
+/** Turn two-factor on the same way (the twoFactor flag ships off). */
+export const enableTwoFactor = (page: Page) => setFlag(page, "twoFactor", true);
 
 /** The same for several vaults open at once (the severalVaults flag ships off), for the whole browser. */
 export const enableSeveralVaults = async (context: BrowserContext) =>
-	turnOnFlag(await backgroundWorker(context), "severalVaults");
+	setFlag(await backgroundWorker(context), "severalVaults", true);
 
-async function turnOnFlag(where: Pick<Page, "evaluate">, flag: string) {
-	await where.evaluate(async (name) => {
-		const key = "dev.flagOverrides";
-		const held = ((await chrome.storage.local.get(key))[key] ?? {}) as Record<string, boolean>;
-		await chrome.storage.local.set({ [key]: { ...held, [name]: true } });
-	}, flag);
+async function setFlag(where: Pick<Page, "evaluate">, flag: string, on: boolean) {
+	await where.evaluate(
+		async ([name, value]) => {
+			const key = "dev.flagOverrides";
+			const held = ((await chrome.storage.local.get(key))[key] ?? {}) as Record<string, boolean>;
+			await chrome.storage.local.set({ [key]: { ...held, [name]: value } });
+		},
+		[flag, on] as const,
+	);
 }
 
 /** Turn identities on for this install (the identityEntries flag is off until its flip) and reload

@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 import {
 	addTapToUnlockKey,
 	addVirtualAuthenticator,
-	enableSecurityKeySync,
 	expectUnlocked,
 	lock,
 	openPopup,
@@ -56,9 +55,6 @@ test("a key added on one browser unlocks the other, and removing it removes it t
 		timeout: 90_000,
 	});
 	await expectPaired(ext.page, 2);
-	// The flag ships off; the windows opened below read it on.
-	await enableSecurityKeySync(ext.page);
-	await enableSecurityKeySync(ext2.page);
 
 	// Added on the first browser, with a key it reaches over USB.
 	const first = await ext.context.newPage();

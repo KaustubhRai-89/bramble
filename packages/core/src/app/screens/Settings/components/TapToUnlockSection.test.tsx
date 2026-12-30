@@ -421,6 +421,13 @@ describe("TapToUnlockSection, keys on every device", () => {
 });
 
 describe("TapToUnlockSection, while keys don't travel", () => {
+	beforeEach(() => {
+		setOverride("securityKeySync", false);
+	});
+	afterEach(() => {
+		clearOverrides();
+	});
+
 	it("says nothing of where a security key works, as before", async () => {
 		keys = [
 			{
