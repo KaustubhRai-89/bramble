@@ -8,15 +8,18 @@ import { BackupsNotDeletedError } from "../../../../hooks/useBackup";
 import { BackupSection } from "./BackupSection";
 
 const addTarget = vi.hoisted(() => vi.fn(async () => {}));
+const updateTarget = vi.hoisted(() => vi.fn(async (_id: string, _input: unknown) => {}));
 const backup = vi.hoisted(() => ({
 	targets: [] as unknown[],
+	folderFor: () => undefined,
+	runsWhileLocked: () => false,
 	deletePasswordOnly: vi.fn(async (_id: string) => {}),
 	keepPasswordOnly: vi.fn(async (_id: string) => {}),
 }));
 
 vi.mock("../../../../hooks/useBackup", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../../../../hooks/useBackup")>()),
-	useBackup: () => ({ ...backup, runningIds: new Set(), addTarget }),
+	useBackup: () => ({ ...backup, runningIds: new Set(), addTarget, updateTarget }),
 }));
 vi.mock("../../../../hooks/useAutostart", () => ({ useAutostart: () => ({ available: false }) }));
 vi.mock("../../../../hooks/usePrefs", () => ({ usePrefs: () => ({ prefs: {}, update: vi.fn() }) }));
@@ -52,6 +55,119 @@ it("saves a Fastmail target at the account's own files", async () => {
 			}),
 		),
 	);
+});
+
+describe("an address that isn't encrypted", () => {
+	const mount = () =>
+		render(
+			<I18nProvider i18n={i18n}>
+				<BackupSection />
+			</I18nProvider>,
+		);
+	const fill = (label: string, value: string) =>
+		fireEvent.change(screen.getByLabelText(label), { target: { value } });
+	const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+	const webdav = (address: string) => {
+		mount();
+		press(/Other WebDAV/);
+		fill("Server URL", address);
+		fill("Username", "me");
+		fill("Password", "secret");
+	};
+	const asked = () => screen.queryByRole("button", { name: "Save anyway" });
+
+	it("is saved only after saying so", async () => {
+		webdav("http://nas.local:5005/dav");
+		press("Save");
+		expect(screen.getByText(/anyone on the network can read this password/i)).toBeTruthy();
+		expect(addTarget).not.toHaveBeenCalled();
+		press("Save anyway");
+		await waitFor(() =>
+			expect(addTarget).toHaveBeenCalledWith(
+				expect.objectContaining({ serverUrl: "http://nas.local:5005/dav" }),
+			),
+		);
+	});
+
+	it("can be backed out of, with the form as it was", () => {
+		webdav("http://nas.local:5005/dav");
+		press("Save");
+		// The question's own Cancel, not the form's.
+		press("Cancel");
+		expect(asked()).toBeNull();
+		expect((screen.getByLabelText("Server URL") as HTMLInputElement).value).toBe(
+			"http://nas.local:5005/dav",
+		);
+		expect(addTarget).not.toHaveBeenCalled();
+	});
+
+	it("asks again about an address typed after the question", () => {
+		webdav("http://nas.local:5005/dav");
+		press("Save");
+		fill("Server URL", "http://nas.example/dav");
+		expect(asked()).toBeNull();
+		press("Save");
+		expect(asked()).toBeTruthy();
+		expect(addTarget).not.toHaveBeenCalled();
+	});
+
+	it.each(["https://nas.local/dav", "http://localhost:8080/dav", "http://127.0.0.1:1900"])(
+		"saves %s without asking",
+		async (address) => {
+			webdav(address);
+			press("Save");
+			await waitFor(() => expect(addTarget).toHaveBeenCalled());
+			expect(asked()).toBeNull();
+		},
+	);
+
+	it("is asked about for an S3 endpoint too, also when it came with the bucket", async () => {
+		mount();
+		press(/Other S3-compatible/);
+		fill("Bucket", "http://nas.local:9000/vault");
+		fill("Access key ID", "id");
+		fill("Secret access key", "secret");
+		press("Save");
+		expect(screen.getByText(/anyone on the network can see and change/i)).toBeTruthy();
+		press("Save anyway");
+		await waitFor(() =>
+			expect(addTarget).toHaveBeenCalledWith(
+				expect.objectContaining({ endpoint: "http://nas.local:9000", bucket: "vault" }),
+			),
+		);
+	});
+
+	describe("on a target there already", () => {
+		const edit = (serverUrl: string) => {
+			const about = { id: "t1", providerId: "webdav", provider: "webdav", frequency: "daily" };
+			backup.targets = [{ ...about, keep: 30, serverUrl, creds: { iv: "a", ciphertext: "b" } }];
+			mount();
+			press("Edit");
+		};
+
+		it("is not asked about when only its name changes", async () => {
+			edit("http://nas.local:5005/dav");
+			fill("Name (optional)", "NAS");
+			press("Save");
+			await waitFor(() => expect(updateTarget).toHaveBeenCalled());
+		});
+
+		it("is asked about when it moves there, or gets a new password", () => {
+			edit("https://nas.local/dav");
+			fill("Server URL", "http://nas.local/dav");
+			fill("Username", "me");
+			fill("Password", "secret");
+			press("Save");
+			expect(asked()).toBeTruthy();
+			cleanup();
+			edit("http://nas.local:5005/dav");
+			fill("Username", "me");
+			fill("Password", "new");
+			press("Save");
+			expect(asked()).toBeTruthy();
+			expect(updateTarget).not.toHaveBeenCalled();
+		});
+	});
 });
 
 describe("older backups that open with the master password only", () => {

@@ -12,6 +12,7 @@ import {
 	MOVED_CREDS_ERROR,
 	normalizeS3,
 	type PendingSignIn,
+	sendsInTheClear,
 } from "../../../../backup/config";
 import { isOAuthConfigured, OAUTH_PROVIDERS, type OAuthProviderId } from "../../../../backup/oauth";
 import { passwordOnlyToOffer } from "../../../../backup/orchestrator";
@@ -734,6 +735,8 @@ export function BackupSection() {
 	const [keep, setKeep] = useState(30);
 	const [name, setName] = useState("");
 	const [advancedOpen, setAdvancedOpen] = useState(false);
+	// The address Save stopped at to say it isn't encrypted. Another one is asked about again.
+	const [askedAbout, setAskedAbout] = useState<string | null>(null);
 
 	const modalDef = modal?.step === "form" ? providerById(modal.providerId) : null;
 	const editing = modal?.step === "form" && Boolean(modal.editingId);
@@ -754,6 +757,7 @@ export function BackupSection() {
 		setName("");
 		setKeep(30);
 		setAdvancedOpen(def.kind === "s3" ? !def.endpoint : Boolean(def.needsServerUrl));
+		setAskedAbout(null);
 		setModal({ step: "form", providerId: def.id });
 	};
 
@@ -775,6 +779,7 @@ export function BackupSection() {
 		setName(target.name ?? "");
 		setKeep(target.keep ?? 30);
 		setAdvancedOpen(false);
+		setAskedAbout(null);
 		setModal({ step: "form", providerId: def.id, editingId: target.id });
 	};
 
@@ -794,14 +799,15 @@ export function BackupSection() {
 	// entered again.
 	const editedTarget =
 		modal?.step === "form" ? targets?.find((t) => t.id === modal.editingId) : undefined;
+	const address = isS3
+		? ({ provider: "s3", endpoint: s3Fields.endpoint } as const)
+		: ({ provider: "webdav", serverUrl: serverUrl.trim() } as const);
 	const addressChanged =
-		editedTarget !== undefined &&
-		credsOriginOf(editedTarget) !==
-			credsOriginOf(
-				isS3
-					? { provider: "s3", endpoint: s3Fields.endpoint }
-					: { provider: "webdav", serverUrl: serverUrl.trim() },
-			);
+		editedTarget !== undefined && credsOriginOf(editedTarget) !== credsOriginOf(address);
+	// Asked about where a sign-in is entered for it: a target there already keeps working as it is.
+	const inTheClear = credsFilled && sendsInTheClear(address);
+	const typedAddress = isS3 ? s3Fields.endpoint : serverUrl.trim();
+	const askingInTheClear = inTheClear && askedAbout === typedAddress;
 	const canSave = Boolean(
 		modalDef &&
 			modalDef.kind !== "oauth" &&
@@ -1015,7 +1021,8 @@ export function BackupSection() {
 							className="p-5 space-y-4"
 							onSubmit={(e) => {
 								e.preventDefault();
-								void doSave();
+								if (!inTheClear) void doSave();
+								else if (canSave) setAskedAbout(typedAddress);
 							}}
 						>
 							<ProviderModalHeader def={modalDef} onClose={() => setModal(null)} />
@@ -1136,13 +1143,45 @@ export function BackupSection() {
 								)}
 							</AdvancedDisclosure>
 
+							{askingInTheClear && (
+								<Notice>
+									{isS3 ? (
+										<Trans>
+											http:// isn't encrypted. Anyone on the network can see and change what is
+											sent.
+										</Trans>
+									) : (
+										<Trans>
+											http:// isn't encrypted. Anyone on the network can read this password.
+										</Trans>
+									)}
+								</Notice>
+							)}
 							<div className="flex justify-end gap-2 pt-1">
-								<Button variant="secondary" size="sm" onClick={() => setModal(null)}>
-									<Trans>Cancel</Trans>
-								</Button>
-								<Button type="submit" variant="secondary" size="sm" disabled={!canSave || saving}>
-									<Trans>Save</Trans>
-								</Button>
+								<InlineConfirm
+									variant="destructiveOutline"
+									armed={askingInTheClear}
+									onArmedChange={(armed) => {
+										if (!armed) setAskedAbout(null);
+									}}
+									confirmLabel={<Trans>Save anyway</Trans>}
+									onConfirm={doSave}
+									trigger={() => (
+										<>
+											<Button variant="secondary" size="sm" onClick={() => setModal(null)}>
+												<Trans>Cancel</Trans>
+											</Button>
+											<Button
+												type="submit"
+												variant="secondary"
+												size="sm"
+												disabled={!canSave || saving}
+											>
+												<Trans>Save</Trans>
+											</Button>
+										</>
+									)}
+								/>
 							</div>
 						</form>
 					)

@@ -585,6 +585,15 @@ types.ts), and the mobile transport hands the native side the WebView's own
 reading of every address and refuses one with a login in it; NativeHttp.swift
 refuses one too.
 
+**A plain `http://` address is asked about before it is saved** (`sendsInTheClear` in config.ts), in
+place of the form's Save: a WebDAV password goes out in every request, readable by anyone on the
+way, and an S3 request, though signed, can be read and changed. A NAS on a home network is the usual
+case, so it stays possible. This device itself (`localhost`, `127.0.0.0/8`, `::1`) isn't asked
+about. The form asks whenever a sign-in is typed for such an address, so a target saved before keeps
+backing up, and renaming it asks nothing. Nothing else sets an address: a vault file and an import
+carry no targets, and a combine moves ones this browser already used. No transport follows a
+redirect, so an `https://` server can't move a target to `http://`.
+
 Credentials sealed before this carry no address, and a copy of them kept from
 then (a profile backup, old LevelDB pages) could be put back beside any address.
 So no backup uses that form. While the vault is open, `useOldFormBackupCreds`

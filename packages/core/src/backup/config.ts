@@ -211,6 +211,19 @@ export function credsOriginOf(t: CredsBinding): string | null {
 	}
 }
 
+/** Whether what a target sends, its sign-in included, crosses the network unencrypted: plain http to
+ * anything but this device. */
+export function sendsInTheClear(t: CredsBinding): boolean {
+	const origin = credsOriginOf(t);
+	if (!origin?.startsWith("http:")) return false;
+	const { hostname } = new URL(origin);
+	return !(
+		hostname === "localhost" ||
+		hostname === "[::1]" ||
+		/^127\.\d+\.\d+\.\d+$/.test(hostname)
+	);
+}
+
 /**
  * What goes under the vault key for a target's credentials: the secrets, and the provider and
  * origin they are for.
