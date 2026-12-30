@@ -40,6 +40,8 @@ const h = vi.hoisted(() => ({
 	/** The vault each confirm-it's-you window was opened in. */
 	verifiedIn: [] as (string | undefined)[],
 	saved: [] as { plan: unknown; vaultId: string }[],
+	/** Calls that count as activity, which put off the worker's idle stop. */
+	pings: 0,
 	registry: {} as unknown,
 }));
 
@@ -71,7 +73,12 @@ vi.mock("./popout", () => ({
 
 vi.mock("../platform-api", () => ({
 	api: {
-		runtime: { sendMessage: async () => {} },
+		runtime: {
+			sendMessage: async () => {},
+			getPlatformInfo: async () => {
+				h.pings++;
+			},
+		},
 		tabs: {
 			query: async () => [],
 			sendMessage: async (_tab: number, m: { payload: SavePasskeyPrompt }) => {
@@ -237,6 +244,30 @@ describe("one ceremony at a time", () => {
 		await Promise.resolve();
 		h.releaseCeremony?.();
 		expect(await next).toEqual({ approved: true, userVerified: true });
+	});
+});
+
+// The site's request, its card and what answers them are all in the worker's memory.
+describe("a card left on the page", () => {
+	const req = { kind: "get" as const, rpId: "example.com", origin: "https://example.com" };
+	afterEach(() => vi.useRealTimers());
+
+	it("keeps the worker from stopping until the card is answered", async () => {
+		const m = await load();
+		vi.useFakeTimers();
+		h.pings = 0;
+		h.runGet = async (host) => ({ approved: (await host.showCard({})).approved });
+		const pending = m.depsForTab(1).ceremony(req);
+		await vi.advanceTimersByTimeAsync(100_000);
+		// Chrome and Firefox stop a worker after 30 seconds with nothing to do.
+		expect(h.pings).toBe(5);
+
+		await h.handlers.get("PASSKEY_PROMPT_RESPONSE")?.({
+			payload: { promptId: h.cards[0]?.promptId, approved: true },
+		});
+		expect(await pending).toEqual({ approved: true });
+		await vi.advanceTimersByTimeAsync(100_000);
+		expect(h.pings).toBe(5);
 	});
 });
 

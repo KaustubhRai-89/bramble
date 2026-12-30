@@ -29,6 +29,7 @@ import {
 import { api } from "../platform-api";
 import { extensionStorage } from "../storage";
 import { sealCreds } from "./backup";
+import { keepAwake } from "./event-page-keepalive";
 import {
 	captureRedirectFromTab,
 	isGeckoRedirect,
@@ -46,12 +47,6 @@ let latestSignIn: string | undefined;
 const REPLACED = "Sign-in was replaced by a newer one.";
 /** Settling a sign-in that is no longer the pending one, e.g. a newer one has replaced it. */
 const GONE = "That sign-in is gone. Connect again.";
-
-// Reset the SW idle timer while an interactive auth is pending (under the 30s cutoff).
-function keepAlive(): () => void {
-	const id = setInterval(() => void api.runtime.getPlatformInfo().catch(() => {}), 20_000);
-	return () => clearInterval(id);
-}
 
 async function connectOAuth(message: {
 	payload?: { providerId?: string; targetId?: string };
@@ -86,7 +81,7 @@ async function connectOAuth(message: {
 	p.set("state", state);
 	for (const [k, v] of Object.entries(meta.authParams ?? {})) p.set(k, v);
 
-	const stop = keepAlive();
+	const stop = keepAwake();
 	let redirect: string | undefined;
 	try {
 		redirect = inTab

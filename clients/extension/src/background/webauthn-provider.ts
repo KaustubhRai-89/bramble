@@ -16,6 +16,7 @@ import type { Entry } from "@core/hooks/useVault";
 import { bytesToBase64 } from "@core/util/bytes";
 import type { PasskeyPlacement } from "@core/vault/passkey";
 import { api } from "../platform-api";
+import { keepAwake } from "./event-page-keepalive";
 import {
 	loadDecryptedEntries,
 	passkeyGetAssertion,
@@ -259,6 +260,8 @@ function cornerCeremonyForTab(tabId: number, requestGone: () => boolean): Ceremo
 	return async (req) => {
 		if (ceremonyInProgress) return { approved: false };
 		ceremonyInProgress = true;
+		// The site's request ends with the worker, and so would the answer to its card.
+		const settled = keepAwake();
 		try {
 			const deadline = Date.now() + CEREMONY_DEADLINE_MS;
 			const remaining = () => Math.max(0, deadline - Date.now());
@@ -308,6 +311,7 @@ function cornerCeremonyForTab(tabId: number, requestGone: () => boolean): Ceremo
 			}
 			return decision;
 		} finally {
+			settled();
 			ceremonyInProgress = false;
 		}
 	};

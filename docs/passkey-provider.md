@@ -366,7 +366,8 @@ hardware (a security-key tap) was not covered and is flagged below.
 | `detach()` when not attached | **No-op**, returns `undefined`, does not throw. |
 | Does the attachment survive service-worker death? | **Yes.** A page's `get()` still routes to the extension after the worker is killed and respawned. |
 | Do the listeners survive? | **No.** The revived worker is a fresh module graph with all state reset. |
-| A request arriving while no listener is registered | **Lost permanently.** Not queued: registering a listener afterwards never delivers it, and the page hangs until its own WebAuthn timeout. A *later* request is served normally. |
+| A request arriving while no listener is registered | **Lost permanently.** Not queued: registering a listener afterwards never delivers it, and the page hangs until its own WebAuthn timeout. Until then that page's next request fails with **`OperationError: A request is already pending.`** (measured 2026-12-29); another tab's is served normally. |
+| The worker stopping while a card waits | Loses the request the same way, and Chrome stops an idle worker after 30 seconds. So a ceremony keeps the worker awake until it is answered or times out (`keepAwake` in `background/event-page-keepalive.ts`). |
 | `detach()` while one of our requests is in flight | The page's promise rejects **`AbortError: The operation was aborted.`** |
 | Does `onRequestCanceled` fire on that abort? | **No.** Nor when the requesting tab is closed mid-request. |
 | Completing a request after such an abort | Throws **`Error: Invalid sender`**. |
