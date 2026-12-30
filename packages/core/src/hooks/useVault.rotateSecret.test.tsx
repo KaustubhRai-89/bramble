@@ -3,13 +3,10 @@ import { act, cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Platform } from "../context/PlatformContext";
 import { groupFingerprint } from "../sync/former-groups";
-import { compareHlc } from "../sync/hlc";
 import { mountVaultActions } from "../test/vault-harness";
 import { bytesToBase64 } from "../util/bytes";
-import { UNLOCK_RP_ID } from "../vault/reserved-rp";
-import { recordFor, unlockKeySetting } from "../vault/unlock-keys";
+import { REMOVED, unlockKeySetting } from "../vault/unlock-keys";
 import { VAULT_REGISTRY_KEY } from "../vault/vault-registry";
-import { SLOT_KIND_WEBAUTHN, type WebauthnSlot } from "../vault-format";
 
 afterEach(cleanup);
 
@@ -474,46 +471,25 @@ describe("rotateSecret", () => {
 		expect(sealed.settings).toBeUndefined();
 	});
 
-	// The keys that travel wrap the old key. Their records ride the settings into the new key's
-	// payload, so without a removal for each the next reconcile would put their slots back, and
-	// a device pairing again would get them (docs/security-key-sync.md).
-	it("removes every security key that travels, each above the add it replaces", async () => {
-		const add = { wall: Date.now() + 60_000, counter: 0, node: "zz-other" };
-		const slot: WebauthnSlot = {
-			kind: SLOT_KIND_WEBAUTHN,
-			slotId: new Uint8Array(16).fill(8),
-			credentialId: new Uint8Array(20).fill(9),
-			salt: new Uint8Array(32).fill(1),
-			verifier: new Uint8Array(32).fill(2),
-			wrapIv: new Uint8Array(12).fill(3),
-			wrappedVek: new Uint8Array(48).fill(4),
-		};
-		const k1 = unlockKeySetting(bytesToBase64(slot.slotId));
+	// A security key's slot opens the old key, and so does its record, which is how every device knows.
+	// A removal says that the user removed one, so none is written here (docs/security-key-sync.md).
+	it("carries over what the user removed of the security keys, and no key", async () => {
+		const hlc = { wall: 1, counter: 0, node: "dev-a" };
+		const removal = { [unlockKeySetting("gone")]: { hlc, value: REMOVED } };
+		const value = { v: 1, iv: bytesToBase64(OLD_IV), ciphertext: b64(32) };
 		const h = makePlatform({
 			payload: {
 				entries: [],
 				tombstones: [],
-				settings: {
-					[k1]: {
-						hlc: add,
-						value: recordFor(slot, { rpId: UNLOCK_RP_ID, label: "YubiKey", addedAt: 1 }),
-					},
-				},
+				settings: { ...removal, [unlockKeySetting("key")]: { hlc, value } },
 			},
 		});
 		const get = await actions(h);
 		await act(async () => {
 			await get().rotateSecret("hunter2");
 		});
-		const sealed = JSON.parse(h.sealed.at(-1) as string) as {
-			settings?: Record<
-				string,
-				{ hlc: { wall: number; counter: number; node: string }; value: unknown }
-			>;
-		};
-		const removal = sealed.settings?.[k1];
-		expect(removal?.value).toEqual({ removed: true });
-		expect(compareHlc(removal!.hlc, add)).toBeGreaterThan(0);
+		const sealed = JSON.parse(h.sealed.at(-1) as string) as { settings?: object };
+		expect(sealed.settings).toEqual(removal);
 	});
 
 	// A failed rotation keeps the group: the vault on disk is the old one, still the group's.

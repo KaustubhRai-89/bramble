@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { SyncedSettings } from "../sync/entries-payload";
 import type { Hlc } from "../sync/hlc";
 import { mergeEntriesPayload } from "../sync/vault-merge";
+import { fakeVaultCrypto } from "../test/fake-vault-crypto";
 import { bytesToBase64 } from "../util/bytes";
 import {
 	LEN_HMAC_SECRET_SALT,
@@ -22,18 +23,21 @@ import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "./reserved-rp";
 import type { StoredKeyLabel, WebauthnKeyMeta } from "./slot-policy";
 import {
 	describeTravel,
+	type KeyRecords,
 	keysToPublish,
 	keyTravels,
 	MAX_TRAVELLING_KEYS,
 	markOldKeys,
+	NO_KEY_RECORDS,
 	REMOVED,
+	readKeyRecords,
 	reconcileUnlockKeys,
 	recordFor,
-	travellingKeys,
+	recordsToPublish,
+	sealKeyRecord,
 	unlockKeySetting,
 	unlockKeysPending,
-	withoutUnlockKeys,
-	withUnlockKeysRemoved,
+	withKeysThatOpen,
 } from "./unlock-keys";
 import { browserBackend, setWebauthnBackend, setWebauthnRpId } from "./webauthn-ceremony";
 
@@ -79,20 +83,29 @@ const hlc = (wall: number, node = "a"): Hlc => ({ wall, counter: 0, node });
 const ids = (b: VaultBlob) =>
 	b.slots.filter((s) => s.kind === SLOT_KIND_WEBAUTHN).map((s) => id(s as WebauthnSlot));
 
-const added = (slot: WebauthnSlot, stamp = hlc(10), addedAt = 1): SyncedSettings => ({
-	[unlockKeySetting(id(slot))]: {
-		hlc: stamp,
-		value: recordFor(slot, {
-			rpId: UNLOCK_RP_ID,
-			label: "YubiKey",
-			addedAt,
-			addedBy: "dev-a",
-			addedOn: "Firefox on Mac",
-		}),
-	},
+const ELSEWHERE = {
+	rpId: UNLOCK_RP_ID,
+	label: "YubiKey",
+	addedAt: 1,
+	addedBy: "dev-a",
+	addedOn: "Firefox on Mac",
+};
+const added = (...slots: WebauthnSlot[]): KeyRecords => ({
+	...NO_KEY_RECORDS,
+	added: new Map(slots.map((s) => [id(s), { record: recordFor(s, ELSEWHERE), slot: s }])),
 });
-const removed = (slot: WebauthnSlot, stamp = hlc(20)): SyncedSettings => ({
-	[unlockKeySetting(id(slot))]: { hlc: stamp, value: REMOVED },
+/** As before records were sealed. */
+const unsealed = (...slots: WebauthnSlot[]): KeyRecords => ({
+	...NO_KEY_RECORDS,
+	unsealed: new Map(slots.map((s) => [id(s), recordFor(s, ELSEWHERE)])),
+});
+const removed = (...slots: WebauthnSlot[]): KeyRecords => ({
+	...NO_KEY_RECORDS,
+	removed: new Set(slots.map(id)),
+});
+
+const setting = (slot: WebauthnSlot, value: unknown, stamp = hlc(10)): SyncedSettings => ({
+	[unlockKeySetting(id(slot))]: { hlc: stamp, value },
 });
 
 /** A label of a key this device added under the shared rpID with its PIN. */
@@ -186,7 +199,7 @@ describe("publishing this device's keys", () => {
 			[id(b)]: travelling({ addedAt: 10 }),
 			[id(c)]: travelling({ kind: "platform" }),
 		};
-		expect(keysToPublish([a, b, c], labels, undefined).map(id)).toEqual([id(b), id(a)]);
+		expect(keysToPublish([a, b, c], labels, NO_KEY_RECORDS).map(id)).toEqual([id(b), id(a)]);
 	});
 
 	it("never publishes a key again once it was removed", () => {
@@ -199,10 +212,107 @@ describe("publishing this device's keys", () => {
 	it("stops at the limit", () => {
 		setWebauthnRpId(UNLOCK_RP_ID);
 		const others = Array.from({ length: MAX_TRAVELLING_KEYS - 1 }, (_, i) => key(0x80 + i));
-		const settings = Object.assign({}, ...others.map((s) => added(s)));
 		const [a, b] = [key(1), key(2)];
 		const labels = { [id(a)]: travelling({ addedAt: 1 }), [id(b)]: travelling({ addedAt: 2 }) };
-		expect(keysToPublish([a, b], labels, settings).map(id)).toEqual([id(a)]);
+		expect(keysToPublish([a, b], labels, added(...others)).map(id)).toEqual([id(a)]);
+	});
+
+	it("seals the record of a key that has one, which takes no more room", () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		const others = Array.from({ length: MAX_TRAVELLING_KEYS - 1 }, (_, i) => key(0x80 + i));
+		const [a, b] = [key(1), key(2)];
+		const labels = { [id(a)]: travelling({ addedAt: 1 }), [id(b)]: travelling({ addedAt: 2 }) };
+		const records = { ...added(...others), unsealed: unsealed(b).unsealed };
+		expect(keysToPublish([a, b], labels, records).map(id)).toEqual([id(b)]);
+	});
+
+	it("vouches for no key from another device until it has unlocked here", () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		const a = key(1);
+		const untried = { [id(a)]: travelling({ untried: true }) };
+		expect(keysToPublish([a], untried, unsealed(a))).toEqual([]);
+		expect(keysToPublish([a], { [id(a)]: travelling() }, unsealed(a)).map(id)).toEqual([id(a)]);
+	});
+
+	it("writes a record that the vault's key opens, saying where the key was added", async () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		const crypto = fakeVaultCrypto();
+		await crypto.generateVek();
+		const [ours, sealedAgain] = [key(1), key(2)];
+		const labels = { [id(ours)]: travelling(), [id(sealedAgain)]: travelling({ label: "Mine" }) };
+		const here = { addedBy: "dev-b", addedOn: "Chrome on Mac" };
+		const out = await recordsToPublish(
+			crypto,
+			[ours, sealedAgain],
+			labels,
+			unsealed(sealedAgain),
+			here,
+		);
+		const settings = Object.fromEntries(
+			[...out].map(([name, value]) => [name, { hlc: hlc(1), value }]),
+		);
+		const { added: written } = await readKeyRecords(crypto, settings);
+		expect(written.get(id(ours))?.record).toMatchObject({ label: "YubiKey", ...here });
+		expect(written.get(id(sealedAgain))).toEqual({
+			record: recordFor(sealedAgain, ELSEWHERE),
+			slot: sealedAgain,
+		});
+	});
+});
+
+describe("reading the records", () => {
+	async function vault() {
+		const crypto = fakeVaultCrypto();
+		await crypto.generateVek();
+		return crypto;
+	}
+
+	it("takes a key whose record the vault's key opens, and a removal", async () => {
+		const crypto = await vault();
+		const [a, b] = [key(1), key(2)];
+		const settings = {
+			...setting(a, await sealKeyRecord(crypto, a, ELSEWHERE)),
+			...setting(b, REMOVED),
+		};
+		expect(await readKeyRecords(crypto, settings)).toEqual({
+			...added(a),
+			removed: new Set([id(b)]),
+		});
+	});
+
+	// A slot opens one vault key. A sync or a window that still had the key from before can bring its
+	// record after the vault's key has changed.
+	it("takes no key sealed under another vault key", async () => {
+		const crypto = await vault();
+		const a = key(1);
+		const settings = setting(a, await sealKeyRecord(crypto, a, ELSEWHERE));
+		await crypto.rotateVek();
+		expect(await readKeyRecords(crypto, settings)).toEqual(NO_KEY_RECORDS);
+	});
+
+	it("takes no record copied to another key's setting, nor one whose slot names another", async () => {
+		const crypto = await vault();
+		const [a, b] = [key(1), key(2)];
+		const copied = setting(a, await sealKeyRecord(crypto, b, ELSEWHERE));
+		expect(await readKeyRecords(crypto, copied)).toEqual(NO_KEY_RECORDS);
+		const forged = setting(a, recordFor(b, ELSEWHERE));
+		expect(await readKeyRecords(crypto, forged)).toEqual(NO_KEY_RECORDS);
+	});
+
+	it("takes none that doesn't decode", async () => {
+		const crypto = await vault();
+		const settings = {
+			...setting(key(1), { slot: "AAAA", rpId: UNLOCK_RP_ID, label: "", addedAt: 1 }),
+			...setting(key(2), { v: 1, iv: "", ciphertext: "AAAA" }),
+			[unlockKeySetting("junk")]: { hlc: hlc(1), value: 42 },
+		};
+		expect(await readKeyRecords(crypto, settings)).toEqual(NO_KEY_RECORDS);
+	});
+
+	it("tells a record from before they were sealed from the keys that travel", async () => {
+		const a = key(1);
+		const settings = setting(a, recordFor(a, ELSEWHERE));
+		expect(await readKeyRecords(await vault(), settings)).toEqual(unsealed(a));
 	});
 });
 
@@ -265,7 +375,7 @@ describe("reconcileUnlockKeys", () => {
 
 	it("never touches a slot no record names", () => {
 		const local = key(1);
-		const out = reconcileUnlockKeys(blob([password(), local]), {}, {});
+		const out = reconcileUnlockKeys(blob([password(), local]), NO_KEY_RECORDS, {});
 		expect(out.blob.slots).toEqual([password(), local]);
 		expect(out.added).toEqual([]);
 		expect(out.removed).toEqual([]);
@@ -285,7 +395,7 @@ describe("reconcileUnlockKeys", () => {
 		const [a, b] = [key(1), key(2)];
 		const out = reconcileUnlockKeys(
 			blob([password(), b, unknown]),
-			{ ...added(a), ...removed(b) },
+			{ ...added(a), removed: removed(b).removed },
 			{},
 		);
 		expect(out.blob.slots).toEqual([password(), unknown]);
@@ -304,33 +414,20 @@ describe("reconcileUnlockKeys", () => {
 		).toEqual({});
 	});
 
-	it("ignores a record whose slot names another slot id", () => {
-		const [a, b] = [key(1), key(2)];
-		const forged: SyncedSettings = {
-			[unlockKeySetting(id(a))]: {
-				hlc: hlc(1),
-				value: recordFor(b, { rpId: UNLOCK_RP_ID, label: "x", addedAt: 1 }),
-			},
-		};
-		expect(reconcileUnlockKeys(blob([password()]), forged, {}).added).toEqual([]);
-	});
-
-	it("ignores a record that doesn't decode", () => {
-		const a = key(1);
-		const bad: SyncedSettings = {
-			[unlockKeySetting(id(a))]: {
-				hlc: hlc(1),
-				value: { slot: "AAAA", rpId: UNLOCK_RP_ID, label: "", addedAt: 1 },
-			},
-			[unlockKeySetting("junk")]: { hlc: hlc(1), value: 42 },
-		};
-		expect(reconcileUnlockKeys(blob([password()]), bad, {}).added).toEqual([]);
+	// Nothing says which vault key it opens.
+	it("brings in no key whose record isn't sealed, and leaves its slot where it is", () => {
+		const [here, elsewhere] = [key(1), key(2)];
+		const out = reconcileUnlockKeys(blob([password(), here]), unsealed(here, elsewhere), {});
+		expect(ids(out.blob)).toEqual([id(here)]);
+		expect(out.added).toEqual([]);
+		expect(out.removed).toEqual([]);
+		expect(out.labels).toEqual({ [id(here)]: expect.objectContaining({ untried: true }) });
 	});
 });
 
 describe("pending, without reading the file", () => {
 	it("is nothing to do for a vault with no keys and no records", () => {
-		expect(unlockKeysPending([], {}, undefined)).toBe(false);
+		expect(unlockKeysPending([], {}, NO_KEY_RECORDS)).toBe(false);
 	});
 
 	it("is something to do for a key to bring in, label, take out or publish", () => {
@@ -340,7 +437,17 @@ describe("pending, without reading the file", () => {
 		expect(unlockKeysPending([a], {}, added(a))).toBe(true);
 		expect(unlockKeysPending([a], { [id(a)]: travelling() }, added(a))).toBe(false);
 		expect(unlockKeysPending([a], { [id(a)]: travelling() }, removed(a))).toBe(true);
-		expect(unlockKeysPending([a], { [id(a)]: travelling() }, undefined)).toBe(true);
+		expect(unlockKeysPending([a], { [id(a)]: travelling() }, NO_KEY_RECORDS)).toBe(true);
+	});
+
+	it("is a record to seal, or to label its key from, only where the key is in the file", () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		const a = key(1);
+		expect(unlockKeysPending([], {}, unsealed(a))).toBe(false);
+		expect(unlockKeysPending([a], {}, unsealed(a))).toBe(true);
+		expect(unlockKeysPending([a], { [id(a)]: travelling() }, unsealed(a))).toBe(true);
+		const untried = { [id(a)]: travelling({ untried: true }) };
+		expect(unlockKeysPending([a], untried, unsealed(a))).toBe(false);
 	});
 });
 
@@ -353,8 +460,8 @@ describe("the merge keeps a removal", () => {
 
 	it("over an add with a higher stamp, on either side", () => {
 		const a = key(1);
-		const add = added(a, hlc(500, "fast"));
-		const rm = removed(a, hlc(100, "slow"));
+		const add = setting(a, { v: 1, iv: "iv", ciphertext: "sealed" }, hlc(500, "fast"));
+		const rm = setting(a, REMOVED, hlc(100, "slow"));
 		expect(merge(add, rm)[unlockKeySetting(id(a))]!.value).toEqual(REMOVED);
 		expect(merge(rm, add)[unlockKeySetting(id(a))]!.value).toEqual(REMOVED);
 	});
@@ -368,35 +475,20 @@ describe("the merge keeps a removal", () => {
 });
 
 describe("Rotate secret and Pair again", () => {
-	it("rotation removes every travelling key, each above the add it replaces", () => {
-		const [a, b] = [key(1), key(2)];
-		const settings = {
-			...added(a, hlc(50)),
-			...added(b, hlc(70)),
+	it("carry over the keys that open the new vault key, and what the user removed", async () => {
+		const crypto = fakeVaultCrypto();
+		await crypto.generateVek();
+		const [before, now, clear, gone] = [key(1), key(2), key(3), key(4)];
+		const dead = setting(before, await sealKeyRecord(crypto, before, ELSEWHERE));
+		await crypto.rotateVek();
+		const kept = {
+			...setting(now, await sealKeyRecord(crypto, now, ELSEWHERE)),
+			...setting(gone, REMOVED),
 			"vault.name": { hlc: hlc(1), value: "V" },
 		};
-		let wall = 0;
-		const next = withUnlockKeysRemoved(settings, (replaced) => {
-			wall = Math.max(wall, replaced.wall) + 1;
-			return hlc(wall, "rot");
-		})!;
-		expect(travellingKeys(next).size).toBe(0);
-		expect(next[unlockKeySetting(id(a))]!.value).toEqual(REMOVED);
-		expect(next[unlockKeySetting(id(a))]!.hlc.wall).toBeGreaterThan(50);
-		expect(next[unlockKeySetting(id(b))]!.hlc.wall).toBeGreaterThan(70);
-		expect(next["vault.name"]).toEqual(settings["vault.name"]);
-	});
-
-	it("rotation leaves settings without keys as they were", () => {
-		const settings = { "vault.name": { hlc: hlc(1), value: "V" } };
-		expect(withUnlockKeysRemoved(settings, () => hlc(9))).toBe(settings);
-		expect(withUnlockKeysRemoved(undefined, () => hlc(9))).toBeUndefined();
-	});
-
-	it("Pair again drops the device left behind's key records, removals included", () => {
-		const [a, b] = [key(1), key(2)];
-		const settings = { ...added(a), ...removed(b), "vault.name": { hlc: hlc(1), value: "V" } };
-		expect(withoutUnlockKeys(settings)).toEqual({ "vault.name": settings["vault.name"] });
+		const settings = { ...dead, ...setting(clear, recordFor(clear, ELSEWHERE)), ...kept };
+		expect(await withKeysThatOpen(crypto, settings)).toEqual(kept);
+		expect(await withKeysThatOpen(crypto, undefined)).toBeUndefined();
 	});
 });
 
@@ -417,6 +509,12 @@ describe("the key list", () => {
 		expect(listed).toMatchObject({ travels: true, addedBy: "dev-a", addedOn: "Firefox on Mac" });
 	});
 
+	it("says so of a key whose record isn't sealed yet, too", () => {
+		const a = key(1);
+		const [listed] = describeTravel([meta(a)], unsealed(a), {}, "dev-b");
+		expect(listed).toMatchObject({ travels: true, addedBy: "dev-a", addedOn: "Firefox on Mac" });
+	});
+
 	it("says nothing of where this device's own key was added", () => {
 		setWebauthnRpId(UNLOCK_RP_ID);
 		const a = key(1);
@@ -434,8 +532,9 @@ describe("the key list", () => {
 		setWebauthnRpId(UNLOCK_RP_ID);
 		const a = key(1);
 		const labels = { [id(a)]: travelling({ rpId: undefined }) };
-		expect(describeTravel([meta(a)], undefined, labels, "dev-a")[0]?.browserOnly).toBe(true);
-		const newer = { [id(a)]: travelling() };
-		expect(describeTravel([meta(a)], undefined, newer, "dev-a")[0]?.browserOnly).toBeUndefined();
+		const listed = (of: Record<string, StoredKeyLabel>) =>
+			describeTravel([meta(a)], NO_KEY_RECORDS, of, "dev-a")[0];
+		expect(listed(labels)?.browserOnly).toBe(true);
+		expect(listed({ [id(a)]: travelling() })?.browserOnly).toBeUndefined();
 	});
 });

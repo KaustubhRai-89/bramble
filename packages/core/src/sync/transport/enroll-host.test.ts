@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { clearOverrides, setOverride } from "../../dev-flags";
+import { fakeVaultCrypto } from "../../test/fake-vault-crypto";
 import {
 	fakeCourierWasm,
 	fakeRoom,
@@ -8,7 +9,7 @@ import {
 } from "../../test/short-code-fakes";
 import { base64ToBytes, bytesToBase64 } from "../../util/bytes";
 import { UNLOCK_RP_ID } from "../../vault/reserved-rp";
-import { REMOVED, recordFor, unlockKeySetting } from "../../vault/unlock-keys";
+import { REMOVED, recordFor, sealKeyRecord, unlockKeySetting } from "../../vault/unlock-keys";
 import {
 	decodeVaultBlob,
 	findRecoverySlots,
@@ -306,22 +307,27 @@ describe("receiveBundle — provable password match", () => {
 		const kept = key(0x20);
 		const gone = key(0x40);
 		const hlc = { wall: 10, counter: 0, node: "dev-a" };
-		const settings = {
-			[unlockKeySetting(bytesToBase64(kept.slotId))]: {
-				hlc,
-				value: recordFor(kept, {
-					rpId: UNLOCK_RP_ID,
-					label: "YubiKey",
-					addedAt: 5,
-					addedBy: "dev-a",
-				}),
-			},
-			[unlockKeySetting(bytesToBase64(gone.slotId))]: { hlc, value: REMOVED },
-		};
+		const dead = key(0x60);
+		const clear = key(0x80);
+		const meta = { rpId: UNLOCK_RP_ID, label: "YubiKey", addedAt: 5, addedBy: "dev-a" };
 		const join = async () => {
+			// The bundle's key opens what the group sealed, and nothing sealed under one before it.
+			const crypto = fakeVaultCrypto();
+			await crypto.generateVek();
+			const sealedBefore = await sealKeyRecord(crypto, dead, meta);
+			await crypto.rotateVek();
+			const settings = {
+				[unlockKeySetting(bytesToBase64(kept.slotId))]: {
+					hlc,
+					value: await sealKeyRecord(crypto, kept, meta),
+				},
+				[unlockKeySetting(bytesToBase64(gone.slotId))]: { hlc, value: REMOVED },
+				[unlockKeySetting(bytesToBase64(dead.slotId))]: { hlc, value: sealedBefore },
+				[unlockKeySetting(bytesToBase64(clear.slotId))]: { hlc, value: recordFor(clear, meta) },
+			};
 			const onJoined = vi.fn();
 			await receiveBundle(
-				joinerOpts(mockWasm(), { onJoined }),
+				joinerOpts(mockWasm({ decrypt_with_vek: crypto.decryptWithVek }), { onJoined }),
 				joinerPeer(
 					bundleJson({
 						primaryPasswordCheck: CHECK,
@@ -334,7 +340,7 @@ describe("receiveBundle — provable password match", () => {
 			return decodeVaultBlob(base64ToBytes(onJoined.mock.calls[0]?.[0].vaultBlobB64 as string));
 		};
 
-		it("go into the rebuilt vault, and removed ones don't", async () => {
+		it("go into the rebuilt vault, but not the removed ones, nor any its key didn't seal", async () => {
 			setOverride("securityKeySync", true);
 			try {
 				const blob = await join();
@@ -355,7 +361,8 @@ describe("receiveBundle — provable password match", () => {
 		});
 	});
 
-	it("re-loads the group vek immediately before every wrap/encrypt (joiner atomicity)", async () => {
+	it("re-loads the group vek immediately before every op that uses it (joiner atomicity)", async () => {
+		setOverride("securityKeySync", true);
 		const order: string[] = [];
 		const wasm = mockWasm({
 			unlock_with_vek: vi.fn(() => {
@@ -369,18 +376,30 @@ describe("receiveBundle — provable password match", () => {
 				order.push("encrypt");
 				return { iv: b64(12), ciphertext: b64(16) };
 			}),
+			decrypt_with_vek: vi.fn(() => {
+				order.push("decrypt");
+				return "{}";
+			}),
 		});
+		const value = { v: 1, iv: b64(12), ciphertext: b64(16) };
+		const settings = {
+			[unlockKeySetting(b64(16))]: { hlc: { wall: 1, counter: 0, node: "dev-a" }, value },
+		};
 		await receiveBundle(
 			joinerOpts(wasm),
-			joinerPeer(bundleJson({ primaryPasswordCheck: CHECK })),
+			joinerPeer(
+				bundleJson({
+					primaryPasswordCheck: CHECK,
+					entries: { ...emptyEntriesPayload(), settings },
+				}),
+			),
 			sess,
-		);
-		// Each seal is immediately preceded by a load, so nothing can slip a different vault's vek
+		).finally(clearOverrides);
+		// Each use is immediately preceded by a load, so nothing can slip a different vault's vek
 		// into the shared slot between load and op (the no-await critical section on the extension).
-		expect(order).toContain("wrap");
-		for (let i = 0; i < order.length; i++) {
-			if (order[i] === "wrap" || order[i] === "encrypt") expect(order[i - 1]).toBe("unlock");
-		}
+		const uses = order.flatMap((op, i) => (op === "unlock" ? [] : [[order[i - 1], op]]));
+		expect(new Set(uses.map(([, op]) => op))).toEqual(new Set(["wrap", "encrypt", "decrypt"]));
+		for (const [before] of uses) expect(before).toBe("unlock");
 	});
 
 	// A key left behind would read as an open vault: the joiner opens the vault by unlocking it.

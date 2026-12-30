@@ -1,7 +1,7 @@
 // What a vault's devices share about two-factor: whether its backups need it, and each second factor
 // with what it takes to make a slot for it again. They are synced settings, which anyone in the sync
-// group can read and write without the vault's key. So each value is sealed under that key with its
-// setting's own name inside, and one that doesn't open, or was copied from another name, is no record.
+// group can read and write without the vault's key, so each value is sealed (sealed-setting.ts), and
+// one that doesn't open is no record.
 
 import type { CryptoAdapter, NewFactor } from "../adapters/crypto";
 import type { SyncedSettings } from "../sync/entries-payload";
@@ -9,6 +9,7 @@ import type { Hlc } from "../sync/hlc";
 import { bytesToHex } from "../util/bytes";
 import { z } from "../zod";
 import { keyFileId, keyFileParams } from "./key-file";
+import { type Open, openSetting, type Seal, sealSetting } from "./sealed-setting";
 import {
 	FACTOR_KEY_FILE,
 	FACTOR_SECURITY_KEY,
@@ -23,8 +24,6 @@ export const BACKUP_TWO_FACTOR = "backup.twoFactor";
 export const UNLOCK_TWO_FACTOR = "unlock.twoFactor";
 const FACTOR_PREFIX = "two-factor.factor:";
 
-const SealedSchema = z.object({ v: z.literal(1), iv: z.string(), ciphertext: z.string() });
-const NamedSchema = z.object({ name: z.string(), value: z.unknown() });
 const SwitchSchema = z.object({ on: z.boolean() });
 
 const About = { label: z.string(), addedAt: z.number() };
@@ -52,26 +51,6 @@ export interface TwoFactorRecord {
 	record: FactorRecord;
 }
 
-type Seal = Pick<CryptoAdapter, "encryptWithVek">;
-type Open = Pick<CryptoAdapter, "decryptWithVek">;
-
-async function seal(crypto: Seal, name: string, value: unknown) {
-	const { iv, ciphertext } = await crypto.encryptWithVek(JSON.stringify({ name, value }));
-	return { v: 1 as const, iv, ciphertext };
-}
-
-async function open(crypto: Open, name: string, stored: unknown): Promise<unknown> {
-	const sealed = SealedSchema.safeParse(stored);
-	if (!sealed.success) return undefined;
-	try {
-		const { iv, ciphertext } = sealed.data;
-		const named = NamedSchema.parse(JSON.parse(await crypto.decryptWithVek(iv, ciphertext)));
-		return named.name === name ? named.value : undefined;
-	} catch {
-		return undefined;
-	}
-}
-
 /** Undefined where the vault says nothing, or nothing this device can trust. */
 export async function readBackupSwitch(
 	crypto: Open,
@@ -79,11 +58,12 @@ export async function readBackupSwitch(
 ): Promise<boolean | undefined> {
 	const stored = settings?.[BACKUP_TWO_FACTOR];
 	if (!stored) return undefined;
-	return SwitchSchema.safeParse(await open(crypto, BACKUP_TWO_FACTOR, stored.value)).data?.on;
+	const value = await openSetting(crypto, BACKUP_TWO_FACTOR, stored.value);
+	return SwitchSchema.safeParse(value).data?.on;
 }
 
 export const sealBackupSwitch = (crypto: Seal, on: boolean) =>
-	seal(crypto, BACKUP_TWO_FACTOR, { on });
+	sealSetting(crypto, BACKUP_TWO_FACTOR, { on });
 
 export const newFactorSetting = (): string =>
 	`${FACTOR_PREFIX}${bytesToHex(globalThis.crypto.getRandomValues(new Uint8Array(16)))}`;
@@ -91,9 +71,10 @@ export const newFactorSetting = (): string =>
 export const isFactorSetting = (name: string): boolean => name.startsWith(FACTOR_PREFIX);
 
 export const sealFactor = (crypto: Seal, setting: string, record: FactorRecord) =>
-	seal(crypto, setting, record);
+	sealSetting(crypto, setting, record);
 
-export const sealFactorRemoval = (crypto: Seal, setting: string) => seal(crypto, setting, REMOVED);
+export const sealFactorRemoval = (crypto: Seal, setting: string) =>
+	sealSetting(crypto, setting, REMOVED);
 
 const slotParams = (record: FactorRecord): { factor: 1 | 3; paramsB64: string } =>
 	record.kind === "security-key"
@@ -108,7 +89,8 @@ export async function readFactors(
 	const names = Object.keys(settings ?? {}).filter(isFactorSetting);
 	const read = await Promise.all(
 		names.map(async (setting): Promise<TwoFactorRecord[]> => {
-			const parsed = RecordSchema.safeParse(await open(crypto, setting, settings![setting]!.value));
+			const value = await openSetting(crypto, setting, settings![setting]!.value);
+			const parsed = RecordSchema.safeParse(value);
 			if (!parsed.success) return [];
 			const { factor: number, paramsB64 } = slotParams(parsed.data);
 			const factor = factorOf(number, paramsB64);

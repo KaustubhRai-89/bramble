@@ -13,9 +13,11 @@ describe("desktop sync crypto: joining", () => {
 		const off = onVaultStateChange((locked) => states.push(locked));
 		invoke.mockClear();
 		await desktopSyncCrypto.unlock_with_vek("K");
+		await desktopSyncCrypto.decrypt_with_vek("I", "C");
 		await desktopSyncCrypto.forget_vek();
 		expect(invoke.mock.calls).toEqual([
 			["crypto_unlock_with_vek", { vekB64: "K" }],
+			["crypto_decrypt_with_vek", { iv: "I", ciphertext: "C" }],
 			["crypto_close_vault"],
 		]);
 		expect(states).toEqual([]);

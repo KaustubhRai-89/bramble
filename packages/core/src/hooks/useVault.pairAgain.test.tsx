@@ -2,6 +2,7 @@
 import { act, cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Platform } from "../context/PlatformContext";
+import type { SyncedSettings } from "../sync";
 import { encodePairingCode, INVITE_TTL_MS } from "../sync/enrollment";
 import { groupFingerprint } from "../sync/former-groups";
 import { formatShortCode } from "../sync/short-code";
@@ -10,7 +11,7 @@ import { bytesToBase64 } from "../util/bytes";
 import { UNLOCK_RP_ID } from "../vault/reserved-rp";
 import { OlderVaultFileError } from "../vault/slot-mark";
 import { newFactorSetting } from "../vault/two-factor-records";
-import { recordFor, unlockKeySetting } from "../vault/unlock-keys";
+import { REMOVED, recordFor, unlockKeySetting } from "../vault/unlock-keys";
 import { VAULT_REGISTRY_KEY } from "../vault/vault-registry";
 import { SLOT_KIND_WEBAUTHN, type WebauthnSlot } from "../vault-format";
 
@@ -30,6 +31,8 @@ const filled = (n: number, v: number) => new Uint8Array(n).fill(v);
 const OWN = 1;
 const ARRIVED = 2;
 const SEALED = 3;
+/** What follows it, under the group's key: this vault's own too, for a device that only left. */
+const SHARED = 4;
 
 let blobs: Record<number, unknown> = {};
 const encoded: { slots: { slotId: Uint8Array }[] }[] = [];
@@ -76,6 +79,7 @@ interface Harness {
 function makePlatform(
 	over: {
 		ownSettings?: object;
+		groupSettings?: object;
 		joinError?: string;
 		failVerify?: boolean;
 		/** The group's vault arrives but won't open: a failure past the handshake, before any write. */
@@ -118,7 +122,11 @@ function makePlatform(
 		tombstones: [],
 		...(over.ownSettings ? { settings: over.ownSettings } : {}),
 	};
-	const groupPayload = { entries: [envelope("theirs", 6, "laptop")], tombstones: [] };
+	const groupPayload = {
+		entries: [envelope("theirs", 6, "laptop")],
+		tombstones: [],
+		...(over.groupSettings ? { settings: over.groupSettings } : {}),
+	};
 	const listeners = new Set<(e: unknown) => void>();
 	const storage = {
 		hasVaultHandle: vi.fn(async () => true),
@@ -181,6 +189,7 @@ function makePlatform(
 				return JSON.stringify(groupPayload);
 			}
 			if (tag === SEALED && loaded === "group") return h.sealed.at(-1) as string;
+			if (tag === SHARED) return atob(ct).slice(1);
 			throw new Error("aead::Error");
 		}),
 		decryptEntries: vi.fn(async (ps: { ciphertext: string }[]) => {
@@ -262,7 +271,27 @@ async function codeFor(was: string[]) {
 const lastSealed = (h: Harness) =>
 	JSON.parse(h.sealed.at(-1) as string) as {
 		entries: { id: string; ciphertext: string }[];
+		settings?: SyncedSettings;
 	};
+
+const keySetting = (fill: number) => unlockKeySetting(bytesToBase64(filled(16, fill)));
+
+/** The record of a security key both have, by the byte its slot id is filled with. */
+const keyAdded = (fill: number): SyncedSettings => {
+	const slot: WebauthnSlot = {
+		kind: SLOT_KIND_WEBAUTHN,
+		slotId: filled(16, fill),
+		credentialId: filled(20, 5),
+		salt: filled(32, 6),
+		verifier: filled(32, 7),
+		wrapIv: filled(12, 8),
+		wrappedVek: filled(48, 9),
+	};
+	const name = keySetting(fill);
+	const value = recordFor(slot, { rpId: UNLOCK_RP_ID, label: "YubiKey", addedAt: 1 });
+	const ciphertext = btoa(String.fromCharCode(SHARED) + JSON.stringify({ name, value }));
+	return { [name]: { hlc: stamp(3, "phone"), value: { v: 1, iv: "iv", ciphertext } } };
+};
 
 describe("pairAgain", () => {
 	it("re-seals this vault's own changes under the group's key and merges them in, in one write", async () => {
@@ -293,37 +322,45 @@ describe("pairAgain", () => {
 		expect(encoded.at(-1)?.slots.map((s) => s.slotId[0])).toEqual([9]);
 	});
 
-	// Keys come from the group's vault only: one this device added after the group rotated wraps the
-	// key the group no longer uses, and no removal for it exists there (docs/security-key-sync.md).
-	// What says how its backups open is sealed under the old key as well.
+	// A security key this device added after the group rotated opens the key the group no longer uses
+	// (docs/security-key-sync.md). What says how its backups open is sealed under that key as well.
 	it("brings none of this device's records under the old key into the merged vault", async () => {
-		const slot: WebauthnSlot = {
-			kind: SLOT_KIND_WEBAUTHN,
-			slotId: filled(16, 4),
-			credentialId: filled(20, 5),
-			salt: filled(32, 6),
-			verifier: filled(32, 7),
-			wrapIv: filled(12, 8),
-			wrappedVek: filled(48, 9),
-		};
-		const stamp = { wall: 3, counter: 0, node: "phone" };
+		const hlc = stamp(3, "phone");
+		const under = (tag: number) => ({ v: 1, iv: "iv", ciphertext: b64([tag]) });
 		const h = makePlatform({
 			ownSettings: {
-				[unlockKeySetting(bytesToBase64(slot.slotId))]: {
-					hlc: stamp,
-					value: recordFor(slot, { rpId: UNLOCK_RP_ID, label: "YubiKey", addedAt: 1 }),
-				},
-				"backup.twoFactor": { hlc: stamp, value: { v: 1, iv: "iv", ciphertext: "on" } },
-				[newFactorSetting()]: { hlc: stamp, value: { v: 1, iv: "iv", ciphertext: "key" } },
-				"vault.name": { hlc: stamp, value: "Personal" },
+				[keySetting(4)]: { hlc, value: under(OWN) },
+				"backup.twoFactor": { hlc, value: under(OWN) },
+				[newFactorSetting()]: { hlc, value: under(OWN) },
+				"vault.name": { hlc, value: "Personal" },
 			},
 		});
 		const get = await actions(h);
 		await act(async () => {
 			await get().pairAgain(await codeFor([await groupFingerprint(OLD_GROUP)]), "hunter2");
 		});
-		const merged = JSON.parse(h.sealed.at(-1) as string) as { settings?: Record<string, unknown> };
-		expect(Object.keys(merged.settings ?? {})).toEqual(["vault.name"]);
+		expect(Object.keys(lastSealed(h).settings ?? {})).toEqual(["vault.name"]);
+	});
+
+	// The device left by itself, so its keys open the group's vault too. The one it pairs with may not
+	// have heard of them all, and a key removed meanwhile was removed by the user.
+	it("keeps the security keys that open the group's vault, but not one removed here", async () => {
+		const h = makePlatform({
+			ownSettings: {
+				...keyAdded(4),
+				[keySetting(5)]: { hlc: stamp(2, "phone"), value: REMOVED },
+			},
+			groupSettings: { ...keyAdded(5), ...keyAdded(6) },
+		});
+		const get = await actions(h);
+		await act(async () => {
+			await get().pairAgain(await codeFor([await groupFingerprint(OLD_GROUP)]), "hunter2");
+		});
+		expect(lastSealed(h).settings).toEqual({
+			...keyAdded(4),
+			[keySetting(5)]: { hlc: stamp(2, "phone"), value: REMOVED },
+			...keyAdded(6),
+		});
 	});
 
 	// A key load starts a host's sync with whatever group is stored: it must find none meanwhile,

@@ -15,7 +15,7 @@ import { mountVault } from "../test/vault-harness";
 import { base64ToBytes, bytesToBase64 } from "../util/bytes";
 import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "../vault/reserved-rp";
 import type { StoredKeyLabel } from "../vault/slot-policy";
-import { REMOVED, recordFor, unlockKeySetting } from "../vault/unlock-keys";
+import { REMOVED, readKeyRecords, recordFor, unlockKeySetting } from "../vault/unlock-keys";
 import { VAULT_REGISTRY_KEY } from "../vault/vault-registry";
 import {
 	browserBackend,
@@ -38,8 +38,8 @@ import {
 
 // A security key added on one device unlocks on every device of the group: it travels as a record
 // in the synced settings, and each device writes the records into its own file. The file format is
-// real here and the crypto is a pass-through, so what lands on disk is what a device would read.
-// See docs/security-key-sync.md.
+// real here and the crypto only says which key it sealed under, so what lands on disk is what a device
+// would read. See docs/security-key-sync.md.
 
 const LABELS = "pref.securityKeyLabels";
 const MASTER = { password: "master-pw" };
@@ -73,18 +73,31 @@ const travelling = (over: Partial<StoredKeyLabel> = {}): StoredKeyLabel => ({
 	...over,
 });
 
-const addRecord = (slot: WebauthnSlot, wall = 10): SyncedSettings => ({
-	[unlockKeySetting(id(slot))]: {
-		hlc: { wall, counter: 0, node: "dev-a" },
-		value: recordFor(slot, {
-			rpId: UNLOCK_RP_ID,
-			label: "YubiKey",
-			addedAt: 5,
-			addedBy: "dev-a",
-			addedOn: "Firefox on Mac",
-		}),
-	},
+/** What a vault key seals, and which one: a device opens only what is under its own vault's. */
+const VEK = "vek";
+const sealUnder = (vek: string, plaintext: string) => ({
+	iv: bytesToBase64(utf8.encode(vek.padEnd(12))),
+	ciphertext: bytesToBase64(utf8.encode(plaintext)),
 });
+
+const ELSEWHERE = {
+	rpId: UNLOCK_RP_ID,
+	label: "YubiKey",
+	addedAt: 5,
+	addedBy: "dev-a",
+	addedOn: "Firefox on Mac",
+};
+const setting = (slot: WebauthnSlot, value: unknown): SyncedSettings => ({
+	[unlockKeySetting(id(slot))]: { hlc: { wall: 10, counter: 0, node: "dev-a" }, value },
+});
+/** A key's record as another device writes it. */
+const addRecord = (slot: WebauthnSlot, vek = VEK): SyncedSettings => {
+	const name = unlockKeySetting(id(slot));
+	const sealed = sealUnder(vek, JSON.stringify({ name, value: recordFor(slot, ELSEWHERE) }));
+	return setting(slot, { v: 1, ...sealed });
+};
+/** As one was written before records were sealed. */
+const unsealedRecord = (slot: WebauthnSlot) => setting(slot, recordFor(slot, ELSEWHERE));
 
 beforeEach(() => {
 	setOverride("securityKeySync", true);
@@ -97,7 +110,7 @@ afterEach(() => {
 	setWebauthnBackend(browserBackend);
 });
 
-/** One device: its file (real format, pass-through sealing), its metadata, its crypto. */
+/** One device: its file (real format), its metadata, its crypto. */
 function device(opts: {
 	slots: Slot[];
 	settings?: SyncedSettings;
@@ -111,7 +124,7 @@ function device(opts: {
 	const seal = (payload: EntriesPayload) => utf8.encode(encodeEntriesPayload(payload));
 	let file = encodeVaultBlob({
 		slots: opts.slots,
-		entriesIv: fill(12, 0),
+		entriesIv: base64ToBytes(sealUnder(VEK, "").iv),
 		entriesCiphertext: seal({ entries: [], tombstones: [], settings: opts.settings }),
 	});
 	const externalChanges: (() => void)[] = [];
@@ -141,11 +154,11 @@ function device(opts: {
 				externalChanges.push(cb);
 				return () => {};
 			},
-			decryptWithVek: async (_iv: string, ct: string) => fromUtf8.decode(base64ToBytes(ct)),
-			encryptWithVek: async (plaintext: string) => ({
-				iv: bytesToBase64(fill(12, 0)),
-				ciphertext: bytesToBase64(utf8.encode(plaintext)),
-			}),
+			decryptWithVek: async (iv: string, ct: string) => {
+				if (iv !== sealUnder(VEK, "").iv) throw new Error("aes decrypt: aead::Error");
+				return fromUtf8.decode(base64ToBytes(ct));
+			},
+			encryptWithVek: async (plaintext: string) => sealUnder(VEK, plaintext),
 			decryptEntries: async (ps: unknown[]) => ps.map(() => "{}"),
 			unwrapVekWebauthn: async () => {
 				locked = false;
@@ -180,6 +193,8 @@ function device(opts: {
 	const disk = () => decodeVaultBlob(file);
 	const settings = () =>
 		(JSON.parse(fromUtf8.decode(disk().entriesCiphertext)) as EntriesPayload).settings ?? {};
+	/** What another device of the vault reads in the settings about its keys. */
+	const records = () => readKeyRecords(platform.crypto, settings());
 	const slotIds = () =>
 		disk()
 			.slots.filter((s) => s.kind === SLOT_KIND_WEBAUTHN)
@@ -194,7 +209,17 @@ function device(opts: {
 		for (const cb of externalChanges) cb();
 	};
 	const answeredUnder = () => (meta.get("pref.securityKeyRpIds") ?? {}) as Record<string, string>;
-	return { platform, disk, settings, slotIds, labels, answeredUnder, arrive, writes: () => writes };
+	return {
+		platform,
+		disk,
+		settings,
+		records,
+		slotIds,
+		labels,
+		answeredUnder,
+		arrive,
+		writes: () => writes,
+	};
 }
 
 async function open(d: ReturnType<typeof device>) {
@@ -236,14 +261,13 @@ describe("a key added here", () => {
 
 		expect(d.slotIds()).toEqual([NEW_SLOT_ID]);
 		expect(d.labels()[NEW_SLOT_ID]).toMatchObject({ rpId: UNLOCK_RP_ID, roaming: true, uv: true });
-		const record = d.settings()[unlockKeySetting(NEW_SLOT_ID)]?.value;
-		expect(record).toMatchObject({
+		await waitFor(() => expect(vault.state().webauthnKeys[0]).toMatchObject({ travels: true }));
+		expect((await d.records()).added.get(NEW_SLOT_ID)?.record).toMatchObject({
 			rpId: UNLOCK_RP_ID,
 			label: "YubiKey",
 			addedBy: "dev-b",
 			addedOn: "Chrome on Mac",
 		});
-		await waitFor(() => expect(vault.state().webauthnKeys[0]).toMatchObject({ travels: true }));
 		// This device's own key: nothing to say about where it was added.
 		expect(vault.state().webauthnKeys[0]?.addedBy).toBeUndefined();
 	});
@@ -339,6 +363,103 @@ describe("a key added on another device", () => {
 			expect.objectContaining({ rpId: UNLOCK_RP_ID, userVerification: "required" }),
 		);
 		expect(vault.state().isLocked).toBe(false);
+	});
+});
+
+describe("a key that opens another vault key", () => {
+	// Its record came with a sync, or from another window, that had read the vault before its key
+	// changed.
+	it("isn't brought in or listed", async () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		const d = device({ slots: [passwordSlot()] });
+		const vault = await open(d);
+		await act(async () => d.arrive({ ...addRecord(KEY, "before"), ...addRecord(key(0x40)) }));
+
+		await waitFor(() => expect(d.slotIds()).toEqual([id(key(0x40))]));
+		expect(vault.state().webauthnKeys.map((k) => k.slotIdB64)).toEqual([id(key(0x40))]);
+	});
+
+	it("leaves the record of one that opens this vault to be written again", async () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		const d = device({
+			slots: [passwordSlot(), KEY],
+			settings: addRecord(KEY, "before"),
+			labels: { [id(KEY)]: travelling() },
+		});
+		const vault = await open(d);
+
+		await waitFor(() => expect(vault.state().webauthnKeys[0]?.travels).toBe(true));
+		expect((await d.records()).added.has(id(KEY))).toBe(true);
+	});
+});
+
+// Written by a Bramble from before records said which vault key they are for.
+describe("a key whose record isn't sealed", () => {
+	const kept = { travels: true, addedBy: "dev-a", addedOn: "Firefox on Mac" };
+
+	it("is sealed by the device that added it, which goes on unlocking with it", async () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		installKey();
+		const d = device({
+			slots: [passwordSlot(), KEY],
+			settings: unsealedRecord(KEY),
+			labels: { [id(KEY)]: travelling() },
+			deviceId: "dev-a",
+		});
+		const vault = await open(d);
+
+		await waitFor(async () =>
+			expect((await d.records()).added.get(id(KEY))?.record).toEqual(recordFor(KEY, ELSEWHERE)),
+		);
+		expect(d.slotIds()).toEqual([id(KEY)]);
+		expect(vault.state().webauthnKeys).toHaveLength(1);
+		expect(vault.state().webauthnKeys[0]?.travels).toBe(true);
+	});
+
+	it("stays as it is on another device until it has unlocked there, which seals it", async () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		installKey();
+		const d = device({
+			slots: [passwordSlot(), KEY],
+			settings: unsealedRecord(KEY),
+			labels: { [id(KEY)]: { ...travelling(), untried: true } },
+		});
+		const vault = await open(d);
+		await waitFor(() => expect(vault.state().webauthnKeys[0]).toMatchObject(kept));
+		expect(d.slotIds()).toEqual([id(KEY)]);
+		expect((await d.records()).added.size).toBe(0);
+
+		await act(() => vault.actions().lock());
+		await act(() => vault.actions().unlockWithWebauthnKey());
+		await waitFor(async () =>
+			expect((await d.records()).added.get(id(KEY))?.record).toEqual(recordFor(KEY, ELSEWHERE)),
+		);
+		await waitFor(() => expect(vault.state().webauthnKeys[0]).toMatchObject(kept));
+	});
+
+	it("goes to no device that doesn't have it, until it is sealed", async () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		const d = device({ slots: [passwordSlot()], settings: unsealedRecord(KEY) });
+		const vault = await open(d);
+		await act(async () => {});
+		expect(d.slotIds()).toEqual([]);
+
+		await act(async () => d.arrive(addRecord(KEY)));
+		await waitFor(() => expect(d.slotIds()).toEqual([id(KEY)]));
+		await waitFor(() => expect(vault.state().webauthnKeys[0]).toMatchObject(kept));
+	});
+
+	it("is removed everywhere once it is removed anywhere", async () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		const d = device({
+			slots: [passwordSlot(), KEY],
+			settings: unsealedRecord(KEY),
+			labels: { [id(KEY)]: { ...travelling(), untried: true } },
+		});
+		const vault = await open(d);
+		await act(() => vault.actions().revokeWebauthnKey(id(KEY)));
+		expect(d.slotIds()).toEqual([]);
+		expect(d.settings()[unlockKeySetting(id(KEY))]?.value).toEqual(REMOVED);
 	});
 });
 
@@ -441,8 +562,8 @@ describe("keys added before this", () => {
 		});
 		await open(d);
 
-		await waitFor(() =>
-			expect(d.settings()[unlockKeySetting(id(KEY))]?.value).toMatchObject({
+		await waitFor(async () =>
+			expect((await d.records()).added.get(id(KEY))?.record).toMatchObject({
 				rpId: OLD_UNLOCK_RP_ID,
 			}),
 		);
@@ -622,6 +743,43 @@ describe("removing a key this device hasn't published yet", () => {
 	});
 });
 
+describe("removing a key while this device's others are being published", () => {
+	it("keeps it removed", async () => {
+		setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
+		const OTHER = key(0x40);
+		const d = device({
+			slots: [passwordSlot(), KEY, OTHER],
+			labels: { [id(KEY)]: travelling(), [id(OTHER)]: travelling({ addedAt: 2 }) },
+		});
+		const { crypto } = d.platform;
+		const { encryptWithVek } = crypto;
+		let release = () => {};
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		let sealing = false;
+		crypto.encryptWithVek = async (plaintext) => {
+			sealing = true;
+			await held;
+			return encryptWithVek(plaintext);
+		};
+		const vault = await open(d);
+		await waitFor(() => expect(sealing).toBe(true));
+		// It writes after the publish has read the file, and before the first record is written.
+		await act(async () => {
+			const removing = vault.actions().revokeWebauthnKey(id(OTHER));
+			await new Promise((r) => setTimeout(r));
+			release();
+			await removing;
+		});
+
+		await waitFor(async () => expect((await d.records()).added.has(id(KEY))).toBe(true));
+		await act(async () => {});
+		expect(d.settings()[unlockKeySetting(id(OTHER))]?.value).toEqual(REMOVED);
+		expect(d.slotIds()).toEqual([id(KEY)]);
+	});
+});
+
 describe("keys from before the unlock keys had an rpID of their own", () => {
 	it.each([false, true])("are listed as older ones (keys travel: %s)", async (travels) => {
 		setOverride("securityKeySync", travels);
@@ -699,6 +857,22 @@ describe("while keys don't travel (the flag off)", () => {
 		// The record from another device stays a record: no slot for it here.
 		expect(d.slotIds()).not.toContain(id(KEY));
 		expect(vault.state().webauthnKeys[0]?.travels).toBeUndefined();
+	});
+
+	it("still removes one that travels from every device", async () => {
+		setOverride("securityKeySync", false);
+		setWebauthnRpId(UNLOCK_RP_ID);
+		const d = device({
+			slots: [passwordSlot(), KEY],
+			settings: addRecord(KEY),
+			labels: { [id(KEY)]: travelling() },
+		});
+		const vault = await open(d);
+
+		await act(() => vault.actions().revokeWebauthnKey(id(KEY)));
+
+		expect(d.slotIds()).toEqual([]);
+		expect(d.settings()[unlockKeySetting(id(KEY))]?.value).toEqual(REMOVED);
 	});
 
 	it("doesn't mark Chrome's keys as working in this browser only", async () => {

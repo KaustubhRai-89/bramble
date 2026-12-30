@@ -2,12 +2,13 @@
 // the inviter's static key, the joiner introduces itself, the user confirms the SAS, and only
 // then does the inviter seal {vek, roster, entries} over the Noise session. See docs/p2p-sync.md.
 
+import type { CryptoAdapter } from "../../adapters/crypto";
 import { flagValue } from "../../dev-flags";
 import { flags } from "../../flags";
 import { base64ToBytes, bytesToBase64 } from "../../util/bytes";
 import { withTimeout } from "../../util/with-timeout";
 import { buildVaultBytes, type VaultBuildCrypto, wrapPasswordSlot } from "../../vault/build-vault";
-import { withTravellingKeys } from "../../vault/unlock-keys";
+import { readKeyRecords, withTravellingKeys } from "../../vault/unlock-keys";
 import { type RecoverySlot, SLOT_KIND_RECOVERY, verifierPrefix } from "../../vault-format";
 import {
 	decodeEnrollmentBundle,
@@ -129,6 +130,7 @@ interface CryptoWasm {
 		magicVersion: Uint8Array,
 	): Awaitable<{ verifier: string; wrapIv: string; wrappedVek: string }>;
 	encrypt_with_vek(plaintext: string): Awaitable<{ iv: string; ciphertext: string }>;
+	decrypt_with_vek(iv: string, ciphertext: string): Awaitable<string>;
 	/** Constant-time verifier check (no VEK unwrap) used to prove the joiner's typed
 	 * password matches the inviter's existing master password. */
 	verify_password_slot(
@@ -347,7 +349,10 @@ function loadThen<T>(wasm: CryptoWasm, vekB64: string, op: () => Awaitable<T>): 
 	return r instanceof Promise ? r.then(op) : Promise.resolve(op());
 }
 
-function wasmSlotCrypto(wasm: CryptoWasm, vekB64: string): VaultBuildCrypto {
+function wasmSlotCrypto(
+	wasm: CryptoWasm,
+	vekB64: string,
+): VaultBuildCrypto & Pick<CryptoAdapter, "decryptWithVek"> {
 	return {
 		generateSalt: () => Promise.resolve(wasm.generate_salt()),
 		generateSlotId: () => Promise.resolve(wasm.generate_slot_id()),
@@ -356,6 +361,7 @@ function wasmSlotCrypto(wasm: CryptoWasm, vekB64: string): VaultBuildCrypto {
 				wasm.wrap_vek_password(i.password, i.saltB64, i.slotIdB64, i.magicVersion),
 			),
 		encryptWithVek: (p) => loadThen(wasm, vekB64, () => wasm.encrypt_with_vek(p)),
+		decryptWithVek: (iv, ct) => loadThen(wasm, vekB64, () => wasm.decrypt_with_vek(iv, ct)),
 	};
 }
 
@@ -873,7 +879,7 @@ async function rebuildVault(
 	// The security keys that travel with the vault go in now, so they work as soon as the join is done.
 	const own = [slot, ...recoverySlots];
 	const slots = flagValue("securityKeySync")
-		? withTravellingKeys(own, bundle.entries.settings)
+		? withTravellingKeys(own, await readKeyRecords(slotCrypto, bundle.entries.settings))
 		: own;
 	return buildVaultBytes(slotCrypto, slots, bundle.entries);
 }

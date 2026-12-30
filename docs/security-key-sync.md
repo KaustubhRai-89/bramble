@@ -16,7 +16,8 @@ its implicit rpID, the key list says nothing new, and a key that matched nothing
 - Adding a security key asks for a roaming authenticator, and labels record its rpID and what
   answered, so keys added now can travel once the flag is on, Chrome's apart (below).
 - A key from another device is untried until it unlocks here (there are none while it is off).
-- Rotate secret's removals and Pair again's rule, which have nothing to act on while it is off.
+- Removing a key that has a record removes it on every device, and Rotate secret and Pair again sort the
+  records as in section 9.
 
 The flags panel turns it off for one install (`dev.flagOverrides`), which is how the e2e covers it
 (`disableSecurityKeySync` in `e2e/extension/helpers.ts`).
@@ -102,11 +103,11 @@ Two variants of A were also rejected:
 - **A hidden entry as the carrier.** Entries are already sealed and checked to open. But every list,
   count, search and export (KeePass, CSV, `.bramble`) would have to skip it, and one that forgot
   would leak a slot into an export.
-- **Sealing each record under a subkey of the vault key.** The payload is already encrypted at rest,
-  sealed under a key from the vault key in the mailbox, and exchanged only with roster-authenticated
-  peers. The seal would add a crypto-core export on every host and still leave the stamp outside
-  it. A slot made by anyone without the vault key would unwrap only a key of its maker's choosing,
-  which opens nothing.
+- **Sealing each record to keep it secret.** The payload is already encrypted at rest, sealed under a
+  key from the vault key in the mailbox, and exchanged only with roster-authenticated peers. A slot
+  made by anyone without the vault key would unwrap only a key of its maker's choosing, which opens
+  nothing. Records are sealed since 2026-12-30 for another reason, to say which vault key their slot
+  opens (section 3), under that key itself, so no host needed a new crypto-core export.
 
 ## Design
 
@@ -142,14 +143,26 @@ Everything else stays on its device, exactly as today.
 
 ### 3. The record
 
-Settings key `unlockKey:<slotIdB64>`. The value:
+Settings key `unlockKey:<slotIdB64>`. The value is `{ v: 1, iv, ciphertext }`: the setting's name and
+the record, sealed under the vault's key (`vault/sealed-setting.ts`). The record:
 
 ```ts
 { slot: string /* the 0x02 payload, base64 */, rpId: string, label: string, addedAt: number, addedBy: string /* roster id */ }
 ```
 
-or, once removed, `{ removed: true }`.
+Once removed, the value is `{ removed: true }`, in the clear.
 
+- **A record counts only where the vault's key opens it.** A slot opens one vault key, and nothing in
+  it says which. Its record can outlive that key: another window can publish one while the key
+  changes, and a save or a sync that began before a key change can write one back after it. Taken at
+  its word, such a record puts a slot that opens nothing on every device; answered with a removal, it
+  takes the key from devices where it still works. So a record is sealed in the same turn of the vault
+  write lock that reads the file its slot is in, under the key that opens that file. One the vault's
+  key doesn't open is no key of this vault's: nothing lists it or brings it in, and the next key
+  change leaves it out (section 9). The name inside keeps a value copied from another setting from
+  counting.
+- **A removal stays in the clear**, because older builds have to read it to keep it over an add, and it
+  holds under any vault key.
 - **A removal always beats the add.** The removing device witnesses the add record's stamp before
   stamping the removal, so the removal is higher on every build, older ones included. That matters
   because settings stamps are not witnessed today (`remoteStamps` in `apply-remote.ts` and the load
@@ -157,9 +170,10 @@ or, once removed, `{ removed: true }`.
   from the clock alone could lose to an add from a device whose clock is a few minutes fast. Builds
   with this also keep a removal over an add for this prefix whatever the stamps say, and witness
   settings stamps generally, which fixes the same ordering gap for every synced setting.
-- **A record is written twice at most:** once when the key is added, once when it is removed. Keys
-  cannot be renamed. If renaming is ever added, the name gets its own settings key, or a rename
-  racing a removal could bring the key back on an older build.
+- **A record is written twice at most:** once when the key is added, once when it is removed (one from
+  before records were sealed is sealed in between, section 6). Keys cannot be renamed. If renaming is
+  ever added, the name gets its own settings key, or a rename racing a removal could bring the key
+  back on an older build.
 - **Removal is final.** Slot ids are random and never reused.
 - A removal from a device whose clock is more than 5 minutes fast is dropped by its peers, like any
   record it writes, until the clock-skew warning gets the clock fixed (`isFutureStamp`).
@@ -170,12 +184,14 @@ or, once removed, `{ removed: true }`.
 
 ### 4. Each device writes its own slots
 
-One shared function, `reconcileUnlockKeys(blob, settings, labels)`, puts the records into the file.
-It runs only in writes that keep the slot mark: `useVault`'s storage (`makeSlotGuard`), from an
-effect on the open vault, so on unlock and whenever its settings, slots or labels change (a merge
-reloading it, a key added or removed here). `unlockKeysPending` says from memory whether there is
-anything to do, so nearly every open reads nothing more. The same slots, labels and records are
-tried once per open, so a write that changed nothing on disk can't loop.
+One shared function, `reconcileUnlockKeys(blob, records, labels)`, puts the records `readKeyRecords`
+could open into the file. It runs only in writes that keep the slot mark: `useVault`'s storage
+(`makeSlotGuard`), from an effect on the open vault, so on unlock and whenever its settings, slots or
+labels change (a merge reloading it, a key added or removed here). `unlockKeysPending` says from
+memory whether there is anything to do, so nearly every open reads nothing more. The same slots,
+labels and records are tried once per open, so a write that changed nothing on disk can't loop.
+Reading the file, opening the records, writing the slots and sealing this device's own new records are
+one turn of the vault write lock, so a key change in another window comes before all of it or after.
 
 - An open add whose slot is not in the file is added. A removal whose slot is in the file is
   dropped. Slots with no record (password, emergency code, platform keys, Chrome's older keys)
@@ -220,6 +236,11 @@ qualify (section 2), oldest first, up to the limit:
   out to be a roaming authenticator is published then.
 - Chrome: none. Its keys are under the other rpID (section 7).
 
+**Records from before they were sealed** (no release wrote any) don't say which vault key they open. Such a
+slot stays in the files that have it and is brought into no other. The device that added the key
+seals its record at the next open, and so does any device the key has unlocked, keeping where and when
+it was added. Until then it counts toward the limit, and a removal still wins over it.
+
 The same YubiKey added separately on two devices is two credentials with two slots, and nothing
 can tell they are one key. Both travel, and both work. The list shows where each was added so the
 user can remove one.
@@ -244,13 +265,14 @@ already delete every entry, so removing keys gives it nothing new.
 
 ### 9. Rotate secret and Pair again
 
-- **Rotate secret** already drops security-key slots, because they wrap the old key. It must also
-  write a removal for every key that travels: `rekeyPayload` carries the settings map across
-  unchanged, so without removals the rotating device's own next reconcile would put the old-key
-  slots back.
-- **Pair again** takes key records from the arrived vault only. The device left behind may have
-  added a key after the rotation, whose slot wraps the old key and which the group never removed;
-  its records are dropped in the merge. Its own slots are already replaced by the arrived vault's.
+Both keep the records the vault's new key opens, and every removal (`withKeysThatOpen`):
+
+- **Rotate secret** drops security-key slots, because they wrap the old key, and their records with
+  them. It writes no removals for them: those would follow the keys into a group where they still
+  work.
+- **Pair again** builds the file with the keys the group's key opens, and merges this vault's own records
+  in. So a key the group still uses stays, one added here after a rotation is left out, and one the
+  user removed here while the vault was apart goes from the group too.
 - A key added again after a rotation is a new record and reaches each device as it pairs again.
 - [group-key-rotation.md](group-key-rotation.md) drops keys on each device as it moves; it needs the
   same two rules.
@@ -259,7 +281,8 @@ already delete every entry, so removing keys gives it nothing new.
 
 The bundle's entries payload already carries the settings map, so a joining device has every key
 record from the start. No wire field changes. It builds its file with the keys in it
-(`withTravellingKeys`, the reconcile's adds), so a key works the moment the join is done. Their
+(`withTravellingKeys`, the reconcile's adds, the records opened with the vault key it was handed), so a
+key works the moment the join is done. Their
 labels follow at the first open, which writes nothing else. Writing the keys at that first open
 instead, as first built, was a second write of the whole vault: on a phone with 2,000 entries it
 waited behind the join's other writes and landed about 20 seconds later.
@@ -269,7 +292,9 @@ waited behind the join's other writes and landed about 20 seconds later.
 A build with synced settings keeps keys it doesn't know and passes them on
 (`mergeSyncedSettings` keeps every key; [synced-settings.md](synced-settings.md)). It does not copy
 them into its file, so a key added elsewhere unlocks there once it updates. Its own merge is
-higher-stamp-wins, which is why removals are stamped above their add (section 3).
+higher-stamp-wins, which is why removals are stamped above their add (section 3). It can't read a
+sealed record, so its Rotate secret carries one over as it is, and its Pair again takes the group's
+only.
 
 ## Gotchas
 
@@ -289,6 +314,7 @@ What the design has to get right, and where each is handled:
 | The file does not say which rpID a slot uses. | 4, 7: labels record it. |
 | 16-slot cap; older builds refuse more. | 5. |
 | Rotation carries settings across, old-key records included. | 9. |
+| A record outlives the vault key its slot opens: a key change, a late save or sync. | 3: sealed under that key, ignored under any other. |
 | Chrome 116 to 121 cannot claim the rpID. | 1. |
 | Chrome's older keys would stop working if the rpID simply changed. | 1, 7: unlock still tries the implicit rpID. |
 | Error copy says keys are per browser (`UNLOCK_FAILED`). | Rewrite it: only Chrome's older keys are. |
@@ -326,10 +352,11 @@ The list, written before building:
 
 - Core: `reconcileUnlockKeys` (add, remove, untouched local slots, full file, the last-way-in
   refusal, a slot held by Bramble Desktop), publishing on update with the limit, the removal stamp
-  above an add from a device whose clock is ahead, a removal kept over a higher-stamped add, Rotate
-  secret writing removals, Pair again dropping the left-behind device's records, the join building
-  the file with the keys, a slot whose key doesn't open the payload failing the unlock without a
-  write. Each checked against a mutation.
+  above an add from a device whose clock is ahead, a removal kept over a higher-stamped add, a record
+  sealed under another vault key or another name, one from before sealing, Rotate secret and Pair
+  again keeping what opens and what was removed (with another window publishing, too), the join
+  building the file with the keys, a slot whose key doesn't open the payload failing the unlock
+  without a write. Each checked against a mutation.
 - Sync e2e: a key added on one device shows on the other and is offered at its unlock; removed, it
   goes from both; a device offline during the removal drops the key when it reconnects. Chromium's
   virtual authenticator is per page. If one credential's PRF can't be shared between two of them
@@ -370,8 +397,8 @@ The list, written before building:
   doesn't count as this device's way in: turning off the master password needs a tried key, and a
   removal elsewhere is kept here if only untried keys would be left. The same secret is measured
   on macOS, Android and iOS only (see "Measure first"), so a key never used here may not work here.
-- A removal is recorded even for a key not published yet, and a publish checks for a record right
-  before it writes one, so a key removed while its publish was under way stays removed.
+- A removal is recorded even for a key not published yet, and a publish checks for a removal right
+  before it writes, so a key removed while its publish was under way stays removed.
 - Reconcile merges the records in memory with the file's own, read under the lock, so a window
   holding an old add can't put back a key another window removed.
 - "Add again" leaves the old slot's credential out of `excludeCredentials`, or a key added without

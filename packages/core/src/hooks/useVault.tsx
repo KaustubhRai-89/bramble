@@ -458,19 +458,18 @@ import { readBackupSwitch, rekeyTwoFactor, withoutTwoFactor } from "../vault/two
 import { isShared, type TwoFactorSlot, twoFactorPayloads } from "../vault/two-factor-slot";
 import {
 	describeTravel,
-	keysToPublish,
+	isRemovedUnlockKey,
 	keyTravels,
 	markOldKeys,
+	NO_KEY_RECORDS,
 	REMOVED,
-	type ReconciledKeys,
+	readKeyRecords,
 	reconcileUnlockKeys,
-	recordFor,
-	travellingKeys,
+	recordsToPublish,
 	unlockKeySetting,
 	unlockKeysPending,
 	unlockKeysState,
-	withoutUnlockKeys,
-	withUnlockKeysRemoved,
+	withKeysThatOpen,
 } from "../vault/unlock-keys";
 import type { VaultColor } from "../vault/vault-colors";
 import { displayLabel } from "../vault/vault-registry";
@@ -1495,7 +1494,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		async (
 			vaultId: string | null,
 			keyFromSlot: KeyFromSlot = false,
-			used?: Omit<UnlockedWith, "outOfDate">,
+			used?: Omit<UnlockedWith, "outOfDate"> & { securityKey?: boolean },
 			alone?: { slot: PasswordSlot | RecoverySlot; secret: string },
 		) => {
 			try {
@@ -1503,14 +1502,14 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			} catch (e) {
 				console.error("[vault] vault failed to open after unlock:", e);
 				const wrongKey =
-					used?.slot !== undefined &&
+					(used?.slot || used?.securityKey) &&
 					!(await readDecodedBlob().then(
 						({ blob }) => opensWithLoadedKey(blob),
 						() => true,
 					));
 				await (crypto.closeVault?.() ?? crypto.lock()).catch(() => {});
-				if (used?.slot && wrongKey) {
-					staleSlotsRef.current.add(bytesToBase64(used.slot.payload));
+				if (wrongKey) {
+					if (used.slot) staleSlotsRef.current.add(bytesToBase64(used.slot.payload));
 					throw refuse("out-of-date");
 				}
 				const undone =
@@ -1928,7 +1927,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				magicVersion: verifierPrefix(),
 			});
 			if (!ok) throw new VerifierMismatchError(t`Security-key unlock failed (verifier mismatch).`);
-			await openUnlocked(activeId ?? null, true);
+			await openUnlocked(activeId ?? null, true, { securityKey: true });
 			setIsLocked(false);
 			void shell.flushPendingCornerCapture().catch(() => {});
 		},
@@ -2794,10 +2793,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		[mutations, snapshotEntries, commitEntries],
 	);
 
-	// Security keys that travel (docs/security-key-sync.md): publish this device's own, then write
-	// every record into this file's slots. Only here, through the slot-guarded storage, so every
-	// change to the file's slots is still this device's own. One run at a time: the effect below and
-	// a key change may both ask.
+	// Security keys that travel (docs/security-key-sync.md): write every record into this file's slots,
+	// then publish this device's own. Only here, through the slot-guarded storage, so every change to
+	// the file's slots is still this device's own. One run at a time: the effect below and a key change
+	// may both ask.
 	const unlockKeysRunRef = useRef<Promise<void>>(Promise.resolve());
 	const syncUnlockKeys = useCallback((): Promise<void> => {
 		// The vault this run was asked for: the storage and crypto it holds are that vault's.
@@ -2806,35 +2805,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			if (latestRef.current.activeId !== vault) return;
 			if (loadedVaultRef.current !== vaultKey(vault)) return;
 			if (await crypto.isLocked()) return;
-			const own = await readDecodedBlob();
-			const publish = keysToPublish(
-				findWebauthnSlots(own.blob),
-				await readKeyLabels(),
-				vaultStateRef.current.settings,
-			);
-			if (publish.length > 0) {
-				const labels = await readKeyLabels();
-				const addedBy = (await storage.getMeta<string>(syncKey(DEVICE_ID_KEY))) ?? undefined;
-				const addedOn = (await shell.deviceLabel?.()) ?? defaultDeviceLabel();
-				for (const slot of publish) {
-					const id = bytesToBase64(slot.slotId);
-					const label = labels[id];
-					const rpId = slotRpId(label);
-					if (!label || !rpId) continue;
-					// Recorded meanwhile (removed while this run waited): never written over.
-					if (vaultStateRef.current.settings?.[unlockKeySetting(id)]) continue;
-					const record = recordFor(slot, {
-						rpId,
-						label: label.label,
-						addedAt: label.addedAt,
-						addedBy,
-						addedOn,
-					});
-					await writeSetting(unlockKeySetting(id), record);
-				}
-			}
-			let result: ReconciledKeys | undefined;
-			await withVaultWriteLock(async () => {
+			const here = {
+				addedBy: (await storage.getMeta<string>(syncKey(DEVICE_ID_KEY))) ?? undefined,
+				addedOn: (await shell.deviceLabel?.()) ?? defaultDeviceLabel(),
+			};
+			const { done, publish } = await withVaultWriteLock(async () => {
 				const { blob } = await readDecodedBlob();
 				// The records as this view holds them, with any the file has since (a removal another
 				// window wrote): reconciling from memory alone could put back a key removed meanwhile.
@@ -2847,22 +2822,30 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 									bytesToBase64(blob.entriesCiphertext),
 								),
 							);
-				const settings = mergeEntriesPayload(
-					{ ...emptyEntriesPayload(), settings: vaultStateRef.current.settings },
+				const { settings } = mergeEntriesPayload(
+					{ ...emptyEntriesPayload(), settings: snapshotEntries().settings },
 					{ ...emptyEntriesPayload(), settings: disk.settings },
-				).settings;
-				result = reconcileUnlockKeys(blob, settings, await readKeyLabels());
-				if (result.added.length > 0 || result.removed.length > 0) {
-					await storage.writeVaultBlob(encodeVaultBlob(result.blob));
+				);
+				const records = await readKeyRecords(crypto, settings);
+				const labels = await readKeyLabels();
+				const done = reconcileUnlockKeys(blob, records, labels);
+				if (done.added.length > 0 || done.removed.length > 0) {
+					await storage.writeVaultBlob(encodeVaultBlob(done.blob));
 				}
+				// Sealed in here too, under the key that opens the file the slots are in.
+				const slots = findWebauthnSlots(done.blob);
+				return { done, publish: await recordsToPublish(crypto, slots, labels, records, here) };
 			});
-			const done = result as ReconciledKeys | undefined;
-			if (!done) return;
 			const labelIds = Object.keys(done.labels);
 			if (labelIds.length > 0 || done.removed.length > 0) {
 				const next = { ...(await readKeyLabels()), ...done.labels };
 				for (const id of done.removed) delete next[id];
 				await storage.setMeta(WEBAUTHN_KEY_LABELS_PREF, next);
+			}
+			for (const [name, record] of publish) {
+				// Removed meanwhile: never written over.
+				if (isRemovedUnlockKey(snapshotEntries().settings?.[name]?.value)) continue;
+				await writeSetting(name, record);
 			}
 			// Whatever this run wrote: another window of the vault may have written the same keys first,
 			// leaving this one's list behind the file with nothing left for it to write.
@@ -2884,15 +2867,17 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		storage,
 		syncKey,
 		shell,
+		snapshotEntries,
 		writeSetting,
 		refreshSlotMetadata,
 	]);
 
 	// A key of this device's that would travel gets a removal even before it was published, so a
-	// publish still under way leaves it out (it checks for a record right before writing one).
+	// publish still under way leaves it out (it checks for a removal right before writing).
 	const recordUnlockKeyRemoval = useCallback(
 		async (slotIdB64: string) => {
-			const travelling = travellingKeys(vaultStateRef.current.settings).has(slotIdB64);
+			const name = unlockKeySetting(slotIdB64);
+			const recorded = vaultStateRef.current.settings?.[name] !== undefined;
 			const slot = findWebauthnSlots((await readDecodedBlob()).blob).find(
 				(s) => bytesToBase64(s.slotId) === slotIdB64,
 			);
@@ -2900,8 +2885,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				flagValue("securityKeySync") && slot
 					? keyTravels(slot, (await readKeyLabels())[slotIdB64])
 					: false;
-			if (!travelling && !wouldTravel) return;
-			await writeSetting(unlockKeySetting(slotIdB64), REMOVED);
+			if (!recorded && !wouldTravel) return;
+			await writeSetting(name, REMOVED);
 		},
 		[writeSetting, readDecodedBlob, readKeyLabels],
 	);
@@ -3230,15 +3215,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				const disk = await mutations.withDisk(snapshotEntries());
 				const clock = await ensureClock();
 				// Remembered, so a code from here lets that group's devices pair again in place.
-				const remembered = leaving
+				const settings = leaving
 					? withFormerGroup(disk.settings, leaving, clock.send())
 					: disk.settings;
-				// The keys that travel wrap the old key: removed, or this file's next reconcile would put
-				// their slots back. Each removal after the add it replaces (docs/security-key-sync.md).
-				const settings = withUnlockKeysRemoved(remembered, (replaced) => {
-					clock.witness(replaced);
-					return clock.send();
-				});
 				const backupsAsk = await readBackupSwitch(crypto, settings);
 				let snapshot = settings === disk.settings ? disk : { ...disk, settings };
 				// Sibling versions are sealed under DEKs the old key wraps, so open them while it exists.
@@ -3261,9 +3240,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				// From here the old key is gone. Everything below re-derives from plaintext held in
 				// memory, and any failure has to end in a restore.
 				try {
+					const kept = await withKeysThatOpen(crypto, settings);
 					snapshot = {
 						...snapshot,
-						settings: await rekeyTwoFactor(crypto, settings, backupsAsk, (replaced) => {
+						settings: await rekeyTwoFactor(crypto, kept, backupsAsk, (replaced) => {
 							clock.witness(replaced);
 							return clock.send();
 						}),
@@ -3686,13 +3666,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 							{ ...snapshot, manifest },
 							conflictPlaintexts,
 						);
-						// Keys come from the group's vault only: this device's may have been added after the
-						// rotation, and wrap the key the group no longer uses (docs/security-key-sync.md).
-						// What says how its backups open is sealed under that key too.
-						const own = {
-							...rekeyed,
-							settings: withoutTwoFactor(withoutUnlockKeys(rekeyed.settings)),
-						};
+						// Only the security keys that open the group's vault (docs/security-key-sync.md): one
+						// added here since the rotation opens the key the group no longer uses. What says how
+						// its backups open is sealed under that key too.
+						const kept = await withKeysThatOpen(crypto, rekeyed.settings);
+						const own = { ...rekeyed, settings: withoutTwoFactor(kept) };
 						const theirs = decodeEntriesPayload(
 							await crypto.decryptWithVek(
 								bytesToBase64(arrived.entriesIv),
@@ -4000,19 +3978,36 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		})();
 	}, [pendingJoin, activeId, registryReady, joinGroup, dropActiveRecord]);
 
+	// What the records of its security keys say, read again whenever a setting changes. A vault with
+	// none asks nothing of the crypto.
+	const [keyRecords, setKeyRecords] = useState(NO_KEY_RECORDS);
+	// Off, keys stay on the device that added them: nothing is published or brought in.
+	const keySync = useFlag("securityKeySync");
+	useEffect(() => {
+		if (!vaultOpen || !keySync) {
+			setKeyRecords(NO_KEY_RECORDS);
+			return;
+		}
+		let superseded = false;
+		void readKeyRecords(crypto, syncedSettings).then((read) => {
+			if (!superseded) setKeyRecords(read);
+		});
+		return () => {
+			superseded = true;
+		};
+	}, [vaultOpen, keySync, crypto, syncedSettings]);
+
 	// Keys added on another device arrive in the synced settings; this device's go out the same way.
 	// Nearly every open has nothing to do, which unlockKeysPending says without reading the file.
 	// The same slots, labels and records are tried once per open: a write that changed nothing on
 	// disk would otherwise refresh into the same state and try again for ever.
 	const unlockKeysTriedRef = useRef<string | null>(null);
-	// Off, keys stay on the device that added them: nothing is published or brought in.
-	const keySync = useFlag("securityKeySync");
 	useEffect(() => {
 		if (!vaultOpen || !keySync) {
 			unlockKeysTriedRef.current = null;
 			return;
 		}
-		if (!unlockKeysPending(webauthnSlots, webauthnKeyLabels, syncedSettings)) return;
+		if (!unlockKeysPending(webauthnSlots, webauthnKeyLabels, keyRecords)) return;
 		const attempt = unlockKeysState(
 			webauthnSlots,
 			webauthnKeyLabels,
@@ -4027,6 +4022,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		keySync,
 		webauthnSlots,
 		webauthnKeyLabels,
+		keyRecords,
 		syncedSettings,
 		hasPasswordSlot,
 		syncUnlockKeys,
@@ -4054,8 +4050,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			describeWebauthnKeys(webauthnSlots, webauthnKeyLabels, bytesToBase64),
 			webauthnKeyLabels,
 		);
-		return keySync ? describeTravel(keys, syncedSettings, webauthnKeyLabels, ownDeviceId) : keys;
-	}, [keySync, webauthnSlots, webauthnKeyLabels, syncedSettings, ownDeviceId]);
+		return keySync ? describeTravel(keys, keyRecords, webauthnKeyLabels, ownDeviceId) : keys;
+	}, [keySync, webauthnSlots, webauthnKeyLabels, keyRecords, ownDeviceId]);
 
 	const state = useMemo<VaultState>(
 		() => ({

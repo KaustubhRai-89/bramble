@@ -16,19 +16,23 @@ import { bytesToBase64 } from "../util/bytes";
 import { buildVaultBytes, wrapPasswordSlot, wrapRecoverySlot } from "../vault/build-vault";
 import { createEntriesBlobStore } from "../vault/entries-blob";
 import { normalizeRecoveryCode } from "../vault/recovery-code";
+import { UNLOCK_RP_ID } from "../vault/reserved-rp";
 import { upsertPasswordSlot, upsertRecoverySlot } from "../vault/slot-policy";
-import { browserBackend, setWebauthnBackend } from "../vault/webauthn-ceremony";
+import { browserBackend, setWebauthnBackend, setWebauthnRpId } from "../vault/webauthn-ceremony";
 import {
 	decodeVaultBlob,
 	encodeVaultBlob,
 	findPasswordSlot,
+	findWebauthnSlots,
 	type VaultBlob,
+	verifierPrefix,
 } from "../vault-format";
 import type { EntryData, VaultActions } from "./useVault";
 
 afterEach(() => {
 	cleanup();
 	setWebauthnBackend(browserBackend);
+	setWebauthnRpId(undefined);
 });
 
 const PW = "the password";
@@ -62,7 +66,7 @@ async function twoWindows() {
 	const crypto = fakeVaultCrypto();
 	// The group's vault, whose key another device changed: what Pair again brings.
 	await crypto.generateVek();
-	const theirs = await buildVaultBytes(crypto, [await wrapPasswordSlot(crypto, PW)], {
+	let theirs = await buildVaultBytes(crypto, [await wrapPasswordSlot(crypto, PW)], {
 		entries: [],
 		tombstones: [],
 	});
@@ -118,11 +122,11 @@ async function twoWindows() {
 		},
 	};
 
-	/** A window: its own memory, and what happens right before it opens entries, wraps a slot or
-	 * seals a payload, or right after it wraps a slot or seals a file. */
+	/** A window: its own memory, and what happens right before it opens entries, wraps a slot, seals a
+	 * payload or hears what this device is called, or right after it wraps a slot or seals a file. */
 	const open = () => {
 		const hold: {
-			[at in "entries" | "wrap" | "wrapped" | "payload" | "file"]?: () => Promise<void>;
+			[at in "entries" | "wrap" | "wrapped" | "payload" | "name" | "file"]?: () => Promise<void>;
 		} = {};
 		const once = async (at: keyof typeof hold) => {
 			const run = hold[at];
@@ -133,7 +137,13 @@ async function twoWindows() {
 		const platform = {
 			target: "chromium",
 			storage,
-			shell,
+			shell: {
+				...shell,
+				deviceLabel: async () => {
+					await once("name");
+					return "Chrome on Mac";
+				},
+			},
 			crypto: {
 				...crypto,
 				onExternalChange: (cb: () => void) => {
@@ -219,6 +229,12 @@ async function twoWindows() {
 		/** The file and its saved copy, as they are now. */
 		onDisk: () => ({ file, saved }),
 		leaveGroup: () => void meta.delete(groupKey),
+		/** The group goes on with the vault as this device has it now: what Pair again brings later. */
+		groupKeepsThis: () => {
+			theirs = file!;
+		},
+		/** How many security keys the file has. */
+		keysInFile: () => findWebauthnSlots(decodeVaultBlob(file!)).length,
 		/** What a lock and an unlock in some other window do to the key: the file's own is loaded. */
 		unlockElsewhere: async () => {
 			const slot = findPasswordSlot(decodeVaultBlob(file!))!;
@@ -253,23 +269,22 @@ async function twoWindows() {
 	};
 }
 
+const pairAgain = async (actions: () => VaultActions) =>
+	actions().pairAgain(
+		encodePairingCode({
+			v: 1,
+			groupKey: NEW_GROUP,
+			inviterPub: "cHVi",
+			psk: "cHNr",
+			relay: "wss://relay.example",
+			was: [await groupFingerprint(OLD_GROUP)],
+		}),
+		PW,
+	);
+
 const CHANGES: [string, (actions: () => VaultActions) => Promise<unknown>][] = [
 	["Rotate secret", (actions) => actions().rotateSecret(PW)],
-	[
-		"Pair again",
-		async (actions) =>
-			actions().pairAgain(
-				encodePairingCode({
-					v: 1,
-					groupKey: NEW_GROUP,
-					inviterPub: "cHVi",
-					psk: "cHNr",
-					relay: "wss://relay.example",
-					was: [await groupFingerprint(OLD_GROUP)],
-				}),
-				PW,
-			),
-	],
+	["Pair again", pairAgain],
 ];
 
 /** Adds a way in, and gives back how it unlocks. */
@@ -285,13 +300,18 @@ const addEmergencyCode: AddWayIn = async (actions) => {
 	return () => actions().unlockWithRecoveryCode(code);
 };
 
+const KEY_SECRET = new Uint8Array(32).fill(1);
+
+/** One that travels to the vault's other devices. */
 const addSecurityKey: AddWayIn = async (actions) => {
 	const answer = {
 		rawId: new Uint8Array([9]),
-		prfFirst: new Uint8Array(32).fill(1),
+		prfFirst: KEY_SECRET,
 		uv: true,
 		synced: false,
+		attachment: "cross-platform",
 	};
+	setWebauthnRpId(UNLOCK_RP_ID);
 	setWebauthnBackend({ create: async () => answer, get: async () => answer });
 	await actions().registerWebauthnKey("Key", "securityKey", { password: PW });
 	return () => actions().unlockWithWebauthnKey();
@@ -383,6 +403,49 @@ describe.each(CHANGES)("%s in one window", (_name, changeKey) => {
 		expect(await v.opensWith(await v.done)).toEqual(["Bank", "Mail"]);
 	});
 
+	/** No window lists a security key, and the file has none. */
+	const listsNoKey = async (v: Awaited<ReturnType<typeof twoWindows>>) => {
+		await act(async () => {
+			v.first.reload();
+			v.second.reload();
+		});
+		// A key that is listed again would be by now.
+		await act(() => new Promise((r) => setTimeout(r, 20)));
+		expect(v.first.state().webauthnKeys).toEqual([]);
+		expect(v.second.state().webauthnKeys).toEqual([]);
+		expect(v.keysInFile()).toBe(0);
+	};
+
+	it.each([
+		["is about to write", "name"],
+		["is writing", "payload"],
+	] as const)("lists no security key it dropped whose record another %s", async (_when, at) => {
+		const v = await twoWindows();
+		const recording = gate();
+		v.second.hold[at] = recording.pass;
+		await addSecurityKey(v.second.actions);
+		await recording.waiting;
+		await act(async () => {
+			const change = changeKey(v.first.actions);
+			// Done by then, unless it waits its turn.
+			await Promise.race([change, new Promise((r) => setTimeout(r, 50))]);
+			recording.open();
+			await change;
+		});
+		await listsNoKey(v);
+	});
+
+	it("lets no save another makes put back a security key it dropped", async () => {
+		const v = await twoWindows();
+		await act(async () => void (await addSecurityKey(v.first.actions)));
+		await act(async () => v.second.reload());
+		for (const w of [v.first, v.second])
+			await waitFor(() => expect(w.state().webauthnKeys[0]?.travels).toBe(true));
+		await act(async () => void (await changeKey(v.first.actions)));
+		await act(() => v.second.actions().touchEntry("mail"));
+		await listsNoKey(v);
+	});
+
 	it("turns down a master password another is changing, and the one before still opens the vault", async () => {
 		const v = await meanwhile((actions) => actions().changeMasterPassword(NEW_PW, PW));
 		await expect(v.done).rejects.toThrow(/^Not saved\./);
@@ -400,6 +463,28 @@ describe.each(CHANGES)("%s in one window", (_name, changeKey) => {
 		expect(v.setAside()).toEqual([]);
 		expect(await v.stored()).toEqual({ versions: VERSIONS, files: ["scan.pdf"] });
 	});
+});
+
+// This device changed the key of its own copy, and later pairs again with devices that kept the one
+// before it, and the security key with it.
+it("a security key the group kept opens the vault again, whatever another window saves", async () => {
+	const v = await twoWindows();
+	const unlock = await act(() => addSecurityKey(v.second.actions));
+	await waitFor(() => expect(v.second.state().webauthnKeys[0]?.travels).toBe(true));
+	v.groupKeepsThis();
+	await act(async () => void (await v.first.actions().rotateSecret(PW)));
+	await act(async () => v.second.reload());
+	await waitFor(() => expect(v.second.state().webauthnKeys).toEqual([]));
+
+	await act(async () => void (await pairAgain(v.first.actions)));
+	await act(() => v.second.actions().touchEntry("mail"));
+	await act(async () => {
+		v.first.reload();
+		v.second.reload();
+	});
+	for (const w of [v.first, v.second])
+		await waitFor(() => expect(w.state().webauthnKeys[0]?.travels).toBe(true));
+	expect(await v.opensWith(unlock)).toEqual(["Bank", "Mail"]);
 });
 
 it("Rotate secret writes nothing when the vault locks elsewhere right before", async () => {
@@ -500,6 +585,21 @@ describe("a vault whose last change put in a way in that opens nothing", () => {
 			"Bank",
 			"Mail",
 		]);
+	});
+
+	it("says of a security key that it is out of date, and opens with the master password", async () => {
+		const v = await twoWindows();
+		const unlock = await act(() => addSecurityKey(v.second.actions));
+		const [slot] = findWebauthnSlots(decodeVaultBlob(v.onDisk().file!));
+		await v.crypto.rotateVek();
+		await v.crypto.wrapVekWebauthn({
+			hmacSecretB64: bytesToBase64(KEY_SECRET),
+			slotIdB64: bytesToBase64(slot!.slotId),
+			magicVersion: verifierPrefix(),
+		});
+		await act(() => v.second.actions().lock());
+		await expect(act(unlock)).rejects.toThrow(/out of date/);
+		expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
 	});
 
 	it("is left alone when anything else was written since", async () => {
