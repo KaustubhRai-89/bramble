@@ -358,7 +358,7 @@ pub fn spotlight_request_fill(vault_id: String, id: String) -> Result<(), String
     // (a copy of the browser's key, connecting after it) never reported anything.
     queue_fill(&peer_id, link, &vault_id, frame)?;
     autolock::touch(&vault_id);
-    log::info!("panel fill: asked the browser on {page}");
+    log::info!("panel fill: asked the browser");
     Ok(())
 }
 
@@ -2787,6 +2787,43 @@ mod tests {
         );
         assert!(frame["fill"].get("totp").is_none(), "{frame}");
         assert!(!frame.to_string().contains("JBSWY3DPEHPK3PXP"), "{frame}");
+        open_vaults::close_all();
+        handshake::handshake_close(link.session_id);
+    }
+
+    thread_local! {
+        /// What this test's thread has logged.
+        static LOGGED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    struct ThreadLog;
+
+    impl log::Log for ThreadLog {
+        fn enabled(&self, _: &log::Metadata) -> bool {
+            true
+        }
+        fn log(&self, record: &log::Record) {
+            let _ = LOGGED.try_with(|lines| lines.borrow_mut().push(record.args().to_string()));
+        }
+        fn flush(&self) {}
+    }
+
+    #[test]
+    fn the_log_says_a_fill_was_asked_for_but_not_where() {
+        let _g = pairing::test_lock();
+        let dir = started();
+        github_indexed();
+        let mut link = Linked::open(&dir);
+        link.send(serde_json::json!({ "op": "activeTab", "hostname": "github.com" }));
+        await_reported(Some((&link.public_key, "github.com")));
+        let _ = log::set_logger(&ThreadLog);
+        log::set_max_level(log::LevelFilter::Info);
+
+        spotlight_request_fill(ACTIVE.into(), "gh".into()).expect("fill");
+
+        let logged = LOGGED.with(|lines| lines.borrow().join("\n"));
+        assert!(logged.contains("panel fill"), "{logged:?}");
+        assert!(!logged.contains("github"), "{logged:?}");
         open_vaults::close_all();
         handshake::handshake_close(link.session_id);
     }
