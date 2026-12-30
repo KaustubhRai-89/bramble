@@ -548,9 +548,11 @@ was removed, who today stays out even knowing the password. So:
   (desktop 0.23.0 names devices with none). A released build still lists every device on its own
   waiting list, so until those builds update, a device with the group key and the master password
   that one of them lists, or that desktop 0.23.0 accepted, can get in by its own post.
-- Settings > Sync shows each waiting device by 16 characters of its key in fours, 96 bits, as each
-  member's row does, so the user can compare it with the same device's row elsewhere: no one can make
-  another key match that many, where the 8 shown before could be found by trying keys. Nothing a
+- Settings > Sync shows each waiting device by 16 characters of its key in fours, 96 bits, so the
+  user can compare it with **This device's ID** under Advanced on the device it may be: no one can
+  make another key match that many, where the 8 shown before could be found by trying keys. Members'
+  rows showed theirs too until 2026-12-29, when the user found them intimidating: nothing asks for a
+  comparison there. A build from before that still has its own in the row marked This device. Nothing a
   device says of itself is shown: one that introduced itself is "A device", with no name and no date,
   in Settings and on the card; one a member's roster named shows the name and date that roster gave.
 - With a key and a trusted record naming it, **Let in** sits beside Remove, with "Let it in if it's

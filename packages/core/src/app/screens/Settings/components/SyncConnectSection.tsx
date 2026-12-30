@@ -57,9 +57,19 @@ interface LogLine {
 }
 const logLine = (text: string): LogLine => ({ at: Date.now(), text });
 
-/** A device's key, and when it was added when that's a date. */
+/** When a device was added, when that's a date. */
+function AddedOn({ at }: { at: number }) {
+	const { t } = useLingui();
+	const added = formatDate(at);
+	return added ? <p className="text-xs text-muted-foreground">{t`Added ${added}`}</p> : null;
+}
+
+/** A waiting device's key, to compare with the one under Advanced on the device it may be, and when
+ * it was added when that's a date. The device list shows no keys: nothing there asks to compare. */
 function KeyAndDate({ publicKey, addedAt }: { publicKey: string; addedAt?: number }) {
-	if (addedAt === undefined || !formatDate(addedAt)) return fingerprint(publicKey);
+	if (addedAt === undefined || !formatDate(addedAt)) {
+		return <span dir="ltr">{fingerprint(publicKey)}</span>;
+	}
 	return (
 		<Trans>
 			{fingerprint(publicKey)} · added {formatDate(addedAt)}
@@ -884,9 +894,7 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 												)}
 											</p>
 										)}
-										<p className="text-xs text-muted-foreground">
-											<KeyAndDate publicKey={d.publicKey} addedAt={d.addedAt} />
-										</p>
+										<AddedOn at={d.addedAt} />
 										<MailboxCheckIn member={d.sigKey ? checkIns?.get(d.sigKey) : undefined} />
 									</div>
 									{menu &&
@@ -1118,6 +1126,17 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 						</p>
 					</div>
 					{inGroup && <PairAgainButton onOpen={() => setPairingAgain(true)} />}
+					{/* What another device shows of this one when it asks to be let in there. */}
+					{inGroup && myPub && (
+						<p className="text-xs text-muted-foreground">
+							<Trans>
+								This device's ID:{" "}
+								<span className="font-mono" dir="ltr">
+									{fingerprint(myPub)}
+								</span>
+							</Trans>
+						</p>
+					)}
 					{/* What sync and pairing did, for a bug report: copied without device names. */}
 					{log.length > 0 && (
 						<div className="relative">

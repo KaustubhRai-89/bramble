@@ -968,6 +968,7 @@ msgid "Add your first item"
 msgstr "Add your first item"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Added {added}"
 msgstr "Added {added}"
 
@@ -7980,6 +7981,11 @@ msgstr "This device stops syncing these vaults, and keeps everything in them:"
 #: packages/core/src/app/screens/Settings/sync/mailbox-status.tsx
 #~ msgid "This device uses the mailbox for another vault. Turn it off there to use it here."
 #~ msgstr "This device uses the mailbox for another vault. Turn it off there to use it here."
+
+#. placeholder {0}: fingerprint(myPub)
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "This device's ID: <0>{0}</0>"
+msgstr "This device's ID: <0>{0}</0>"
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "This domain and its subdomains"

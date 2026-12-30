@@ -1109,8 +1109,9 @@ describe("what each device needs", () => {
 			},
 			meta: { ...keyed, "sync.introduced": { devices: introducedFar, declined: [] } },
 		});
-		expect(await screen.findByText("pk-p hone")).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Options for Phone" })).toBeTruthy();
+		expect(await screen.findByRole("button", { name: "Options for Phone" })).toBeTruthy();
+		// The laptop's date alone.
+		expect(screen.getAllByText(/^Added /)).toHaveLength(1);
 		expect(screen.getByRole("button", { name: "Stop syncing this device" })).toBeTruthy();
 		// Dropped on the way in, as a member's roster drops it.
 		expect(screen.queryByText(/Tablet wants to sync/)).toBeNull();
@@ -1269,14 +1270,18 @@ describe("what each device needs", () => {
 		expect(screen.queryByText(/^pk-t able t · added/)).toBeNull();
 	});
 
-	it("shows sixteen characters of each key, in fours, so another device's can't be made to match", async () => {
+	it("lists devices without their keys, and this one's under Advanced, in fours, to compare", async () => {
 		const key = "Tt9Kq2ZxV7mWbN4cR8sLpY3dF6gH1jA5eU0oQiXwSzE=";
 		const me = { ...laptop, publicKey: key };
 		mount({
 			group: { groupKey: "k", roster: { devices: [me, phone], revoked: [] } },
 			syncDevicePublicKey: async () => key,
 		});
-		expect(await screen.findByText(/^Tt9K q2Zx V7mW bN4c · added /)).toBeTruthy();
+		expect(await screen.findAllByText(/^Added /)).toHaveLength(2);
+		expect(screen.queryByText(/Tt9K/)).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+		// Sixteen characters: another device's key can't be made to match that many.
+		expect(await screen.findByText("Tt9K q2Zx V7mW bN4c")).toBeTruthy();
 	});
 
 	it("reads devices that introduced themselves from their own place", async () => {

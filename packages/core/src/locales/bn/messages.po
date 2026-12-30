@@ -964,6 +964,7 @@ msgid "Add your first item"
 msgstr "আপনার প্রথম আইটেম যোগ করুন"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Added {added}"
 msgstr "{added} যোগ করা হয়েছে"
 
@@ -7952,6 +7953,11 @@ msgstr "এই ডিভাইস এই ভল্টগুলো সিঙ্�
 #: packages/core/src/app/screens/Settings/sync/mailbox-status.tsx
 #~ msgid "This device uses the mailbox for another vault. Turn it off there to use it here."
 #~ msgstr "এই ডিভাইসটি অন্য একটি ভল্টের জন্য মেইলবক্স ব্যবহার করে। এখানে এটি ব্যবহার করতে সেখানে এটি বন্ধ করুন।"
+
+#. placeholder {0}: fingerprint(myPub)
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "This device's ID: <0>{0}</0>"
+msgstr "এই ডিভাইসের আইডি: <0>{0}</0>"
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "This domain and its subdomains"

@@ -756,6 +756,7 @@ msgid "Add your first item"
 msgstr "添加第一个条目"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Added {added}"
 msgstr "添加于 {added}"
 
@@ -6456,6 +6457,11 @@ msgstr "此设备仍在使用您的旧主密码。请先在此处更改。"
 #: packages/core/src/app/components/SyncKeysLost.tsx
 msgid "This device stops syncing these vaults, and keeps everything in them:"
 msgstr "此设备将停止同步以下保险库，并保留其中的所有内容："
+
+#. placeholder {0}: fingerprint(myPub)
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "This device's ID: <0>{0}</0>"
+msgstr "此设备的 ID：<0>{0}</0>"
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "This domain and its subdomains"

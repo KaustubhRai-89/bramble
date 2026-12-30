@@ -756,6 +756,7 @@ msgid "Add your first item"
 msgstr "اولین مورد خود را اضافه کنید"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Added {added}"
 msgstr "افزوده شد {added}"
 
@@ -6456,6 +6457,11 @@ msgstr "این دستگاه هنوز از رمز عبور اصلی قدیمی ش
 #: packages/core/src/app/components/SyncKeysLost.tsx
 msgid "This device stops syncing these vaults, and keeps everything in them:"
 msgstr "این دستگاه همگام‌سازی این گاوصندوق‌ها را متوقف می‌کند و همه چیز درون آن‌ها را نگه می‌دارد:"
+
+#. placeholder {0}: fingerprint(myPub)
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "This device's ID: <0>{0}</0>"
+msgstr "شناسهٔ این دستگاه: <0>{0}</0>"
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "This domain and its subdomains"

@@ -756,6 +756,7 @@ msgid "Add your first item"
 msgstr "Добавьте первый элемент"
 
 #: packages/core/src/app/screens/Settings/components/BrowserUnlockKeysSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Added {added}"
 msgstr "Добавлено: {added}"
 
@@ -6456,6 +6457,11 @@ msgstr "На этом устройстве всё ещё используетс�
 #: packages/core/src/app/components/SyncKeysLost.tsx
 msgid "This device stops syncing these vaults, and keeps everything in them:"
 msgstr "Это устройство перестанет синхронизировать эти хранилища и сохранит всё, что в них есть:"
+
+#. placeholder {0}: fingerprint(myPub)
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "This device's ID: <0>{0}</0>"
+msgstr "ID этого устройства: <0>{0}</0>"
 
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "This domain and its subdomains"
