@@ -634,6 +634,27 @@ describe("a group on the hosted mailbox", () => {
 		expect(await names(b)).toEqual(["Away"]);
 	});
 
+	it("the last device to move gets what it missed as soon as it asks", async () => {
+		const [a, b, c] = (await testGroup(box, ["a", "b", "c"])) as [
+			TestDevice,
+			TestDevice,
+			TestDevice,
+		];
+		await rounds(3, engine(a), engine(b), engine(c));
+		await addLogin(b, "FromB");
+		await engine(b).sync();
+		// c hasn't collected it when a and b move, and a goes offline once it has.
+		useAccount(a, hosted, A);
+		useAccount(b, hosted, A);
+		await rounds(1, engine(a), engine(b));
+		useAccount(c, hosted, A);
+		await rounds(1, engine(c), engine(b), engine(c));
+		expect(await names(c)).toEqual(["FromB"]);
+		// Answered once: nobody sends anything more.
+		await rounds(2, engine(b), engine(c));
+		for (const d of [b, c]) expect(await inboxKinds(d)).toEqual([]);
+	});
+
 	it("once an account is gone with its mailbox, a new number starts it again", async () => {
 		const [a, b] = (await testGroup(hosted, ["a", "b"], { account: A })) as [
 			TestDevice,

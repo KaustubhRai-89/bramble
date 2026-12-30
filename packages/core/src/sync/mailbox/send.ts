@@ -140,14 +140,15 @@ export async function postChanges(
 	return "posted";
 }
 
-/** The whole state, split into parts, to `to`. The stored parts' ids. */
+/** The whole state, split into parts, to `to`. The stored parts' ids, and whether that is all of
+ * them: a part for nobody on this server isn't stored. */
 export async function postSnapshot(
 	ctx: MailboxContext,
 	state: MailboxState,
 	local: MailboxEnvelope,
 	to: string[],
 	answers: string | null,
-): Promise<string[]> {
+): Promise<{ ids: string[]; whole: boolean }> {
 	const { parts } = await cutDelta(local.entries, {}, limit(ctx, "partBudget"));
 	// An empty vault still answers, so the request is covered.
 	const all = parts.length > 0 ? parts : [{ entries: [], tombstones: [] }];
@@ -174,7 +175,7 @@ export async function postSnapshot(
 		);
 		if (posted.stored) ids.push(posted.id);
 	}
-	return ids;
+	return { ids, whole: ids.length === all.length };
 }
 
 /** Ask `of`'s sender (or the roster, `of` null) for a snapshot, at most once per requestEveryMs. */
@@ -212,9 +213,10 @@ export async function answerRequests(
 		// A requester revoked since it asked is never sent the vault.
 		if (members.includes(requester)) {
 			if (last !== undefined && ctx.now() - last < limit(ctx, "requestEveryMs")) continue;
-			await postSnapshot(ctx, state, local, [requester], of);
-			state.answered[key] = ctx.now();
-			// It has every change posted before, so postChanges needn't send it another.
+			const { whole } = await postSnapshot(ctx, state, local, [requester], of);
+			// One that isn't on this server yet got nothing, and asks as soon as it is.
+			if (whole) state.answered[key] = ctx.now();
+			// It has every change posted before, or will ask for them: postChanges needn't send another.
 			if (state.addressed && !state.addressed.includes(requester)) state.addressed.push(requester);
 		}
 		delete state.toAnswer[requester];
@@ -254,7 +256,7 @@ export async function compact(
 		.map((m) => m.sigKey);
 	if (targets.length === 0) return;
 	const replaced = state.log.map((e) => e.id);
-	const ids = await postSnapshot(ctx, state, local, targets, null);
+	const { ids } = await postSnapshot(ctx, state, local, targets, null);
 	const last = ids.at(-1);
 	if (last === undefined) return;
 	for (let i = 0; i < replaced.length; i += MAX_LIST) {

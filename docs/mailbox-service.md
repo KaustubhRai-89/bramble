@@ -299,7 +299,8 @@ As built (`sync/mailbox/receive.ts`, `sequence.ts`):
 - **Rate limits.** At most one request per sender, and one answer per requester and sender asked
   about, per hour. A request that comes sooner waits for the hour rather than being dropped. A
   device that switches the mailbox back on asks at once, and is answered at once if a change went
-  out that some member didn't get.
+  out that some member didn't get. A snapshot that didn't reach the device it was for isn't an
+  answer, so the last device to move to another server is answered at once too.
 - **Who gets an answer.** A snapshot request is answered only for a sender active in the
   answering device's roster.
 
