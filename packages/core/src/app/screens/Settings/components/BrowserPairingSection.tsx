@@ -2,7 +2,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PairedBrowser } from "../../../../adapters/pairing";
-import { backupTargetsKeyFor } from "../../../../backup/config";
 import { usePlatform } from "../../../../context/PlatformContext";
 import { useVault, useVaultActions } from "../../../../hooks/useVault";
 import { useVaultRegistry } from "../../../../hooks/useVaultRegistry";
@@ -231,13 +230,13 @@ export function BrowserPairingSection() {
 		const group = await storage.getMeta<{ roster?: RosterPayload }>(
 			syncKeyFor("sync.group", activeId),
 		);
-		const targets = await storage.getMeta<unknown[]>(backupTargetsKeyFor(activeId));
 		await pairing.setVaultSummary({
 			name: displayLabel(vaults[index] ?? { label: "" }, Math.max(0, index)),
-			empty: isVaultEmpty(contents),
+			// Whatever the browser does, this vault stays, so its backup targets are not at stake.
+			empty: isVaultEmpty({ ...contents, backupTargets: 0 }),
 			entries: entries.length,
 			...(group?.roster?.revokedKeys ? { removedKeys: removedKeys(group.roster) } : {}),
-			backupTargets: (targets?.length ?? 0) > 0,
+			backupTargets: contents.backupTargets > 0,
 		});
 	};
 

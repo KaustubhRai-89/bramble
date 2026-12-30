@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
 	summaries: [] as unknown[],
 	/** This vault's backup targets on this device. */
 	targets: undefined as unknown[] | undefined,
+	entries: [{ id: "a" }, { id: "b" }],
 	onSyncEvent: null as ((e: { kind: string }) => void) | null,
 	listed: [] as unknown[],
 	/** The listed browsers that are this vault's sync devices, by link key. */
@@ -35,7 +36,7 @@ vi.mock("../../../../hooks/useVaultRegistry", () => ({
 
 vi.mock("../../../../hooks/useVault", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../../../../hooks/useVault")>()),
-	useVault: () => ({ hasPasswordSlot: true, entries: [{ id: "a" }, { id: "b" }], files: [] }),
+	useVault: () => ({ hasPasswordSlot: true, entries: h.entries, files: [] }),
 	useVaultActions: () => ({
 		verifyMasterPassword: async () => true,
 		inviteDevice: async () => {
@@ -417,6 +418,22 @@ describe("connecting a browser by emoji", () => {
 			);
 		} finally {
 			h.targets = undefined;
+		}
+	});
+
+	it("is still empty with only a backup target, which stays with this vault either way", async () => {
+		h.targets = [{ id: "t" }];
+		h.entries = [];
+		try {
+			await connect();
+			await waitFor(() =>
+				expect(h.summaries).toContainEqual(
+					expect.objectContaining({ empty: true, backupTargets: true }),
+				),
+			);
+		} finally {
+			h.targets = undefined;
+			h.entries = [{ id: "a" }, { id: "b" }];
 		}
 	});
 

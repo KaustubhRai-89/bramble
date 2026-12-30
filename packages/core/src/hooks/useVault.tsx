@@ -661,6 +661,8 @@ export interface VaultActions {
 		fileCount: number,
 		/** The vault's bytes when it was counted: a save since then keeps it. */
 		unchangedFrom?: Uint8Array,
+		/** Its synced settings when it was counted. */
+		settings?: SyncedSettings,
 	): Promise<boolean>;
 	/** Save an encrypted `.bramble` backup of the vault. Rejects where the platform can't save files. */
 	/** Save a backup file. Resolves with any attachments it had to leave out. */
@@ -4064,9 +4066,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			entryCount: number,
 			fileCount: number,
 			unchangedFrom?: Uint8Array,
+			settings?: SyncedSettings,
 		): Promise<boolean> => {
 			if (id === activeId) return false;
-			if (!isVaultEmpty(await readVaultContents(storage, id, entryCount, fileCount))) return false;
+			const contents = await readVaultContents(storage, id, entryCount, fileCount, settings);
+			if (!isVaultEmpty(contents)) return false;
 			if (unchangedFrom && !sameBytes(await storage.readVaultBlob(id), unchangedFrom)) return false;
 			await keptOpen(platformCrypto, id)?.closeVault();
 			await eraseVaultData(id);
