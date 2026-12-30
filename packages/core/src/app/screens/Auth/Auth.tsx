@@ -613,7 +613,7 @@ export function Auth() {
 									<Trans>Locked</Trans>
 								</p>
 							)}
-							<SshAgentRequestLine />
+							<SshAgentRequestLine unlocking={busy} />
 							<TransferLine />
 						</div>
 

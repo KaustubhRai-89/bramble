@@ -51,6 +51,7 @@ function fakeAgent(waiting: SshAgentRequest[] = []) {
 	let onRequest: ((r: SshAgentRequest) => void) | null = null;
 	let onDone: ((id: string) => void) | null = null;
 	const answers: [string, boolean][] = [];
+	const shown: (string | null)[] = [];
 	const adapter = {
 		status: async () => {
 			throw new Error("unused");
@@ -73,23 +74,28 @@ function fakeAgent(waiting: SshAgentRequest[] = []) {
 			answers.push([id, approve]);
 		},
 		pending: async () => waiting,
+		shown: async (id: string | null) => {
+			shown.push(id);
+		},
 	} satisfies SshAgentAdapter;
 	return {
 		adapter,
 		answers,
+		/** The request Rust was last told the unlock screen shows. */
+		onScreen: () => shown.at(-1),
 		ask: (r: Partial<SshAgentRequest>) =>
 			act(() => onRequest?.({ id: "r1", caller: "ssh", mode: "unlock", ...r })),
 		done: (id: string) => act(() => onDone?.(id)),
 	};
 }
 
-function tree(sshAgent?: SshAgentAdapter) {
+function tree(sshAgent?: SshAgentAdapter, unlocking = false) {
 	return (
 		<I18nProvider i18n={i18n}>
 			<PlatformProvider platform={{ sshAgent } as unknown as Platform}>
 				<SshAgentRequestsProvider>
 					<SshAgentRequests />
-					<SshAgentRequestLine />
+					<SshAgentRequestLine unlocking={unlocking} />
 				</SshAgentRequestsProvider>
 			</PlatformProvider>
 		</I18nProvider>
@@ -148,6 +154,50 @@ describe("SSH agent requests", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 		await waitFor(() => expect(agent.answers).toEqual([["r1", false]]));
 		expect(screen.queryByText("bastion wants to use your SSH keys")).toBeNull();
+	});
+
+	// Unlocking allows the server on the unlock screen, so Rust hears which request that is.
+	it("says which request the unlock screen shows, never one waiting behind it", async () => {
+		const agent = fakeAgent();
+		mount(agent.adapter);
+		await agent.ask({ ...deploy, id: "own", vaultId: "P" });
+		await agent.ask({ id: "server", server: "bastion" });
+		expect(screen.queryByText("bastion wants to use your SSH keys")).toBeNull();
+		expect(agent.onScreen()).toBe("own");
+		await agent.done("own");
+		expect(screen.getByText("bastion wants to use your SSH keys")).toBeTruthy();
+		expect(agent.onScreen()).toBe("server");
+		await agent.done("server");
+		expect(agent.onScreen()).toBeNull();
+	});
+
+	it("says none is shown once another vault is picked, or the unlock screen goes", async () => {
+		const agent = fakeAgent();
+		const { rerender, unmount } = mount(agent.adapter);
+		await agent.ask({ keyName: "Deploy", server: "bastion", vaultId: "P" });
+		expect(agent.onScreen()).toBe("r1");
+		h.activeId = "W";
+		rerender(tree(agent.adapter));
+		expect(agent.onScreen()).toBeNull();
+		h.activeId = "P";
+		rerender(tree(agent.adapter));
+		expect(agent.onScreen()).toBe("r1");
+		unmount();
+		expect(agent.onScreen()).toBeNull();
+	});
+
+	it("counts a request that comes up during an unlock only once that has failed", async () => {
+		const agent = fakeAgent();
+		const { rerender } = mount(agent.adapter);
+		rerender(tree(agent.adapter, true));
+		await agent.ask({ server: "bastion" });
+		expect(screen.getByText("bastion wants to use your SSH keys")).toBeTruthy();
+		expect(agent.onScreen()).toBeNull();
+		rerender(tree(agent.adapter));
+		expect(agent.onScreen()).toBe("r1");
+		// One on screen as the next unlock starts still counts through it.
+		rerender(tree(agent.adapter, true));
+		expect(agent.onScreen()).toBe("r1");
 	});
 
 	it("the switch card picks out the key and both vaults", async () => {

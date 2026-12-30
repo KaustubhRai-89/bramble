@@ -199,6 +199,7 @@ fn unlock_app(app: &tauri::AppHandle, vault_id: &str, vek: &str) -> bool {
         return false;
     }
     crate::autolock::opened(Some(vault_id));
+    crate::ssh_agent::unlocked_elsewhere();
     if let Err(e) = app.emit(AUTOFILL_UNLOCKED_EVENT, vault_id) {
         log::warn!("[autofill] unlock not delivered to the window: {e}");
     }

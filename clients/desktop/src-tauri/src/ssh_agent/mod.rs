@@ -162,6 +162,14 @@ pub fn cancel_waiting() {
     }
 }
 
+/// AutoFill opened the vault, not the unlock screen: no yes to the request whose line is up there.
+#[cfg(target_os = "macos")]
+pub fn unlocked_elsewhere() {
+    if let Some(agent) = AGENT.get() {
+        agent.store.set_shown(None, false);
+    }
+}
+
 struct AppHooks {
     app: AppHandle,
     raised: Arc<Mutex<Raised>>,

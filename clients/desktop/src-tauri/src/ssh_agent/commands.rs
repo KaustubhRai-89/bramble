@@ -258,6 +258,15 @@ pub fn ssh_agent_pending(window: Window) -> Result<Vec<Ask>, String> {
     Ok(agent()?.store.pending_asks())
 }
 
+/// The unlock screen has this question's line up, or none.
+#[tauri::command]
+pub fn ssh_agent_shown(window: Window, request_id: Option<String>) -> Result<(), String> {
+    main_only(window.label())?;
+    let locked = crate::open_vaults::none();
+    agent()?.store.set_shown(request_id, locked);
+    Ok(())
+}
+
 #[tauri::command]
 pub fn ssh_agent_forget_vault(window: Window, vault_id: String) -> Result<(), String> {
     main_only(window.label())?;

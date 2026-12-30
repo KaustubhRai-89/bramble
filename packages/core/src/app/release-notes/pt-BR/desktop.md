@@ -29,4 +29,5 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - Alterar a chave de um cofre com “Rotacionar segredo” ou “Parear novamente” enquanto o Bramble está salvando ou sincronizando não oculta mais itens nem danifica anexos.
 - Agora, um PDF danificado que você anexa é mantido como está. Antes, remover seus metadados podia deixar uma página ou uma imagem em branco.
 - A remoção de um dispositivo agora sempre chega aos seus outros dispositivos.
+- Depois que você desbloquear, o Bramble agora pede confirmação antes de um servidor ao qual você se conectou com ssh -A usar suas chaves SSH, a menos que a tela de desbloqueio já tenha mostrado o nome dele.
 - Várias correções e melhorias na interface.

@@ -29,4 +29,5 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Das Ändern des Schlüssels eines Tresors mit „Geheimnis rotieren“ oder „Erneut koppeln“, während Bramble speichert oder synchronisiert, blendet keine Elemente mehr aus und beschädigt keine Anhänge mehr.
 - Ein beschädigtes PDF, das Sie anhängen, wird jetzt unverändert beibehalten. Zuvor konnte das Bereinigen seiner Metadaten dazu führen, dass eine Seite oder ein Bild leer bleibt.
 - Das Entfernen eines Geräts erreicht jetzt immer Ihre anderen Geräte.
+- Nach dem Entsperren fragt Bramble jetzt nach, bevor ein Server, den Sie mit ssh -A erreicht haben, Ihre SSH-Schlüssel verwendet, es sei denn, der Entsperrbildschirm hat seinen Namen bereits angezeigt.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

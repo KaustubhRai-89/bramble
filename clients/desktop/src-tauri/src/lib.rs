@@ -484,6 +484,7 @@ pub fn run() {
             ssh_agent::commands::ssh_agent_forget_vault,
             ssh_agent::commands::ssh_agent_answer,
             ssh_agent::commands::ssh_agent_pending,
+            ssh_agent::commands::ssh_agent_shown,
             autolock::autolock_touch,
             autolock::autolock_vault_on_screen,
             socket::link_sync_send,

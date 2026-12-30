@@ -59,7 +59,9 @@ vi.mock("../../../hooks/useVaultRegistry", () => ({
 vi.mock("../../../hooks/useSshAgentRequests", () => ({
 	useSshAgentRequests: () => ({ current: null }),
 }));
-vi.mock("../../components/SshAgentRequests", () => ({ SshAgentRequestLine: () => null }));
+vi.mock("../../components/SshAgentRequests", () => ({
+	SshAgentRequestLine: ({ unlocking }: { unlocking: boolean }) => (unlocking ? "unlocking" : null),
+}));
 vi.mock("../../hooks/usePopOut", () => ({
 	usePopOut: () => ({
 		canPopOut: popup.canPopOut,
@@ -151,6 +153,17 @@ describe("Auth with a security key plugged in", () => {
 		await pressUnlock();
 		expect(screen.getByText("Enter your security key's PIN.")).toBeTruthy();
 		expect(h.unlockWithWebauthnKey).not.toHaveBeenCalled();
+	});
+
+	it("tells the line of a waiting ssh request while an unlock runs", async () => {
+		let end = () => {};
+		h.unlockWithWebauthnKey.mockImplementation(() => new Promise<void>((r) => (end = r)));
+		await mount({ pinOptional: true });
+		expect(screen.queryByText("unlocking")).toBeNull();
+		await pressUnlock();
+		expect(screen.getByText("unlocking")).toBeTruthy();
+		await act(async () => end());
+		expect(screen.queryByText("unlocking")).toBeNull();
 	});
 
 	it("never takes an empty master password", async () => {

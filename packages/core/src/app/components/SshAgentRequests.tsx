@@ -139,13 +139,22 @@ export function SshAgentRequests() {
 }
 
 /** Above the unlock form: who asked for a key from this vault, and a way to say no. */
-export function SshAgentRequestLine() {
-	const { current, answer } = useSshAgentRequests();
+export function SshAgentRequestLine({ unlocking }: { unlocking: boolean }) {
+	const { current, answer, shown } = useSshAgentRequests();
 	const { isLocked } = useVault();
 	const { activeId } = useVaultRegistry();
 	const { t } = useLingui();
-	if (!current || !isLocked) return null;
-	if (current.vaultId && current.vaultId !== activeId) return null;
+	const here = isLocked && (!current?.vaultId || current.vaultId === activeId);
+	const id = (here && current?.id) || null;
+
+	// Unlocking allows the server this line names, so the agent hears which one it is. One that comes
+	// up with an unlock already running waits for that to end: nobody had read it.
+	useEffect(() => {
+		if (!unlocking) shown(id);
+	}, [unlocking, id, shown]);
+	useEffect(() => () => shown(null), [shown]);
+
+	if (!current || !here) return null;
 	return (
 		<div className="mt-3 flex items-center justify-center gap-2 text-sm">
 			<span className="text-muted-foreground">{requestLine(current)}</span>

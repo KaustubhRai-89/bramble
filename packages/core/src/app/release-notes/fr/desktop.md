@@ -29,4 +29,5 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Le changement de la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau » pendant que Bramble enregistre ou synchronise ne masque plus d'éléments et n'endommage plus de pièces jointes.
 - Un PDF endommagé que vous joignez est désormais conservé tel quel. Auparavant, le nettoyage de ses métadonnées pouvait laisser une page ou une image vide.
 - La suppression d'un appareil est désormais toujours répercutée sur vos autres appareils.
+- Après le déverrouillage, Bramble demande désormais confirmation avant qu'un serveur auquel vous vous êtes connecté avec ssh -A n'utilise vos clés SSH, à moins que l'écran de déverrouillage n'ait déjà affiché son nom.
 - Diverses corrections et améliorations de l'interface.

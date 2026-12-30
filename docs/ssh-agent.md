@@ -208,6 +208,10 @@ is forwarded. On such a connection:
 - **Allow lasts until lock,** for that server's host key: later lists and signatures through it ask
   nothing. With several vaults open, the first of them to lock ends it. Ask before each use still asks for each signature. While locked, the unlock screen
   carries the same line, and unlocking from it allows that server.
+- **An unlock allows only the server on the screen.** The window tells Rust which line is up
+  (`ssh_agent_shown`). A server waiting behind another request, or whose line came up with the
+  unlock already running, gets the card once the vault is open. So does every server when AutoFill
+  opened the vault.
 - **Deny** answers that connection with an empty list and failures.
 - The forwarded flag sticks to the connection: the local client binds it before relaying anything
   from the server, so a later bind can't clear it.
