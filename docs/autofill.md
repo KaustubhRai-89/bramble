@@ -954,6 +954,12 @@ are long. "Covered" is `isCovered`: a hit test at the box's centre, as `anchorIs
 the picker. A label for the box and a bar the box scrolls out from under (a header, a cookie notice)
 don't cover it. Where there is no hit test (jsdom) neither refuses on it.
 
+**It isn't proof against a page that tries.** Both go by layout, so a page can still hide a box under
+something clicks pass through (`pointer-events: none`), behind a mask or a filter, or by painting it
+to blend in. What limits a pick is the menu's line, which names the kinds of detail it sends. The
+other way round, a panel with `overflow: hidden` that the site scrolls by script counts as cut off:
+its lower boxes are left empty until they are scrolled into view and the item is picked again.
+
 **Cards and custom fields skip a hidden box** because a form that hides one has taken it out of the
 flow, and filling it anyway can put a secret somewhere the page never asked for one. The case that
 prompted the rule: the Semafone capture frame (see [field-detection.md](field-detection.md))
