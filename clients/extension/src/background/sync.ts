@@ -431,6 +431,7 @@ export async function stopSync({
 	const stopEpoch = ++syncEpoch;
 	syncRunning = false;
 	syncVaultId = null;
+	refusedByVault.clear();
 	closeBlobLink();
 	// The pipe must not outlive sync: it exists to carry sync, and holding it open would keep a
 	// native host process alive for nothing.
@@ -613,7 +614,8 @@ let lastSyncStampAt = 0;
 
 /** One merge at a time per vault: the relay and desktop-link sessions both feed this. */
 const applyChains = new Map<string, Promise<unknown>>();
-/** Entry versions a vault refused at merge, so a peer's rebroadcast isn't re-checked every tick. */
+/** Entry versions a vault refused at merge, so a peer's rebroadcast isn't re-checked every tick.
+ * Cleared whenever sync stops: one refused while the vault's key was changing may open after. */
 const refusedByVault = new Map<string, Set<string>>();
 
 /** The vault's refused versions, shared by P2P and the mailbox so neither re-checks the other's. */

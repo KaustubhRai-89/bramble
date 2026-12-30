@@ -35,4 +35,5 @@ version: 1.50.0
 - Sur un Mac, l'ajout d'une clé de sécurité ne s'arrête plus après le premier appui, et le déverrouillage avec une clé ne la demande plus deux fois.
 - Les clés qui déverrouillent Bramble (Touch ID, Windows Hello ou une clé de sécurité) sont mieux protégées. Les plus anciennes fonctionnent toujours. Pour en remplacer une, choisissez « Ajouter à nouveau » dans Paramètres → Sécurité.
 - L'icône Bramble dans un champ ouvre désormais la liste des identifiants dans les fenêtres contextuelles de connexion qui bloquaient le clic.
+- Le changement de la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau » pendant que Bramble enregistre ou synchronise ne masque plus d'éléments et n'endommage plus de pièces jointes.
 - Diverses corrections et améliorations de l'interface.

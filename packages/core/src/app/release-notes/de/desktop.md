@@ -26,4 +26,5 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Ein Sicherheitsschlüssel, den Sie auf einem Gerät hinzufügen, entsperrt jetzt Ihren Tresor auf allen Ihren synchronisierten Geräten.
 - Sicherheitsschlüssel, die Bramble entsperren, sind besser geschützt. Ältere funktionieren weiterhin. Um einen zu ersetzen, wählen Sie „Erneut hinzufügen“ in Einstellungen → Sicherheit.
 - Ein geplantes Backup, das nicht gesendet werden konnte, wird nicht mehr als erstellt angezeigt. Bramble nennt nun den Grund und versucht es erneut.
+- Das Ändern des Schlüssels eines Tresors mit „Geheimnis rotieren“ oder „Erneut koppeln“, während Bramble speichert oder synchronisiert, blendet keine Elemente mehr aus und beschädigt keine Anhänge mehr.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

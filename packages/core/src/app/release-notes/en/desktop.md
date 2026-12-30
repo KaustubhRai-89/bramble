@@ -28,4 +28,5 @@ The last sync time is right when you use the mailbox.
 - Adding a device is simpler: choose Phone or Computer, then follow three steps.
 - Add a vault now asks first whether to create a vault, join a device, or restore or import.
 - A scheduled backup that couldn't be sent no longer shows as made. Bramble now says why and tries again.
+- Changing a vault's key with Rotate secret or Pair again while Bramble is saving or syncing no longer hides items or breaks attachments.
 - Various fixes and UI improvements.

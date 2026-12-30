@@ -5,6 +5,7 @@
 
 import type { CryptoAdapter, EncryptedPayload } from "../adapters/crypto";
 import { base64ToBytes, bytesToBase64, bytesToHex } from "../util/bytes";
+import type { FileMeta, FileSealer } from "../vault/file-mutations";
 import {
 	LEN_IV,
 	LEN_SALT,
@@ -42,9 +43,14 @@ type Used = Pick<
 	| "encryptWithVek"
 	| "decryptWithVek"
 	| "openPortableVault"
+	| "openVaultBackup"
 >;
 
-export function fakeVaultCrypto(): CryptoAdapter & { key(): string | null } {
+export function fakeVaultCrypto(): CryptoAdapter & {
+	key(): string | null;
+	/** Attachments under the same keys. Their bytes go nowhere. */
+	sealer: FileSealer;
+} {
 	let made = 0;
 	let vek: string | null = null;
 	const loaded = () => {
@@ -71,6 +77,40 @@ export function fakeVaultCrypto(): CryptoAdapter & { key(): string | null } {
 		const read = JSON.parse(untext(ciphertext)) as { vek: string; plain: string };
 		if (read.vek !== under) throw new Error("aes decrypt: aead::Error");
 		return read.plain;
+	};
+	const opens = (ciphertext: string, under: string) => {
+		try {
+			return unseal(ciphertext, under);
+		} catch {
+			return null;
+		}
+	};
+	const wrapKey = (fek: string) => ({ wrappedFek: seal(fek).ciphertext, fekIv: "iv" });
+	const sealMeta = (fek: string, meta: FileMeta) => ({
+		metaBlob: text(JSON.stringify({ fek, meta })),
+		metaIv: "iv",
+	});
+	const sealer: FileSealer = {
+		seal: async (_source, meta) => {
+			const fek = `fek ${bytesToHex(next(2))}`;
+			return {
+				file: {
+					hash: bytesToHex(next(32)),
+					size: 16,
+					noncePrefix: "np",
+					...wrapKey(fek),
+					...sealMeta(fek, meta),
+				},
+				scrub: null,
+			};
+		},
+		resealMeta: async (record, meta) => sealMeta(unseal(record.wrappedFek, loaded()), meta),
+		describe: async (record) => {
+			const fek = unseal(record.wrappedFek, loaded());
+			const sealed = JSON.parse(untext(record.metaBlob)) as { fek: string; meta: FileMeta };
+			if (sealed.fek !== fek) throw new Error("aes decrypt: aead::Error");
+			return sealed.meta;
+		},
 	};
 	const slotFor = (
 		password: string,
@@ -157,8 +197,10 @@ export function fakeVaultCrypto(): CryptoAdapter & { key(): string | null } {
 			iv: "i",
 			ciphertext: seal(plain).ciphertext,
 		}),
-		decryptEntries: async (payloads: EncryptedPayload[]) =>
-			payloads.map((p) => unseal(p.ciphertext, loaded())),
+		decryptEntries: async (payloads: EncryptedPayload[]) => {
+			const key = loaded();
+			return payloads.map((p) => opens(p.ciphertext, key));
+		},
 		encryptWithVek: async (plain) => seal(plain),
 		decryptWithVek: async (_iv, ciphertext) => unseal(ciphertext, loaded()),
 		openPortableVault: async ({ file, password }) => {
@@ -167,6 +209,17 @@ export function fakeVaultCrypto(): CryptoAdapter & { key(): string | null } {
 			if ("secret" in slot && slot.secret !== file.twoFactor?.secret) return null;
 			return unseal(file.entriesCiphertext, slot.vek);
 		},
+		openVaultBackup: async ({ file, password, entries, files }) => {
+			const slot = alone.get(file.slotId);
+			if (slot?.password !== password) return null;
+			return {
+				entries: entries.map((e) => opens(e.ciphertext, slot.vek)),
+				files: files.map((f) => {
+					const fek = opens(f.wrappedFek, slot.vek);
+					return fek === null ? null : wrapKey(fek);
+				}),
+			};
+		},
 	};
-	return { ...(crypto as CryptoAdapter), key: () => vek };
+	return { ...(crypto as CryptoAdapter), key: () => vek, sealer };
 }

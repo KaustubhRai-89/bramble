@@ -33,4 +33,5 @@ Lo spostamento di voci tra casseforti è più affidabile.
 - Una chiave di sicurezza che aggiunge su un dispositivo ora sblocca la sua cassaforte su tutti i dispositivi sincronizzati. Per le chiavi che ha aggiunto prima, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
 - Le chiavi che sbloccano Bramble (Touch ID, Windows Hello o una chiave di sicurezza) sono protette meglio. Quelle più vecchie funzionano ancora. Per sostituirne una, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
 - L'icona Bramble in un campo ora apre l'elenco degli accessi nei popup di accesso che prima bloccavano il clic.
+- La modifica della chiave di una cassaforte con “Ruotare segreto” o “Abbinare di nuovo” mentre Bramble sta salvando o sincronizzando non nasconde più gli elementi né danneggia gli allegati.
 - Diverse correzioni e miglioramenti dell'interfaccia.

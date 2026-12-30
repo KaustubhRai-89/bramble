@@ -35,4 +35,5 @@ version: 1.50.0
 - En un Mac, añadir una llave de seguridad ya no se detiene tras el primer toque, y desbloquear con ella ya no la pide dos veces.
 - Las llaves que desbloquean Bramble (Touch ID, Windows Hello o una llave de seguridad) están mejor protegidas. Las anteriores siguen funcionando. Para sustituir una, elija Añadir de nuevo en Configuración → Seguridad.
 - El icono de Bramble en un campo ahora abre la lista de inicios de sesión en los cuadros emergentes de inicio de sesión que antes bloqueaban el clic.
+- Cambiar la clave de una caja fuerte con «Rotar secreto» o «Volver a emparejar» mientras Bramble está guardando o sincronizando ya no oculta elementos ni daña los archivos adjuntos.
 - Varias correcciones y mejoras de la interfaz.

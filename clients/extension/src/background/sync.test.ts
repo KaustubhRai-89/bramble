@@ -529,6 +529,64 @@ describe("sync is pinned to one vault", () => {
 		expect(types()).not.toContain("CRYPTO_ENCRYPT_OUTER");
 	});
 
+	// Refused while the vault's key was changing, it may open once the other device has the new key.
+	it("tries a refused entry again once sync has stopped", async () => {
+		const blob = encodeVaultBlob({
+			slots: [
+				{
+					kind: SLOT_KIND_PASSWORD,
+					slotId: new Uint8Array(16),
+					salt: new Uint8Array(16),
+					verifier: new Uint8Array(32),
+					wrapIv: new Uint8Array(12),
+					wrappedVek: new Uint8Array(48),
+				},
+			],
+			entriesIv: new Uint8Array(12),
+			entriesCiphertext: new Uint8Array([1]),
+		});
+		stubChrome(
+			{ ...seedTwoVaults(), "vault-blob-b64:a": btoa(String.fromCharCode(...blob)) },
+			{ [ACTIVE_VAULT_SESSION_KEY]: "a" },
+		);
+		let opens = false;
+		sendToOffscreen.mockImplementation(async (m) => {
+			if (m.type === "CRYPTO_DECRYPT_OUTER") {
+				return { ok: true, data: JSON.stringify(emptyEntriesPayload()) } as never;
+			}
+			if (m.type === "CRYPTO_CHECK_ENTRIES") {
+				return {
+					ok: true,
+					data: ((m.payload?.entries ?? []) as unknown[]).map(() => opens),
+				} as never;
+			}
+			if (m.type === "CRYPTO_ENCRYPT_OUTER") {
+				return { ok: true, data: { iv: "AAAAAAAAAAAAAAAA", ciphertext: "AA==" } } as never;
+			}
+			return { ok: true };
+		});
+		const sync = await loadSync();
+		const remote = JSON.stringify({
+			entries: [
+				{
+					id: "n",
+					wrappedDek: "w",
+					dekIv: "d",
+					ciphertext: "c",
+					iv: "i",
+					hlc: { wall: 1, counter: 0, node: "p" },
+				},
+			],
+			tombstones: [],
+		});
+		expect(await sync.syncApplyRemote("a", remote)).toBe(false);
+		opens = true;
+		// Still the same session: a peer's rebroadcast isn't checked again.
+		expect(await sync.syncApplyRemote("a", remote)).toBe(false);
+		await sync.stopSync();
+		expect(await sync.syncApplyRemote("a", remote)).toBe(true);
+	});
+
 	// The one cross-vault leak the merge's admission check can't stop: device lists.
 	it("a stale session's roster gossip never touches either vault's device list", async () => {
 		stubChrome(seedTwoVaults(), { [ACTIVE_VAULT_SESSION_KEY]: "b" });

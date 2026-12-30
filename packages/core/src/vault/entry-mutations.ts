@@ -21,6 +21,7 @@ import type {
 	EntriesPayload,
 	EntryConflict,
 	FileManifest,
+	FileRecord,
 	Hlc,
 	HybridClock,
 	SyncedSettings,
@@ -34,6 +35,7 @@ import {
 	mergeEntriesPayload,
 	nextCausal,
 	nextVersion,
+	withSealsOf,
 } from "../sync";
 import { base64ToBytes, sameBytes } from "../util/bytes";
 import type { EncryptedEntry, VaultBlob } from "../vault-format";
@@ -144,6 +146,8 @@ export interface EntryMutationsDeps {
 	onDiskMerged?: () => void;
 	/** How long a save waits for another writer before it fails, having written nothing. */
 	saveWait?: LockWait;
+	/** Rejects for an attachment the loaded key doesn't open, with what its save then says. */
+	checkFile?: (file: FileRecord) => Promise<void>;
 }
 
 export interface ImportOptions {
@@ -266,8 +270,11 @@ export interface EntryMutations {
 	 *
 	 * Exposed so FileMutations writes through the SAME path rather than opening a second one:
 	 * the index can then never drift from disk, whichever kind of change caused the write.
+	 *
+	 * `sealed` are the attachments sealed for this write, which happens before it has its turn. One
+	 * the vault's key has changed since would never open, so then nothing is written.
 	 */
-	persist(next: VaultEntries): Promise<VaultEntries>;
+	persist(next: VaultEntries, sealed?: readonly FileRecord[]): Promise<VaultEntries>;
 	/**
 	 * What is on disk merged into `current`, as the state a view shows. Call it inside
 	 * withVaultWriteLock, before a write that starts from `current` rather than from `persist`.
@@ -504,11 +511,14 @@ export function createEntryMutations(deps: EntryMutationsDeps): EntryMutations {
 
 	/** `next` merged with what is on disk now: the payload to write and the state it holds. */
 	const mergeWithDisk = async (next: VaultEntries, own?: EntriesPayload) => {
+		const mine = own ?? (await buildPayload(next));
+		const disk = await readEntriesPayload();
 		// Own first: a version with the same stamp on both sides keeps this write's copy, since
 		// some changes (a breach mark, a touch) rewrite an entry under the stamp it already has.
+		// Only what it seals itself, though: the rest it carries as sealed when it was read.
 		const payload = mergeEntriesPayload(
-			own ?? (await buildPayload(next)),
-			await readEntriesPayload(),
+			{ ...withSealsOf(disk, mine), entries: mine.entries },
+			disk,
 		);
 		const state = await stateOf(payload, next);
 		return {
@@ -522,7 +532,7 @@ export function createEntryMutations(deps: EntryMutationsDeps): EntryMutations {
 	// merges into the disk and loses nothing; one that knows the disk hasn't moved skips the merge.
 	// Returns the state written only after the write succeeds, so a failed write leaves the caller's
 	// state untouched.
-	const persist = (next: VaultEntries): Promise<VaultEntries> =>
+	const persist = (next: VaultEntries, sealed: readonly FileRecord[] = []): Promise<VaultEntries> =>
 		withVaultWriteLock(async () => {
 			const indexLease = await autofill.beginIndexUpdate?.();
 			const own = await buildPayload(next);
@@ -530,6 +540,7 @@ export function createEntryMutations(deps: EntryMutationsDeps): EntryMutations {
 			const unmoved =
 				next.diskSeen != null &&
 				sameCiphertext(next.diskSeen, (await readDecodedBlob()).blob.entriesCiphertext);
+			if (!unmoved) await Promise.all(sealed.map((f) => deps.checkFile?.(f)));
 			const { payload, state } = unmoved
 				? { payload: own, state: next }
 				: await mergeWithDisk(next, own);
@@ -798,14 +809,14 @@ export function createEntryMutations(deps: EntryMutationsDeps): EntryMutations {
 				}
 				return { sealed, entryId };
 			});
-			return persist({
-				...current,
-				entries: [...entries, ...withIds],
-				stamps,
-				causal,
-				manifest:
-					placed.length > 0 ? withSealedFiles(current, placed, () => c.send()) : current.manifest,
-			});
+			const { manifest, records } =
+				placed.length > 0
+					? withSealedFiles(current, placed, () => c.send())
+					: { manifest: current.manifest, records: [] };
+			return persist(
+				{ ...current, entries: [...entries, ...withIds], stamps, causal, manifest },
+				records,
+			);
 		},
 
 		update: async (current, id, data, opened) => {

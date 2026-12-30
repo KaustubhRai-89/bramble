@@ -26,4 +26,5 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - Una llave de seguridad que añada en un dispositivo ahora desbloquea su caja fuerte en todos sus dispositivos sincronizados.
 - Las llaves de seguridad que desbloquean Bramble están mejor protegidas. Las anteriores siguen funcionando. Para sustituir una, elija Añadir de nuevo en Configuración → Seguridad.
 - Una copia de seguridad programada que no se pudo enviar ya no se muestra como realizada. Bramble ahora indica el motivo y lo vuelve a intentar.
+- Cambiar la clave de una caja fuerte con «Rotar secreto» o «Volver a emparejar» mientras Bramble está guardando o sincronizando ya no oculta elementos ni daña los archivos adjuntos.
 - Varias correcciones y mejoras de la interfaz.

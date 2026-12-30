@@ -19,7 +19,7 @@ import {
 	type VaultEntries,
 	vaultEntriesFromPayload,
 } from "./entry-mutations";
-import { harness, twoWindows, vaultDisk } from "./entry-mutations.harness";
+import { changeKey, fileOpens, harness, twoWindows, vaultDisk } from "./entry-mutations.harness";
 import { effectivePartStamps, PART_STAMP_FIELDS } from "./parts";
 import { MAX_PASSWORD_CHANGELOG } from "./password-changelog";
 import { acceptRisks, strengthFingerprint } from "./risk-acceptance";
@@ -2130,5 +2130,102 @@ describe("createEntryMutations: two windows on one vault", () => {
 		vi.spyOn(first.crypto, "encryptWithVek").mockRejectedValue(new Error("no key"));
 		await expect(first.mutations.add(added, login("Three"))).rejects.toThrow("no key");
 		expect(first.notified.count).toBe(2);
+	});
+});
+
+// Rotate secret and Pair again seal the vault again under a new key, every version and attachment
+// key at the stamp it had. A window that read it before still holds what the old key sealed.
+describe("a save from a copy read before the vault's key changed", () => {
+	const at = (wall: number, node: string): Hlc => ({ wall, counter: 0, node });
+
+	/** One window's copy of a vault with a conflict and an attachment, its key changed since. */
+	async function stale() {
+		const { first, second, disk } = twoWindows();
+		const version = async (id: string, name: string, node: string) => ({
+			id,
+			...(await first.crypto.encryptEntry(JSON.stringify(login(name)))),
+			hlc: at(1, node),
+			vv: { [node]: at(1, node) },
+		});
+		await first.mutations.writeEntriesBlob({
+			// First, the one the mutations below change.
+			entries: [
+				await version("first", "First", "x"),
+				await version("bank", "Bank", "x"),
+				await version("mail", "Mail", "x"),
+			],
+			conflicts: [await version("bank", "Bank, elsewhere", "w")],
+			tombstones: [],
+			files: [fileRecord({ id: "f1", entryId: "mail", wrappedFek: "ct:f1" })],
+		});
+		const held = await second.load();
+		/** What the file holds that the key loaded now doesn't open, and the names of what it does. */
+		const onDisk = async () => {
+			const p = await first.mutations.readEntriesPayload();
+			const versions = [...p.entries, ...(p.conflicts ?? [])];
+			const opened = await first.crypto.decryptEntries(versions);
+			return {
+				lost: [
+					...versions.filter((_, i) => opened[i] === null).map((e) => e.id),
+					...(p.files ?? []).filter((f) => !fileOpens(disk)(f)).map((f) => f.id),
+				],
+				names: opened.flatMap((json) => (json ? [JSON.parse(json).name as string] : [])).sort(),
+				files: (p.files ?? []).map((f) => f.id),
+				payload: p,
+			};
+		};
+		return { first, second, disk, held, onDisk };
+	}
+
+	it.each(ENTRY_MUTATIONS)("%s leaves its siblings and attachments opening", async (_name, run) => {
+		const { second, disk, held, onDisk } = await stale();
+		await changeKey(disk);
+		const next = await run(second, held);
+		const now = await onDisk();
+		expect(now.lost).toEqual([]);
+		expect(now.names).toEqual(expect.arrayContaining(["Bank", "Bank, elsewhere", "Mail"]));
+		expect(now.files).toEqual(["f1"]);
+		// Nor does what it holds from here on, which the next save writes as it is.
+		expect(next.conflicts).toEqual(now.payload.conflicts);
+		expect(next.manifest?.files).toEqual(now.payload.files);
+	});
+
+	it("still keeps a use it recorded, under the stamp the entry has", async () => {
+		const { second, disk, held, onDisk } = await stale();
+		await changeKey(disk);
+		await second.mutations.touch(held, "mail");
+		const { payload } = await onDisk();
+		const mail = payload.entries.find((e) => e.id === "mail");
+		const [json] = await second.crypto.decryptEntries([mail as EncryptedEntry]);
+		expect(mail?.hlc).toEqual(at(1, "x"));
+		expect(JSON.parse(json as string).lastUsedAt).toBeDefined();
+	});
+
+	it("keeps the version a sync brought during an edit, sealed before the change", async () => {
+		const { second, disk, held, onDisk } = await stale();
+		const mail = held.entries.find((e) => e.id === "mail") as Entry;
+		const opened: OpenedVersion = { hlc: at(0, "x"), data: mail };
+		// What is shown now is sealed as a sibling of the save before the save gets its turn.
+		const { encryptEntry } = second.crypto;
+		second.crypto.encryptEntry = async (json) => {
+			second.crypto.encryptEntry = encryptEntry;
+			const sealed = await encryptEntry(json);
+			await changeKey(disk);
+			return sealed;
+		};
+		await second.mutations.update(held, "mail", loginWith("Mail, edited"), opened);
+		const now = await onDisk();
+		expect(now.lost).toEqual([]);
+		expect(now.names).toEqual(["Bank", "Bank, elsewhere", "First", "Mail", "Mail, edited"]);
+	});
+
+	it("seals everything again from it when the key changes once more", async () => {
+		const { second, disk, held, onDisk } = await stale();
+		await changeKey(disk);
+		const merged = await second.mutations.withDisk(held);
+		// What rotating reads while the key still opens it.
+		expect(await second.mutations.openConflicts(merged)).not.toContain(null);
+		expect(merged.manifest?.files?.every(fileOpens(disk))).toBe(true);
+		expect((await onDisk()).lost).toEqual([]);
 	});
 });

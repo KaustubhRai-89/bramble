@@ -35,4 +35,5 @@ version: 1.50.0
 - Su un Mac, l'aggiunta di una chiave di sicurezza non si interrompe più dopo il primo tocco, e lo sblocco non la richiede più due volte.
 - Le chiavi che sbloccano Bramble (Touch ID, Windows Hello o una chiave di sicurezza) sono protette meglio. Quelle più vecchie funzionano ancora. Per sostituirne una, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
 - L'icona Bramble in un campo ora apre l'elenco degli accessi nei popup di accesso che prima bloccavano il clic.
+- La modifica della chiave di una cassaforte con “Ruotare segreto” o “Abbinare di nuovo” mentre Bramble sta salvando o sincronizzando non nasconde più gli elementi né danneggia gli allegati.
 - Diverse correzioni e miglioramenti dell'interfaccia.
