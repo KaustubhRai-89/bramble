@@ -31,8 +31,34 @@ export function setWebauthnInterceptionPauser(pauser: WebauthnPauser): void {
 // prompt or a key from another browser.
 const HOST_REFUSED = "Passkeys need a secure page.";
 
+/** How soon after one request the next counts as following it. */
+const FOLLOW_UP_MS = 2_000;
+/** How long a following request waits for focus. The system hands it back in about 0.3 s, unless
+ * another app is in front. */
+const FOCUS_BACK_MS = 10_000;
+let lastRequestEnded = Number.NEGATIVE_INFINITY;
+
+/**
+ * A browser refuses a page that isn't in the focused window, and its system's key dialog hands the
+ * focus back only after it has answered. A request that follows at once (a new key's second tap, the
+ * next rpID) would be refused with no prompt, which reads as a cancel.
+ */
+async function focusBack(): Promise<void> {
+	if (typeof document === "undefined" || document.hasFocus()) return;
+	await new Promise<void>((resolve) => {
+		const done = () => {
+			clearTimeout(timer);
+			window.removeEventListener("focus", done);
+			resolve();
+		};
+		const timer = setTimeout(done, FOCUS_BACK_MS);
+		window.addEventListener("focus", done);
+	});
+}
+
 /** One navigator.credentials call, with the host's interception paused around it. */
 async function ceremony<T>(call: () => Promise<T>): Promise<T> {
+	if (Date.now() - lastRequestEnded < FOLLOW_UP_MS) await focusBack();
 	try {
 		return await pauseHostInterception(call);
 	} catch (e) {
@@ -43,6 +69,8 @@ async function ceremony<T>(call: () => Promise<T>): Promise<T> {
 			});
 		}
 		throw e;
+	} finally {
+		lastRequestEnded = Date.now();
 	}
 }
 

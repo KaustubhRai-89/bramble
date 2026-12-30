@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SecurityKeyError } from "../adapters/security-key";
 import { clearOverrides, setOverride } from "../dev-flags";
 import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "./reserved-rp";
@@ -395,6 +395,91 @@ describe("passkey-provider interception", () => {
 		await createPrfCredential("Touch ID", { kind: "platform", rpId: "bramble.sh" });
 
 		expect(order).toEqual(["pause", "resume", "pause", "resume"]);
+	});
+});
+
+describe("a second request right after the first", () => {
+	/** A page that loses focus to the system's key dialog, and a browser that refuses it until the
+	 * dialog has gone, as Firefox does. */
+	function pageBehindADialog() {
+		const page = { focused: true, refocus: () => {} };
+		vi.stubGlobal("document", { hasFocus: () => page.focused });
+		const target = new EventTarget();
+		vi.stubGlobal("window", target);
+		page.refocus = () => {
+			page.focused = true;
+			target.dispatchEvent(new Event("focus"));
+		};
+		const refused = new DOMException(
+			"CredentialsContainer request is not allowed.",
+			"NotAllowedError",
+		);
+		const request = (answer: () => unknown) =>
+			vi.fn(async () => {
+				if (!page.focused) throw refused;
+				page.focused = false;
+				return answer();
+			});
+		return { page, request };
+	}
+
+	beforeEach(() => void vi.useFakeTimers());
+	afterEach(() => void vi.useRealTimers());
+
+	const read = () => credential({ prf: { results: { first: SECRET } } });
+
+	it("waits for the page to have focus again before a new key's second tap", async () => {
+		const { page, request } = pageBehindADialog();
+		const api = stubCredentials({
+			create: request(() => credential({ prf: { enabled: true } })),
+			get: request(read),
+		});
+		const added = createPrfCredential("YubiKey", { kind: "securityKey" });
+		await vi.advanceTimersByTimeAsync(300);
+		expect(api.get).not.toHaveBeenCalled();
+
+		page.refocus();
+		await expect(added).resolves.toMatchObject({ uv: true });
+		expect(api.get).toHaveBeenCalledOnce();
+	});
+
+	it("waits before asking under the next rpID too", async () => {
+		const { page, request } = pageBehindADialog();
+		const miss = new DOMException("nothing matched", "NotAllowedError");
+		const answers = [() => Promise.reject(miss), read];
+		const api = stubCredentials({ get: request(() => answers.shift()?.()) });
+		const unlocked = getPrfSecretAcrossRpIds(
+			[{ credentialId: new Uint8Array(RAW_ID) }],
+			new Uint8Array(32),
+			[UNLOCK_RP_ID, OLD_UNLOCK_RP_ID],
+		);
+		await vi.advanceTimersByTimeAsync(300);
+		expect(api.get).toHaveBeenCalledOnce();
+
+		page.refocus();
+		await expect(unlocked).resolves.toMatchObject({ rpId: OLD_UNLOCK_RP_ID });
+	});
+
+	it("asks anyway when focus never comes back, so the browser has the last word", async () => {
+		const { request } = pageBehindADialog();
+		stubCredentials({
+			create: request(() => credential({ prf: { enabled: true } })),
+			get: request(read),
+		});
+		const added = expect(createPrfCredential("YubiKey", { kind: "securityKey" })).rejects.toThrow(
+			/cancelled or timed out/,
+		);
+		await vi.advanceTimersByTimeAsync(60_000);
+		await added;
+	});
+
+	it("doesn't hold up a request that follows no other", async () => {
+		const { page } = pageBehindADialog();
+		await vi.advanceTimersByTimeAsync(60_000);
+		page.focused = false;
+		const api = stubCredentials();
+		await getPrfSecret([{ credentialId: new Uint8Array(RAW_ID) }], new Uint8Array(32));
+		expect(api.get).toHaveBeenCalledOnce();
 	});
 });
 
