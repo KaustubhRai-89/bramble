@@ -45,6 +45,8 @@ None of this can be automated honestly: it needs a real desktop, a real browser,
 
 - [ ] Create a vault, unlock it, restart the app: it is still there and still unlocks.
 - [ ] A wrong master password is refused without a hint beyond "wrong password".
+- [ ] Save an identity, then start another one and type the same first letters: Windows offers no
+      list of earlier values under the field (`generalAutofillEnabled` is off in tauri.conf.json).
 - [ ] Create/rename/delete an entry, then check the files under
       `%APPDATA%\app.bramble.desktop\vaults`: only the header should be readable strings,
       everything else ciphertext. No vault key material anywhere in the Credential Manager
