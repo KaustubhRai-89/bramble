@@ -59,7 +59,9 @@ function makePlatform({ open }: { open?: Set<string> } = {}) {
 	const calls: string[] = [];
 	/** What an unlock waits on; a test puts its own here to act while one is under way. */
 	const unwrap = { until: Promise.resolve(true) };
-	const reads = { fail: false };
+	const reads = { fail: false, until: Promise.resolve() };
+	/** Another window, or AutoFill, unlocked a vault. */
+	const elsewhere = { unlocked: (_vaultId: string) => {} };
 	const crypto = {
 		isLocked: async () => false,
 		onExternalLock: (cb: (cause?: ExternalLockCause) => void) => {
@@ -67,8 +69,13 @@ function makePlatform({ open }: { open?: Set<string> } = {}) {
 			return () => {};
 		},
 		onExternalChange: () => () => {},
+		onExternalUnlock: (cb: (vaultId: string) => void) => {
+			elsewhere.unlocked = cb;
+			return () => {};
+		},
 		unwrapVekPassword: () => unwrap.until,
 		decryptWithVek: async () => {
+			await reads.until;
 			if (reads.fail) throw new Error("unreadable");
 			return JSON.stringify({ entries: [], tombstones: [] });
 		},
@@ -117,7 +124,7 @@ function makePlatform({ open }: { open?: Set<string> } = {}) {
 		},
 		clipboard: {},
 	} as unknown as Platform;
-	return { platform, lock, calls, unwrap, reads };
+	return { platform, lock, calls, unwrap, reads, elsewhere };
 }
 
 function mount(platform: Platform) {
@@ -344,6 +351,26 @@ it("a switch during an unlock leaves the vault that opened, once it has", async 
 	expect(v.seen.state?.isLocked).toBe(true);
 	expect(v.open.size).toBe(0);
 	expect(v.seen.renders.some((r) => r.activeId === "vault-2" && !r.isLocked)).toBe(false);
+});
+
+it("a vault asked for while one unlocked elsewhere opens doesn't take its place", async () => {
+	const open = new Set<string>();
+	const p = makePlatform({ open });
+	const seen = mount(p.platform);
+	await waitFor(() => expect(seen.state?.ready).toBe(true));
+	expect(seen.state?.isLocked).toBe(true);
+	let read!: () => void;
+	p.reads.until = new Promise((r) => {
+		read = r;
+	});
+	open.add("vault-1");
+	p.elsewhere.unlocked("vault-1");
+	const shown = seen.actions?.showVault("vault-2");
+	read();
+	await shown;
+	await waitFor(() => expect(seen.state?.isLocked).toBe(false));
+	expect(seen.registry?.activeId).toBe("vault-1");
+	expect(seen.renders.some((r) => r.activeId === "vault-2")).toBe(false);
 });
 
 it("closes a vault a finger opened after the screen moved on to another", async () => {

@@ -116,6 +116,12 @@ describe("buildProviderMirror", () => {
 		});
 		expect(mac.passkeys.map((p) => p.rpId)).toEqual(["bramble.sh"]);
 		expect(mac.passkeyIdentities.map((p) => p.rpId)).toEqual(["bramble.sh"]);
+		const unreadable = { ...unlock, passkey: { ...passkey("bramble.sh"), alg: 2 ** 31 } };
+		const without = buildProviderMirror([unreadable as IndexEntry, unlock], {
+			quickType: false,
+			includeUnlockKeys: true,
+		});
+		expect(without.passkeys).toHaveLength(1);
 		const phone = buildProviderMirror([login(), unlock], { quickType: false });
 		expect(phone.passkeys).toEqual([]);
 	});
