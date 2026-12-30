@@ -9,6 +9,7 @@ import {
 	openPopup,
 	savedToList,
 	seedExampleLogin,
+	waitOutPickerClickGuard,
 	watchContentScript,
 } from "./helpers";
 
@@ -273,6 +274,7 @@ test("the dropdown's New login row opens the create form for the site", async ({
 	expect(look.above).toBeGreaterThan(0);
 	expect(look.above).toBeCloseTo(look.below, 0);
 
+	await waitOutPickerClickGuard(page);
 	const [form] = await Promise.all([context.waitForEvent("page"), row.click()]);
 	await expect(form.getByRole("heading", { name: "New Login" })).toBeVisible();
 	await expect(form.getByLabel("Website URL", { exact: true })).toHaveValue(site());

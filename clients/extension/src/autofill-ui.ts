@@ -1212,7 +1212,7 @@ function showCoveredHint(): void {
 	reportHeight();
 }
 
-/** Whether a click may fill. */
+/** Whether a click may act on the row under it. */
 function clickAllowed(): boolean {
 	if (RELAYED && performance.now() - settledAt < EARLY_CLICK_MS) return false;
 	if (!TRACKS_VISIBILITY) return true;
@@ -1309,7 +1309,7 @@ document.addEventListener("mousedown", (e) => {
 		}
 		return;
 	}
-	// Anything that fills is marked as a click, so the content script can time it.
+	// Anything that acts is marked as a click, so the content script can time it.
 	const item = target?.closest<HTMLElement>("[data-entry-id]");
 	if (item?.dataset.entryId) {
 		e.preventDefault();
@@ -1330,12 +1330,12 @@ document.addEventListener("mousedown", (e) => {
 	}
 	if (target?.closest("[data-tp-new-login]")) {
 		e.preventDefault();
-		post({ type: "UI_NEW_LOGIN" });
+		if (clickAllowed()) post({ type: "UI_NEW_LOGIN", pointer: true });
 		return;
 	}
 	if (target?.closest("[data-tp-popout]")) {
 		e.preventDefault();
-		post({ type: "UI_POPOUT" });
+		if (clickAllowed()) post({ type: "UI_POPOUT", pointer: true });
 	}
 });
 

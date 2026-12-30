@@ -615,6 +615,63 @@ describe("picker: early clicks", () => {
 		expect(picks).toEqual([]);
 	});
 
+	it("holds a click on New login to the same rules", async () => {
+		const { uiPort, field, posts } = await setup();
+		let opened = 0;
+		picker.onNewLogin(() => opened++);
+		picker.showMatches([MATCH], field, { newLogin: true });
+		const newLogin = { type: "UI_NEW_LOGIN", pointer: true };
+		clock += 300;
+		uiPort.postMessage(newLogin);
+		await settle();
+		expect(opened).toBe(0);
+
+		clock += 600;
+		vouch.visible = false;
+		try {
+			uiPort.postMessage(newLogin);
+			await vi.waitFor(() => expect(posts).toContainEqual({ type: "UI_REFUSED" }));
+		} finally {
+			vouch.visible = true;
+		}
+		expect(opened).toBe(0);
+
+		clock += 600;
+		uiPort.postMessage(newLogin);
+		await vi.waitFor(() => expect(opened).toBe(1));
+	});
+
+	it("holds the locked row to the same rules, for a click and for Enter", async () => {
+		const { uiPort, field, posts } = await setup();
+		const asked: (HTMLInputElement | null)[] = [];
+		picker.onUnlockRequest((from) => asked.push(from));
+		picker.showLocked(field);
+		const popout = { type: "UI_POPOUT", pointer: true };
+		clock += 300;
+		uiPort.postMessage(popout);
+		await settle();
+		expect(asked).toEqual([]);
+
+		clock += 600;
+		vouch.visible = false;
+		try {
+			for (const pick of [popout, { type: "UI_POPOUT" }]) {
+				posts.length = 0;
+				uiPort.postMessage(pick);
+				await vi.waitFor(() => expect(posts).toContainEqual({ type: "UI_REFUSED" }));
+			}
+		} finally {
+			vouch.visible = true;
+		}
+		expect(asked).toEqual([]);
+		expect(pickerIsShowing()).toBe(true);
+
+		clock += 600;
+		uiPort.postMessage(popout);
+		await vi.waitFor(() => expect(asked).toEqual([field]));
+		expect(pickerIsShowing()).toBe(false);
+	});
+
 	it("does not time keyboard picks", async () => {
 		const { uiPort, picks } = await setup();
 
@@ -740,7 +797,12 @@ describe("picker: the shadow fallback", () => {
 	/** Fall back to the shadow renderer on `field`, returning its row and the mousedown handler. */
 	function fallBack(
 		field: HTMLInputElement,
-		opts?: { scheme?: "light" | "dark"; locked?: boolean; vaults?: { name: string }[] },
+		opts?: {
+			scheme?: "light" | "dark";
+			locked?: boolean;
+			newLogin?: boolean;
+			vaults?: { name: string }[];
+		},
 		match: Parameters<typeof picker.showMatches>[0][number] = MATCH,
 	): {
 		host: HTMLElement;
@@ -778,7 +840,9 @@ describe("picker: the shadow fallback", () => {
 		}
 		const host = document.getElementById("bramble-autofill-dropdown");
 		const shadow = host && shadows.get(host);
-		const row = shadow?.querySelector(opts?.locked ? ".tp-item" : "[data-entry-id]");
+		const row = shadow?.querySelector(
+			opts?.locked ? ".tp-item" : opts?.newLogin ? "[data-tp-new-login]" : "[data-entry-id]",
+		);
 		const mousedown = shadow && mousedowns.get(shadow);
 		if (!host || !row || !mousedown) throw new Error("never fell back to the shadow renderer");
 		return { host, row, mousedown };
@@ -886,6 +950,40 @@ describe("picker: the shadow fallback", () => {
 		mousedown(trustedMousedown(row));
 
 		expect(picks).toEqual([]);
+	});
+
+	it.each([
+		["the locked row", { locked: true }],
+		["New login", { newLogin: true }],
+	])("holds a click on %s to the same rules", (_, opts) => {
+		const { field } = setup();
+		let acted = 0;
+		picker.onUnlockRequest(() => acted++);
+		picker.onNewLogin(() => acted++);
+		freezeClock();
+		const { host, row, mousedown } = fallBack(field, opts);
+		trustHost(field, () => ({}), host);
+		clock += 300;
+		mousedown(trustedMousedown(row));
+		expect(acted).toBe(0);
+
+		clock += 300;
+		vouch.visible = false;
+		try {
+			mousedown(trustedMousedown(row));
+		} finally {
+			vouch.visible = true;
+		}
+		expect(acted).toBe(0);
+		expect(row.closest(".tp-dropdown")?.querySelector(".tp-hint")?.textContent).toBe(
+			"pickerCovered",
+		);
+
+		// The line under the rows moved the menu, which starts the wait again.
+		clock += 600;
+		mousedown(trustedMousedown(row));
+		expect(acted).toBe(1);
+		expect(host.isConnected).toBe(false);
 	});
 
 	// A page can hide the shadow dropdown (COEP forces this renderer), and the keyboard path used

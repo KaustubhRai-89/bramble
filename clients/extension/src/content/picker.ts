@@ -592,8 +592,10 @@ function buildDropdown(matches: MatchSummary[], field: HTMLInputElement, opts?: 
 		}
 		if (target?.closest("[data-tp-new-login]")) {
 			e.preventDefault();
-			removeDropdown();
-			newLoginCb?.();
+			ifAllowed(dropdownEl, true, () => {
+				removeDropdown();
+				newLoginCb?.();
+			});
 			return;
 		}
 	});
@@ -621,10 +623,12 @@ function buildLockedDropdown(field: HTMLInputElement, scheme?: MenuScheme): void
 		const item = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-tp-popout]");
 		if (!item) return;
 		e.preventDefault();
-		// Capture the anchor before removeDropdown() clears it, so the caller can re-surface here.
-		const field = anchorField;
-		removeDropdown();
-		unlockCb?.(field);
+		ifAllowed(dropdownEl, true, () => {
+			// Capture the anchor before removeDropdown() clears it, so the caller can re-surface here.
+			const field = anchorField;
+			removeDropdown();
+			unlockCb?.(field);
+		});
 	});
 }
 
@@ -936,7 +940,7 @@ function iframeShow(field: HTMLInputElement, render: IframeRender): void {
 	else armReadinessTimeout();
 }
 
-/** Run `act`, which fills, if the user can see the menu they picked from: a click must also have
+/** Run `act`, a row's action, if the user can see the menu they picked from: a click must also have
  *  waited out EARLY_CLICK_MS, and Enter waits for the browser's first report on a new menu. */
 function ifAllowed(host: HTMLElement | null, pointer: unknown, act: () => void): void {
 	if (!host || !onTop || !hostIsTrustworthy(host)) return;
@@ -1092,11 +1096,11 @@ function onUiMessage(e: MessageEvent): void {
 		| { type: "UI_CONNECTED" }
 		| { type: "UI_RESIZE"; height?: number }
 		| { type: "UI_PICK"; entryId?: string; otpOnly?: boolean; pointer?: boolean }
-		| { type: "UI_POPOUT" }
+		| { type: "UI_POPOUT"; pointer?: boolean }
 		| { type: "UI_USE_SUGGESTED"; pointer?: boolean }
 		| { type: "UI_REGENERATE" }
 		| { type: "UI_USE_ALIAS"; pointer?: boolean }
-		| { type: "UI_NEW_LOGIN" }
+		| { type: "UI_NEW_LOGIN"; pointer?: boolean }
 		| { type: "UI_OPEN_ENTRY"; entryId?: string; pointer?: boolean }
 		| { type: "UI_HIGHLIGHT"; active?: boolean; entryId?: string; label?: string }
 		| { type: "UI_POINTER"; x?: number; y?: number }
@@ -1140,13 +1144,14 @@ function onUiMessage(e: MessageEvent): void {
 				ifAllowed(iframeHostEl, msg.pointer, () => pickCb?.(entryId, !!otpOnly));
 			}
 			break;
-		case "UI_POPOUT": {
-			// Capture the anchor before hideIframe() clears it, so the caller can re-surface here.
-			const field = anchorField;
-			hideIframe();
-			unlockCb?.(field);
+		case "UI_POPOUT":
+			ifAllowed(iframeHostEl, msg.pointer, () => {
+				// Capture the anchor before hideIframe() clears it, so the caller can re-surface here.
+				const field = anchorField;
+				hideIframe();
+				unlockCb?.(field);
+			});
 			break;
-		}
 		case "UI_USE_SUGGESTED":
 			// Using the suggestion fills the page field, so it needs the same
 			// anti-clickjacking gate as a secret pick.
@@ -1161,8 +1166,10 @@ function onUiMessage(e: MessageEvent): void {
 			ifAllowed(iframeHostEl, msg.pointer, () => aliasCb?.());
 			break;
 		case "UI_NEW_LOGIN":
-			hideIframe();
-			newLoginCb?.();
+			ifAllowed(iframeHostEl, msg.pointer, () => {
+				hideIframe();
+				newLoginCb?.();
+			});
 			break;
 		case "UI_OPEN_ENTRY":
 			// Opening the entry detail is not a fill, but it is still a user action on a row the page

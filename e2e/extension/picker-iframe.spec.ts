@@ -649,17 +649,30 @@ test("click-to-unlock from the iframe: the pop-out closes and the match replaces
 	await page.goto("https://example.com/");
 
 	const frame = await openPickerIframe(page, "#user");
-	await expect(frame.locator("[data-tp-popout]")).toBeVisible({ timeout: 10_000 });
+	const locked = frame.locator("[data-tp-popout]");
+	await expect(locked).toBeVisible({ timeout: 10_000 });
+	const popouts = () => context.pages().filter((p) => p.url().includes("detached=1"));
 
-	// Clicking the locked row hides the picker and opens the unlock pop-out window.
-	await frame.locator("[data-tp-popout]").click();
+	// Under a sheet the page keeps over the menu, a click or Enter opens nothing and says so.
+	await waitOutPickerClickGuard(page, frame);
+	const uncover = await coverPage(page);
+	await extensionSees(frame, false);
+	const hint = frame.locator(".tp-hint");
+	for (const pick of [() => locked.click(), () => page.keyboard.press("Enter")]) {
+		await page.keyboard.press("ArrowDown");
+		await pick();
+		await expect(hint).toBeVisible();
+		await hint.evaluate((el) => el.remove());
+		expect(await hostDisplay(page)).not.toBe("none");
+	}
+	await uncover();
+
+	// Clicking the locked row hides the picker and opens the unlock pop-out window, the only one.
+	await waitOutPickerClickGuard(page, frame);
+	await locked.click();
 	await expect.poll(() => hostDisplay(page)).toBe("none");
-	await expect
-		.poll(() => context.pages().filter((p) => p.url().includes("detached=1")).length, {
-			timeout: 20_000,
-		})
-		.toBe(1);
-	const popout = context.pages().find((p) => p.url().includes("detached=1"))!;
+	await expect.poll(() => popouts().length, { timeout: 20_000 }).toBe(1);
+	const popout = popouts()[0]!;
 
 	await expect(popout.getByLabel("Master password", { exact: true })).toBeVisible({
 		timeout: 20_000,

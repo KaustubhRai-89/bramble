@@ -139,8 +139,8 @@ describe("autofill-ui relayed: who may drive the picker", () => {
 	});
 });
 
-function clickRow(): void {
-	const row = document.querySelector("[data-entry-id]");
+function clickRow(selector = "[data-entry-id]"): void {
+	const row = document.querySelector(selector);
 	if (!row || !mousedown) throw new Error("no row rendered");
 	const inner = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
 	mousedown(
@@ -230,6 +230,34 @@ describe("autofill-ui relayed: a click waits for the picker to sit still", () =>
 		reportVisible(true);
 		clickRow();
 		await vi.waitFor(() => expect(picks()).toHaveLength(1));
+	});
+
+	// The field's frame acts on these as they arrive, so this document is their only check too.
+	it.each([
+		["the locked row", { type: "RENDER_LOCKED" }, "[data-tp-popout]", "UI_POPOUT"],
+		[
+			"New login",
+			{ type: "RENDER_MATCHES", matches: [MATCH], newLogin: true },
+			"[data-tp-new-login]",
+			"UI_NEW_LOGIN",
+		],
+	])("holds a click on %s to the same rules", async (_, render, selector, answer) => {
+		const answers = () =>
+			adopted!.received.slice(since).filter((m) => (m as { type?: string }).type === answer);
+		adopted!.port.postMessage(render);
+		await vi.waitFor(() => expect(document.querySelector(selector)).not.toBeNull());
+		clock += 100;
+		clickRow(selector);
+		clock += 500;
+		reportVisible(false);
+		clickRow(selector);
+		await settle();
+		expect(answers()).toEqual([]);
+
+		reportVisible(true);
+		clock += 600;
+		clickRow(selector);
+		await vi.waitFor(() => expect(answers()).toHaveLength(1));
 	});
 
 	it("does not hold keyboard picks to it without a top layer to put the menu in", async () => {

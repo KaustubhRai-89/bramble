@@ -65,6 +65,24 @@ function connect(): { port: MessagePort; received: unknown[] } {
 	return { port: port1, received };
 }
 
+/** A real click on `selector`: jsdom will not mark an event trusted, so the listener gets a
+ *  stand-in that is. */
+function clickRow(selector = "[data-entry-id]"): void {
+	const row = document.querySelector(selector);
+	if (!row || !mousedown) throw new Error("no row rendered");
+	const inner = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+	mousedown(
+		new Proxy(inner, {
+			get(event, property) {
+				if (property === "isTrusted") return true;
+				if (property === "target") return row;
+				const value = Reflect.get(event, property, event);
+				return typeof value === "function" ? value.bind(event) : value;
+			},
+		}),
+	);
+}
+
 describe("autofill-ui: who may drive the picker", () => {
 	it("ignores rows and keys posted on the page window", async () => {
 		fromPage({ type: "RENDER_MATCHES", matches: [MATCH] });
@@ -119,22 +137,6 @@ describe("autofill-ui: the menu's scheme", () => {
 // v2), which catches a pointer-events: none decoy painted over it that no hit test sees. Clicks
 // wait for that; keyboard picks are deliberate and do not.
 describe("autofill-ui: clicks need the browser to vouch the picker is visible", () => {
-	function clickRow(): void {
-		const row = document.querySelector("[data-entry-id]");
-		if (!row || !mousedown) throw new Error("no row rendered");
-		const inner = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
-		mousedown(
-			new Proxy(inner, {
-				get(event, property) {
-					if (property === "isTrusted") return true;
-					if (property === "target") return row;
-					const value = Reflect.get(event, property, event);
-					return typeof value === "function" ? value.bind(event) : value;
-				},
-			}),
-		);
-	}
-
 	let since = 0;
 	beforeEach(async () => {
 		if (!adopted) throw new Error("the hand-over case did not leave a port");
@@ -198,6 +200,40 @@ describe("autofill-ui: clicks need the browser to vouch the picker is visible", 
 				pointer: true,
 			}),
 		);
+	});
+
+	it.each([
+		["the locked row", { type: "RENDER_LOCKED" }, "[data-tp-popout]", "UI_POPOUT"],
+		[
+			"New login",
+			{ type: "RENDER_MATCHES", matches: [MATCH], newLogin: true },
+			"[data-tp-new-login]",
+			"UI_NEW_LOGIN",
+		],
+	])("holds a click on %s to the same rules", async (_, render, selector, answer) => {
+		adopted!.port.postMessage(render);
+		await vi.waitFor(() => expect(document.querySelector(selector)).not.toBeNull());
+		let clock = performance.now();
+		const now = vi.spyOn(performance, "now").mockImplementation(() => clock);
+		try {
+			reportVisible(false);
+			clickRow(selector);
+			await new Promise((r) => setTimeout(r, 20));
+			expect(sent()).not.toContainEqual(expect.objectContaining({ type: answer }));
+			expect(document.querySelector(".tp-hint")?.textContent).toBe("pickerCovered");
+
+			reportVisible(true);
+			clock += 100;
+			clickRow(selector);
+			await new Promise((r) => setTimeout(r, 20));
+			expect(sent()).not.toContainEqual(expect.objectContaining({ type: answer }));
+
+			clock += 500;
+			clickRow(selector);
+		} finally {
+			now.mockRestore();
+		}
+		await vi.waitFor(() => expect(sent()).toContainEqual({ type: answer, pointer: true }));
 	});
 
 	it("says a pick was refused when the content script refuses one", async () => {
@@ -304,23 +340,7 @@ describe("autofill-ui: rows from several open vaults", () => {
 });
 
 describe("autofill-ui: the new-login link", () => {
-	function clickNewLogin(): void {
-		const link = document.querySelector("[data-tp-new-login]");
-		if (!link || !mousedown) throw new Error("no link rendered");
-		const inner = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
-		mousedown(
-			new Proxy(inner, {
-				get(event, property) {
-					if (property === "isTrusted") return true;
-					if (property === "target") return link;
-					const value = Reflect.get(event, property, event);
-					return typeof value === "function" ? value.bind(event) : value;
-				},
-			}),
-		);
-	}
-
-	it("renders last, small, and opens the form on a click", async () => {
+	it("renders last and small", async () => {
 		if (!adopted) throw new Error("the hand-over case did not leave a port");
 		document.body.innerHTML = "";
 		adopted.port.postMessage({ type: "RENDER_MATCHES", matches: [MATCH], newLogin: true });
@@ -328,12 +348,6 @@ describe("autofill-ui: the new-login link", () => {
 		const list = document.querySelector(".tp-list");
 		expect(list?.lastElementChild?.hasAttribute("data-tp-new-login")).toBe(true);
 		expect(list?.lastElementChild?.classList.contains("tp-item")).toBe(false);
-
-		const since = adopted.received.length;
-		clickNewLogin();
-		await vi.waitFor(() =>
-			expect(adopted!.received.slice(since)).toContainEqual({ type: "UI_NEW_LOGIN" }),
-		);
 	});
 
 	// Enter must never open a window: the arrow keys stay on the logins.
@@ -355,7 +369,9 @@ describe("autofill-ui: the new-login link", () => {
 		adopted!.port.postMessage({ type: "UI_KEY", key: "ArrowUp" });
 		adopted!.port.postMessage({ type: "UI_KEY", key: "Enter" });
 		await new Promise((r) => setTimeout(r, 20));
-		expect(adopted!.received.slice(since)).not.toContainEqual({ type: "UI_NEW_LOGIN" });
+		expect(adopted!.received.slice(since)).not.toContainEqual(
+			expect.objectContaining({ type: "UI_NEW_LOGIN" }),
+		);
 	});
 
 	it("is absent unless asked for", async () => {

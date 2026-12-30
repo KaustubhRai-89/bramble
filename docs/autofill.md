@@ -1493,6 +1493,9 @@ user's click goes straight through it to a row. Two things stop that, for clicks
 
 A refused pick shows "The page covered this menu. Try again."
 
+The locked row and **New login** fill nothing, but each opens a Bramble window, so they take the same
+rules as a pick, for clicks and for Enter (New login takes no Enter), wherever the menu is drawn.
+
 A page can keep the menu out of the top layer, by cancelling its `beforetoggle` or closing it. Then
 Chromium's report decides, as above, and Firefox refuses. A browser too old for popovers keeps the
 earlier rule, where Enter isn't held to the report: there a page-wide filter such as Dark Reader's
