@@ -317,10 +317,23 @@ async function popoutBoundsChanged(
 	return { ok: true };
 }
 
+/** The stored record, if every part of it is a window's: these bounds are given to one. */
 async function readRestore(): Promise<Restore | undefined> {
 	const stored = await api.storage.local.get(POPOUT_RESTORE_KEY).catch(() => ({}));
-	return (stored as Record<string, Restore | undefined>)[POPOUT_RESTORE_KEY];
+	const { popout, normal } = ((stored as Record<string, unknown>)[POPOUT_RESTORE_KEY] ??
+		{}) as Partial<Record<"popout" | "normal", unknown>>;
+	const size = sizeOf(popout);
+	const { left, top, width, height, maximized } = (normal ?? {}) as Record<string, unknown>;
+	if (!size || !within(left, -MOST_PX) || !within(top, -MOST_PX)) return undefined;
+	if (!within(width, LEAST_SIDE_PX) || !within(height, LEAST_SIDE_PX)) return undefined;
+	return { popout: size, normal: { left, top, width, height, maximized: maximized === true } };
 }
+
+/** Past any arrangement of screens, and under any window a browser opens. */
+const MOST_PX = 50_000;
+const LEAST_SIDE_PX = 100;
+const within = (value: unknown, least: number): value is number =>
+	typeof value === "number" && value >= least && value <= MOST_PX;
 
 /** With slack for rounding at fractional display scales. */
 function atSize(win: chrome.windows.Window, { width, height }: Size): boolean {

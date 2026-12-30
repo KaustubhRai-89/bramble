@@ -528,6 +528,31 @@ describe("a window Firefox opens at the pop-out's size (#225)", () => {
 		expect(bg.state.local[RESTORE_KEY]).toEqual(noted());
 	});
 
+	it("takes the four bounds from the stored record and nothing else it holds", async () => {
+		const stored = noted();
+		const extra = { state: "minimized", focused: true, drawAttention: true };
+		const bg = await loadFirefox({
+			localSeed: { [RESTORE_KEY]: { ...stored, normal: { ...stored.normal, ...extra } } },
+		});
+		bg.fireWindowCreated(atPopoutSize);
+		await bg.flush();
+		expect(bg.chrome.windows.update).toHaveBeenCalledExactlyOnceWith(8, MAIN_BOUNDS);
+	});
+
+	it.each([
+		["no bounds", { popout: SIZE }],
+		["not a record", "1000x760"],
+		["a size that isn't a number", { ...noted(), normal: { ...MAIN_BOUNDS, width: "1000" } }],
+		["no position", { ...noted(), normal: { width: 1000, height: 760, maximized: false } }],
+		["a window too small to use", { ...noted(), normal: { ...MAIN_BOUNDS, height: 1 } }],
+		["a window far off any screen", { ...noted(), normal: { ...MAIN_BOUNDS, left: 1e6 } }],
+	])("leaves the window alone when the stored record holds %s", async (_what, stored) => {
+		const bg = await loadFirefox({ localSeed: { [RESTORE_KEY]: stored } });
+		bg.fireWindowCreated(atPopoutSize);
+		await bg.flush();
+		expect(bg.chrome.windows.update).not.toHaveBeenCalled();
+	});
+
 	it("does nothing until a pop-out has reported", async () => {
 		const bg = await loadFirefox({ allWindows: [atPopoutSize] });
 		bg.fireWindowCreated(atPopoutSize);
