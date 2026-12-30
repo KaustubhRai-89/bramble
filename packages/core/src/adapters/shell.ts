@@ -323,7 +323,8 @@ export interface ShellAdapter {
 	 * there's no native provider. See docs/passkey-provider.md. Only `vaultId`'s: another's stay.
 	 */
 	consumePendingPasskeys?(vaultId: string): Promise<PasskeyCredential[]>;
-	/** Queue drained passkeys again: `vaultId` left the screen before they were saved in it. */
+	/** Queue drained passkeys again: `vaultId` left the screen before they were saved in it, or a
+	 * save failed. */
 	returnPendingPasskeys?(vaultId: string, passkeys: PasskeyCredential[]): Promise<void>;
 	/** Mobile only: drain the confirmed "fill and save" associations (cleared on read). */
 	consumePendingAssociations?(vaultId: string): Promise<PendingAssociation[]>;

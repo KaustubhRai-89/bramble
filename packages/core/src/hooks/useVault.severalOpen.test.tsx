@@ -316,6 +316,30 @@ it("a passkey waiting for one vault is never saved in the one switched to", asyn
 	);
 });
 
+it("a passkey whose save fails waits for the next try, and the others are saved", async () => {
+	const v = await onVault1(undefined, handoffs);
+	const { storage } = v.platform;
+	const write = storage.writeVaultBlob;
+	const failed = vi.fn().mockRejectedValueOnce(new Error("disk full"));
+	storage.writeVaultBlob = async (...args) => {
+		await failed();
+		return write(...args);
+	};
+	v.queued.set("vault-1", [passkey("first.example"), passkey("second.example")]);
+	const back = () => act(() => void document.dispatchEvent(new Event("visibilitychange")));
+	back();
+	await waitFor(() => expect(v.namesOnDisk("vault-1")).toEqual(["Mine", "second.example"]));
+	await waitFor(() =>
+		expect(v.queued.get("vault-1")?.map((p) => p.rpId)).toEqual(["first.example"]),
+	);
+
+	back();
+	await waitFor(() =>
+		expect(v.namesOnDisk("vault-1")).toEqual(["Mine", "first.example", "second.example"]),
+	);
+	expect(v.queued.get("vault-1")).toEqual([]);
+});
+
 it("tells the app which vault is on screen, and not of a lock screen a switch never shows", async () => {
 	const v = await onVault1();
 	await act(() => v.actions().switchVault("vault-2"));

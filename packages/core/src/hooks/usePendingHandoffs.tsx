@@ -60,7 +60,8 @@ export function usePendingHandoffs(): void {
 						icon: KeyRound,
 					});
 				} catch {
-					// One bad passkey shouldn't drop the rest of the drained batch.
+					// Queued again for the next drain: the site already has it as the way in.
+					await shell.returnPendingPasskeys?.(vaultId, [pk]).catch(() => {});
 				}
 			}
 
