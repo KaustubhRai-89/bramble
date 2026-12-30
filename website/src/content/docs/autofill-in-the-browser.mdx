@@ -85,7 +85,7 @@ Click in a sign-in field and press **Ctrl+Shift+L** (**Cmd+Shift+L** on a Mac). 
 
 ## Fill a 2FA code
 
-Click the code field on a site's 2FA page. Bramble lists this site's logins that have an **Authenticator key (TOTP)**. Pick one to fill the current code.
+Click the code field on a site's 2FA page. <Until commit="9402c7d6" on="chromium firefox">Bramble lists this site's logins that have an **Authenticator key (TOTP)**. Pick one to fill the current code.</Until><Since commit="9402c7d6" on="chromium firefox">Bramble lists this site's logins, the ones with an **Authenticator key (TOTP)** first. Pick one to fill the current code. A login without a key says **No 2FA code**: pick it to open it in Bramble, where you can add one.</Since>
 
 This works on single code boxes and on forms with one box per digit. You can also press the [keyboard shortcut](#fill-with-a-keyboard-shortcut) in the code field.
 
