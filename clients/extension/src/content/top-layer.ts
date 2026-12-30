@@ -6,11 +6,11 @@
 
 import { deepActiveElement, parentAcrossShadow } from "./detection";
 
-function matches(el: Element, selector: string): boolean {
+/** `el.matches`, false where the engine doesn't know the pseudo-class, which would throw. */
+export function matches(el: Element, selector: string): boolean {
 	try {
 		return el.matches(selector);
 	} catch {
-		// An engine that doesn't know the pseudo-class (jsdom).
 		return false;
 	}
 }

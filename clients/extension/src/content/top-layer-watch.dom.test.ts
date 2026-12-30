@@ -14,14 +14,18 @@ for (const proto of [Document.prototype, DocumentFragment.prototype]) {
 	} as typeof proto.querySelectorAll;
 }
 const matches = Element.prototype.matches;
-let transition = false;
+let transition: boolean | "unknown" = false;
 Element.prototype.matches = function (this: Element, selector: string) {
-	if (selector === ":active-view-transition") return transition;
+	if (selector === ":active-view-transition") {
+		if (transition === "unknown") throw new DOMException("not a valid selector", "SyntaxError");
+		return transition;
+	}
 	return matches.call(this, OPEN.test(selector) ? "[data-open]" : selector);
 } as typeof matches;
 
 const top = vi.hoisted(() => ({ raised: true, can: true }));
-vi.mock("./top-layer", () => ({
+vi.mock("./top-layer", async (original) => ({
+	matches: (await original<typeof import("./top-layer")>()).matches,
 	canRaise: () => top.can,
 	isRaised: () => top.raised,
 	isOurs: (el: Element) => el.id === "ours",
@@ -174,6 +178,14 @@ describe("watchTopLayer", () => {
 		clock += 10;
 		expect(seen()).toBe(10_000);
 		top.raised = false;
+		expect(seen()).toBeNull();
+	});
+
+	it("still answers in a browser that has no view transitions (Firefox before 144)", () => {
+		transition = "unknown";
+		watch = watchTopLayer(host);
+		expect(seen()).toBe(Number.NEGATIVE_INFINITY);
+		enter(add());
 		expect(seen()).toBeNull();
 	});
 

@@ -2,7 +2,7 @@
 // Safari). The menu is in the top layer, where only what entered after it can paint over it, so it
 // counts as covered while anything has. Chromium says so itself (visibility-vouch.ts).
 
-import { canRaise, isOurs, isRaised } from "./top-layer";
+import { canRaise, isOurs, isRaised, matches } from "./top-layer";
 
 /** How often the page is searched while the menu is up. A pick always searches. */
 const SEARCH_MS = 250;
@@ -80,8 +80,9 @@ export function watchTopLayer(host: HTMLElement): TopLayerWatch {
 			for (const el of search()) if (!under.has(el)) over.add(el);
 		}
 		for (const el of over) if (!inTopLayer(el)) over.delete(el);
-		// The browser draws a view transition's pictures of the page over the top layer.
-		const transition = document.documentElement.matches(":active-view-transition");
+		// The browser draws a view transition's pictures of the page over the top layer. Firefox has
+		// had them since 144.
+		const transition = matches(document.documentElement, ":active-view-transition");
 		return over.size > 0 || transition || !isRaised(host);
 	};
 
