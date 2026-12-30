@@ -237,7 +237,7 @@ bramble unlock [vault] [--master-password P | --emergency-code]   the selected o
   code. Attachments in an archive are counted but not kept in v1 (the CLI has no attachment store);
   the vault still lists them.
 - `--import` creates it holding another app's export instead, as the apps' setup does on its
-  "Restore or import" tab (docs/setup-import.md): read as `import` reads it (`--from`,
+  "Restore or import" screen (docs/setup-import.md): read as `import` reads it (`--from`,
   `--file-password`, `--key-file` as there), split by core's `splitEachVault`, `keptVaults` and
   `plannedVaults`, so the CLI makes the vaults the apps would. An export with several vaults
   (1Password, Proton Pass) makes one of each, named as the export names it, under one master

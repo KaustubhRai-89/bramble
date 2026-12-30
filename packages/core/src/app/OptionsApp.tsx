@@ -10,7 +10,6 @@ import { DoneMark } from "./components/GlyphHeader";
 import { RecoveryCodeDisplay } from "./components/RecoveryCodeDisplay";
 import { Button } from "./components/ui/button";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { pendingFirstColor, setPendingFirstColor } from "./first-vault-color";
 import { DisplayProvider } from "./hooks/useDisplay";
 import { useSetupFinished } from "./hooks/useSetupFinished";
 import { ThemeProvider } from "./hooks/useTheme";
@@ -18,11 +17,10 @@ import { LocaleGate } from "./LocaleGate";
 import type { NewVaultImport, NewVaultImported } from "./screens/Import/ImportShell";
 import { initialSetupMode } from "./screens/VaultSetup/types";
 import { VaultSetup, type VaultSetupMode } from "./screens/VaultSetup/VaultSetup";
-import { showTint } from "./tint";
 
 // Lazy: the import pipeline + parsers (kdbx/csv) are heavy, so load them on demand. RestoreShell,
 // by contrast, only decodes a .bramble blob with deps already in this bundle, so it's imported
-// directly - it's the primary "Restore from backup" setup tab and a lazy fetch would lag the click.
+// directly - it's a setup screen of its own and a lazy fetch would lag the click.
 const ImportShell = lazy(() =>
 	import("./screens/Import/ImportShell").then((m) => ({ default: m.ImportShell })),
 );
@@ -30,16 +28,7 @@ const ImportShell = lazy(() =>
 // `onComplete` lets a single-window host (mobile) return to its main UI instead of
 // the "close this tab" terminal screen. When omitted (the extension's options tab),
 // the terminal done screen is shown as before.
-function SetupShell({
-	onComplete,
-	mobile,
-	initialMode,
-}: {
-	onComplete?: () => void;
-	mobile?: boolean;
-	/** The tab to open on: "join" or "restore" from the welcome screen's links. */
-	initialMode?: VaultSetupMode;
-}) {
+function SetupShell({ onComplete, mobile }: { onComplete?: () => void; mobile?: boolean }) {
 	const { shell } = usePlatform();
 	const { createVault, startJoin, joining, joinError } = useVault();
 	const { vaults } = useVaultRegistry();
@@ -48,14 +37,7 @@ function SetupShell({
 	const [importing, setImporting] = useState<{ adding: boolean } | null>(null);
 	const [imported, setImported] = useState<NewVaultImported | null>(null);
 	const adding = importing ? importing.adding : vaults.length > 0;
-	const [mode, setMode] = useState<VaultSetupMode>(
-		() => initialMode ?? initialSetupMode(location.search),
-	);
-	// Setting up the first vault in the colour picked for it on the welcome screen.
-	useEffect(() => {
-		const color = adding ? undefined : pendingFirstColor();
-		if (color) showTint(color);
-	}, [adding]);
+	const [mode, setMode] = useState<VaultSetupMode>(() => initialSetupMode(location.search));
 	// The pairing SAS for a join in progress, raised by the sync host once the channel is
 	// authenticated and cleared when the join settles either way (so a retry never shows a stale
 	// number). Held here rather than in VaultProvider: the setup screen is its only consumer.
@@ -177,15 +159,13 @@ function SetupShell({
 			adding={adding}
 			vaultCount={vaults.length}
 			newColor={newColor}
-			// Back to the main app, but only when there's one to return to (adding a vault on a
-			// single-window host). First run has no back target; the extension closes the tab instead.
-			onBack={adding && onComplete && !importing ? onComplete : undefined}
+			// Back to the main app, on a single-window host. The extension closes the tab instead.
+			onBack={importing ? undefined : onComplete}
 			onCreate={async (password, label, color) => {
 				setRecoveryCode((await createVault(password, label, color)).recoveryCode);
 			}}
 			onJoin={async (pairingCode, unlock) => {
 				await startJoin(pairingCode, unlock);
-				setPendingFirstColor(undefined);
 				if (onComplete) onComplete();
 				else setDone("opened");
 			}}
@@ -194,7 +174,6 @@ function SetupShell({
 			joinSas={joinSas}
 			joinSasEmoji={joinSasEmoji}
 			onRestore={({ addedNew }) => {
-				setPendingFirstColor(undefined);
 				if (onComplete) onComplete();
 				else setDone(addedNew ? "added" : "opened");
 			}}
@@ -297,11 +276,7 @@ export default function OptionsApp({
 										<ImportShell onClose={onComplete} backupOnly={active === "import-backup"} />
 									</Suspense>
 								) : (
-									<SetupShell
-										onComplete={onComplete}
-										mobile={mobile}
-										initialMode={active === "join" || active === "restore" ? active : undefined}
-									/>
+									<SetupShell onComplete={onComplete} mobile={mobile} />
 								)}
 							</VaultProvider>
 						</VaultRegistryProvider>

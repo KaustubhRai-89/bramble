@@ -78,7 +78,7 @@ export function VaultPicker() {
 										<Plus className="w-4 h-4" />
 									</span>
 									<span className="flex-1 text-base">
-										<Trans>Create new vault</Trans>
+										<Trans>Add a vault</Trans>
 									</span>
 									<ChevronRight className="flex-none w-4 h-4 text-muted-foreground" />
 								</Button>

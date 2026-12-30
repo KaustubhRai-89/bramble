@@ -2,7 +2,7 @@ import { rmSync } from "node:fs";
 import type { BrowserContext, Page } from "@playwright/test";
 import { launchPeerBrowser } from "../extension/fixtures";
 import { optionsUrl, popupUrl, STRONG_PW, savedToList } from "../extension/helpers";
-import { fullCode } from "../sync/fixtures";
+import { APPROVE, APPROVE_QUESTION, createVault, fullCode } from "../sync/fixtures";
 import { adbShell, expect } from "./fixtures";
 
 // The extension paired with the app on a phone over the hosted relay and Cloudflare's TURN, the
@@ -126,11 +126,7 @@ export async function pairOverHostedRelay(
 	try {
 		const setup = await inviter.context.newPage();
 		await setup.goto(optionsUrl(inviter.extensionId));
-		const pw = setup.locator('input[type="password"]');
-		await pw.nth(0).fill(STRONG_PW);
-		await pw.nth(1).fill(STRONG_PW);
-		await setup.getByRole("button", { name: "Create vault" }).click();
-		await setup.getByRole("button", { name: /I've saved it/i }).click();
+		await createVault(setup, STRONG_PW);
 		const popup = await inviter.context.newPage();
 		await popup.goto(`${popupUrl(inviter.extensionId)}?detached=1`);
 		await expect(popup.getByRole("button", { name: "Lock vault", exact: true })).toBeVisible();
@@ -167,15 +163,15 @@ export async function pairOverHostedRelay(
 		const switchLink = device.getByRole("button", { name: /Choose a different vault/i });
 		await expect(picker.or(switchLink).first()).toBeVisible();
 		if (!(await picker.isVisible())) await switchLink.click();
-		await device.getByRole("button", { name: /Create new vault/i }).click();
+		await device.getByRole("button", { name: "Add a vault", exact: true }).click();
 		await device.getByRole("button", { name: /Join a device/i }).click();
 		const paste = device.getByRole("button", { name: /Enter code instead/i });
 		if (await paste.isVisible().catch(() => false)) await paste.click();
 		await device.getByPlaceholder(/Type the 16-digit code/i).fill(code);
 		await device.getByLabel(/Master password/i).fill(STRONG_PW);
 		await device.getByRole("button", { name: /Join vault/i }).click();
-		await expect(popup.getByText(/Is this your device\?/i)).toBeVisible({ timeout: 120_000 });
-		await popup.getByRole("button", { name: /They match, approve/i }).click();
+		await expect(popup.getByText(APPROVE_QUESTION)).toBeVisible({ timeout: 120_000 });
+		await popup.getByRole("button", { name: APPROVE }).click();
 		await expect(device.getByRole("button", { name: "Lock vault", exact: true })).toBeVisible({
 			timeout: 120_000,
 		});

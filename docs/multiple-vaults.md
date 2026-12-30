@@ -420,6 +420,14 @@ carry no identity (no in-blob id), so the user's explicit action is the matching
 
 ## Setup shell: one tabbed flow (create / restore / join)
 
+**Since 2026-12-29 the tabs are a first screen of choices, the same in every app.** Every way in says
+**Add a vault** (the welcome screen, the unlock screen, the picker, the header's menu) and opens
+three rows (`SetupChoices.tsx`): **Create a new vault**, **Join a device**, **Restore or import**.
+Each opens its form, with Back to the rows; Cancel, Escape and Android's back leave from there. Add a
+device can then name one path that is right whatever the other device is and holds. The first
+vault's color is picked on the create form, no longer on the welcome screen. What follows describes
+the tabs these replaced; the panels and callbacks behind them are the same.
+
 `VaultSetup` (driven by `OptionsApp.SetupShell`) is a single tabbed flow used for BOTH first-run
 (0 vaults) and add-a-vault (1+). The tabs are the same in both views - **Create new vault /
 Restore from backup / Join a device** - and the only difference when adding is a vault-name field
@@ -1262,7 +1270,7 @@ written, so a failed open leaves the vault as it was.
 ### Ghost records: registered but never written
 
 A registry record whose blob was never written is a dead end for the user: the picker
-offers it, selecting it renders the first-run "Create your vault" screen (`hasVault` is
+offers it, selecting it renders the first-run welcome screen (`hasVault` is
 false), and there's no route to Settings from there, so it can't be deleted. `createVault`
 is no escape either - it mints a *new* record rather than filling the selected empty one.
 Three ways one got created, all now closed:

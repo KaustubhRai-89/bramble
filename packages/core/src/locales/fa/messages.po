@@ -144,6 +144,10 @@ msgstr "{0} از {1} باقی‌مانده است"
 msgid "{0} used"
 msgstr "{0} استفاده‌شده"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "{add} → {join}"
+msgstr "{add} ← {join}"
+
 #: packages/core/src/app/bulk-actions/tags.tsx
 msgid "{affected, plural, one {Tag # entry} other {Tag # entries}}"
 msgstr "{affected, plural, one {برچسب‌گذاری # مورد} other {برچسب‌گذاری # مورد}}"
@@ -509,8 +513,8 @@ msgid "A device is trying to sync with this one."
 msgstr "یک دستگاه در حال تلاش برای همگام‌سازی با این دستگاه است."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "A device used your pairing code. Approve only if it shows these exact symbols."
-msgstr "یک دستگاه از کد جفت‌سازی شما استفاده کرده است. فقط در صورتی تأیید کنید که دقیقاً همین نمادها را نشان دهد."
+#~ msgid "A device used your pairing code. Approve only if it shows these exact symbols."
+#~ msgstr "یک دستگاه از کد جفت‌سازی شما استفاده کرده است. فقط در صورتی تأیید کنید که دقیقاً همین نمادها را نشان دهد."
 
 #: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 msgid "A file you save, or a code you write down"
@@ -617,6 +621,7 @@ msgstr "افزودن کد 2FA"
 msgid "Add a backup target"
 msgstr "افزودن مقصد پشتیبان‌گیری"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/VaultHome/EmptyVault.tsx
 msgid "Add a device"
@@ -656,6 +661,9 @@ msgid "Add a tag"
 msgstr "افزودن برچسب"
 
 #: packages/core/src/app/components/VaultSwitcher.tsx
+#: packages/core/src/app/screens/Auth/Auth.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+#: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Add a vault"
 msgstr "افزودن گاوصندوق"
@@ -1115,6 +1123,8 @@ msgstr "پرهیز از نویسه‌های مشابه (0 O l 1)"
 #: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 #: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+#: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
+#: packages/core/src/app/screens/VaultSetup/VaultSetup.tsx
 msgid "Back"
 msgstr "بازگشت"
 
@@ -1358,6 +1368,10 @@ msgstr "کیک"
 msgid "Can't confirm? Remove this device from another one instead."
 msgstr "نمی‌توانید تأیید کنید؟ در عوض، این دستگاه را از دستگاه دیگری حذف کنید."
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Can't find {addVault}?"
+msgstr "«{addVault}» را پیدا نمی‌کنید؟"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Can't reach Bramble right now."
 msgstr "در حال حاضر نمی‌توان به Bramble دسترسی پیدا کرد."
@@ -1369,6 +1383,10 @@ msgstr "دسترسی به صندوق پیام ممکن نیست؛ به‌زود�
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Can't save this code"
 msgstr "نمی‌توان این کد را ذخیره کرد"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Can't scan it?"
+msgstr "نمی‌توانید اسکن کنید؟"
 
 #: packages/core/src/app/entry-modes/unknown.tsx
 msgid "Can't show this entry"
@@ -1587,6 +1605,10 @@ msgstr "انتخاب فایل به‌جای آن"
 msgid "Choose the vault these items should go into"
 msgstr "گاوصندوقی را که این موارد باید به آن وارد شوند انتخاب کنید"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Choose the vault's name at the top."
+msgstr "نام گاوصندوق را در بالا انتخاب کنید."
+
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Choose where to store encrypted backups."
 msgstr "محل ذخیره نسخه‌های پشتیبان رمزگذاری‌شده را انتخاب کنید."
@@ -1622,7 +1644,6 @@ msgstr "ساعت"
 #: packages/core/src/app/components/ui/modal.tsx
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Close"
 msgstr "بستن"
 
@@ -1692,6 +1713,11 @@ msgstr "شرکت"
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Compare versions"
 msgstr "مقایسه نسخه‌ها"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgctxt "kind of device"
+msgid "Computer"
+msgstr "رایانه"
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
@@ -1809,6 +1835,7 @@ msgstr "متصل شد. {0} از {1} نام مستعار استفاده شده ا
 msgid "Connecting a browser needs a master password. Turn one on in Settings → Security first."
 msgstr "برای اتصال مرورگر به رمز عبور اصلی نیاز است. ابتدا در تنظیمات → امنیت یکی را فعال کنید."
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/VaultSetup/VaultSetup.tsx
 msgid "Connecting to your other device…"
 msgstr "در حال اتصال به دستگاه دیگر شما…"
@@ -1848,6 +1875,7 @@ msgid "Controls which URLs this entry will offer credentials for."
 msgstr "تعیین می‌کند که این مورد برای کدام URLها اطلاعات ورود ارائه دهد."
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Copied"
 msgstr "کپی شد"
@@ -1887,7 +1915,6 @@ msgstr "هنگام پر کردن اطلاعات ورود، کد 2FA آن را ک
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Copy"
 msgstr "کپی"
 
@@ -1908,6 +1935,10 @@ msgstr "کپی کدهای 2FA هنگام پر کردن"
 msgid "Copy code {0}"
 msgstr "کپی کد {0}"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Copy full code"
+msgstr "کپی کد کامل"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Copy log"
 msgstr "کپی گزارش"
@@ -1924,7 +1955,7 @@ msgstr "کپی رمز عبور قبلی"
 msgid "Copy shell line"
 msgstr "کپی خط پوسته"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 msgid "Copy short code"
 msgstr "کپی کد کوتاه"
 
@@ -2090,6 +2121,11 @@ msgstr "شهرستان"
 msgid "Create"
 msgstr "ایجاد"
 
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
+#: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
+msgid "Create a new vault"
+msgstr "ایجاد یک گاوصندوق جدید"
+
 #: packages/core/src/app/components/AliasGenerator.tsx
 msgid "Create alias"
 msgstr "ایجاد نام مستعار"
@@ -2108,21 +2144,21 @@ msgid "Create and store passkeys for websites that offer them. Bramble becomes y
 msgstr "کلیدهای عبور را برای وب‌سایت‌هایی که آن‌ها را ارائه می‌دهند ایجاد و ذخیره کنید. Bramble ارائه‌دهنده کلید عبور شما می‌شود."
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-msgid "Create another vault"
-msgstr "ایجاد گاوصندوق دیگر"
+#~ msgid "Create another vault"
+#~ msgstr "ایجاد گاوصندوق دیگر"
 
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 #: packages/core/src/app/screens/VaultSetup/components/ModeTabs.tsx
-msgid "Create new vault"
-msgstr "ایجاد گاوصندوق جدید"
+#~ msgid "Create new vault"
+#~ msgstr "ایجاد گاوصندوق جدید"
 
 #: packages/core/src/app/screens/VaultSetup/components/PasswordCard.tsx
 msgid "Create vault"
 msgstr "ایجاد گاوصندوق"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-msgid "Create your vault"
-msgstr "ایجاد گاوصندوق شما"
+#~ msgid "Create your vault"
+#~ msgstr "ایجاد گاوصندوق شما"
 
 #. placeholder {0}: formatDateTime(entry.createdAt)
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
@@ -2327,6 +2363,10 @@ msgstr "پیش از غیرفعال کردن رمز عبور اصلی، این د
 msgid "Dismiss"
 msgstr "بستن"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Does the other device show these?"
+msgstr "آیا دستگاه دیگر همین نمادها را نشان می‌دهد؟"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Doesn't renew"
 msgstr "تمدید نمی‌شود"
@@ -2509,6 +2549,7 @@ msgstr "یک وب‌سایت وارد کنید، مثل example.com"
 msgid "Enter an email, like name@example.com"
 msgstr "یک ایمیل وارد کنید، مثل name@example.com"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Enter code instead"
 msgstr "به‌جای آن، کد را وارد کنید"
@@ -2583,6 +2624,10 @@ msgstr "رمز عبور اصلی خود را وارد کنید تا این دس�
 msgid "Enter your master password so your other devices can sync with this one."
 msgstr "رمز عبور اصلی خود را وارد کنید تا دستگاه‌های دیگرتان بتوانند با این دستگاه همگام‌سازی شوند."
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Enter your master password there"
+msgstr "رمز عبور اصلی خود را آنجا وارد کنید"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Enter your master password to add the new device."
 msgstr "برای افزودن دستگاه جدید، رمز عبور اصلی خود را وارد کنید."
@@ -2652,9 +2697,14 @@ msgid "Expires"
 msgstr "انقضا"
 
 #. placeholder {0}: mmss(secondsLeft)
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Expires in {0}"
+msgstr "انقضا تا {0}"
+
+#. placeholder {0}: mmss(secondsLeft)
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Expires in {0} · keep this window open until pairing finishes"
-msgstr "انقضا تا {0} · این پنجره را تا پایان جفت‌سازی باز نگه دارید"
+#~ msgid "Expires in {0} · keep this window open until pairing finishes"
+#~ msgstr "انقضا تا {0} · این پنجره را تا پایان جفت‌سازی باز نگه دارید"
 
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "expiry"
@@ -2810,6 +2860,10 @@ msgstr "قالب‌بندی"
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Frequency"
 msgstr "تناوب"
+
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
+msgid "From a backup or another app"
+msgstr "از یک نسخه پشتیبان یا برنامه دیگر"
 
 #: packages/core/src/app/screens/Settings/Settings.tsx
 msgid "General"
@@ -3181,13 +3235,13 @@ msgid "Invalid regular expression."
 msgstr "عبارت منظم نامعتبر است."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Is this your device?"
-msgstr "آیا این دستگاه شماست؟"
+#~ msgid "Is this your device?"
+#~ msgstr "آیا این دستگاه شماست؟"
 
 #. placeholder {0}: approval.label
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "It calls itself \"{0}\". Only the symbols above prove who it is."
-msgstr "خود را «{0}» معرفی می‌کند. فقط نمادهای بالا هویت آن را ثابت می‌کنند."
+#~ msgid "It calls itself \"{0}\". Only the symbols above prove who it is."
+#~ msgstr "خود را «{0}» معرفی می‌کند. فقط نمادهای بالا هویت آن را ثابت می‌کنند."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "It holds {extra} passkeys the version shown doesn't."
@@ -3266,15 +3320,15 @@ msgstr "کلید خصوصی آن روی یک کلید امنیتی قرار دا
 msgid "Its unlock methods aren't the ones last saved on this device. An older copy may have been put back to bring back a password or security key you replaced."
 msgstr "روش‌های باز کردن قفل آن با آخرین روش‌های ذخیره‌شده روی این دستگاه یکسان نیستند. ممکن است یک نسخه قدیمی‌تر بازگردانده شده باشد تا رمز عبور یا کلید امنیتی را که جایگزین کرده‌اید برگرداند."
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-#: packages/core/src/app/screens/VaultSetup/components/ModeTabs.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Join a device"
 msgstr "پیوستن با یک دستگاه"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-msgid "Join from another device"
-msgstr "اتصال از دستگاه دیگر"
+#~ msgid "Join from another device"
+#~ msgstr "اتصال از دستگاه دیگر"
 
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Join vault"
@@ -3807,6 +3861,10 @@ msgstr "نام (ی تا الف)"
 msgid "Name, address, phone and email"
 msgstr "نام، نشانی، تلفن و ایمیل"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Need help?"
+msgstr "کمک لازم دارید؟"
+
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 msgid "Needs your master password"
 msgstr "به رمز عبور اصلی شما نیاز دارد"
@@ -3928,6 +3986,10 @@ msgstr "هیچ انتقالی در انتظار نیست. یک انتقال را
 #: packages/core/src/hooks/useVault.tsx
 msgid "No vault is selected."
 msgstr "هیچ گاوصندوقی انتخاب نشده است."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "No, reject"
+msgstr "نه، رد"
 
 #: packages/core/src/app/components/PasswordGenerator.tsx
 #: packages/core/src/app/entry-modes/identity.tsx
@@ -4118,6 +4180,10 @@ msgstr "کلید قدیمی‌تر. برای محافظت بهتر، دوبار�
 msgid "Older version on the other device? Compare this instead:"
 msgstr "نسخه قدیمی‌تر روی دستگاه دیگر؟ به جای آن، این را مقایسه کنید:"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Older version there?"
+msgstr "نسخه آنجا قدیمی‌تر است؟"
+
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
 #: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
@@ -4245,6 +4311,10 @@ msgstr "باز کردن پیوست"
 msgid "Open Bramble on that device and enter your master password there."
 msgstr "Bramble را روی آن دستگاه باز کنید و رمز عبور اصلی خود را در آنجا وارد کنید."
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Open Bramble on the other computer and choose {path}"
+msgstr "Bramble را روی رایانه دیگر باز کنید و {path} را انتخاب کنید"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Open Bramble on your other device and scan the code, or enter it there."
 msgstr "Bramble را روی دستگاه دیگر خود باز کنید و کد را اسکن کنید یا آن را در آنجا وارد کنید."
@@ -4252,6 +4322,10 @@ msgstr "Bramble را روی دستگاه دیگر خود باز کنید و کد
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Open Bramble on your other devices and enter your master password there."
 msgstr "Bramble را روی دستگاه‌های دیگر خود باز کنید و رمز عبور اصلی خود را در آنجا وارد کنید."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Open Bramble on your phone and tap {path}"
+msgstr "Bramble را روی تلفن خود باز کنید و روی {path} بزنید"
 
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Open database"
@@ -4333,8 +4407,8 @@ msgid "Or something honest, either works. Reviews are how people find Bramble."
 msgstr "یا جمله‌ای صادقانه؛ هر کدام قابل قبول است. کاربران Bramble را از طریق نظرات پیدا می‌کنند."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Or type this code on your other device:"
-msgstr "یا این کد را روی دستگاه دیگر خود وارد کنید:"
+#~ msgid "Or type this code on your other device:"
+#~ msgstr "یا این کد را روی دستگاه دیگر خود وارد کنید:"
 
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Other vendors"
@@ -4350,7 +4424,7 @@ msgstr "جفت‌سازی مجدد"
 msgid "Pairing again failed and nothing was changed. Unlock and try again."
 msgstr "جفت‌سازی مجدد ناموفق بود و چیزی تغییر نکرد. گاوصندوق را باز کنید و دوباره تلاش کنید."
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Pairing code"
 msgstr "کد جفت‌سازی"
@@ -4459,6 +4533,14 @@ msgstr "رمزهای عبور مطابقت ندارند"
 msgid "Passwords don't match"
 msgstr "رمزهای عبور مطابقت ندارند"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Paste the full code instead."
+msgstr "به‌جای آن، کد کامل را بچسبانید."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Paste this code"
+msgstr "این کد را بچسبانید"
+
 #: packages/core/src/app/entry-modes/custom-fields.tsx
 msgid "Paste your codes"
 msgstr "جای‌گذاری کدها"
@@ -4504,9 +4586,14 @@ msgstr "تلفن"
 msgid "Phone"
 msgstr "تلفن"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgctxt "kind of device"
+msgid "Phone"
+msgstr "تلفن"
+
 #: packages/core/src/app/screens/Auth/Auth.tsx
-msgid "Pick a color for your first vault"
-msgstr "برای اولین گاوصندوق خود یک رنگ انتخاب کنید"
+#~ msgid "Pick a color for your first vault"
+#~ msgstr "برای اولین گاوصندوق خود یک رنگ انتخاب کنید"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Pick a master password to protect your vault."
@@ -4629,8 +4716,8 @@ msgstr "کلید عمومی"
 msgid "Public key"
 msgstr "کلید عمومی"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "QR code"
 msgstr "کد QR"
 
@@ -4698,8 +4785,8 @@ msgid "Regular expression"
 msgstr "عبارت منظم"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Reject"
-msgstr "رد"
+#~ msgid "Reject"
+#~ msgstr "رد"
 
 #: packages/core/src/app/ErrorBoundary.tsx
 msgid "Reload"
@@ -4909,8 +4996,7 @@ msgstr "بازیابی <0>{0}</0> به‌عنوان گاوصندوق جدید."
 msgid "Restore entry"
 msgstr "بازیابی مورد"
 
-#: packages/core/src/app/screens/Auth/Auth.tsx
-#: packages/core/src/app/screens/VaultSetup/components/ModeTabs.tsx
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Restore or import"
 msgstr "بازیابی یا درون‌ریزی"
@@ -5142,13 +5228,17 @@ msgstr "اسکن کد QR به‌جای آن"
 msgid "Scan the QR on a site's 2FA page, or paste an otpauth:// URI or setup key."
 msgstr "کد QR را در صفحه تأیید دومرحله‌ای سایت اسکن کنید، یا نشانی otpauth:// یا کلید راه‌اندازی را جای‌گذاری کنید."
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Scan this on your other device, or copy the code below. Keep it private."
-msgstr "این را با دستگاه دیگرتان اسکن کنید، یا کد زیر را کپی کنید. آن را خصوصی نگه دارید."
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Scan this code"
+msgstr "این کد را اسکن کنید"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Scan this on your other device, or type the code below. Keep it private."
-msgstr "این را با دستگاه دیگرتان اسکن کنید، یا کد زیر را تایپ کنید. آن را خصوصی نگه دارید."
+#~ msgid "Scan this on your other device, or copy the code below. Keep it private."
+#~ msgstr "این را با دستگاه دیگرتان اسکن کنید، یا کد زیر را کپی کنید. آن را خصوصی نگه دارید."
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "Scan this on your other device, or type the code below. Keep it private."
+#~ msgstr "این را با دستگاه دیگرتان اسکن کنید، یا کد زیر را تایپ کنید. آن را خصوصی نگه دارید."
 
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Scanning…"
@@ -5375,8 +5465,8 @@ msgid "Set up your {0} vault, then come back to import."
 msgstr "گاوصندوق {0} خود را راه‌اندازی کنید، سپس برای درون‌ریزی برگردید."
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
-msgid "Set up your vault"
-msgstr "راه‌اندازی گاوصندوق شما"
+#~ msgid "Set up your vault"
+#~ msgstr "راه‌اندازی گاوصندوق شما"
 
 #: packages/core/src/app/layouts/AppLayout.tsx
 msgid "Settings"
@@ -5386,11 +5476,11 @@ msgstr "تنظیمات"
 msgid "Settings sections"
 msgstr "بخش‌های تنظیمات"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 msgid "Share"
 msgstr "اشتراک‌گذاری"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 msgid "Short code"
 msgstr "کد کوتاه"
 
@@ -5442,8 +5532,8 @@ msgid "Show everything tagged {tag}"
 msgstr "نمایش همه موارد با برچسب {tag}"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Show full code (for older versions)"
-msgstr "نمایش کد کامل (برای نسخه‌های قدیمی‌تر)"
+#~ msgid "Show full code (for older versions)"
+#~ msgstr "نمایش کد کامل (برای نسخه‌های قدیمی‌تر)"
 
 #: packages/core/src/app/screens/VaultHome/VaultSearchBar.tsx
 msgid "Show items with attachments"
@@ -5606,6 +5696,10 @@ msgstr "شروع هنگام ورود به سیستم"
 msgid "Start Bramble at login"
 msgstr "اجرای Bramble هنگام ورود به سیستم"
 
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
+msgid "Starts empty"
+msgstr "خالی شروع می‌شود"
+
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Starts with"
 msgstr "شروع می‌شود با"
@@ -5755,6 +5849,10 @@ msgstr "نمادهای مورد استفاده"
 msgid "Sync"
 msgstr "همگام‌سازی"
 
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
+msgid "Sync a vault from your other device"
+msgstr "همگام‌سازی یک گاوصندوق از دستگاه دیگرتان"
+
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Sync now"
@@ -5855,6 +5953,18 @@ msgstr "ابتدا یک نسخه پشتیبان تهیه کنید."
 #: packages/core/src/app/hooks/useSecurityKeyPin.tsx
 msgid "Take your key away or unplug it, then try again."
 msgstr "کلید خود را دور کنید یا جدا کنید، سپس دوباره تلاش کنید."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Tap {enterInstead} and paste the full code."
+msgstr "روی {enterInstead} بزنید و کد کامل را بچسبانید."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Tap {enterInstead} and type:"
+msgstr "روی {enterInstead} بزنید و تایپ کنید:"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Tap the vault's name at the top."
+msgstr "روی نام گاوصندوق در بالا بزنید."
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 msgid "Tap to confirm"
@@ -6188,8 +6298,8 @@ msgid "They match"
 msgstr "یکسان هستند"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "They match, approve"
-msgstr "یکسان هستند، تأیید"
+#~ msgid "They match, approve"
+#~ msgstr "یکسان هستند، تأیید"
 
 #: packages/core/src/app/bulk-actions/accept-risk.tsx
 msgid "They no longer count as at risk."
@@ -6629,8 +6739,12 @@ msgid "Too many tries. Wait a minute and try again."
 msgstr "تلاش‌های بیش از حد. یک دقیقه صبر کنید و دوباره تلاش کنید."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Too many wrong tries. Scan the QR code, or generate a new code."
-msgstr "تلاش‌های اشتباه بیش از حد. کد QR را اسکن کنید، یا کد جدیدی بسازید."
+#~ msgid "Too many wrong tries. Scan the QR code, or generate a new code."
+#~ msgstr "تلاش‌های اشتباه بیش از حد. کد QR را اسکن کنید، یا کد جدیدی بسازید."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Too many wrong tries. The code below has changed."
+msgstr "تلاش‌های اشتباه بیش از حد. کد زیر تغییر کرده است."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 msgid "Touch 1 of 2"
@@ -6767,6 +6881,10 @@ msgstr "وارد کردن کد آن به‌جای آن"
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Type the 16-digit code, or paste the full code"
 msgstr "کد ۱۶ رقمی را تایپ کنید، یا کد کامل را جای‌گذاری کنید"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Type this code"
+msgstr "این کد را تایپ کنید"
 
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Umbrella"
@@ -7355,6 +7473,10 @@ msgstr "پین اشتباه است."
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "Year (YY)"
 msgstr "سال (YY)"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Yes, approve"
+msgstr "بله، تأیید"
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "You already share this vault"

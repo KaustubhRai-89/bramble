@@ -8,6 +8,8 @@ import {
 	popupUrl,
 } from "../extension/helpers";
 import {
+	APPROVE,
+	APPROVE_QUESTION,
 	createVault,
 	enterCode,
 	expect,
@@ -49,8 +51,8 @@ test("a key added on one browser unlocks the other, and removing it removes it t
 	const code = await invite(ext.page);
 	await ext2.page.getByRole("button", { name: /Join a device/i }).click();
 	await enterCode(ext2.page, code);
-	await expect(ext.page.getByText(/Is this your device\?/i)).toBeVisible({ timeout: 90_000 });
-	await ext.page.getByRole("button", { name: /They match, approve/i }).click();
+	await expect(ext.page.getByText(APPROVE_QUESTION)).toBeVisible({ timeout: 90_000 });
+	await ext.page.getByRole("button", { name: APPROVE }).click();
 	await expect(ext2.page.getByRole("heading", { name: "Vault unlocked" })).toBeVisible({
 		timeout: 90_000,
 	});

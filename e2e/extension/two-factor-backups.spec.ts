@@ -13,7 +13,7 @@ import {
 	gotoBackups,
 	lock,
 	openPopup,
-	optionsUrl,
+	openSetup,
 	pickBackup,
 	STRONG_PW,
 	unlock,
@@ -57,7 +57,7 @@ async function turnOnWithKeyFile(page: Page): Promise<string> {
 }
 
 async function restore(page: Page, extensionId: string, backup: string) {
-	await page.goto(`${optionsUrl(extensionId)}?screen=restore`);
+	await openSetup(page, extensionId, "Restore or import");
 	await pickBackup(page, backup);
 	await page.getByLabel("Backup's master password").fill(STRONG_PW);
 }

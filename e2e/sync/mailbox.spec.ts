@@ -5,6 +5,8 @@ import type { Page } from "@playwright/test";
 import { lock, popupUrl, unlock } from "../extension/helpers";
 import { openEntry } from "./entry-edits";
 import {
+	APPROVE,
+	APPROVE_QUESTION,
 	addLogin,
 	createVault,
 	enterCode,
@@ -83,8 +85,8 @@ test("two extensions that are never unlocked together sync through the mailbox",
 	const code = await invite(ext.page);
 	await ext2.page.getByRole("button", { name: /Join a device/i }).click();
 	await enterCode(ext2.page, code);
-	await expect(ext.page.getByText(/Is this your device\?/i)).toBeVisible({ timeout: 90_000 });
-	await ext.page.getByRole("button", { name: /They match, approve/i }).click();
+	await expect(ext.page.getByText(APPROVE_QUESTION)).toBeVisible({ timeout: 90_000 });
+	await ext.page.getByRole("button", { name: APPROVE }).click();
 	const b = await popup(ext2);
 	await expect(b.getByRole("button", { name: /Add New/i })).toBeVisible({ timeout: 90_000 });
 

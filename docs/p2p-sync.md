@@ -622,8 +622,8 @@ Settings → Sync lists the ways a vault syncs (Devices, Mailbox, and the deskto
 in the extension, Browsers in the desktop app), each a row with a line of status and a page of its
 own (`screens/Settings/sync/`, the `page` search param). The Devices page (shared
 `SyncConnectSection`, so every platform gets it) draws nothing until the group is read, then is
-state-aware: not-in-a-group shows one line, Add a device and, on the extension, Join a device
-(setup's join, since joining makes a vault of its own); in-a-group shows any waiting device as a
+state-aware: not-in-a-group shows one line and Add a device (joining is under Add a vault, since it
+makes a vault of its own); in-a-group shows any waiting device as a
 card, a status line with Sync now, the **devices list** (label, key fingerprint, added date, a
 "this device" marker keyed by public key, Rename and Remove in a ⋯ menu), Add a device, Advanced
 (the relays, the sync log, Pair again) and **Stop syncing this device** (leave the group, go

@@ -16,7 +16,7 @@ import {
 	expectUnlocked,
 	lock,
 	openPopup,
-	optionsUrl,
+	openSetup,
 	pickBackup,
 	unlock,
 } from "./helpers";
@@ -48,7 +48,7 @@ test("a two-factor backup restores and unlocks with its key file, or its emergen
 	extensionId,
 }) => {
 	const setup = await context.newPage();
-	await setup.goto(`${optionsUrl(extensionId)}?screen=restore`);
+	await openSetup(setup, extensionId, "Restore or import");
 	await pickBackup(setup, path.join(FIXTURES, "backup.bramble"));
 	await setup.getByLabel("Backup's master password").fill(made.password);
 	await useKeyFile(setup);
@@ -97,7 +97,7 @@ test("a two-factor backup restores and unlocks with its key file, or its emergen
 /** Restore a backup as the first vault with its emergency code, then open the app on it. */
 async function restoreWithCode(context: BrowserContext, extensionId: string, file: string) {
 	const setup = await context.newPage();
-	await setup.goto(`${optionsUrl(extensionId)}?screen=restore`);
+	await openSetup(setup, extensionId, "Restore or import");
 	await pickBackup(setup, path.join(FIXTURES, file));
 	const useCode = setup.getByRole("button", { name: "Use emergency code instead", exact: true });
 	const codeField = setup.getByLabel("Emergency code");
@@ -169,7 +169,7 @@ test("a vault two people open asks for a second factor only once a password alon
 	const alsoNeeds = /Incorrect master password, or it also needs your second factor/;
 
 	const setup = await context.newPage();
-	await setup.goto(`${optionsUrl(extensionId)}?screen=restore`);
+	await openSetup(setup, extensionId, "Restore or import");
 	await pickBackup(setup, file);
 	await setup.getByLabel("Backup's master password").fill(SAM);
 	await setup.getByRole("button", { name: "Restore vault", exact: true }).click();

@@ -176,11 +176,12 @@ async function waitForDesktop(app: ChildProcess, log: string): Promise<void> {
 async function setUpDesktopVault(): Promise<void> {
 	await desk(`
 		await front();
-		await waitFor(() => find(/^Create vault$/) || find(/Create your vault/), 20000).catch(() => {
+		await waitFor(() => find(/^Add a vault$/) || find(/^Create a new vault/), 20000).catch(() => {
 			throw new Error("unexpected first screen: " + text().slice(0, 300));
 		});
-		const start = find(/Create your vault/);
-		if (start) { start.click(); await waitFor(() => find(/^Create vault$/)); }
+		if (find(/^Add a vault$/)) await click(/^Add a vault$/);
+		await click(/^Create a new vault/);
+		await waitFor(() => find(/^Create vault$/));
 		await fillPasswords(${JSON.stringify(DESKTOP_PW)});
 		await click(/^Create vault$/);
 		await click(/I've saved it/);

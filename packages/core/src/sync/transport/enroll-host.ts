@@ -229,8 +229,9 @@ export interface EnrollOptions {
 	onShortCodeWrongTry?: (triesLeft: number) => void;
 	/** Inviter: too many wrong tries, so the short code no longer works. The full code still does. */
 	onShortCodeWithdrawn?: () => void;
-	/** Inviter: the short code no longer works because its room couldn't open or it was used. */
-	onShortCodeEnded?: () => void;
+	/** Inviter: the short code no longer works, because a device used it (`claimed`) or its room
+	 * couldn't open. */
+	onShortCodeEnded?: (claimed: boolean) => void;
 	/** Mesh joiner + ICE fetch, overridden in tests with fakes. Same seam as MeshSessionOptions. */
 	join?: MeshSessionOptions["join"];
 	fetchIce?: MeshSessionOptions["fetchIce"];
@@ -321,14 +322,14 @@ export async function startEnroll(role: EnrollRole, opts: EnrollOptions): Promis
 				onWithdrawn: () => opts.onShortCodeWithdrawn?.(),
 				onClaimed: () => {
 					opts.report("short code used: connecting…");
-					opts.onShortCodeEnded?.();
+					opts.onShortCodeEnded?.(true);
 				},
 			});
 			if (courierDone) courier.stop();
 		} catch (e) {
 			// The full code still works, so the invite goes on without it.
 			opts.report(`⚠ short code unavailable: ${(e as Error).message}`);
-			opts.onShortCodeEnded?.();
+			opts.onShortCodeEnded?.(false);
 		}
 	}
 	opts.report(role === "inviter" ? "waiting for a device to join…" : "connecting to inviter…");

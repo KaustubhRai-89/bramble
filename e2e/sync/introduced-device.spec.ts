@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 import { launchPeerBrowser, olderExtension } from "../extension/fixtures";
 import { optionsUrl, popupUrl, unlock } from "../extension/helpers";
 import {
+	APPROVE,
+	APPROVE_QUESTION,
 	addLogin,
 	enterCode,
 	expect,
@@ -46,8 +48,8 @@ async function newcomerWhileAway(
 		const code = await fullCode(mobile.page);
 		await second.page.getByRole("button", { name: /Join a device/i }).click();
 		await enterCode(second.page, code);
-		await expect(mobile.page.getByText(/Is this your device\?/i)).toBeVisible({ timeout: 90_000 });
-		await mobile.page.getByRole("button", { name: /They match, approve/i }).click();
+		await expect(mobile.page.getByText(APPROVE_QUESTION)).toBeVisible({ timeout: 90_000 });
+		await mobile.page.getByRole("button", { name: APPROVE }).click();
 		await expect(second.page.getByRole("heading", { name: "Vault unlocked" })).toBeVisible({
 			timeout: 90_000,
 		});

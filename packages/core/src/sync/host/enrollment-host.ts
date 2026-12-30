@@ -219,7 +219,7 @@ export function createEnrollmentHost(deps: EnrollmentHostDeps) {
 				shortCode: overLink ? undefined : opts.shortCode,
 				onShortCodeWrongTry: (triesLeft) => emit({ kind: "short-code-wrong-try", triesLeft }),
 				onShortCodeWithdrawn: () => emit({ kind: "short-code-withdrawn" }),
-				onShortCodeEnded: () => emit({ kind: "short-code-ended" }),
+				onShortCodeEnded: (claimed) => emit({ kind: "short-code-ended", claimed }),
 				// Write the roster here FIRST, before the vault goes and before the UI hears. The UI
 				// does the same write, so ordering the two makes its read see this one rather than
 				// racing it.

@@ -1524,7 +1524,7 @@ describe("invite lifecycle — single use + bounded waits", () => {
 				"inviter",
 				hostOpts({ shortCode, ...r.opts, onShortCodeEnded }),
 			);
-			expect(onShortCodeEnded).toHaveBeenCalledOnce();
+			expect(onShortCodeEnded.mock.calls).toEqual([[false]]);
 			session.stop();
 		});
 
@@ -1557,7 +1557,7 @@ describe("invite lifecycle — single use + bounded waits", () => {
 				report: () => {},
 				peerSource: shortRoom.source,
 			});
-			await vi.waitFor(() => expect(onShortCodeEnded).toHaveBeenCalledOnce());
+			await vi.waitFor(() => expect(onShortCodeEnded.mock.calls).toEqual([[true]]));
 			session.stop();
 		});
 

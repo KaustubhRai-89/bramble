@@ -78,7 +78,6 @@ async function leaveAndReturn(page: Page): Promise<void> {
 }
 
 async function freshVault(page: Page): Promise<void> {
-	await page.getByRole("button", { name: /Create your vault/i }).click();
 	await createVault(page);
 	await expect(page.getByRole("button", { name: "Lock vault", exact: true })).toBeVisible();
 }

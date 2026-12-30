@@ -26,7 +26,7 @@ import { useSetupFinished } from "../../hooks/useSetupFinished";
  * with any second factor, or its emergency code) without changing anything. If no vault exists yet,
  * it fills the first vault and unlocks it. If a vault already exists, it is added as a NEW vault
  * (never overwriting an existing one) and left locked to open from the picker. A panel of the setup
- * screen's "Restore or import" tab, whose list the file was picked from. See
+ * screen's "Restore or import", whose list the file was picked from. See
  * docs/cloud-storage-backups.md and docs/multiple-vaults.md (Restore destination).
  */
 export function RestoreShell({
@@ -34,7 +34,7 @@ export function RestoreShell({
 	onBack,
 	onRestored,
 }: {
-	/** The .bramble picked from the tab's list, read at once. */
+	/** The .bramble picked from that screen's list, read at once. */
 	file: File;
 	/** Back to that list, for another file. */
 	onBack: () => void;

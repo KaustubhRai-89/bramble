@@ -199,6 +199,10 @@ msgstr "{0}টি ব্যবহৃত"
 #~ msgid "{0} wants to use {keyName} from {vaultName}. {openVault} will lock."
 #~ msgstr "{0} {vaultName}-এর {keyName} ব্যবহার করতে চায়। {openVault} লক হয়ে যাবে।"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "{add} → {join}"
+msgstr "{add} → {join}"
+
 #: packages/core/src/app/bulk-actions/tags.tsx
 msgid "{affected, plural, one {Tag # entry} other {Tag # entries}}"
 msgstr "{affected, plural, one {#টি এন্ট্রিতে ট্যাগ যোগ করুন} other {#টি এন্ট্রিতে ট্যাগ যোগ করুন}}"
@@ -672,8 +676,8 @@ msgid "A device is trying to sync with this one."
 msgstr "একটি ডিভাইস এই ডিভাইসটির সাথে সিঙ্ক করার চেষ্টা করছে।"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "A device used your pairing code. Approve only if it shows these exact symbols."
-msgstr "একটি ডিভাইস আপনার পেয়ারিং কোড ব্যবহার করেছে। এই সঠিক প্রতীকগুলো দেখালে তবেই অনুমোদন করুন।"
+#~ msgid "A device used your pairing code. Approve only if it shows these exact symbols."
+#~ msgstr "একটি ডিভাইস আপনার পেয়ারিং কোড ব্যবহার করেছে। এই সঠিক প্রতীকগুলো দেখালে তবেই অনুমোদন করুন।"
 
 #: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 msgid "A file you save, or a code you write down"
@@ -792,6 +796,7 @@ msgstr "2FA কোড যোগ করুন"
 msgid "Add a backup target"
 msgstr "ব্যাকআপের জায়গা যোগ করুন"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/VaultHome/EmptyVault.tsx
 msgid "Add a device"
@@ -835,6 +840,9 @@ msgid "Add a tag"
 msgstr "ট্যাগ যোগ করুন"
 
 #: packages/core/src/app/components/VaultSwitcher.tsx
+#: packages/core/src/app/screens/Auth/Auth.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+#: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Add a vault"
 msgstr "ভল্ট যোগ করুন"
@@ -1418,6 +1426,8 @@ msgstr "দেখতে একই রকম অক্ষর বাদ দিন 
 #: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 #: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+#: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
+#: packages/core/src/app/screens/VaultSetup/VaultSetup.tsx
 msgid "Back"
 msgstr "ফিরে যান"
 
@@ -1738,6 +1748,10 @@ msgstr "কেক"
 msgid "Can't confirm? Remove this device from another one instead."
 msgstr "নিশ্চিত করতে পারছেন না? পরিবর্তে অন্য একটি ডিভাইস থেকে এই ডিভাইসটি সরান।"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Can't find {addVault}?"
+msgstr "{addVault} খুঁজে পাচ্ছেন না?"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Can't reach Bramble right now."
 msgstr "Bramble-এ এখনই পৌঁছানো যাচ্ছে না।"
@@ -1749,6 +1763,10 @@ msgstr "মেইলবক্সে পৌঁছানো যাচ্ছে ন
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Can't save this code"
 msgstr "এই কোড সেভ করা যাচ্ছে না"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Can't scan it?"
+msgstr "এটি স্ক্যান করতে পারছেন না?"
 
 #: packages/core/src/app/entry-modes/unknown.tsx
 msgid "Can't show this entry"
@@ -1987,6 +2005,10 @@ msgstr "পরিবর্তে ফাইলটি বেছে নিন"
 msgid "Choose the vault these items should go into"
 msgstr "এই আইটেমগুলো কোন ভল্টে যাবে, বেছে নিন"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Choose the vault's name at the top."
+msgstr "উপরে ভল্টের নামটি বেছে নিন।"
+
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 #~ msgid "Choose where to save this 2FA code."
 #~ msgstr "এই 2FA কোড কোথায় সেভ করবেন, বেছে নিন।"
@@ -2034,7 +2056,6 @@ msgstr "ঘড়ি"
 #: packages/core/src/app/components/ui/modal.tsx
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Close"
 msgstr "বন্ধ করুন"
 
@@ -2117,6 +2138,11 @@ msgstr "কোম্পানি"
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Compare versions"
 msgstr "ভার্সন তুলনা করুন"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgctxt "kind of device"
+msgid "Computer"
+msgstr "কম্পিউটার"
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
@@ -2271,6 +2297,7 @@ msgstr "ব্রাউজার কানেক্ট করতে মাস্
 #~ msgid "Connecting continues in a window, which stays open while you switch to the desktop app."
 #~ msgstr "কানেক্ট করার বাকি কাজ একটি উইন্ডোতে চলবে, ডেস্কটপ অ্যাপে যাওয়ার সময়ও উইন্ডোটি খোলা থাকবে।"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/VaultSetup/VaultSetup.tsx
 msgid "Connecting to your other device…"
 msgstr "আপনার অন্য ডিভাইসের সাথে কানেক্ট হচ্ছে…"
@@ -2310,6 +2337,7 @@ msgid "Controls which URLs this entry will offer credentials for."
 msgstr "এই এন্ট্রি কোন কোন URL-এ লগইনের তথ্য দেখাবে, তা এখান থেকে ঠিক করা যায়।"
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Copied"
 msgstr "কপি হয়েছে"
@@ -2353,7 +2381,6 @@ msgstr "লগইন পূরণ করার সময় এর 2FA কোড
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Copy"
 msgstr "কপি"
 
@@ -2378,6 +2405,10 @@ msgstr "ফিল করার সময় 2FA কোডগুলো কপি 
 msgid "Copy code {0}"
 msgstr "কোড {0} অনুলিপি করুন"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Copy full code"
+msgstr "সম্পূর্ণ কোড কপি করুন"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Copy log"
 msgstr "লগ কপি করুন"
@@ -2394,7 +2425,7 @@ msgstr "আগের পাসওয়ার্ড কপি করুন"
 msgid "Copy shell line"
 msgstr "শেল লাইন কপি করুন"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 msgid "Copy short code"
 msgstr "সংক্ষিপ্ত কোড কপি করুন"
 
@@ -2572,6 +2603,11 @@ msgstr "কাউন্টি"
 msgid "Create"
 msgstr "তৈরি করুন"
 
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
+#: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
+msgid "Create a new vault"
+msgstr "নতুন ভল্ট তৈরি করুন"
+
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 #~ msgid "Create a new vault alongside your existing ones, with its own master password."
 #~ msgstr "আপনার আগের ভল্টগুলোর পাশাপাশি নিজস্ব মাস্টার পাসওয়ার্ডসহ একটি নতুন ভল্ট তৈরি করুন।"
@@ -2602,21 +2638,21 @@ msgid "Create and store passkeys for websites that offer them. Bramble becomes y
 msgstr "যেসব ওয়েবসাইট পাসকি অফার করে সেগুলির জন্য পাসকি তৈরি ও সংরক্ষণ করুন। Bramble আপনার পাসকি সরবরাহকারী হয়ে যায়।"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-msgid "Create another vault"
-msgstr "আরেকটি ভল্ট তৈরি করুন"
+#~ msgid "Create another vault"
+#~ msgstr "আরেকটি ভল্ট তৈরি করুন"
 
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 #: packages/core/src/app/screens/VaultSetup/components/ModeTabs.tsx
-msgid "Create new vault"
-msgstr "নতুন ভল্ট তৈরি করুন"
+#~ msgid "Create new vault"
+#~ msgstr "নতুন ভল্ট তৈরি করুন"
 
 #: packages/core/src/app/screens/VaultSetup/components/PasswordCard.tsx
 msgid "Create vault"
 msgstr "ভল্ট তৈরি করুন"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-msgid "Create your vault"
-msgstr "আপনার ভল্ট তৈরি করুন"
+#~ msgid "Create your vault"
+#~ msgstr "আপনার ভল্ট তৈরি করুন"
 
 #. placeholder {0}: formatDateTime(entry.createdAt)
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
@@ -2851,6 +2887,10 @@ msgstr "মাস্টার পাসওয়ার্ড বন্ধ কর
 msgid "Dismiss"
 msgstr "সরিয়ে দিন"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Does the other device show these?"
+msgstr "অন্য ডিভাইসে কি এই চিহ্নগুলো দেখাচ্ছে?"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Doesn't renew"
 msgstr "নবায়ন হয় না"
@@ -3065,6 +3105,7 @@ msgstr "একটি ওয়েবসাইট লিখুন, যেমন e
 msgid "Enter an email, like name@example.com"
 msgstr "একটি ইমেইল লিখুন, যেমন name@example.com"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Enter code instead"
 msgstr "এর পরিবর্তে কোড লিখুন"
@@ -3146,6 +3187,10 @@ msgstr "আপনার মাস্টার পাসওয়ার্ড ল
 #: packages/core/src/app/components/WaitingDeviceCard.tsx
 msgid "Enter your master password so your other devices can sync with this one."
 msgstr "আপনার মাস্টার পাসওয়ার্ড লিখুন যাতে আপনার অন্যান্য ডিভাইস এই ডিভাইসটির সাথে সিঙ্ক করতে পারে।"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Enter your master password there"
+msgstr "সেখানে আপনার মাস্টার পাসওয়ার্ড দিন"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Enter your master password to add the new device."
@@ -3256,9 +3301,14 @@ msgid "Expires"
 msgstr "মেয়াদ শেষ হবে"
 
 #. placeholder {0}: mmss(secondsLeft)
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Expires in {0}"
+msgstr "{0} পরে মেয়াদ শেষ হবে"
+
+#. placeholder {0}: mmss(secondsLeft)
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Expires in {0} · keep this window open until pairing finishes"
-msgstr "{0} পরে মেয়াদ শেষ হবে · ডিভাইস যুক্ত করা শেষ না হওয়া পর্যন্ত এই উইন্ডো খোলা রাখুন"
+#~ msgid "Expires in {0} · keep this window open until pairing finishes"
+#~ msgstr "{0} পরে মেয়াদ শেষ হবে · ডিভাইস যুক্ত করা শেষ না হওয়া পর্যন্ত এই উইন্ডো খোলা রাখুন"
 
 #: packages/core/src/app/screens/Settings/components/BrowserPairingSection.tsx
 #~ msgid "Expires in {minutes}:{seconds}. It can only be used once."
@@ -3446,6 +3496,10 @@ msgstr "ফরম্যাটিং"
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Frequency"
 msgstr "কত ঘন ঘন"
+
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
+msgid "From a backup or another app"
+msgstr "একটি ব্যাকআপ বা অন্য অ্যাপ থেকে"
 
 #: packages/core/src/app/screens/Settings/Settings.tsx
 msgid "General"
@@ -3881,8 +3935,8 @@ msgid "Invalid regular expression."
 msgstr "অবৈধ রেগুলার এক্সপ্রেশন।"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Is this your device?"
-msgstr "এটি কি আপনার ডিভাইস?"
+#~ msgid "Is this your device?"
+#~ msgstr "এটি কি আপনার ডিভাইস?"
 
 #. placeholder {0}: approval.label
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
@@ -3891,8 +3945,8 @@ msgstr "এটি কি আপনার ডিভাইস?"
 
 #. placeholder {0}: approval.label
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "It calls itself \"{0}\". Only the symbols above prove who it is."
-msgstr "এটির নাম দেখাচ্ছে \"{0}\"। শুধু উপরের চিহ্নগুলোই এর আসল পরিচয় প্রমাণ করে।"
+#~ msgid "It calls itself \"{0}\". Only the symbols above prove who it is."
+#~ msgstr "এটির নাম দেখাচ্ছে \"{0}\"। শুধু উপরের চিহ্নগুলোই এর আসল পরিচয় প্রমাণ করে।"
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "It holds {extra} passkeys the version shown doesn't."
@@ -3993,15 +4047,15 @@ msgstr "এর প্রাইভেট কী একটি সিকিউর�
 msgid "Its unlock methods aren't the ones last saved on this device. An older copy may have been put back to bring back a password or security key you replaced."
 msgstr "এর আনলক পদ্ধতিগুলো এই ডিভাইসে সর্বশেষ সংরক্ষিত পদ্ধতিগুলোর সাথে মেলে না। আপনার প্রতিস্থাপন করা কোনো পাসওয়ার্ড বা নিরাপত্তা কী ফিরিয়ে আনতে একটি পুরোনো অনুলিপি পুনরুদ্ধার করা হয়ে থাকতে পারে।"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-#: packages/core/src/app/screens/VaultSetup/components/ModeTabs.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Join a device"
 msgstr "ডিভাইস যুক্ত করুন"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-msgid "Join from another device"
-msgstr "অন্য ডিভাইস থেকে যোগ দিন"
+#~ msgid "Join from another device"
+#~ msgstr "অন্য ডিভাইস থেকে যোগ দিন"
 
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Join vault"
@@ -4623,6 +4677,10 @@ msgstr "নাম Z-A"
 msgid "Name, address, phone and email"
 msgstr "নাম, ঠিকানা, ফোন এবং ইমেইল"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Need help?"
+msgstr "সাহায্য দরকার?"
+
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 msgid "Needs your master password"
 msgstr "আপনার মাস্টার পাসওয়ার্ড প্রয়োজন"
@@ -4781,6 +4839,10 @@ msgstr "কোনো ট্রান্সফার অপেক্ষায় 
 #: packages/core/src/hooks/useVault.tsx
 msgid "No vault is selected."
 msgstr "কোনো ভল্ট সিলেক্ট করা নেই।"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "No, reject"
+msgstr "না, প্রত্যাখ্যান করুন"
 
 #: packages/core/src/app/components/PasswordGenerator.tsx
 #: packages/core/src/app/entry-modes/identity.tsx
@@ -5011,6 +5073,10 @@ msgstr "পুরনো কী। আরও ভালো সুরক্ষা�
 msgid "Older version on the other device? Compare this instead:"
 msgstr "অন্য ডিভাইসে পুরোনো ভার্সন আছে? তাহলে এটি মিলিয়ে দেখুন:"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Older version there?"
+msgstr "সেখানে পুরনো সংস্করণ আছে?"
+
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
 #: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
@@ -5171,6 +5237,10 @@ msgstr "সংযুক্তি খুলুন"
 msgid "Open Bramble on that device and enter your master password there."
 msgstr "ওই ডিভাইসে Bramble খুলুন এবং সেখানে আপনার মাস্টার পাসওয়ার্ড লিখুন।"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Open Bramble on the other computer and choose {path}"
+msgstr "অন্য কম্পিউটারে Bramble খুলে {path} নির্বাচন করুন"
+
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 #~ msgid "Open Bramble on this computer, go to Settings → Sync → Browsers and choose Connect a browser, then press Link. Both screens will show the same symbols."
 #~ msgstr "এই কম্পিউটারে Bramble খুলুন, সেটিংস → সিঙ্ক → ব্রাউজারে যান এবং ব্রাউজার কানেক্ট করুন বেছে নিন, তারপর লিংক করুন চাপুন। উভয় স্ক্রিনে একই প্রতীক দেখানো হবে।"
@@ -5198,6 +5268,10 @@ msgstr "আপনার অন্য ডিভাইসে Bramble খুলু�
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Open Bramble on your other devices and enter your master password there."
 msgstr "আপনার অন্যান্য ডিভাইসে Bramble খুলুন এবং সেখানে আপনার মাস্টার পাসওয়ার্ড লিখুন।"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Open Bramble on your phone and tap {path}"
+msgstr "আপনার ফোনে Bramble খুলে {path} ট্যাপ করুন"
 
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Open database"
@@ -5295,8 +5369,8 @@ msgid "Or something honest, either works. Reviews are how people find Bramble."
 msgstr "অথবা যা সত্যি মনে হয় তা-ই লিখুন, সেটাও চলবে। রিভিউ পড়েই মানুষ Bramble খুঁজে পায়।"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Or type this code on your other device:"
-msgstr "অথবা আপনার অন্য ডিভাইসে এই কোডটি টাইপ করুন:"
+#~ msgid "Or type this code on your other device:"
+#~ msgstr "অথবা আপনার অন্য ডিভাইসে এই কোডটি টাইপ করুন:"
 
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Other vendors"
@@ -5336,7 +5410,7 @@ msgstr "আবার পেয়ার করুন"
 msgid "Pairing again failed and nothing was changed. Unlock and try again."
 msgstr "আবার পেয়ার করা ব্যর্থ হয়েছে এবং কোনো পরিবর্তন করা হয়নি। আনলক করুন এবং আবার চেষ্টা করুন।"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Pairing code"
 msgstr "পেয়ারিং কোড"
@@ -5477,9 +5551,17 @@ msgstr "পাসওয়ার্ড মিলছে না"
 #~ msgid "Paste the code from your other device's \"Add a device\" screen"
 #~ msgstr "আপনার অন্য ডিভাইসের \"ডিভাইস যুক্ত করুন\" স্ক্রিন থেকে কোডটি পেস্ট করুন"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Paste the full code instead."
+msgstr "এর বদলে পুরো কোডটি পেস্ট করুন।"
+
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 #~ msgid "Paste the pairing code from your other device."
 #~ msgstr "আপনার অন্য ডিভাইস থেকে পেয়ারিং কোডটি পেস্ট করুন।"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Paste this code"
+msgstr "এই কোডটি পেস্ট করুন"
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
 msgid "Paste your codes"
@@ -5526,9 +5608,14 @@ msgstr "ফোন"
 msgid "Phone"
 msgstr "ফোন"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgctxt "kind of device"
+msgid "Phone"
+msgstr "ফোন"
+
 #: packages/core/src/app/screens/Auth/Auth.tsx
-msgid "Pick a color for your first vault"
-msgstr "আপনার প্রথম ভল্টের জন্য একটি রঙ নির্বাচন করুন"
+#~ msgid "Pick a color for your first vault"
+#~ msgstr "আপনার প্রথম ভল্টের জন্য একটি রঙ নির্বাচন করুন"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Pick a master password to protect your vault."
@@ -5671,8 +5758,8 @@ msgstr "পাবলিক কি"
 msgid "Public key"
 msgstr "পাবলিক কি"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "QR code"
 msgstr "QR কোড"
 
@@ -5765,8 +5852,8 @@ msgid "Regular expression"
 msgstr "রেগুলার এক্সপ্রেশন"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Reject"
-msgstr "প্রত্যাখ্যান করুন"
+#~ msgid "Reject"
+#~ msgstr "প্রত্যাখ্যান করুন"
 
 #: packages/core/src/app/ErrorBoundary.tsx
 msgid "Reload"
@@ -6024,8 +6111,7 @@ msgstr "এন্ট্রি রিস্টোর করুন"
 #~ msgid "Restore from backup"
 #~ msgstr "ব্যাকআপ থেকে রিস্টোর করুন"
 
-#: packages/core/src/app/screens/Auth/Auth.tsx
-#: packages/core/src/app/screens/VaultSetup/components/ModeTabs.tsx
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Restore or import"
 msgstr "পুনরুদ্ধার বা ইমপোর্ট করুন"
@@ -6297,6 +6383,10 @@ msgstr "বরং QR কোড স্ক্যান করুন"
 msgid "Scan the QR on a site's 2FA page, or paste an otpauth:// URI or setup key."
 msgstr "সাইটের 2FA পেজের QR কোড স্ক্যান করুন, অথবা otpauth:// URI বা সেটআপ কি পেস্ট করুন।"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Scan this code"
+msgstr "এই কোডটি স্ক্যান করুন"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #~ msgid "Scan this on your other device, or copy the code below. Keep it private: anyone who sees it while this window is open could try to join. You'll confirm a matching number on both devices before anything is sent."
 #~ msgstr "আপনার অন্য ডিভাইসে এটি স্ক্যান করুন, অথবা নিচের কোডটি কপি করুন। এটি গোপন রাখুন: এই উইন্ডো খোলা থাকা অবস্থায় যে কেউ এটি দেখলে যুক্ত হওয়ার চেষ্টা করতে পারে। কিছু পাঠানোর আগে দুই ডিভাইসেই একই নম্বর মিলিয়ে নিশ্চিত করবেন।"
@@ -6306,16 +6396,16 @@ msgstr "সাইটের 2FA পেজের QR কোড স্ক্যা�
 #~ msgstr "আপনার অন্য ডিভাইসে এটি স্ক্যান করুন, অথবা নিচের কোডটি কপি করুন। এটি গোপন রাখুন: এই উইন্ডোটি খোলা থাকাকালীন যে কেউ এটি দেখলে যোগ দেওয়ার চেষ্টা করতে পারে। আপনার ভল্ট পাঠানোর আগে আপনি উভয় ডিভাইসে মিলে যাওয়া চিহ্ন নিশ্চিত করবেন।"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Scan this on your other device, or copy the code below. Keep it private."
-msgstr "এটি আপনার অন্য ডিভাইসে স্ক্যান করুন, অথবা নিচের কোডটি কপি করুন। এটি গোপন রাখুন।"
+#~ msgid "Scan this on your other device, or copy the code below. Keep it private."
+#~ msgstr "এটি আপনার অন্য ডিভাইসে স্ক্যান করুন, অথবা নিচের কোডটি কপি করুন। এটি গোপন রাখুন।"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #~ msgid "Scan this on your other device, or type the code below. Keep it private: anyone who sees it while this window is open could try to join. You'll confirm matching symbols on both devices before your vault is sent."
 #~ msgstr "আপনার অন্য ডিভাইসে এটি স্ক্যান করুন, অথবা নিচের কোডটি টাইপ করুন। এটি গোপন রাখুন: এই উইন্ডোটি খোলা থাকা অবস্থায় যে কেউ এটি দেখলে যোগ দেওয়ার চেষ্টা করতে পারে। আপনার ভল্ট পাঠানোর আগে উভয় ডিভাইসে মিলে যাওয়া প্রতীক নিশ্চিত করবেন।"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Scan this on your other device, or type the code below. Keep it private."
-msgstr "এটি আপনার অন্য ডিভাইসে স্ক্যান করুন, অথবা নিচের কোডটি টাইপ করুন। এটি গোপন রাখুন।"
+#~ msgid "Scan this on your other device, or type the code below. Keep it private."
+#~ msgstr "এটি আপনার অন্য ডিভাইসে স্ক্যান করুন, অথবা নিচের কোডটি টাইপ করুন। এটি গোপন রাখুন।"
 
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Scanning…"
@@ -6586,8 +6676,8 @@ msgid "Set up your {0} vault, then come back to import."
 msgstr "আপনার {0} ভল্ট সেট আপ করুন, তারপর ইমপোর্ট করতে ফিরে আসুন।"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
-msgid "Set up your vault"
-msgstr "আপনার ভল্ট সেট আপ করুন"
+#~ msgid "Set up your vault"
+#~ msgstr "আপনার ভল্ট সেট আপ করুন"
 
 #: packages/core/src/app/layouts/AppLayout.tsx
 msgid "Settings"
@@ -6597,11 +6687,11 @@ msgstr "সেটিংস"
 msgid "Settings sections"
 msgstr "সেটিংসের বিভাগ"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 msgid "Share"
 msgstr "শেয়ার"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 msgid "Short code"
 msgstr "সংক্ষিপ্ত কোড"
 
@@ -6665,8 +6755,8 @@ msgid "Show everything tagged {tag}"
 msgstr "{tag} ট্যাগ করা সবকিছু দেখান"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Show full code (for older versions)"
-msgstr "সম্পূর্ণ কোড দেখান (পুরনো সংস্করণের জন্য)"
+#~ msgid "Show full code (for older versions)"
+#~ msgstr "সম্পূর্ণ কোড দেখান (পুরনো সংস্করণের জন্য)"
 
 #: packages/core/src/app/screens/VaultHome/VaultSearchBar.tsx
 msgid "Show items with attachments"
@@ -6849,6 +6939,10 @@ msgstr "লগইনের সময় চালু করুন"
 msgid "Start Bramble at login"
 msgstr "কম্পিউটার চালু হলে Bramble চালু করুন"
 
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
+msgid "Starts empty"
+msgstr "খালি অবস্থায় শুরু হয়"
+
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Starts with"
 msgstr "শুরু হয়"
@@ -7026,6 +7120,10 @@ msgstr "যে চিহ্নগুলো ব্যবহার হবে"
 msgid "Sync"
 msgstr "সিঙ্ক"
 
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
+msgid "Sync a vault from your other device"
+msgstr "আপনার অন্য ডিভাইস থেকে একটি ভল্ট সিঙ্ক করুন"
+
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 #~ msgid "Sync even when your devices are never online at the same time. The server only holds encrypted changes, and deletes them once every device has them."
 #~ msgstr "আপনার ডিভাইসগুলো কখনো একই সময়ে অনলাইন না থাকলেও সিঙ্ক করুন। সার্ভার কেবল এনক্রিপ্ট করা পরিবর্তনগুলো রাখে এবং প্রতিটি ডিভাইসে পৌঁছে গেলে সেগুলো মুছে ফেলে।"
@@ -7144,9 +7242,21 @@ msgstr "প্রথমে একটি ব্যাকআপ নিন।"
 msgid "Take your key away or unplug it, then try again."
 msgstr "আপনার সিকিউরিটি কি সরিয়ে নিন বা আনপ্লাগ করুন, তারপর আবার চেষ্টা করুন।"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Tap {enterInstead} and paste the full code."
+msgstr "{enterInstead} ট্যাপ করুন এবং সম্পূর্ণ কোডটি পেস্ট করুন।"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Tap {enterInstead} and type:"
+msgstr "{enterInstead} ট্যাপ করুন এবং লিখুন:"
+
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 #~ msgid "Tap a security key to unlock instead of typing the master password."
 #~ msgstr "Tap a security key to unlock instead of typing the master password."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Tap the vault's name at the top."
+msgstr "উপরে ভল্টের নামে ট্যাপ করুন।"
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 msgid "Tap to confirm"
@@ -7603,8 +7713,8 @@ msgid "They match"
 msgstr "মিলেছে"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "They match, approve"
-msgstr "মিলেছে, অনুমোদন করুন"
+#~ msgid "They match, approve"
+#~ msgstr "মিলেছে, অনুমোদন করুন"
 
 #: packages/core/src/app/bulk-actions/accept-risk.tsx
 msgid "They no longer count as at risk."
@@ -8154,8 +8264,12 @@ msgid "Too many tries. Wait a minute and try again."
 msgstr "অনেকবার চেষ্টা করা হয়েছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Too many wrong tries. Scan the QR code, or generate a new code."
-msgstr "অনেকবার ভুল চেষ্টা হয়েছে। QR কোডটি স্ক্যান করুন, অথবা একটি নতুন কোড তৈরি করুন।"
+#~ msgid "Too many wrong tries. Scan the QR code, or generate a new code."
+#~ msgstr "অনেকবার ভুল চেষ্টা হয়েছে। QR কোডটি স্ক্যান করুন, অথবা একটি নতুন কোড তৈরি করুন।"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Too many wrong tries. The code below has changed."
+msgstr "অনেকবার ভুল চেষ্টা হয়েছে। নিচের কোডটি বদলে গেছে।"
 
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 #~ msgid "Total Items"
@@ -8305,6 +8419,10 @@ msgstr "এর বদলে কোডটি লিখুন"
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Type the 16-digit code, or paste the full code"
 msgstr "১৬ ডিজিটের কোডটি টাইপ করুন, অথবা সম্পূর্ণ কোডটি পেস্ট করুন"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Type this code"
+msgstr "এই কোডটি লিখুন"
 
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Umbrella"
@@ -9017,6 +9135,10 @@ msgstr "ভুল PIN।"
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "Year (YY)"
 msgstr "বছর (YY)"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Yes, approve"
+msgstr "হ্যাঁ, অনুমোদন করুন"
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "You already share this vault"

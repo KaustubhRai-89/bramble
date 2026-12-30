@@ -122,11 +122,12 @@ export async function desktopCreateAnotherVault(name: string): Promise<void> {
 	await desk(`
 		await front();
 		await click(/^Lock (vault|all vaults)$/);
-		// One vault: the unlock screen offers it. Several: the picker does, in its own words.
-		const create = /^Create (another|new) vault$/;
-		await waitFor(() => find(create) || find(/choose a different vault$/i));
-		if (!find(create)) await click(/choose a different vault$/i);
-		await click(create);
+		// One vault: the unlock screen offers it. Several: the picker does.
+		const add = /^Add a vault$/;
+		await waitFor(() => find(add) || find(/choose a different vault$/i));
+		if (!find(add)) await click(/choose a different vault$/i);
+		await click(add);
+		await click(/^Create a new vault/);
 		await fillLabel(/^Vault name/, ${JSON.stringify(name)});
 		await fillPasswords(${JSON.stringify(DESKTOP_PW)});
 		await click(/^Create vault$/);
@@ -170,6 +171,7 @@ export async function desktopAddVaultBeside(name: string): Promise<void> {
 		await front();
 		await click(/, switch vault$/);
 		await click(/^Add a vault$/, "[role=menuitem]");
+		await click(/^Create a new vault/);
 		await fillLabel(/^Vault name/, ${JSON.stringify(name)});
 		await fillPasswords(${JSON.stringify(DESKTOP_PW)});
 		await click(/^Create vault$/);

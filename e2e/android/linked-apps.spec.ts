@@ -1,5 +1,5 @@
 import { STRONG_PW, savedToList } from "../extension/helpers";
-import { APP_ID, adbShell, deleteActiveVault, expect, test, toCreateNew } from "./fixtures";
+import { APP_ID, adbShell, deleteActiveVault, expect, test, toCreateForm } from "./fixtures";
 
 // #438: a login's linked apps on a real phone. Only Android can say what LinkedAppsPlugin.kt does:
 // name an installed app, draw its icon and open it, and find nothing for one that isn't there.
@@ -22,7 +22,7 @@ test("a login's linked app shows its icon and name, and opens", async ({ page })
 	const clock = clockPackage();
 	let created = false;
 	try {
-		await toCreateNew(page);
+		await toCreateForm(page);
 		await page.getByLabel("Vault name").fill(`e2e-linked-apps-${Date.now()}`);
 		await page.getByLabel("Master password", { exact: true }).fill(STRONG_PW);
 		await page.getByLabel("Confirm master password").fill(STRONG_PW);

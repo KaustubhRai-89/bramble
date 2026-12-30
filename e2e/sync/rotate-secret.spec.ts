@@ -4,6 +4,8 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { lock, popupUrl, toVaultList, unlock } from "../extension/helpers";
 import {
+	APPROVE,
+	APPROVE_QUESTION,
 	addLogin,
 	createVault,
 	expect,
@@ -52,8 +54,8 @@ async function pairAgain(page: Page, code: string): Promise<void> {
 
 /** Approve the joiner on the inviter's Sync panel. */
 async function approve(inviter: Page): Promise<void> {
-	await expect(inviter.getByText(/Is this your device\?/i)).toBeVisible({ timeout: 90_000 });
-	await inviter.getByRole("button", { name: /They match, approve/i }).click();
+	await expect(inviter.getByText(APPROVE_QUESTION)).toBeVisible({ timeout: 90_000 });
+	await inviter.getByRole("button", { name: APPROVE }).click();
 }
 
 const toList = (page: Page) => page.getByRole("button", { name: "Go to vault" }).click();
@@ -106,7 +108,7 @@ test("a device cut off by a rotation pairs again and keeps what it changed", asy
 
 	// Joining from the vault picker would leave the phone's changes behind in its old vault.
 	await mobile.page.getByRole("button", { name: "Lock vault", exact: true }).click();
-	await mobile.page.getByRole("button", { name: /Create another vault/i }).click();
+	await mobile.page.getByRole("button", { name: "Add a vault", exact: true }).click();
 	await mobile.page
 		.getByRole("button", { name: /Join a device/i })
 		.first()

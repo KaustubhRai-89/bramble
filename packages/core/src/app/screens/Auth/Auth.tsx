@@ -11,14 +11,12 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { BiometryType } from "../../../adapters/biometric";
-import type { OptionsScreen } from "../../../adapters/shell";
 import { useCan, usePlatform } from "../../../context/PlatformContext";
 import { usePrefs } from "../../../hooks/usePrefs";
 import { useSshAgentRequests } from "../../../hooks/useSshAgentRequests";
 import { useVault } from "../../../hooks/useVault";
 import { useVaultRegistry } from "../../../hooks/useVaultRegistry";
 import { effectiveAllowPasscode } from "../../../vault/biometric-unlock";
-import type { VaultColor } from "../../../vault/vault-colors";
 import { displayLabel } from "../../../vault/vault-registry";
 import { BiometryIcon } from "../../components/BiometryIcon";
 import { BrambleGlyph } from "../../components/BrambleGlyph";
@@ -30,14 +28,11 @@ import { Button } from "../../components/ui/button";
 import { KeyHint, KeyHints } from "../../components/ui/kbd";
 import { PasswordField } from "../../components/ui/password-field";
 import { cn } from "../../components/ui/utils";
-import { VaultColorPicker } from "../../components/VaultColorPicker";
-import { pendingFirstColor, setPendingFirstColor } from "../../first-vault-color";
 import { usePopOut } from "../../hooks/usePopOut";
 import { securityKeyErrorText, useKeyPinMode, useKeyStatus } from "../../hooks/useSecurityKeyPin";
 import { useVaultTransfer } from "../../hooks/useVaultTransfer";
 import { useWebauthnHandoff, type WebauthnHandoff } from "../../hooks/useWebauthnHandoff";
 import { useWebauthnUnlock } from "../../hooks/useWebauthnUnlock";
-import { showTint } from "../../tint";
 import {
 	biometricFailure,
 	fingerprintOutcome,
@@ -174,18 +169,10 @@ export function Auth() {
 		}
 	};
 
-	// The colour picked for the first vault on the welcome screen, shown at once.
-	const [firstColor, setFirstColor] = useState<VaultColor | undefined>(pendingFirstColor);
-	const pickFirstColor = (color: VaultColor | undefined) => {
-		setFirstColor(color);
-		setPendingFirstColor(color);
-		showTint(color);
-	};
-
-	const handleOpenSetup = async (screen?: OptionsScreen) => {
+	const handleOpenSetup = async () => {
 		setBusy(true);
 		try {
-			await shell.openSetup(screen);
+			await shell.openSetup();
 		} catch (e) {
 			setError("masterPassword", { message: rawError(e) });
 		} finally {
@@ -621,48 +608,17 @@ export function Auth() {
 						<div>
 							{olderFile && <OlderVaultFile />}
 							{firstRun && (
-								<>
-									{/* The first thing to do is make it yours: the ring and the screen take the colour
-									    at once, and the vault is created in it (first-vault-color.ts). */}
-									<div className="mb-6 flex flex-col items-center gap-3">
-										<p className="text-xs text-muted-foreground">{t`Pick a color for your first vault`}</p>
-										<VaultColorPicker
-											value={firstColor}
-											onChange={pickFirstColor}
-											withDefault
-											className="justify-center"
-										/>
-									</div>
-									<Button
-										variant="primary"
-										size="lg"
-										fullWidth
-										onClick={() => void handleOpenSetup()}
-										disabled={busy}
-										className="text-sm"
-									>
-										<Plus className="w-4 h-4" />
-										{busy ? t`Opening…` : t`Create your vault`}
-									</Button>
-									<div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-1">
-										<Button
-											variant="text"
-											size="sm"
-											onClick={() => void handleOpenSetup("join")}
-											disabled={busy}
-										>
-											{t`Join from another device`}
-										</Button>
-										<Button
-											variant="text"
-											size="sm"
-											onClick={() => void handleOpenSetup("restore")}
-											disabled={busy}
-										>
-											{t`Restore or import`}
-										</Button>
-									</div>
-								</>
+								<Button
+									variant="primary"
+									size="lg"
+									fullWidth
+									onClick={() => void handleOpenSetup()}
+									disabled={busy}
+									className="text-sm"
+								>
+									<Plus className="w-4 h-4" />
+									{busy ? t`Opening…` : t`Add a vault`}
+								</Button>
 							)}
 
 							{!firstRun && showPasswordForm && (
@@ -893,7 +849,7 @@ export function Auth() {
 											<Trans>Unlock with emergency code</Trans>
 										</Button>
 									)}
-									{/* One vault: making another starts here. With several, the vault picker does it. */}
+									{/* One vault: adding another starts here. With several, the vault picker does it. */}
 									{!couldNotRead && !multipleVaults && (
 										<Button
 											variant="text"
@@ -902,7 +858,7 @@ export function Auth() {
 											disabled={busy}
 											className="py-1 text-sm"
 										>
-											<Trans>Create another vault</Trans>
+											<Trans>Add a vault</Trans>
 										</Button>
 									)}
 								</div>

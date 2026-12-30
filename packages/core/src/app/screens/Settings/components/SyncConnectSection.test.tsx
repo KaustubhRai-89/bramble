@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SyncEvent } from "../../../../adapters/shell";
 import { type Platform, PlatformProvider } from "../../../../context/PlatformContext";
@@ -95,7 +95,6 @@ function mount(
 		target?: string;
 		/** Reading the group fails. */
 		unreadable?: boolean;
-		openSetup?: (screen?: string) => Promise<void>;
 	} = {},
 ) {
 	const listeners: ((e: SyncEvent) => void)[] = [];
@@ -104,7 +103,6 @@ function mount(
 	const platform = {
 		target: opts.target ?? "desktop",
 		shell: {
-			openSetup: opts.openSetup,
 			onSyncEvent: (cb: (e: SyncEvent) => void) => {
 				listeners.push(cb);
 				return () => {};
@@ -169,17 +167,30 @@ describe("the approval prompt", () => {
 		emit({ kind: "enroll-expired" } as SyncEvent);
 		emit(APPROVAL);
 
-		expect(await screen.findByText("Is this your device?")).toBeTruthy();
+		expect(await screen.findByText("Does the other device show these?")).toBeTruthy();
 		expect(approveEnrollment).not.toHaveBeenCalledWith(false);
+	});
+
+	it("holds Yes, approve for a moment, but not No, reject", async () => {
+		const { emit, approveEnrollment } = mount();
+		emit(APPROVAL);
+		const yes = (await screen.findByRole("button", { name: "Yes, approve" })) as HTMLButtonElement;
+		expect(yes.disabled).toBe(true);
+		expect((screen.getByRole("button", { name: "No, reject" }) as HTMLButtonElement).disabled).toBe(
+			false,
+		);
+		await waitFor(() => expect(yes.disabled).toBe(false));
+		fireEvent.click(yes);
+		expect(approveEnrollment.mock.calls).toEqual([[true]]);
 	});
 
 	it("goes away when its own invite expires", async () => {
 		const { emit } = mount();
 		emit(APPROVAL);
-		expect(await screen.findByText("Is this your device?")).toBeTruthy();
+		expect(await screen.findByText("Does the other device show these?")).toBeTruthy();
 
 		emit({ kind: "enroll-expired" } as SyncEvent);
-		expect(screen.queryByText("Is this your device?")).toBeNull();
+		expect(screen.queryByText("Does the other device show these?")).toBeNull();
 	});
 });
 
@@ -339,19 +350,18 @@ describe("the sync status", () => {
 	});
 });
 
-// Two ways in, side by side: invite a device to this vault, or join one another device invited
-// this one to. Joining makes a vault of its own, so only the extension, which holds several, offers it.
-describe("adding and joining", () => {
-	it("before any device: one line, Add a device and Join a device", async () => {
-		const openSetup = vi.fn(async () => {});
-		mount({ target: "chromium", openSetup });
-		expect(
-			await screen.findByText("Sync this vault with your phone, computer or another browser."),
-		).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Add a device" })).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: "Join a device" }));
-		expect(openSetup).toHaveBeenCalledWith("join");
-	});
+describe("before any device", () => {
+	it.each(["chromium", "ios", "desktop"])(
+		"offers Add a device and nothing else on %s",
+		async (target) => {
+			mount({ target });
+			expect(
+				await screen.findByText("Sync this vault with your phone, computer or another browser."),
+			).toBeTruthy();
+			expect(screen.getByRole("button", { name: "Add a device" })).toBeTruthy();
+			expect(screen.queryByRole("button", { name: "Join a device" })).toBeNull();
+		},
+	);
 
 	it("says so when this vault's sync can't be read, rather than offering to invite", async () => {
 		mount({ unreadable: true });
@@ -361,13 +371,6 @@ describe("adding and joining", () => {
 			),
 		).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "Add a device" })).toBeNull();
-	});
-
-	it("offers no Join a device where the app holds one vault", async () => {
-		mount({ target: "ios" });
-		await screen.findByRole("button", { name: "Add a device" });
-		expect(screen.queryByRole("button", { name: "Join a device" })).toBeNull();
-		expect(screen.queryByText(/accepts an existing invite/)).toBeNull();
 	});
 });
 
@@ -588,6 +591,7 @@ describe("the relay setting", () => {
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
+		fireEvent.click(await screen.findByRole("button", { name: "Computer" }));
 		const field = await screen.findByRole("textbox", { name: "Pairing code" });
 		expect(field.tagName).toBe("TEXTAREA");
 		expect((field as HTMLTextAreaElement).value).toBe(long);
@@ -616,6 +620,7 @@ describe("carrying the code to another app", () => {
 			target: { value: "pw" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+		fireEvent.click(await screen.findByRole("button", { name: "Computer" }));
 		await screen.findByRole("textbox", { name: "Pairing code" });
 	}
 
@@ -625,7 +630,7 @@ describe("carrying the code to another app", () => {
 		await openInvite();
 		expect(keep).not.toHaveBeenCalled();
 
-		fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+		fireEvent.click(screen.getByRole("button", { name: "Copy full code" }));
 		expect(keep).toHaveBeenCalledWith(EXP);
 	});
 
@@ -633,7 +638,7 @@ describe("carrying the code to another app", () => {
 		const keep = vi.fn();
 		mount({ group: groupOf("me", "other"), keepUnlockedWhileAway: keep });
 		await openInvite();
-		fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+		fireEvent.click(screen.getByRole("button", { name: "Copy full code" }));
 
 		// The header's X; the backdrop is labelled Close too.
 		const close = screen.getAllByRole("button", { name: "Close" }).at(-1);
@@ -660,14 +665,14 @@ describe("carrying the code to another app", () => {
 	});
 });
 
-describe("the short code", () => {
+describe("the steps for the other device", () => {
 	const SHORT = "4821-0937-5562-1847";
 	const FULL = "bramble-pair-1.x";
 
-	async function openInvite(shortCode: string | null) {
+	async function openInvite(shortCode: string | null, target?: string) {
 		h.verifyMasterPassword.mockResolvedValueOnce(true);
 		h.inviteDevice.mockResolvedValueOnce({ code: FULL, shortCode });
-		const mounted = mount({ group: groupOf("me", "other") });
+		const mounted = mount({ group: groupOf("me", "other"), target });
 		fireEvent.click(await screen.findByRole("button", { name: "Add a device" }));
 		fireEvent.change(await screen.findByLabelText("Master password"), {
 			target: { value: "pw" },
@@ -676,10 +681,23 @@ describe("the short code", () => {
 		await screen.findByText("Add a device", { selector: "h2" });
 		return mounted;
 	}
+	const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 	const fullCode = () => screen.queryByRole("textbox", { name: "Pairing code" });
 	const shortCode = () => screen.queryByRole("textbox", { name: "Short code" });
-	const showFull = () =>
-		screen.getByRole("button", { name: "Show full code (for older versions)" });
+	/** Squares across the QR shown, margin included. */
+	const qrAcross = () => {
+		const box = screen.getByRole("img", { name: "QR code" }).getAttribute("viewBox");
+		return Number(box?.split(" ")[2]);
+	};
+	const steps = () =>
+		within(screen.getByRole("dialog"))
+			.getAllByRole("listitem")
+			.map((li) => li.textContent);
+	const clipboard = () => {
+		const writeText = vi.fn(async (_text: string) => {});
+		Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+		return writeText;
+	};
 
 	it("the waiting hint asks for the code to be entered, not pasted", async () => {
 		mount({ group: groupOf("me") });
@@ -690,23 +708,76 @@ describe("the short code", () => {
 		).toBeTruthy();
 	});
 
-	it("shows the short code under the QR and the full code behind a disclosure", async () => {
+	it("shows a phone three steps, with the short code as a QR under the logo", async () => {
 		await openInvite(SHORT);
-		expect((await screen.findByLabelText("Short code")).textContent).toBe(SHORT);
-		expect(shortCode()?.getAttribute("aria-readonly")).toBe("true");
-		expect(screen.getByText("Or type this code on your other device:")).toBeTruthy();
+		const [first, second, third] = steps();
+		expect(first).toBe("1Open Bramble on your phone and tap Add a vault → Join a device");
+		expect(second).toContain("Scan this code");
+		expect(third).toBe("3Enter your master password there");
+		expect(qrAcross()).toBe(29);
+		expect(screen.getByTestId("qr-logo")).toBeTruthy();
+		expect(shortCode()).toBeNull();
 		expect(fullCode()).toBeNull();
-		expect(showFull().getAttribute("aria-expanded")).toBe("false");
+	});
 
-		fireEvent.click(showFull());
-		expect((fullCode() as HTMLTextAreaElement).value).toBe(FULL);
-		expect(showFull().getAttribute("aria-expanded")).toBe("true");
+	it("shows a computer the short code to type", async () => {
+		await openInvite(SHORT);
+		press("Computer");
+		expect(steps()[0]).toBe(
+			"1Open Bramble on the other computer and choose Add a vault → Join a device",
+		);
+		expect(shortCode()?.textContent).toBe(SHORT);
+		expect(shortCode()?.getAttribute("aria-readonly")).toBe("true");
+		expect(screen.queryByRole("img", { name: "QR code" })).toBeNull();
+	});
+
+	it("opens on Computer in the phone apps, and on Phone everywhere else", async () => {
+		await openInvite(SHORT, "ios");
+		expect(screen.getByRole("button", { name: "Computer" }).getAttribute("aria-pressed")).toBe(
+			"true",
+		);
+		cleanup();
+		await openInvite(SHORT, "chromium");
+		expect(screen.getByRole("button", { name: "Phone" }).getAttribute("aria-pressed")).toBe("true");
+	});
+
+	it("keeps the rest under Need help?, for the kind of device picked", async () => {
+		const writeText = clipboard();
+		await openInvite(SHORT);
+		expect(screen.queryByText("Can't scan it?")).toBeNull();
+		press("Need help?");
+		expect(screen.getByText("Can't scan it?")).toBeTruthy();
+		expect(shortCode()?.textContent).toBe(SHORT);
+		expect(screen.getByText("Tap the vault's name at the top.")).toBeTruthy();
+		expect(screen.queryByText("Older version there?")).toBeNull();
+
+		press("Computer");
+		expect(screen.queryByText("Can't scan it?")).toBeNull();
+		expect(screen.getByText("Choose the vault's name at the top.")).toBeTruthy();
+		press("Copy full code");
+		expect(writeText).toHaveBeenLastCalledWith(FULL);
+		expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+
+		press("Need help?");
+		expect(screen.queryByText("Older version there?")).toBeNull();
+	});
+
+	it("scrolls the help into view as it opens: the popup is too short to show it", async () => {
+		const scrolled = vi.fn();
+		Element.prototype.scrollIntoView = scrolled;
+		await openInvite(SHORT);
+		expect(scrolled).not.toHaveBeenCalled();
+		press("Need help?");
+		expect(scrolled).toHaveBeenCalledTimes(1);
+		expect(scrolled.mock.contexts[0]).toBe(
+			screen.getByText("Can't scan it?").closest(".border-t") as Element,
+		);
 	});
 
 	it("copies the short code from its button or a click on the code, with a check", async () => {
-		const writeText = vi.fn(async (_text: string) => {});
-		Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+		const writeText = clipboard();
 		await openInvite(SHORT);
+		press("Computer");
 		const button = await screen.findByRole("button", { name: "Copy short code" });
 		expect(button.querySelector(".lucide-check")).toBeNull();
 
@@ -721,15 +792,17 @@ describe("the short code", () => {
 
 	it("notes a wrong try and keeps the short code up", async () => {
 		const { emit } = await openInvite(SHORT);
-		await screen.findByLabelText("Short code");
 		emit({ kind: "short-code-wrong-try", triesLeft: 4 });
 		expect(screen.getByText("A wrong code was entered on another device.")).toBeTruthy();
+		expect(qrAcross()).toBe(29);
+		press("Computer");
 		expect(shortCode()?.textContent).toBe(SHORT);
 	});
 
 	// Issue #423: a one-line field ran off a phone's edge above 100% text size.
 	it("lets the code wrap only after a hyphen, and a relay after @ like an address", async () => {
 		await openInvite(`${SHORT} @ relay.example.com`);
+		press("Computer");
 		const code = await screen.findByLabelText("Short code");
 		expect(code.textContent).toBe(`${SHORT} @ relay.example.com`);
 		const breaks = code.cloneNode(true) as HTMLElement;
@@ -737,28 +810,66 @@ describe("the short code", () => {
 		expect(breaks.textContent).toBe("4821-|0937-|5562-|1847 @ relay|.example|.com");
 	});
 
-	it("takes the short code down after too many wrong tries, keeping the QR and the full code", async () => {
+	it("leaves the logo off a QR that has to name a relay", async () => {
+		await openInvite(`${SHORT} @ relay.example.com`);
+		expect(screen.queryByTestId("qr-logo")).toBeNull();
+		expect(screen.getByRole("img", { name: "QR code" })).toBeTruthy();
+	});
+
+	it("puts the full code up after too many wrong tries, and says so", async () => {
 		const { emit } = await openInvite(SHORT);
-		await screen.findByLabelText("Short code");
 		emit({ kind: "short-code-withdrawn" });
+		expect(screen.getByText("Too many wrong tries. The code below has changed.")).toBeTruthy();
+		expect(screen.queryByTestId("qr-logo")).toBeNull();
+		press("Computer");
 		expect(shortCode()).toBeNull();
-		expect(screen.queryByText(SHORT)).toBeNull();
-		expect(
-			screen.getByText("Too many wrong tries. Scan the QR code, or generate a new code."),
-		).toBeTruthy();
-		fireEvent.click(showFull());
+		expect(screen.getByText("Paste this code")).toBeTruthy();
 		expect((fullCode() as HTMLTextAreaElement).value).toBe(FULL);
 	});
 
-	it("shows the full code in its place once the short code stops working", async () => {
+	it("puts the full code up when the short code's room couldn't open", async () => {
 		const { emit } = await openInvite(SHORT);
-		await screen.findByLabelText("Short code");
-		emit({ kind: "short-code-ended" });
-		expect(shortCode()).toBeNull();
-		expect(
-			screen.queryByRole("button", { name: "Show full code (for older versions)" }),
-		).toBeNull();
+		emit({ kind: "short-code-ended", claimed: false });
+		expect(screen.queryByTestId("qr-logo")).toBeNull();
+		expect(screen.getByRole("img", { name: "QR code" })).toBeTruthy();
+		press("Computer");
 		expect((fullCode() as HTMLTextAreaElement).value).toBe(FULL);
+	});
+
+	it("says it is connecting once a device uses the short code, then shows the symbols", async () => {
+		const { emit } = await openInvite(SHORT);
+		emit({ kind: "short-code-wrong-try", triesLeft: 4 });
+		emit({ kind: "short-code-ended", claimed: true });
+		expect(screen.getByText("Connecting to your other device…")).toBeTruthy();
+		expect(screen.queryByText("A wrong code was entered on another device.")).toBeNull();
+		expect(screen.queryByRole("img", { name: "QR code" })).toBeNull();
+		emit(APPROVAL);
+		expect(screen.getByText("Does the other device show these?")).toBeTruthy();
+		// In place of the steps, not over them.
+		expect(screen.getAllByRole("dialog")).toHaveLength(1);
+		expect(screen.queryByText("Add a device", { selector: "h2" })).toBeNull();
+	});
+
+	it("puts the full code up when the device that used the short code doesn't make it", async () => {
+		const { emit } = await openInvite(SHORT);
+		emit({ kind: "short-code-ended", claimed: true });
+		emit({ kind: "enroll-attempt-failed", message: "It didn't connect." });
+		expect(screen.getByText("It didn't connect.")).toBeTruthy();
+		expect(screen.getByRole("img", { name: "QR code" })).toBeTruthy();
+	});
+
+	it("puts the full code up when nothing comes of a used short code", async () => {
+		const { emit } = await openInvite(SHORT);
+		vi.useFakeTimers();
+		try {
+			emit({ kind: "short-code-ended", claimed: true });
+			act(() => vi.advanceTimersByTime(19_000));
+			expect(screen.queryByRole("img", { name: "QR code" })).toBeNull();
+			act(() => vi.advanceTimersByTime(1_500));
+			expect(screen.getByRole("img", { name: "QR code" })).toBeTruthy();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it("never shows a short code whose room failed before the invite came back", async () => {
@@ -772,18 +883,24 @@ describe("the short code", () => {
 		fireEvent.change(await screen.findByLabelText("Master password"), {
 			target: { value: "pw" },
 		});
-		fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-		await screen.findByRole("textbox", { name: "Pairing code" });
+		press("Continue");
+		await screen.findByRole("img", { name: "QR code" });
+		expect(screen.queryByTestId("qr-logo")).toBeNull();
+		press("Computer");
 		expect(shortCode()).toBeNull();
 	});
 
-	it("shows the full code as before when there is no short code", async () => {
+	it("shows the full code, and how to paste it on a phone, when there is no short code", async () => {
+		const writeText = clipboard();
 		await openInvite(null);
-		expect(shortCode()).toBeNull();
-		expect(
-			screen.queryByRole("button", { name: "Show full code (for older versions)" }),
-		).toBeNull();
+		expect(screen.queryByTestId("qr-logo")).toBeNull();
+		press("Need help?");
+		expect(screen.getByText(/paste the full code/)).toBeTruthy();
+		press("Copy full code");
+		expect(writeText).toHaveBeenLastCalledWith(FULL);
+		press("Computer");
 		expect((fullCode() as HTMLTextAreaElement).value).toBe(FULL);
+		expect(screen.queryByText("Older version there?")).toBeNull();
 	});
 });
 

@@ -248,9 +248,24 @@ export async function waitOutPickerClickGuard(page: Page, picker?: VouchTarget):
 	await stillFor(await pickerHost(shown), EARLY_CLICK_MS);
 }
 
-export async function createVault(page: Page, extensionId: string, password = STRONG_PW) {
+/** The setup tab, on one of Add a vault's choices. A released build opens on the create form, with
+ * the other two beside it. */
+export async function openSetup(
+	page: Page,
+	extensionId: string,
+	choice: "Create a new vault" | "Join a device" | "Restore or import",
+): Promise<void> {
 	await page.goto(optionsUrl(extensionId));
-	await expect(page.locator("#root")).not.toBeEmpty();
+	// A choice's name goes on to say what it does.
+	const row = page.getByRole("button", { name: new RegExp(`^${choice}`) });
+	const create = choice === "Create a new vault";
+	const form = page.locator('input[type="password"]').first();
+	await expect(create ? row.or(form).first() : row).toBeVisible();
+	if (await row.isVisible()) await row.click();
+}
+
+export async function createVault(page: Page, extensionId: string, password = STRONG_PW) {
+	await openSetup(page, extensionId, "Create a new vault");
 	await page.locator('input[type="password"]').first().fill(password);
 	await page.locator('input[type="password"]').nth(1).fill(password);
 	await page.getByRole("button", { name: "Create vault" }).click();
@@ -258,7 +273,7 @@ export async function createVault(page: Page, extensionId: string, password = ST
 	await expect(page.getByRole("heading", { name: /Vault ready/i })).toBeVisible();
 }
 
-/** Hand a .bramble to the setup screen's "Restore or import" list, from its Bramble backup row. */
+/** Hand a .bramble to setup's "Restore or import" list, from its Bramble backup row. */
 export async function pickBackup(page: Page, file: string) {
 	await page
 		.locator("label")

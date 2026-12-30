@@ -79,7 +79,7 @@ const fitsVault = (a: ImportAttachment) =>
 const NOTHING_HELD: EntryData[] = [];
 const NO_FILES: FileRecord[] = [];
 
-/** An import that creates the vault it goes into (vault setup's "Restore or import" tab). */
+/** An import that creates the vault it goes into (vault setup's "Restore or import"). */
 export interface NewVaultImport {
 	/** Vaults exist already: the new one gets a name and a colour, as any added vault does. */
 	adding: boolean;
@@ -698,12 +698,7 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 		try {
 			// One vault takes the name typed for it, else the export's; several keep the export's.
 			const first = plan.length === 1 ? label.trim() || plan[0]?.name : plan[0]?.name;
-			await newVaults.start(
-				plan,
-				masterPassword,
-				first ?? "",
-				into.adding ? (color ?? into.newColor) : undefined,
-			);
+			await newVaults.start(plan, masterPassword, first ?? "", color ?? into.newColor);
 		} catch (e) {
 			setCreateError(cryptoError(e));
 			setBusy(false);
@@ -856,6 +851,7 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 								submitError={createError}
 								onSubmit={createAndImport}
 								showName={into.adding && plan.length === 1}
+								showColor={plan.length === 1}
 								defaultColor={into.newColor}
 								disabled={plan.length === 0}
 							/>

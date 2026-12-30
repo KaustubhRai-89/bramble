@@ -88,7 +88,17 @@ test("the popup's screens pass axe in German", async ({ context, extensionId }) 
 	const setup = await context.newPage();
 	await setup.goto(optionsUrl(extensionId));
 	await setLanguage(setup, "de");
-	await audit(setup, "vault setup");
+	await audit(setup, "add a vault");
+	for (const choice of [
+		"Neuen Tresor erstellen",
+		"Einem Gerät beitreten",
+		"Wiederherstellen oder importieren",
+	]) {
+		await setup.getByRole("button", { name: new RegExp(`^${choice}`) }).click();
+		await expect(setup.getByRole("heading", { name: choice })).toBeVisible();
+		await audit(setup, choice);
+		await setup.getByRole("button", { name: "Zurück", exact: true }).click();
+	}
 	await setLanguage(setup, null);
 	await createVault(setup, extensionId);
 

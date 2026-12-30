@@ -105,7 +105,14 @@ for (const locale of ["ar", "fa"] as const) {
 		const setup = await context.newPage();
 		await setup.goto(optionsUrl(extensionId));
 		await setLanguage(setup, locale);
-		await audit(setup, locale, "vault setup");
+		await audit(setup, locale, "add a vault");
+		for (const id of ["Create a new vault", "Join a device", "Restore or import"]) {
+			const choice = tr(locale, id);
+			await setup.getByRole("button", { name: new RegExp(`^${choice}`) }).click();
+			await expect(setup.getByRole("heading", { name: choice })).toBeVisible();
+			await audit(setup, locale, id);
+			await setup.getByRole("button", { name: tr(locale, "Back"), exact: true }).click();
+		}
 		await setLanguage(setup, null);
 		await createVault(setup, extensionId);
 

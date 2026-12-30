@@ -12,6 +12,8 @@ import {
 	vaultName,
 } from "../extension/helpers";
 import {
+	APPROVE,
+	APPROVE_QUESTION,
 	createVault,
 	expect,
 	fullCode,
@@ -52,7 +54,7 @@ async function pair(ext: Peer & { extensionId: string }, mobile: Peer): Promise<
 	) as { relay: string };
 	expect(decoded.relay, "the pairing code must name the local relay").toContain(LOCAL_RELAY_HOST);
 
-	await mobile.page.getByRole("button", { name: /Create your vault/i }).click();
+	await mobile.page.getByRole("button", { name: "Add a vault", exact: true }).click();
 	await mobile.page.getByRole("button", { name: /Join a device/i }).click();
 	const paste = mobile.page.getByRole("button", { name: /Enter code instead/i });
 	if (await paste.isVisible().catch(() => false)) await paste.click();
@@ -63,8 +65,8 @@ async function pair(ext: Peer & { extensionId: string }, mobile: Peer): Promise<
 	await expect(mobile.page.getByRole("heading", { name: /Check this matches/i })).toBeVisible({
 		timeout: 90_000,
 	});
-	await expect(ext.page.getByText(/Is this your device\?/i)).toBeVisible({ timeout: 90_000 });
-	await ext.page.getByRole("button", { name: /They match, approve/i }).click();
+	await expect(ext.page.getByText(APPROVE_QUESTION)).toBeVisible({ timeout: 90_000 });
+	await ext.page.getByRole("button", { name: APPROVE }).click();
 	await expect(mobile.page.getByRole("button", { name: "Lock vault", exact: true })).toBeVisible({
 		timeout: 90_000,
 	});

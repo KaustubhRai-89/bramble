@@ -41,7 +41,7 @@ it("goes down the rows with the arrow keys, and stops at the ends", () => {
 	);
 	const rows = [
 		...screen.getAllByTestId("vault-row"),
-		screen.getByRole("button", { name: "Create new vault" }),
+		screen.getByRole("button", { name: "Add a vault" }),
 	];
 	const press = (key: string) => fireEvent.keyDown(window, { key });
 

@@ -310,16 +310,26 @@ export async function withoutWebRTC(page: Page): Promise<void> {
 	await page.locator("#root").waitFor();
 }
 
-/** Create the first vault on a peer, through the setup flow. */
+/** Create the first vault on a peer: from the welcome screen, from Add a vault's choices, or on the
+ * create form, which is where a released build's setup tab opens. */
 export async function createVault(page: Page, password = PW): Promise<void> {
-	const start = page.getByRole("button", { name: /Create your vault/i });
-	if (await start.isVisible().catch(() => false)) await start.click();
+	const start = page.getByRole("button", { name: "Add a vault", exact: true });
+	const choice = page.getByRole("button", { name: /^Create a new vault/ });
 	const pw = page.locator('input[type="password"]');
+	await expect(start.or(choice).or(pw.first()).first()).toBeVisible();
+	if (await start.isVisible()) await start.click();
+	await expect(choice.or(pw.first()).first()).toBeVisible();
+	if (await choice.isVisible()) await choice.click();
 	await pw.nth(0).fill(password);
 	await pw.nth(1).fill(password);
 	await page.getByRole("button", { name: "Create vault" }).click();
 	await page.getByRole("button", { name: /I've saved it/i }).click();
 }
+
+/** The question on the inviting device once a device joins, in this build's words and in the ones
+ * released builds use. */
+export const APPROVE_QUESTION = /Does the other device show these\?|Is this your device\?/i;
+export const APPROVE = /^(Yes, approve|They match, approve)$/i;
 
 /** Open Settings -> Sync -> Devices on an unlocked peer. Released builds show Device sync on the
  * Sync tab itself; this one lists the tab's parts, each a page. */
@@ -410,27 +420,59 @@ export async function answerForHostedRelay(peer: Peer): Promise<() => number> {
 	return () => sockets;
 }
 
-/** The pairing code an inviter shows: a textarea in this build, an input in released ones. */
+/** The full pairing code as a field: in this build only once there is no short code. A textarea
+ * here, an input in some released builds. */
 export function pairingCodeField(page: Page) {
 	return page.locator('textarea[readonly], input[readonly][value^="bramble-pair-"]');
 }
 
-/** The short code an inviter shows under the QR, when it has one. */
+/** The short code an inviter shows, when it has one: on the Computer tab, or under the QR in a
+ * released build. */
 export const shortCodeField = (page: Page) => page.getByRole("textbox", { name: "Short code" });
 
+const computerTab = (page: Page) => page.getByRole("button", { name: "Computer", exact: true });
+
 /**
- * The full pairing code on an open invite. This build keeps it behind "Show full code" when a
- * short code is shown; released ones show it outright.
+ * The full pairing code on an open invite. This build has it under Need help? on the Computer tab
+ * while there is a short code, as a button that copies it. Released ones show it in a field, some
+ * behind "Show full code".
  */
 export async function fullCode(page: Page): Promise<string> {
 	const field = pairingCodeField(page);
 	const show = page.getByRole("button", { name: /Show full code/i });
-	await expect(field.or(show).first()).toBeVisible();
-	if ((await show.isVisible()) && (await show.getAttribute("aria-expanded")) !== "true") {
+	await expect(computerTab(page).or(field).or(show).first()).toBeVisible();
+	if (await computerTab(page).isVisible()) {
+		await computerTab(page).click();
+		await expect(shortCodeField(page).or(field)).toBeVisible();
+		if (await shortCodeField(page).isVisible()) return copiedFullCode(page);
+	} else if ((await show.isVisible()) && (await show.getAttribute("aria-expanded")) !== "true") {
 		await show.click();
 	}
 	await expect(field).toBeVisible();
 	return field.inputValue();
+}
+
+/** What Copy full code copies, caught before it reaches this computer's clipboard. */
+async function copiedFullCode(page: Page): Promise<string> {
+	const help = page.getByRole("button", { name: "Need help?" });
+	if ((await help.getAttribute("aria-expanded")) !== "true") await help.click();
+	await page.evaluate(() => {
+		const w = window as unknown as { __copied?: string };
+		delete w.__copied;
+		Object.defineProperty(navigator.clipboard, "writeText", {
+			configurable: true,
+			value: async (text: string) => {
+				w.__copied = text;
+			},
+		});
+	});
+	await page.getByRole("button", { name: "Copy full code" }).click();
+	const copied = () =>
+		page.evaluate(() => (window as unknown as { __copied?: string }).__copied ?? "");
+	await expect.poll(copied).not.toBe("");
+	const code = await copied();
+	await page.evaluate(() => Reflect.deleteProperty(navigator.clipboard, "writeText"));
+	return code;
 }
 
 /** Open an invite from the Sync panel. Re-auth included: adding a device is authorised by the
@@ -465,6 +507,7 @@ export async function invite(page: Page): Promise<string> {
 /** Run the inviter flow and return the short code, which must name the local relay after @. */
 export async function inviteShort(page: Page): Promise<string> {
 	await openInvite(page);
+	await computerTab(page).click();
 	const field = shortCodeField(page);
 	await expect(field).toBeVisible();
 	const code = (await field.textContent()) ?? "";
@@ -537,11 +580,11 @@ export async function pairWithPhone(
 	await gotoSync(ext.page);
 	await useLocalRelay(ext.page);
 	const code = await invite(ext.page);
-	await phone.page.getByRole("button", { name: /Create your vault/i }).click();
+	await phone.page.getByRole("button", { name: "Add a vault", exact: true }).click();
 	await phone.page.getByRole("button", { name: /Join a device/i }).click();
 	await enterCode(phone.page, code);
-	await expect(ext.page.getByText(/Is this your device\?/i)).toBeVisible({ timeout: 90_000 });
-	await ext.page.getByRole("button", { name: /They match, approve/i }).click();
+	await expect(ext.page.getByText(APPROVE_QUESTION)).toBeVisible({ timeout: 90_000 });
+	await ext.page.getByRole("button", { name: APPROVE }).click();
 	await expect(phone.page.getByRole("button", { name: "Lock vault", exact: true })).toBeVisible({
 		timeout: 90_000,
 	});

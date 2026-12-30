@@ -18,10 +18,15 @@ interface PasswordCardProps {
 	busy: boolean;
 	submitError: string | null;
 	onSubmit: (values: VaultSetupFormValues) => Promise<void>;
-	/** Show the vault's name and colour (when adding a parallel vault). */
+	/** Ask for the vault's name (when adding a parallel vault). */
 	showName?: boolean;
-	/** The colour shown as picked until another is. */
+	/** Ask for its colour. */
+	showColor?: boolean;
+	/** The colour shown as picked until another is. None for the first vault, which starts in
+	 * Bramble's own. */
 	defaultColor?: VaultColor;
+	/** A colour was picked. */
+	onColor?: (color: VaultColor | undefined) => void;
 	/** Nothing to create yet (an import with every vault left out). */
 	disabled?: boolean;
 }
@@ -34,7 +39,9 @@ export function PasswordCard({
 	submitError,
 	onSubmit,
 	showName,
+	showColor,
 	defaultColor,
+	onColor,
 	disabled,
 }: PasswordCardProps) {
 	const { t } = useLingui();
@@ -57,22 +64,26 @@ export function PasswordCard({
 	return (
 		<form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
 			{showName && (
-				<>
-					<TextField
-						label={t`Vault name, such as Work`}
-						type="text"
-						autoComplete="off"
-						startAdornment={<Tag className="w-4 h-4" />}
-						{...register("label")}
+				<TextField
+					label={t`Vault name, such as Work`}
+					type="text"
+					autoComplete="off"
+					startAdornment={<Tag className="w-4 h-4" />}
+					{...register("label")}
+				/>
+			)}
+			{showColor && (
+				<div className="space-y-2 pb-1">
+					<p className="text-xs text-muted-foreground">{t`Color`}</p>
+					<VaultColorPicker
+						value={color.field.value ?? defaultColor}
+						withDefault={defaultColor === undefined}
+						onChange={(c) => {
+							color.field.onChange(c);
+							onColor?.(c);
+						}}
 					/>
-					<div className="space-y-2 pb-1">
-						<p className="text-xs text-muted-foreground">{t`Color`}</p>
-						<VaultColorPicker
-							value={color.field.value ?? defaultColor}
-							onChange={(c) => c && color.field.onChange(c)}
-						/>
-					</div>
-				</>
+				</div>
 			)}
 			<div>
 				<PasswordField

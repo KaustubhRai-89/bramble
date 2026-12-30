@@ -94,8 +94,9 @@ These count as failures even if the feature otherwise works:
 
 ### The banner
 
-**Decided by the user:** a highlighted card above the tabs on today's setup screen, rather than
-replacing the tabs or nesting the option inside "Join a device".
+**Decided by the user:** a highlighted card above the choices on the setup screen, rather than
+replacing them or nesting the option inside "Join a device". (They were tabs until 2026-12-29; the
+card shows on the first screen only, not over a form.)
 
 - In the extension: "Using Bramble desktop? Link it instead of making a new vault", with a
   **Link** button.

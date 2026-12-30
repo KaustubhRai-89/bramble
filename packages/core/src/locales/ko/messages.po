@@ -184,6 +184,10 @@ msgstr "{0}개 사용됨"
 #~ msgid "{0} wants to use {keyName} from {vaultName}. {openVault} will lock."
 #~ msgstr "{0}이(가) {keyName}을(를) {vaultName}에서 사용하려고 합니다. {openVault}이(가) 잠급니다."
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "{add} → {join}"
+msgstr "{add} → {join}"
+
 #: packages/core/src/app/bulk-actions/tags.tsx
 msgid "{affected, plural, one {Tag # entry} other {Tag # entries}}"
 msgstr "{affected, plural, one {항목 #개 태그 지정} other {항목 #개 태그 지정}}"
@@ -593,8 +597,8 @@ msgid "A device is trying to sync with this one."
 msgstr "기기가 이 기기와 동기화를 시도하고 있습니다."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "A device used your pairing code. Approve only if it shows these exact symbols."
-msgstr "기기가 페어링 코드를 사용했습니다. 이 기호가 정확히 표시될 때만 승인하세요."
+#~ msgid "A device used your pairing code. Approve only if it shows these exact symbols."
+#~ msgstr "기기가 페어링 코드를 사용했습니다. 이 기호가 정확히 표시될 때만 승인하세요."
 
 #: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
 msgid "A file you save, or a code you write down"
@@ -713,6 +717,7 @@ msgstr "2FA 코드 추가"
 msgid "Add a backup target"
 msgstr "백업 대상 추가"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #: packages/core/src/app/screens/VaultHome/EmptyVault.tsx
 msgid "Add a device"
@@ -756,9 +761,12 @@ msgid "Add a tag"
 msgstr "태그 추가"
 
 #: packages/core/src/app/components/VaultSwitcher.tsx
+#: packages/core/src/app/screens/Auth/Auth.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+#: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Add a vault"
-msgstr "저장소 추가"
+msgstr "보관함 추가"
 
 #: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
 msgid "Add again"
@@ -1326,6 +1334,8 @@ msgstr "유사 문자 피하기 (0 O l 1)"
 #: packages/core/src/app/screens/Import/components/BrambleUnlock.tsx
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 #: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
+#: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
+#: packages/core/src/app/screens/VaultSetup/VaultSetup.tsx
 msgid "Back"
 msgstr "뒤로"
 
@@ -1642,6 +1652,10 @@ msgstr "케이크"
 msgid "Can't confirm? Remove this device from another one instead."
 msgstr "확인할 수 없나요? 대신 다른 기기에서 이 기기를 제거하세요."
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Can't find {addVault}?"
+msgstr "{addVault}를 찾을 수 없나요?"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Can't reach Bramble right now."
 msgstr "지금 Bramble에 연결할 수 없습니다."
@@ -1653,6 +1667,10 @@ msgstr "메일함에 연결할 수 없습니다. 곧 다시 시도합니다"
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 msgid "Can't save this code"
 msgstr "이 코드를 저장할 수 없습니다."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Can't scan it?"
+msgstr "스캔할 수 없나요?"
 
 #: packages/core/src/app/entry-modes/unknown.tsx
 msgid "Can't show this entry"
@@ -1887,6 +1905,10 @@ msgstr "대신 파일 선택"
 msgid "Choose the vault these items should go into"
 msgstr "이 항목들을 넣을 보관함 선택"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Choose the vault's name at the top."
+msgstr "상단에서 보관함 이름을 선택하세요."
+
 #: packages/core/src/app/screens/TotpSetup/TotpSetup.tsx
 #~ msgid "Choose where to save this 2FA code."
 #~ msgstr "이 2FA 코드를 저장할 위치를 선택하십시오."
@@ -1930,7 +1952,6 @@ msgstr "시계"
 #: packages/core/src/app/components/ui/modal.tsx
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Close"
 msgstr "닫기"
 
@@ -2013,6 +2034,11 @@ msgstr "회사"
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "Compare versions"
 msgstr "버전 비교"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgctxt "kind of device"
+msgid "Computer"
+msgstr "컴퓨터"
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 #: packages/core/src/app/screens/Settings/components/BiometricSection.tsx
@@ -2163,6 +2189,7 @@ msgstr "브라우저를 연결하려면 마스터 비밀번호가 필요합니�
 #~ msgid "Connecting continues in a window, which stays open while you switch to the desktop app."
 #~ msgstr "연결은 창에서 계속되며, 데스크톱 앱으로 전환하는 동안 창이 열려 있습니다."
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/VaultSetup/VaultSetup.tsx
 msgid "Connecting to your other device…"
 msgstr "다른 기기에 연결 중…"
@@ -2202,6 +2229,7 @@ msgid "Controls which URLs this entry will offer credentials for."
 msgstr "이 항목이 로그인 정보를 제공할 URL을 제어합니다."
 
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Copied"
 msgstr "복사됨"
@@ -2241,7 +2269,6 @@ msgstr "로그인을 채울 때 2FA 코드 복사"
 #: packages/core/src/app/components/RecoveryCodeDisplay.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Copy"
 msgstr "복사"
 
@@ -2266,6 +2293,10 @@ msgstr "자동 완성 시 2FA 코드 복사"
 msgid "Copy code {0}"
 msgstr "코드 {0} 복사"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Copy full code"
+msgstr "전체 코드 복사"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Copy log"
 msgstr "로그 복사"
@@ -2282,7 +2313,7 @@ msgstr "이전 비밀번호 복사"
 msgid "Copy shell line"
 msgstr "셸 명령 복사"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 msgid "Copy short code"
 msgstr "짧은 코드 복사"
 
@@ -2448,6 +2479,11 @@ msgstr "군"
 msgid "Create"
 msgstr "생성"
 
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
+#: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
+msgid "Create a new vault"
+msgstr "새 보관함 만들기"
+
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 #~ msgid "Create a new vault alongside your existing ones, with its own master password."
 #~ msgstr "기존 보관함과 함께 자체 마스터 비밀번호를 사용하는 새 보관함을 만듭니다."
@@ -2478,21 +2514,21 @@ msgid "Create and store passkeys for websites that offer them. Bramble becomes y
 msgstr "패스키를 지원하는 웹사이트의 패스키를 생성하고 저장합니다. Bramble이 패스키 공급자가 됩니다."
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-msgid "Create another vault"
-msgstr "다른 볼트 생성"
+#~ msgid "Create another vault"
+#~ msgstr "다른 볼트 생성"
 
 #: packages/core/src/app/screens/VaultPicker/VaultPicker.tsx
 #: packages/core/src/app/screens/VaultSetup/components/ModeTabs.tsx
-msgid "Create new vault"
-msgstr "새 볼트 생성"
+#~ msgid "Create new vault"
+#~ msgstr "새 볼트 생성"
 
 #: packages/core/src/app/screens/VaultSetup/components/PasswordCard.tsx
 msgid "Create vault"
 msgstr "볼트 생성"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-msgid "Create your vault"
-msgstr "볼트 생성하기"
+#~ msgid "Create your vault"
+#~ msgstr "볼트 생성하기"
 
 #. placeholder {0}: formatDateTime(entry.createdAt)
 #: packages/core/src/app/screens/EntryDetail/EntryDetail.tsx
@@ -2715,6 +2751,10 @@ msgstr "마스터 비밀번호를 끄기 전에 이 기기를 동기화에서 �
 msgid "Dismiss"
 msgstr "닫기"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Does the other device show these?"
+msgstr "다른 기기에도 이 기호들이 표시되나요?"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAppStore.tsx
 msgid "Doesn't renew"
 msgstr "갱신되지 않음"
@@ -2921,6 +2961,7 @@ msgstr "웹사이트를 입력하세요. 예: example.com"
 msgid "Enter an email, like name@example.com"
 msgstr "이메일을 입력하세요. 예: name@example.com"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Enter code instead"
 msgstr "대신 코드 입력"
@@ -2998,6 +3039,10 @@ msgstr "이 기기와 동기화할 수 있는 기기를 확인할 수 있도록 
 #: packages/core/src/app/components/WaitingDeviceCard.tsx
 msgid "Enter your master password so your other devices can sync with this one."
 msgstr "다른 기기가 이 기기와 동기화할 수 있도록 마스터 비밀번호를 입력하십시오."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Enter your master password there"
+msgstr "그 기기에서 마스터 비밀번호를 입력하세요"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Enter your master password to add the new device."
@@ -3104,9 +3149,14 @@ msgid "Expires"
 msgstr "만료"
 
 #. placeholder {0}: mmss(secondsLeft)
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Expires in {0}"
+msgstr "{0} 후 만료"
+
+#. placeholder {0}: mmss(secondsLeft)
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Expires in {0} · keep this window open until pairing finishes"
-msgstr "{0} 후 만료 · 페어링이 끝날 때까지 이 창을 열어 두십시오."
+#~ msgid "Expires in {0} · keep this window open until pairing finishes"
+#~ msgstr "{0} 후 만료 · 페어링이 끝날 때까지 이 창을 열어 두십시오."
 
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "expiry"
@@ -3282,6 +3332,10 @@ msgstr "서식"
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
 msgid "Frequency"
 msgstr "빈도"
+
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
+msgid "From a backup or another app"
+msgstr "백업 또는 다른 앱에서"
 
 #: packages/core/src/app/screens/Settings/Settings.tsx
 msgid "General"
@@ -3701,13 +3755,13 @@ msgid "Invalid regular expression."
 msgstr "유효하지 않은 정규식입니다."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Is this your device?"
-msgstr "이 기기가 본인의 기기입니까?"
+#~ msgid "Is this your device?"
+#~ msgstr "이 기기가 본인의 기기입니까?"
 
 #. placeholder {0}: approval.label
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "It calls itself \"{0}\". Only the symbols above prove who it is."
-msgstr "상대 기기는 자신을 \"{0}\"이라고 밝힙니다. 위의 기호만이 그 정체를 증명합니다."
+#~ msgid "It calls itself \"{0}\". Only the symbols above prove who it is."
+#~ msgstr "상대 기기는 자신을 \"{0}\"이라고 밝힙니다. 위의 기호만이 그 정체를 증명합니다."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "It holds {extra} passkeys the version shown doesn't."
@@ -3800,15 +3854,15 @@ msgstr "개인 키가 보안 키에 저장되어 있습니다."
 msgid "Its unlock methods aren't the ones last saved on this device. An older copy may have been put back to bring back a password or security key you replaced."
 msgstr "이 보관함의 잠금 해제 방법이 이 기기에 마지막으로 저장된 것과 일치하지 않습니다. 교체한 비밀번호나 보안 키를 복구하기 위해 이전 사본이 다시 복원되었을 수 있습니다."
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-#: packages/core/src/app/screens/VaultSetup/components/ModeTabs.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Join a device"
 msgstr "기기 연결"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-msgid "Join from another device"
-msgstr "다른 기기에서 연결"
+#~ msgid "Join from another device"
+#~ msgstr "다른 기기에서 연결"
 
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Join vault"
@@ -4394,6 +4448,10 @@ msgstr "이름 Z-A"
 msgid "Name, address, phone and email"
 msgstr "이름, 주소, 전화 및 이메일"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Need help?"
+msgstr "도움이 필요하신가요?"
+
 #: packages/core/src/app/screens/Settings/sync/SyncOverview.tsx
 msgid "Needs your master password"
 msgstr "마스터 비밀번호 필요"
@@ -4540,6 +4598,10 @@ msgstr "대기 중인 전송이 없습니다. 다른 앱에서 전송을 시작�
 #: packages/core/src/hooks/useVault.tsx
 msgid "No vault is selected."
 msgstr "선택된 볼트가 없습니다."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "No, reject"
+msgstr "아니요, 거부"
 
 #: packages/core/src/app/components/PasswordGenerator.tsx
 #: packages/core/src/app/entry-modes/identity.tsx
@@ -4754,6 +4816,10 @@ msgstr "이전 키입니다. 더 나은 보호를 위해 다시 추가해 주세
 msgid "Older version on the other device? Compare this instead:"
 msgstr "다른 기기에 이전 버전이 있나요? 대신 이것을 비교하세요:"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Older version there?"
+msgstr "그 기기가 이전 버전인가요?"
+
 #: packages/core/src/app/screens/Settings/components/AppearanceSection.tsx
 #: packages/core/src/app/screens/Settings/components/BackupTwoFactorSection.tsx
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
@@ -4910,6 +4976,10 @@ msgstr "첨부파일 열기"
 msgid "Open Bramble on that device and enter your master password there."
 msgstr "해당 기기에서 Bramble을 열고 거기서 마스터 비밀번호를 입력하세요."
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Open Bramble on the other computer and choose {path}"
+msgstr "다른 컴퓨터에서 Bramble을 열고 {path}을 선택하세요"
+
 #: packages/core/src/app/screens/VaultSetup/components/DesktopLinkCard.tsx
 #~ msgid "Open Bramble on this computer, go to Settings → Sync → Browsers and choose Connect a browser, then press Link. Both screens will show the same symbols."
 #~ msgstr "이 컴퓨터에서 Bramble을 열고 설정 → 동기화 → 브라우저로 이동하여 브라우저 연결을 선택한 다음 연결을 누릅니다. 그러면 두 화면에 같은 기호가 표시됩니다."
@@ -4933,6 +5003,10 @@ msgstr "다른 기기에서 Bramble을 열고 코드를 스캔하거나 입력�
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Open Bramble on your other devices and enter your master password there."
 msgstr "다른 기기에서 Bramble을 열고 마스터 비밀번호를 입력하십시오."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Open Bramble on your phone and tap {path}"
+msgstr "휴대폰에서 Bramble을 열고 {path}을 탭하세요"
 
 #: packages/core/src/app/screens/Import/components/KdbxUnlock.tsx
 msgid "Open database"
@@ -5030,8 +5104,8 @@ msgid "Or something honest, either works. Reviews are how people find Bramble."
 msgstr "아니면 솔직한 내용도 괜찮습니다. 어느 쪽이든 괜찮습니다. 리뷰는 사람들이 Bramble을 발견하는 방법입니다."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Or type this code on your other device:"
-msgstr "또는 이 코드를 다른 기기에 입력하세요:"
+#~ msgid "Or type this code on your other device:"
+#~ msgstr "또는 이 코드를 다른 기기에 입력하세요:"
 
 #: packages/core/src/app/screens/Settings/components/DataSection.tsx
 msgid "Other vendors"
@@ -5071,7 +5145,7 @@ msgstr "다시 페어링"
 msgid "Pairing again failed and nothing was changed. Unlock and try again."
 msgstr "다시 페어링에 실패했으며 변경된 내용은 없습니다. 잠금을 해제하고 다시 시도하세요."
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Pairing code"
 msgstr "페어링 코드"
@@ -5200,9 +5274,17 @@ msgstr "비밀번호가 일치하지 않습니다"
 #~ msgid "Paste the code from your other device's \"Add a device\" screen"
 #~ msgstr "다른 기기의 '기기 추가' 화면에서 코드를 붙여넣으세요"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Paste the full code instead."
+msgstr "대신 전체 코드를 붙여넣으세요."
+
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 #~ msgid "Paste the pairing code from your other device."
 #~ msgstr "다른 기기의 페어링 코드를 붙여넣으세요"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Paste this code"
+msgstr "이 코드 붙여넣기"
 
 #: packages/core/src/app/entry-modes/custom-fields.tsx
 msgid "Paste your codes"
@@ -5249,9 +5331,14 @@ msgstr "전화"
 msgid "Phone"
 msgstr "전화"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgctxt "kind of device"
+msgid "Phone"
+msgstr "휴대폰"
+
 #: packages/core/src/app/screens/Auth/Auth.tsx
-msgid "Pick a color for your first vault"
-msgstr "첫 번째 보관함 색상 선택"
+#~ msgid "Pick a color for your first vault"
+#~ msgstr "첫 번째 보관함 색상 선택"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Pick a master password to protect your vault."
@@ -5390,8 +5477,8 @@ msgstr "공개 키"
 msgid "Public key"
 msgstr "공개 키"
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 #: packages/core/src/app/screens/Settings/components/BackupFactorDialog.tsx
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "QR code"
 msgstr "QR 코드"
 
@@ -5476,8 +5563,8 @@ msgid "Regular expression"
 msgstr "정규식"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Reject"
-msgstr "거부"
+#~ msgid "Reject"
+#~ msgstr "거부"
 
 #: packages/core/src/app/ErrorBoundary.tsx
 msgid "Reload"
@@ -5727,8 +5814,7 @@ msgstr "항목 복원"
 #~ msgid "Restore from backup"
 #~ msgstr "백업에서 복원"
 
-#: packages/core/src/app/screens/Auth/Auth.tsx
-#: packages/core/src/app/screens/VaultSetup/components/ModeTabs.tsx
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Restore or import"
 msgstr "복원 또는 가져오기"
@@ -6004,6 +6090,10 @@ msgstr "대신 QR 코드 스캔"
 msgid "Scan the QR on a site's 2FA page, or paste an otpauth:// URI or setup key."
 msgstr "사이트의 2FA 페이지에서 QR을 스캔하거나 otpauth:// URI 또는 설정 키를 붙여넣으세요."
 
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Scan this code"
+msgstr "이 코드 스캔"
+
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #~ msgid "Scan this on your other device, or copy the code below. Keep it private: anyone who sees it while this window is open could try to join. You'll confirm a matching number on both devices before anything is sent."
 #~ msgstr "다른 기기에서 이 코드를 스캔하거나 아래 코드를 복사하세요. 비밀로 유지하세요. 이 창이 열려 있는 동안 코드를 본 사람은 누구나 참여를 시도할 수 있습니다. 전송 전에 두 기기에서 일치하는 번호를 확인하게 됩니다."
@@ -6013,16 +6103,16 @@ msgstr "사이트의 2FA 페이지에서 QR을 스캔하거나 otpauth:// URI �
 #~ msgstr "다른 기기에서 이 코드를 스캔하거나 아래 코드를 복사하십시오. 비공개로 유지하십시오. 이 창이 열려 있는 동안 이 코드를 보는 사람은 누구나 참여를 시도할 수 있습니다. 보관함이 전송되기 전에 두 기기에서 일치하는 기호를 확인하게 됩니다."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Scan this on your other device, or copy the code below. Keep it private."
-msgstr "다른 기기에서 이 QR 코드를 스캔하거나 아래 코드를 복사하세요. 다른 사람에게 공개하지 마세요."
+#~ msgid "Scan this on your other device, or copy the code below. Keep it private."
+#~ msgstr "다른 기기에서 이 QR 코드를 스캔하거나 아래 코드를 복사하세요. 다른 사람에게 공개하지 마세요."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 #~ msgid "Scan this on your other device, or type the code below. Keep it private: anyone who sees it while this window is open could try to join. You'll confirm matching symbols on both devices before your vault is sent."
 #~ msgstr "다른 기기에서 이 QR 코드를 스캔하거나 아래 코드를 입력하세요. 비공개로 유지하세요. 이 창이 열려 있는 동안 코드를 보는 사람은 누구든지 참여를 시도할 수 있습니다. 보관함이 전송되기 전에 양쪽 기기에서 일치하는 기호를 확인하게 됩니다."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Scan this on your other device, or type the code below. Keep it private."
-msgstr "다른 기기에서 이 QR 코드를 스캔하거나 아래 코드를 입력하세요. 다른 사람에게 공개하지 마세요."
+#~ msgid "Scan this on your other device, or type the code below. Keep it private."
+#~ msgstr "다른 기기에서 이 QR 코드를 스캔하거나 아래 코드를 입력하세요. 다른 사람에게 공개하지 마세요."
 
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Scanning…"
@@ -6281,8 +6371,8 @@ msgid "Set up your {0} vault, then come back to import."
 msgstr "{0} 보관함을 설정한 다음 가져오려면 다시 돌아오세요."
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
-msgid "Set up your vault"
-msgstr "보관함 설정"
+#~ msgid "Set up your vault"
+#~ msgstr "보관함 설정"
 
 #: packages/core/src/app/layouts/AppLayout.tsx
 msgid "Settings"
@@ -6292,11 +6382,11 @@ msgstr "설정"
 msgid "Settings sections"
 msgstr "설정 섹션"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 msgid "Share"
 msgstr "공유"
 
-#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
 msgid "Short code"
 msgstr "짧은 코드"
 
@@ -6360,8 +6450,8 @@ msgid "Show everything tagged {tag}"
 msgstr "{tag} 태그가 지정된 모든 항목 표시"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Show full code (for older versions)"
-msgstr "전체 코드 표시(이전 버전용)"
+#~ msgid "Show full code (for older versions)"
+#~ msgstr "전체 코드 표시(이전 버전용)"
 
 #: packages/core/src/app/screens/VaultHome/VaultSearchBar.tsx
 msgid "Show items with attachments"
@@ -6540,6 +6630,10 @@ msgstr "로그인 시 시작"
 msgid "Start Bramble at login"
 msgstr "로그인 시 Bramble 시작"
 
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
+msgid "Starts empty"
+msgstr "빈 상태로 시작"
+
 #: packages/core/src/app/entry-modes/login.tsx
 msgid "Starts with"
 msgstr "다음으로 시작"
@@ -6717,6 +6811,10 @@ msgstr "사용할 기호"
 msgid "Sync"
 msgstr "동기화"
 
+#: packages/core/src/app/screens/VaultSetup/components/SetupChoices.tsx
+msgid "Sync a vault from your other device"
+msgstr "다른 기기의 보관함 동기화"
+
 #: packages/core/src/app/screens/Settings/components/MailboxSection.tsx
 #~ msgid "Sync even when your devices are never online at the same time. The server only holds encrypted changes, and deletes them once every device has them."
 #~ msgstr "기기가 동시에 온라인 상태가 아니더라도 동기화됩니다. 서버는 암호화된 변경 사항만 보관하며, 모든 기기가 수신하면 삭제합니다."
@@ -6834,6 +6932,18 @@ msgstr "먼저 백업을 만드세요."
 #: packages/core/src/app/hooks/useSecurityKeyPin.tsx
 msgid "Take your key away or unplug it, then try again."
 msgstr "키를 떼거나 분리한 다음 다시 시도하세요."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Tap {enterInstead} and paste the full code."
+msgstr "{enterInstead}을 탭하고 전체 코드를 붙여넣으세요."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Tap {enterInstead} and type:"
+msgstr "{enterInstead}을 탭하고 입력하세요:"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Tap the vault's name at the top."
+msgstr "상단의 보관함 이름을 탭하세요."
 
 #: packages/core/src/app/routes/PasskeyVerifyRoute.tsx
 msgid "Tap to confirm"
@@ -7262,8 +7372,8 @@ msgid "They match"
 msgstr "일치함"
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "They match, approve"
-msgstr "일치함, 승인"
+#~ msgid "They match, approve"
+#~ msgstr "일치함, 승인"
 
 #: packages/core/src/app/bulk-actions/accept-risk.tsx
 msgid "They no longer count as at risk."
@@ -7764,8 +7874,12 @@ msgid "Too many tries. Wait a minute and try again."
 msgstr "시도 횟수가 너무 많습니다. 잠시 후 다시 시도해 주십시오."
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
-msgid "Too many wrong tries. Scan the QR code, or generate a new code."
-msgstr "잘못된 시도 횟수가 너무 많습니다. QR 코드를 스캔하거나 새 코드를 생성하세요."
+#~ msgid "Too many wrong tries. Scan the QR code, or generate a new code."
+#~ msgstr "잘못된 시도 횟수가 너무 많습니다. QR 코드를 스캔하거나 새 코드를 생성하세요."
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Too many wrong tries. The code below has changed."
+msgstr "잘못된 시도가 너무 많습니다. 아래 코드가 변경되었습니다."
 
 #: packages/core/src/app/screens/VaultHome/VaultHome.tsx
 #~ msgid "Total Items"
@@ -7919,6 +8033,10 @@ msgstr "대신 해당 코드 입력"
 #: packages/core/src/app/screens/VaultSetup/components/JoinCard.tsx
 msgid "Type the 16-digit code, or paste the full code"
 msgstr "16자리 코드를 입력하거나 전체 코드를 붙여넣으세요"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Type this code"
+msgstr "이 코드 입력"
 
 #: packages/core/src/app/components/sas-emoji-names.tsx
 msgid "Umbrella"
@@ -8607,6 +8725,10 @@ msgstr "잘못된 PIN입니다."
 #: packages/core/src/app/entry-modes/card.tsx
 msgid "Year (YY)"
 msgstr "연도(YY)"
+
+#: packages/core/src/app/screens/Settings/components/AddDevice.tsx
+msgid "Yes, approve"
+msgstr "예, 승인"
 
 #: packages/core/src/app/screens/Settings/components/DesktopLinkSection.tsx
 msgid "You already share this vault"

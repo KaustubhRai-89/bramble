@@ -116,13 +116,14 @@ function Root() {
 		});
 	}, []);
 
-	// Android hardware / gesture back (github #15): close an open setup/import/restore overlay, else
-	// let the app step its (memory-history) router via tryAppBack, else background the app (Android's
-	// back-at-root norm). iOS has no hardware back, so backButton never fires there.
+	// Android hardware / gesture back (github #15): let what is on screen step back via tryAppBack
+	// (the app's memory-history router, or setup from a form to its choices), else close an open
+	// setup/import overlay, else background the app (Android's back-at-root norm). iOS has no hardware back, so backButton never fires there.
 	useEffect(() => {
 		const sub = CapacitorApp.addListener("backButton", () => {
+			if (tryAppBack()) return;
 			if (viewRef.current !== "app") setView("app");
-			else if (!tryAppBack()) void CapacitorApp.minimizeApp();
+			else void CapacitorApp.minimizeApp();
 		});
 		return () => {
 			void sub.then((h) => h.remove());

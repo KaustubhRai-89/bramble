@@ -27,11 +27,11 @@ test("an export's vaults each become a vault in the desktop app, files included"
 	const listed = await desk<string>(`
 		await front();
 		await click(/^Lock (vault|all vaults)$/);
-		const create = /^Create (another|new) vault$/;
-		await waitFor(() => find(create) || find(/choose a different vault$/i));
-		if (!find(create)) await click(/choose a different vault$/i);
-		await click(create);
-		await click(/^Restore or import$/);
+		const add = /^Add a vault$/;
+		await waitFor(() => find(add) || find(/choose a different vault$/i));
+		if (!find(add)) await click(/choose a different vault$/i);
+		await click(add);
+		await click(/^Restore or import/);
 		const card = await waitFor(() =>
 			[...document.querySelectorAll("label")].find((l) => l.querySelector("p")?.textContent === "Proton Pass"),
 		).catch(missing("Proton Pass"));

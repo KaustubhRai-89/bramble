@@ -530,7 +530,7 @@ describe("a short code", () => {
 		shortCode?: unknown;
 		onShortCodeWrongTry: (triesLeft: number) => void;
 		onShortCodeWithdrawn: () => void;
-		onShortCodeEnded: () => void;
+		onShortCodeEnded: (claimed: boolean) => void;
 	};
 	const opts = () => h.enrollOpts as unknown as ShortCodeOpts;
 
@@ -556,11 +556,11 @@ describe("a short code", () => {
 		await mod.startEnrollInvite({ ...base, shortCode });
 		opts().onShortCodeWrongTry(3);
 		opts().onShortCodeWithdrawn();
-		opts().onShortCodeEnded();
+		opts().onShortCodeEnded(true);
 		expect(events).toEqual([
 			{ kind: "short-code-wrong-try", triesLeft: 3 },
 			{ kind: "short-code-withdrawn" },
-			{ kind: "short-code-ended" },
+			{ kind: "short-code-ended", claimed: true },
 		]);
 	});
 

@@ -1200,7 +1200,7 @@ export async function handleHostMessage(type: string, payload: unknown): Promise
 					onShortCodeWrongTry: (triesLeft) =>
 						broadcastSyncEvent({ kind: "short-code-wrong-try", triesLeft }),
 					onShortCodeWithdrawn: () => broadcastSyncEvent({ kind: "short-code-withdrawn" }),
-					onShortCodeEnded: () => broadcastSyncEvent({ kind: "short-code-ended" }),
+					onShortCodeEnded: (claimed) => broadcastSyncEvent({ kind: "short-code-ended", claimed }),
 					onJoined: (result) => broadcastSyncEvent({ kind: "joined", ...result }),
 					onJoinError: (msg) => broadcastSyncEvent({ kind: "join-error", message: msg }),
 					// Add to the roster in the host (reliable), before the vault goes, AND notify the popup

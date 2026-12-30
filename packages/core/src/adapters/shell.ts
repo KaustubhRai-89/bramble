@@ -61,8 +61,8 @@ export interface PopOutHandoff {
 
 /** Full-tab screens the options page can boot into, via `?screen=`. Default (omitted) is the vault
  * setup flow. "import-backup" is the import flow for a .bramble alone, which merges into the open
- * vault; "restore" opens setup on its "Restore or import" tab, and "join" on its join tab. */
-export type OptionsScreen = "import" | "import-backup" | "restore" | "join";
+ * vault. */
+export type OptionsScreen = "import" | "import-backup";
 
 /** Who saves passwords in this browser. "locked": a policy or another extension holds the setting. */
 export type DefaultPasswordManager = "bramble" | "browser" | "locked";
@@ -567,4 +567,6 @@ export interface SyncEvent {
 	/** For kind "short-code-wrong-try": wrong short codes left before it stops working
 	 * ("short-code-withdrawn"). "short-code-ended": it stopped working for another reason. */
 	triesLeft?: number;
+	/** For kind "short-code-ended": a device used it, so that device is about to join. */
+	claimed?: boolean;
 }
