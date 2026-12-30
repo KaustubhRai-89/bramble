@@ -4592,8 +4592,8 @@ msgid "Phone"
 msgstr "تلفن"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-#~ msgid "Pick a color for your first vault"
-#~ msgstr "برای اولین گاوصندوق خود یک رنگ انتخاب کنید"
+msgid "Pick a color for your first vault"
+msgstr "برای اولین گاوصندوق خود یک رنگ انتخاب کنید"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Pick a master password to protect your vault."

@@ -5337,8 +5337,8 @@ msgid "Phone"
 msgstr "휴대폰"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-#~ msgid "Pick a color for your first vault"
-#~ msgstr "첫 번째 보관함 색상 선택"
+msgid "Pick a color for your first vault"
+msgstr "첫 번째 보관함 색상 선택"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Pick a master password to protect your vault."

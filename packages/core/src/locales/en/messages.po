@@ -5630,8 +5630,8 @@ msgid "Phone"
 msgstr "Phone"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-#~ msgid "Pick a color for your first vault"
-#~ msgstr "Pick a color for your first vault"
+msgid "Pick a color for your first vault"
+msgstr "Pick a color for your first vault"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Pick a master password to protect your vault."

@@ -10,7 +10,6 @@ import { setAppBackHandler } from "../../android-back";
 import { BrambleGlyph } from "../../components/BrambleGlyph";
 import { SasDisplay } from "../../components/SasDisplay";
 import { KeyHint, KeyHints } from "../../components/ui/kbd";
-import { showTint } from "../../tint";
 import type { NewVaultImport } from "../Import/ImportShell";
 import { DesktopLinkBanner } from "./components/DesktopLinkBanner";
 import { DesktopLinkCard } from "./components/DesktopLinkCard";
@@ -53,8 +52,8 @@ interface VaultSetupProps {
 	onDesktopLinked?: () => void;
 	/** Compact presentation for the single-window mobile host. */
 	mobile?: boolean;
-	/** Adding a parallel vault (vaults already exist): its form asks for a name too. The screens are
-	 * otherwise the first vault's. See docs/multiple-vaults.md. */
+	/** Adding a parallel vault (vaults already exist): its form asks for a name and a colour too. The
+	 * screens are otherwise the first vault's. See docs/multiple-vaults.md. */
 	adding?: boolean;
 	/** How many vaults there are, when adding one: the footer counts them. */
 	vaultCount?: number;
@@ -102,7 +101,7 @@ export function VaultSetup({
 		setBusy(true);
 		try {
 			// The vault list can arrive after the form, so the starting colour is read at the end.
-			await onCreate(masterPassword, label, color ?? newColor);
+			await onCreate(masterPassword, label, adding ? (color ?? newColor) : undefined);
 		} catch (e) {
 			setSubmitError(cryptoError(e));
 		} finally {
@@ -114,7 +113,6 @@ export function VaultSetup({
 		if (next === mode || importing) return;
 		setSubmitError(null);
 		form.reset({ masterPassword: "", confirmPassword: "", label: "", color: undefined });
-		if (!adding) showTint(undefined);
 		onModeChange(next);
 	};
 	const back = () => handleModeChange("choose");
@@ -250,10 +248,7 @@ export function VaultSetup({
 										submitError={submitError}
 										onSubmit={handleCreate}
 										showName={adding}
-										showColor
 										defaultColor={newColor}
-										// The first vault's screen takes its colour as it's picked.
-										onColor={adding ? undefined : showTint}
 									/>
 								)}
 							</div>

@@ -8,7 +8,7 @@ export interface VaultSetupFormValues {
 	confirmPassword: string;
 	/** Optional vault name (shown when adding a parallel vault); blank renders as "Vault N". */
 	label: string;
-	/** Unset until one is picked. */
+	/** The colour a vault being added is created in; the first vault's is picked on the welcome screen. */
 	color?: VaultColor;
 }
 

@@ -470,3 +470,22 @@ describe("Auth with Unlock on open", () => {
 		expect(h.unlockWithWebauthnKey).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe("the welcome screen", () => {
+	it("offers a colour for the first vault, draws the screen in it and keeps it for that vault", async () => {
+		vault.state = { hasVault: false };
+		await mount(null);
+		expect(screen.getByText("Pick a color for your first vault")).toBeTruthy();
+		expect(screen.getByRole("radio", { name: "Default" }).getAttribute("aria-checked")).toBe(
+			"true",
+		);
+		fireEvent.click(screen.getByRole("radio", { name: "Teal" }));
+		expect(document.documentElement.dataset.tint).toBe("teal");
+
+		cleanup();
+		await mount(null);
+		expect(screen.getByRole("radio", { name: "Teal" }).getAttribute("aria-checked")).toBe("true");
+		fireEvent.click(screen.getByRole("radio", { name: "Default" }));
+		expect(localStorage.getItem("vault-first-color")).toBeNull();
+	});
+});

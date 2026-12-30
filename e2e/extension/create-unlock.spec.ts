@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
 	backgroundWorker,
@@ -31,6 +32,37 @@ test("create a vault, then lock and unlock it", async ({ context, extensionId })
 	// The real password unlocks, and the header names the (only) vault.
 	await unlock(popup);
 	await expect(popup.getByTestId("active-vault-label")).toHaveText("Vault 1");
+});
+
+// The colour is picked before there is a vault, in another page than the one that creates it.
+test("the first vault takes the color picked on the welcome screen", async ({
+	context,
+	extensionId,
+}) => {
+	const tint = (page: Page) => page.evaluate(() => document.documentElement.dataset.tint);
+	const welcome = await context.newPage();
+	await openPopup(welcome, extensionId);
+	await expect(welcome.getByRole("heading", { name: /^Welcome to/ })).toBeVisible();
+	await welcome.getByRole("radio", { name: "Teal" }).click();
+	await expect.poll(() => tint(welcome)).toBe("teal");
+
+	const opened = context.waitForEvent("page");
+	await welcome.getByRole("button", { name: "Add a vault", exact: true }).click();
+	const setup = await opened;
+	await expect(setup.getByRole("button", { name: /^Create a new vault/ })).toBeVisible();
+	await expect.poll(() => tint(setup)).toBe("teal");
+	await createVault(setup, extensionId);
+
+	const popup = await context.newPage();
+	await openPopup(popup, extensionId);
+	await expectUnlocked(popup);
+	await expect.poll(() => tint(popup)).toBe("teal");
+	// The vault's own now, not what was left over from the welcome screen.
+	await expect
+		.poll(() => popup.evaluate(() => localStorage.getItem("vault-first-color")))
+		.toBeNull();
+	await lock(popup);
+	await expect.poll(() => tint(popup)).toBe("teal");
 });
 
 // The whole vault is rewritten from memory on every change, and a reopened popup has nothing in

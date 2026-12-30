@@ -698,7 +698,12 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 		try {
 			// One vault takes the name typed for it, else the export's; several keep the export's.
 			const first = plan.length === 1 ? label.trim() || plan[0]?.name : plan[0]?.name;
-			await newVaults.start(plan, masterPassword, first ?? "", color ?? into.newColor);
+			await newVaults.start(
+				plan,
+				masterPassword,
+				first ?? "",
+				into.adding ? (color ?? into.newColor) : undefined,
+			);
 		} catch (e) {
 			setCreateError(cryptoError(e));
 			setBusy(false);
@@ -851,7 +856,6 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 								submitError={createError}
 								onSubmit={createAndImport}
 								showName={into.adding && plan.length === 1}
-								showColor={plan.length === 1}
 								defaultColor={into.newColor}
 								disabled={plan.length === 0}
 							/>

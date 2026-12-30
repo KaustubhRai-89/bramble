@@ -40,7 +40,7 @@ export function onOrigin(url: string, origin: string): boolean {
 export const STRONG_PW = "Zx9-mQ2-vLp7-wK4-tR8";
 
 /**
- * Create the first vault through the full-tab options setup flow (which the popup's "Create your
+ * Create the first vault through the full-tab options setup flow (which the popup's "Add a
  * vault" opens). Leaves the vault created and unlocked. Pass through the recovery-code screen.
  */
 /** Where the browser's visibility check looks at Bramble's page UI: the picker frame's document, or

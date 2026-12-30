@@ -5614,8 +5614,8 @@ msgid "Phone"
 msgstr "Téléphone"
 
 #: packages/core/src/app/screens/Auth/Auth.tsx
-#~ msgid "Pick a color for your first vault"
-#~ msgstr "Choisir une couleur pour votre premier coffre"
+msgid "Pick a color for your first vault"
+msgstr "Choisir une couleur pour votre premier coffre"
 
 #: packages/core/src/app/screens/VaultSetup/components/SetupHeader.tsx
 msgid "Pick a master password to protect your vault."

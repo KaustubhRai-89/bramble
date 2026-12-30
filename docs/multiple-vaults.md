@@ -425,8 +425,9 @@ carry no identity (no in-blob id), so the user's explicit action is the matching
 three rows (`SetupChoices.tsx`): **Create a new vault**, **Join a device**, **Restore or import**.
 Each opens its form, with Back to the rows; Cancel, Escape and Android's back leave from there. Add a
 device can then name one path that is right whatever the other device is and holds. The first
-vault's color is picked on the create form, no longer on the welcome screen. What follows describes
-the tabs these replaced; the panels and callbacks behind them are the same.
+vault's color is still picked on the welcome screen, above Add a vault, and its create form doesn't
+ask again. What follows describes the tabs these replaced; the panels and callbacks behind them are
+the same.
 
 `VaultSetup` (driven by `OptionsApp.SetupShell`) is a single tabbed flow used for BOTH first-run
 (0 vaults) and add-a-vault (1+). The tabs are the same in both views - **Create new vault /

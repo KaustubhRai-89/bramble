@@ -77,19 +77,10 @@ it("adds a vault in the colour picked", async () => {
 	await waitFor(() => expect(onCreate).toHaveBeenCalledWith(STRONG, "", "honey"));
 });
 
-it("asks the first vault's colour but no name, and draws the screen in it", async () => {
+it("asks no name or colour of the first vault, whose colour the welcome screen picked", async () => {
 	const { onCreate } = mount();
+	expect(screen.queryByRole("radiogroup")).toBeNull();
 	expect(screen.queryByLabelText(/Vault name/)).toBeNull();
-	expect(screen.getByRole("radio", { name: "Default" }).getAttribute("aria-checked")).toBe("true");
-	fireEvent.click(screen.getByRole("radio", { name: "Teal" }));
-	expect(document.documentElement.dataset.tint).toBe("teal");
-	fillPasswords();
-	fireEvent.click(screen.getByRole("button", { name: "Create vault" }));
-	await waitFor(() => expect(onCreate).toHaveBeenCalledWith(STRONG, "", "teal"));
-});
-
-it("creates the first vault in Bramble's own colour when none is picked", async () => {
-	const { onCreate } = mount();
 	fillPasswords();
 	fireEvent.click(screen.getByRole("button", { name: "Create vault" }));
 	await waitFor(() => expect(onCreate).toHaveBeenCalledWith(STRONG, "", undefined));
@@ -113,14 +104,13 @@ it.each([false, true])("offers the same three ways in, vaults or none (adding: %
 });
 
 it("forgets what was typed and picked when going back to the choices", () => {
-	mount();
-	fireEvent.click(screen.getByRole("radio", { name: "Teal" }));
+	mount({ adding: true, newColor: "leaf" });
+	fireEvent.click(screen.getByRole("radio", { name: "Honey" }));
 	fillPasswords();
 	fireEvent.click(screen.getByRole("button", { name: "Back" }));
-	expect(document.documentElement.dataset.tint).toBeUndefined();
 	fireEvent.click(screen.getByRole("button", { name: /^Create a new vault/ }));
 	expect((screen.getByLabelText("Master password") as HTMLInputElement).value).toBe("");
-	expect(screen.getByRole("radio", { name: "Default" }).getAttribute("aria-checked")).toBe("true");
+	expect(screen.getByRole("radio", { name: "Leaf" }).getAttribute("aria-checked")).toBe("true");
 });
 
 it("steps back with Escape: a form to the choices, the choices out, but not under a dialog", () => {
