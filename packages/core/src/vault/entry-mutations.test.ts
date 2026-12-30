@@ -2045,11 +2045,23 @@ describe("createEntryMutations: two windows on one vault", () => {
 	it("needs no merge or reload when nothing else wrote", async () => {
 		const { first, one } = await opened();
 		const decrypt = vi.spyOn(first.crypto, "decryptWithVek");
+		const open = vi.spyOn(first.crypto, "decryptEntries");
 		const added = await first.mutations.add(one, login("One"));
 		const again = await first.mutations.add(added, login("Two"));
 		await first.mutations.remove(again, again.entries[0]?.id as string);
 		expect(first.reloads()).toBe(0);
-		expect(decrypt).not.toHaveBeenCalled();
+		// Once a save, for the key check: a merge opens the versions it finds too.
+		expect(decrypt).toHaveBeenCalledTimes(2);
+		expect(open).not.toHaveBeenCalled();
+	});
+
+	it("writes nothing under a key that doesn't open the file, though the disk hasn't moved", async () => {
+		const { first, one, disk } = await opened();
+		const added = await first.mutations.add(one, login("One"));
+		const before = disk.bytes;
+		vi.spyOn(first.crypto, "decryptWithVek").mockRejectedValue(new Error("wrong key"));
+		await expect(first.mutations.add(added, login("Two"))).rejects.toThrow("Refusing to write");
+		expect(disk.bytes).toBe(before);
 	});
 
 	it("carries what it wrote as what the disk holds", async () => {

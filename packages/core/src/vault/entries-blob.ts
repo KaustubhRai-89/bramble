@@ -22,23 +22,16 @@ export interface EntriesBlobDeps {
 	storage: Pick<StorageAdapter, "writeVaultBlob">;
 	/** The current decoded vault blob (for the slot list + outer ciphertext). */
 	readDecodedBlob: () => Promise<{ blob: VaultBlob }>;
-	/**
-	 * Before overwriting a non-empty entries blob, confirm the loaded VEK can decrypt the one
-	 * already on disk — i.e. that this key belongs to the file we're about to write.
-	 *
-	 * Off by default because it costs a decrypt per write and is pointless where the key can't be
-	 * the wrong one. Mobile's sync store passes it: there is ONE process-global VEK there, so a
-	 * writer can hold a key that no slot in the target file wraps. Writing anyway leaves slots and
-	 * entries under different keys, which no password or recovery code can open (issue #27).
-	 */
-	verifyVekBeforeWrite?: boolean;
 }
 
 export interface EntriesBlobStore {
 	/** Decrypt the on-disk entries payload (empty for a fresh vault). */
 	readEntriesPayload(): Promise<EntriesPayload>;
 	/** Encrypt + write an entries payload under the VEK, preserving the slot list.
-	 * Does not touch the autofill index or any in-memory state. */
+	 * Does not touch the autofill index or any in-memory state. Rejects, writing nothing, when the
+	 * loaded VEK can't open the entries already on disk: a file whose slots and entries are under
+	 * different keys opens with no password or recovery code (issue #27). That costs a decrypt per
+	 * write, about 20 ms at 2,000 logins. */
 	writeEntriesBlob(
 		payload: EntriesPayload,
 		/** Handed the entries ciphertext once it is on disk. */
@@ -50,7 +43,6 @@ export function createEntriesBlobStore({
 	crypto,
 	storage,
 	readDecodedBlob,
-	verifyVekBeforeWrite = false,
 }: EntriesBlobDeps): EntriesBlobStore {
 	return {
 		async readEntriesPayload() {
@@ -68,7 +60,7 @@ export function createEntriesBlobStore({
 		// they belonged together.
 		async writeEntriesBlob(payload, onWritten) {
 			const { blob } = await readDecodedBlob();
-			if (verifyVekBeforeWrite && blob.entriesCiphertext.length > 0) {
+			if (blob.entriesCiphertext.length > 0) {
 				try {
 					await crypto.decryptWithVek(
 						bytesToBase64(blob.entriesIv),
@@ -76,8 +68,8 @@ export function createEntriesBlobStore({
 					);
 				} catch {
 					// The loaded key can't open what's already there, so it isn't this vault's key.
-					// Abort before writing: a bad write here is unrecoverable, and refusing costs at
-					// most one dropped merge (the peer rebroadcasts).
+					// Abort before writing: a bad write here is unrecoverable, and refusing costs one
+					// dropped write (a save says so, and a peer sends its merge again).
 					throw new Error(
 						"Refusing to write: the loaded key doesn't match this vault's existing entries.",
 					);

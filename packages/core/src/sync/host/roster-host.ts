@@ -197,9 +197,6 @@ export function createRosterHost(deps: RosterHostDeps) {
 				await checkSlotMark(slotMarks, vaultId, blob);
 				return { blob };
 			},
-			// The backstop behind the pinning above, for an app that holds one key for whichever vault
-			// is open.
-			verifyVekBeforeWrite: true,
 		});
 	}
 

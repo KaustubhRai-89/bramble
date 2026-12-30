@@ -10,7 +10,7 @@ import { createEntriesBlobStore } from "./entries-blob";
 // VEK serves every vault, that could leave a file whose slots wrap key A holding entries sealed
 // under key B — unopenable by the master password AND the recovery code, since both wrap A.
 
-function harness(opts: { existing: Uint8Array; verify?: boolean; canDecrypt?: boolean }) {
+function harness(opts: { existing: Uint8Array; canDecrypt?: boolean }) {
 	const calls: string[] = [];
 	const blob = testVaultBlob(opts.existing);
 	const crypto = {
@@ -36,7 +36,6 @@ function harness(opts: { existing: Uint8Array; verify?: boolean; canDecrypt?: bo
 			calls.push("read");
 			return { blob };
 		},
-		verifyVekBeforeWrite: opts.verify,
 	});
 	return { store, crypto, storage, calls };
 }
@@ -49,15 +48,14 @@ describe("writeEntriesBlob ordering", () => {
 
 		await store.writeEntriesBlob(emptyEntriesPayload());
 
-		expect(calls).toEqual(["read", "encrypt", "write"]);
+		expect(calls).toEqual(["read", "decrypt", "encrypt", "write"]);
 	});
 });
 
-describe("verifyVekBeforeWrite", () => {
+describe("the key check before a write", () => {
 	it("aborts without writing when the loaded key can't open the existing entries", async () => {
 		const { store, crypto, storage } = harness({
 			existing: fill(8, 0x01),
-			verify: true,
 			canDecrypt: false,
 		});
 
@@ -71,7 +69,7 @@ describe("verifyVekBeforeWrite", () => {
 	});
 
 	it("verifies before sealing, then writes when the key matches", async () => {
-		const { store, calls } = harness({ existing: fill(8, 0x01), verify: true });
+		const { store, calls } = harness({ existing: fill(8, 0x01) });
 
 		await store.writeEntriesBlob(emptyEntriesPayload());
 
@@ -80,16 +78,7 @@ describe("verifyVekBeforeWrite", () => {
 
 	it("skips the check on a fresh vault, which has no ciphertext to verify against", async () => {
 		// A first write has nothing to prove the key against; step 1's id pinning covers this case.
-		const { store, crypto, storage } = harness({ existing: new Uint8Array(0), verify: true });
-
-		await store.writeEntriesBlob(emptyEntriesPayload());
-
-		expect(crypto.decryptWithVek).not.toHaveBeenCalled();
-		expect(storage.writeVaultBlob).toHaveBeenCalledTimes(1);
-	});
-
-	it("stays off by default, so writers with no key ambiguity pay nothing", async () => {
-		const { store, crypto, storage } = harness({ existing: fill(8, 0x01), canDecrypt: false });
+		const { store, crypto, storage } = harness({ existing: new Uint8Array(0) });
 
 		await store.writeEntriesBlob(emptyEntriesPayload());
 

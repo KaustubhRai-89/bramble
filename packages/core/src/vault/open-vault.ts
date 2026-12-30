@@ -143,7 +143,6 @@ export async function openEntries(
 					crypto,
 					storage,
 					readDecodedBlob,
-					verifyVekBeforeWrite: true,
 				});
 				// Into what's on disk now, under the vault write lock: another context may have
 				// saved while this combined, and none can save between this read and the write.
@@ -206,7 +205,6 @@ export async function openEntries(
 					crypto,
 					storage,
 					readDecodedBlob,
-					verifyVekBeforeWrite: true,
 				}),
 				vaultId: targetId,
 			},

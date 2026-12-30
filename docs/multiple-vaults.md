@@ -947,8 +947,8 @@ empty vault, and generally any two views on different vaults fighting over the o
 
 > The claim that "a non-empty vault self-guards because it decrypts before it re-encrypts"
 > used to be wrong. `writeEntriesBlob` sealed the payload *first* and only then read the blob
-> for its slot list, never decrypting what was already there. It is true now, but only where
-> `verifyVekBeforeWrite` is set (mobile's sync store) — see [Mobile hardening](#mobile-hardening-issue-27).
+> for its slot list, never decrypting what was already there. It is true now, for every
+> writer: see [Mobile hardening](#mobile-hardening-issue-27).
 
 A create-time self-verify guard (build, then confirm both slots decrypt the entries, else
 rebuild) was written and then **reverted**: per-vault VEK removes the race structurally,
@@ -1188,9 +1188,9 @@ decrypt, which is what *exposes* damage planted earlier.
   persisted.
 - `activeVaultId()` no longer guesses `vaults[0]` when several vaults exist and none is
   recorded active; the single-vault fallback stays for pre-`setActiveVault` installs.
-- `writeEntriesBlob` reads, verifies, seals, writes — in that order. With
-  `verifyVekBeforeWrite` (mobile's sync store) it refuses to overwrite a non-empty blob the
-  loaded key cannot open. Refusing costs one dropped merge; writing costs the vault.
+- `writeEntriesBlob` reads, verifies, seals, writes — in that order. It refuses to overwrite a
+  non-empty blob the loaded key cannot open, whoever is writing: a save, a merge, the sync host.
+  Refusing costs one dropped write; writing costs the vault.
 - Inviting requires an explicitly captured VEK. There is no ambient fallback on either
   platform.
 - `decryptEntriesOrRecover` un-bricks an already-damaged vault from the pre-write snapshot,
