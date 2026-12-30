@@ -469,7 +469,9 @@ pub fn crypto_open_kdbx(
     let keyfile = keyfile_b64
         .map(|k| decode_b64(&k, "key file"))
         .transpose()?;
-    let dir = crate::files::new_kdbx_dir(&window, vault_id.as_deref())?;
+    let vault = vault_id.as_deref();
+    let was_open = vault.is_some_and(open_vaults::is_open);
+    let dir = crate::files::new_kdbx_dir(&window, vault)?;
     let dir = dir.to_str().ok_or("import folder is not UTF-8")?.to_owned();
     let opened = map(vault_crypto::open_kdbx4(
         file,
@@ -477,6 +479,11 @@ pub fn crypto_open_kdbx(
         keyfile,
         dir.clone(),
     ))?;
+    // Locked while the file was read: the lock deleted what was there before this was written.
+    if was_open && !vault.is_some_and(open_vaults::is_open) {
+        crate::files::sweep(vault);
+        return Err("vault is locked".into());
+    }
     let attachments = opened
         .attachments
         .into_iter()

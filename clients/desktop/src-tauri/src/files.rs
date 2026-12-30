@@ -6,9 +6,9 @@
 //!   blobs/<vaultId>/.staging-<key>    one being sealed or received; never listed as a blob
 //!   blobs/<vaultId>/.landing-<hash>   one downloading from a mailbox, until its hash is checked
 //! and under the app cache dir:
-//!   open/<token>/<name>               a decrypted copy handed to another app; swept on lock
-//!   open/kdbx-<id>/attachment-<n>     a KeePass import's attachments, until sealed; swept too
-//!   open/kdbx-<id>/<name>.kdbx        a KeePass export, until saved where the user chose; swept
+//!   open/<vaultId>/<token>/<name>     a decrypted copy handed to another app; swept on lock
+//!   open/<vaultId>/kdbx-<id>/attachment-<n>  a KeePass import's attachments, until sealed; swept too
+//!   open/<vaultId>/kdbx-<id>/<name>.kdbx     a KeePass export, until saved where the user chose; swept
 //!
 //! An attachment's bytes never cross into the webview to be sealed or opened. A picked file is
 //! sealed from its path here, with the VEK this process holds, and a copy to open is decrypted
@@ -20,7 +20,10 @@
 //! As in storage.rs, `ops` takes its directories as parameters, so the part that can lose or
 //! leak a file is testable without a running app.
 
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    sync::{Mutex, MutexGuard},
+};
 
 use serde::{Deserialize, Serialize};
 use tauri::{
@@ -798,13 +801,38 @@ pub(crate) mod ops {
         copied
     }
 
-    /// Delete a vault's decrypted copies, or with none named every one. There may be none.
-    pub fn sweep_opened(cache: &Path, vault_id: Option<&str>) -> CmdResult<()> {
+    /// Delete a vault's decrypted copies, or with none named every one. There may be none. What
+    /// the system won't delete, as Windows won't a file another app holds open, comes back.
+    pub fn sweep_opened(cache: &Path, vault_id: Option<&str>) -> CmdResult<Vec<PathBuf>> {
         let dir = match vault_id {
             Some(_) => copies_dir(cache, vault_id)?,
             None => cache.join(OPEN_DIR),
         };
-        not_found_ok(fs::remove_dir_all(dir), "sweep opened copies")
+        let mut left = Vec::new();
+        delete_all(&dir, &mut left);
+        Ok(left)
+    }
+
+    /// Delete `path` with all that is in it, going on past what won't go, which is added to `left`.
+    pub fn delete_all(path: &Path, left: &mut Vec<PathBuf>) {
+        let before = left.len();
+        let is_dir = fs::symlink_metadata(path).is_ok_and(|m| m.is_dir());
+        if is_dir {
+            for entry in fs::read_dir(path).into_iter().flatten().flatten() {
+                delete_all(&entry.path(), left);
+            }
+        }
+        if left.len() > before {
+            return;
+        }
+        let deleted = if is_dir {
+            fs::remove_dir(path)
+        } else {
+            fs::remove_file(path)
+        };
+        if not_found_ok(deleted, "").is_err() {
+            left.push(path.to_path_buf());
+        }
     }
 }
 
@@ -951,9 +979,8 @@ pub enum Presented {
 }
 
 /// Decrypt an attachment to a temporary copy, and open it with the OS default app or show it in
-/// its folder. The copy is deleted on lock, at startup and on quit (`files_sweep_opened`,
-/// `sweep_opened_on_quit`): the other app reads the file after this returns, so it cannot be
-/// deleted here.
+/// its folder. The copy is deleted on lock, at startup and on quit (`sweep`): the other app reads
+/// the file after this returns, so it cannot be deleted here.
 #[allow(clippy::too_many_arguments)]
 #[tauri::command(async)]
 pub fn files_open(
@@ -1058,23 +1085,65 @@ pub fn files_export_kdbx(window: tauri::Window, src: String, target: String) -> 
     ops::export_kdbx(&cache, Path::new(&src), &dest)
 }
 
-/// Delete a vault's decrypted copies when it locks. With none named, at startup and when every
-/// vault locks, delete them all and spend every path grant.
+/// Delete every decrypted copy and spend every path grant, for a page that starts: an earlier one's
+/// import may have left some. A lock deletes a vault's without the page (`sweep`).
 #[tauri::command(async)]
-pub fn files_sweep_opened(window: tauri::Window, vault_id: Option<String>) -> CmdResult<()> {
+pub fn files_sweep_opened(window: tauri::Window) -> CmdResult<()> {
     main_only(&window)?;
-    if vault_id.is_none() {
-        crate::path_grants::clear();
-    }
-    ops::sweep_opened(&cache_dir(window.app_handle())?, vault_id.as_deref())
+    crate::path_grants::clear();
+    sweep(None);
+    Ok(())
 }
 
-/// The same sweep on quit, which can come without a lock: the copies would otherwise stay on
-/// disk until the next launch.
-pub fn sweep_opened_on_quit(app: &AppHandle) {
-    if let Err(e) = cache_dir(app).and_then(|cache| ops::sweep_opened(&cache, None)) {
-        log::warn!("opened attachments not deleted on quit: {e}");
+/// Where the decrypted copies are, for a lock, which can come with no window to ask.
+static CACHE: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+/// The copies a sweep couldn't delete, for `sweep_again`.
+static LEFT: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+fn held<T>(of: &'static Mutex<T>) -> MutexGuard<'static, T> {
+    of.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// At launch, before any window: the copies a crash left go now.
+pub fn start(app: &AppHandle) {
+    match cache_dir(app) {
+        Ok(cache) => {
+            *held(&CACHE) = Some(cache);
+            sweep(None);
+        }
+        Err(e) => log::warn!("opened attachments not deleted: {e}"),
     }
+}
+
+/// Delete a vault's decrypted copies, or with none named every one, whether or not another app
+/// still shows one: when it locks, at launch and on quit.
+pub fn sweep(vault_id: Option<&str>) {
+    let Some(cache) = held(&CACHE).clone() else {
+        return;
+    };
+    match ops::sweep_opened(&cache, vault_id) {
+        Ok(left) if left.is_empty() => {}
+        Ok(left) => {
+            log::warn!("{} opened attachments not deleted yet", left.len());
+            held(&LEFT).extend(left);
+        }
+        Err(e) => log::warn!("opened attachments not deleted: {e}"),
+    }
+}
+
+/// Try again to delete what a sweep couldn't, until the app that holds it lets go.
+pub fn sweep_again() {
+    let mut left = held(&LEFT);
+    for path in std::mem::take(&mut *left) {
+        ops::delete_all(&path, &mut left);
+    }
+}
+
+#[cfg(test)]
+pub fn set_cache(cache: Option<&Path>) {
+    *held(&CACHE) = cache.map(Path::to_path_buf);
+    held(&LEFT).clear();
 }
 
 #[tauri::command(async)]
@@ -1512,6 +1581,55 @@ mod tests {
         assert!(theirs.exists());
         ops::sweep_opened(cache.path(), None).unwrap();
         assert!(!theirs.exists() && !setup.exists());
+    }
+
+    // As Windows does with a file another app holds open: here its folder refuses.
+    #[cfg(unix)]
+    #[test]
+    fn a_copy_that_wont_go_leaves_the_others_no_less_deleted_and_goes_later() {
+        use std::os::unix::fs::PermissionsExt;
+        let _g = crate::pairing::test_lock();
+        let cache = tempfile::tempdir().unwrap();
+        super::set_cache(Some(cache.path()));
+        let copies = cache.path().join("open").join(VAULT);
+        let copy_in = |token: &str| {
+            let dir = copies.join(token);
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("scan.pdf"), b"plain").unwrap();
+            dir.join("scan.pdf")
+        };
+        let all: Vec<_> = ["a", "b", "c"].map(copy_in).into();
+        let held = all[1].parent().unwrap();
+        fs::set_permissions(held, fs::Permissions::from_mode(0o500)).unwrap();
+        super::sweep(Some(VAULT));
+        assert_eq!(
+            all.iter().map(|c| c.exists()).collect::<Vec<_>>(),
+            [false, true, false]
+        );
+
+        // The vault is open again, with a copy of its own.
+        let since = copy_in("d");
+        super::sweep_again();
+        assert!(all[1].exists());
+        fs::set_permissions(held, fs::Permissions::from_mode(0o700)).unwrap();
+        super::sweep_again();
+        assert!(!all[1].exists() && since.exists());
+        super::set_cache(None);
+    }
+
+    // A link among the copies goes, and what it points at stays.
+    #[cfg(unix)]
+    #[test]
+    fn a_sweep_never_follows_a_link_out_of_the_copies() {
+        let cache = tempfile::tempdir().unwrap();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let kept = elsewhere.path().join("mine.txt");
+        fs::write(&kept, b"mine").unwrap();
+        let copies = cache.path().join("open").join(VAULT);
+        fs::create_dir_all(&copies).unwrap();
+        std::os::unix::fs::symlink(elsewhere.path(), copies.join("link")).unwrap();
+        assert!(ops::sweep_opened(cache.path(), Some(VAULT)).unwrap().is_empty());
+        assert!(!copies.exists() && kept.exists());
     }
 
     // One vault's key must never open another's attachment, whatever the window asks for.

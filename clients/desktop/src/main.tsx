@@ -17,7 +17,7 @@ import { desktopBackupSlotKeys } from "./adapters/backup-slot-keys";
 import { desktopBiometric } from "./adapters/biometric";
 import { desktopClipboard } from "./adapters/clipboard";
 import { desktopCrypto } from "./adapters/crypto";
-import { desktopFiles, startOpenedCopySweeps } from "./adapters/files";
+import { desktopFiles, sweepOpenedCopies } from "./adapters/files";
 import { desktopHttp } from "./adapters/http";
 import { desktopPairing } from "./adapters/pairing";
 import { installSecurityKeys } from "./adapters/security-key";
@@ -44,9 +44,7 @@ import { ignoreStrayDrops, installWindowShortcuts, syncTrayTheme } from "./windo
 // The e2e harness's bridge: dev server only, opt-in. See scripts/vite-e2e-bridge.mjs.
 if (import.meta.env.DEV && import.meta.env.VITE_E2E_BRIDGE === "1") void import("./e2e-bridge");
 
-// Decrypted attachment copies (opened in another app) are deleted at startup and on every lock,
-// so none outlives the session it was opened in. See ./adapters/files.ts.
-startOpenedCopySweeps();
+sweepOpenedCopies();
 openLinksInBrowser();
 startKeepingOneOpen();
 // Before anything can write: the command-line app may share these vault files. See ./shared-writes.

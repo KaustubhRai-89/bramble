@@ -1730,7 +1730,7 @@ vault (`packages/core-rust/src/keys.rs`). Every call that uses a key says which 
   are kept up, not only the one on screen.
 
 On desktop, closing a vault is one place in Rust (`open_vaults.rs`): the key, its entries in
-`index_store`, its SSH keys and its clock go together. The window takes the size of the vault it shows and
+`index_store`, its SSH keys, its clock and its decrypted copies go together, with or without a window. The window takes the size of the vault it shows and
 the lock screen's without one, so a switch to a locked vault shrinks it even while another is open.
 
 On phones a switch isn't a lock, so the autofill sessions are left alone. `startAutofillLockSync` ends them

@@ -25,7 +25,6 @@ import {
 import { askBlobStatus } from "@core/sync/blob-status";
 import { mimeFor } from "@core/vault/mime";
 import { invoke } from "@tauri-apps/api/core";
-import { onVaultClosed, onVaultStateChange } from "./vault-session";
 
 /** The shell's command results arrive as raw bytes (an ArrayBuffer), not a number array. */
 export async function rawBytes(
@@ -168,18 +167,8 @@ export const desktopFiles: FileAdapter = {
 	},
 };
 
-/** Sweep decrypted copies now, and a vault's whenever it closes: none may outlive the session it
- * was opened in. Returns an unsubscribe. */
-export function startOpenedCopySweeps(): () => void {
-	const sweep = (vaultId?: string) =>
-		void invoke<void>("files_sweep_opened", { vaultId }).catch(() => {});
-	sweep();
-	const offOne = onVaultClosed(sweep);
-	const offAll = onVaultStateChange((locked) => {
-		if (locked) sweep();
-	});
-	return () => {
-		offOne();
-		offAll();
-	};
+/** Delete the decrypted copies an earlier page left, such as an import's it never finished. The
+ * shell deletes a vault's own when it closes (src-tauri/src/open_vaults.rs). */
+export function sweepOpenedCopies(): void {
+	void invoke<void>("files_sweep_opened").catch(() => {});
 }

@@ -224,6 +224,8 @@ pub fn run() {
                     .build(),
             )?;
 
+            files::start(app.handle());
+
             // The handler serves whichever shortcut Settings chose; `spotlight::apply` registers
             // it once the tray, which shows it, exists.
             app.handle().plugin(
@@ -584,7 +586,7 @@ pub fn run() {
                 if let Some(window) = app.get_webview_window(lifetime::MAIN) {
                     window_bounds::save(&window);
                 }
-                files::sweep_opened_on_quit(app);
+                files::sweep(None);
             }
             _ => {
                 let _ = app;

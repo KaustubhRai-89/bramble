@@ -1,8 +1,9 @@
 //! The vaults open in this process, and everything it holds for one: its key, its autofill index,
-//! its SSH keys and the clock its auto-lock runs on. A vault closes here, so all of it goes at once.
+//! its SSH keys, the clock its auto-lock runs on and what's decrypted on disk. A vault closes here,
+//! so all of it goes at once, with or without a window.
 //! See docs/multiple-vaults.md, "Keeping several vaults open".
 
-use crate::{autolock, biometric, held_key, index_store, socket, ssh_agent};
+use crate::{autolock, biometric, files, held_key, index_store, path_grants, socket, ssh_agent};
 
 /// No vault is open. The key a joining device was sent opens none: it has no vault yet.
 pub fn none() -> bool {
@@ -26,7 +27,19 @@ pub fn close(vault: Option<&str>, idle: bool) {
         held_key::vault_closed(Some(vault));
     }
     autolock::closed(vault);
+    if vault.is_some() {
+        forget_files(vault.filter(|_| !none()));
+    }
     socket::recheck_browsers();
+}
+
+/// The decrypted copies of a vault that closed, or with none left open every one, and the paths
+/// the user picked.
+fn forget_files(vault: Option<&str>) {
+    if vault.is_none() {
+        path_grants::clear();
+    }
+    files::sweep(vault);
 }
 
 pub fn close_all() {
@@ -36,6 +49,7 @@ pub fn close_all() {
     ssh_agent::forget_keys();
     held_key::vault_closed(None);
     autolock::closed_all();
+    forget_files(None);
     socket::recheck_browsers();
 }
 
@@ -84,6 +98,48 @@ mod tests {
         assert!(!none());
         close_all();
         assert!(none() && !holds("family"));
+    }
+
+    #[test]
+    fn a_vaults_decrypted_files_go_as_it_closes_with_no_window_to_ask() {
+        let _g = crate::pairing::test_lock();
+        close_all();
+        let cache = tempfile::tempdir().unwrap();
+        files::set_cache(Some(cache.path()));
+        const FAMILY: &str = "11111111-2222-4333-8444-555555555555";
+        const WORK: &str = "22222222-2222-4333-8444-555555555555";
+        let copy_in = |folder: &str| {
+            let dir = cache.path().join("open").join(folder).join("token");
+            std::fs::create_dir_all(&dir).unwrap();
+            let copy = dir.join("scan.pdf");
+            std::fs::write(&copy, b"plain").unwrap();
+            copy
+        };
+        let grant = || path_grants::grant(path_grants::Use::Read, "/picked".into()).unwrap();
+        let spent = |token: &str| path_grants::take(path_grants::Use::Read, token).is_err();
+
+        open(FAMILY);
+        open(WORK);
+        let (family, work, import) = (copy_in(FAMILY), copy_in(WORK), copy_in("import"));
+        let picked = grant();
+        // The key a joining device was sent has no files.
+        close(None, false);
+        assert!(family.exists() && work.exists() && import.exists());
+        close(Some(FAMILY), true);
+        assert!(!family.exists() && work.exists() && import.exists());
+        assert!(!spent(&picked));
+        // The last one open takes what no vault has yet too.
+        let picked = grant();
+        close(Some(WORK), true);
+        assert!(!work.exists() && !import.exists());
+        assert!(spent(&picked));
+
+        open(FAMILY);
+        let (family, import, picked) = (copy_in(FAMILY), copy_in("import"), grant());
+        close_all();
+        assert!(!family.exists() && !import.exists());
+        assert!(spent(&picked));
+        files::set_cache(None);
     }
 
     #[test]

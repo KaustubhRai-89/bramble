@@ -17,7 +17,8 @@ use serde_json::{Map, Value};
 use tauri::{AppHandle, Emitter};
 
 use crate::{
-    biometric, open_vaults, os_session, os_session::Session, secure_store, storage, storage::ops,
+    biometric, files, open_vaults, os_session, os_session::Session, secure_store, storage,
+    storage::ops,
 };
 
 pub const LOCKED_EVENT: &str = "vault://auto-locked";
@@ -462,6 +463,7 @@ pub fn start(app: AppHandle) {
             let left = session_left(session, now_session, slept(clocks, now_clocks));
             (session, clocks) = (now_session, now_clocks);
             run(&app, left);
+            files::sweep_again();
         }
     });
 }
