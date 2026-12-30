@@ -970,17 +970,20 @@ and the maintainer's machine is a Mac. Three things about that setup are load-be
   until the next release. bookworm's is one stable series behind trixie (2.50.6 against 2.52.6),
   actively updated by Debian, and that gap is the price of the low floor. The `.deb` and `.rpm` are
   unaffected either way: they link the WebKit the user's own distribution ships and patches.
-- **The repository is copied into the container, not bind-mounted for the build.** A shared mount
+- **The source is copied into the container, not bind-mounted for the build.** A shared mount
   would have the container's `pnpm install` overwrite `node_modules` with Linux binaries and break
-  the host's dev environment. It is mounted read-only and rsynced into a named volume, which also
-  keeps rebuilds incremental. Into a *subdirectory* of that volume: the volume root is owned by
-  root, and `rsync -a` sets times on its destination root, which a non-owner cannot do however
-  writable the directory is.
-- **Signing does not happen in the container.** The updater key is forwarded through the
-  environment with `docker run -e NAME` (no value: the value form puts it in argv, which is
-  world-readable in `/proc` and echoed back in error messages). The APT repository's GPG key never
-  goes near a container at all, because it lives on a YubiKey and Docker Desktop on macOS cannot
-  pass a USB device through. `pnpm run publish:apt` signs and uploads from the host.
+  the host's dev environment. A copy of the source alone (`scripts/build-tree.ts`: what git tracks,
+  plus new files that are neither ignored nor named like a secret) is mounted read-only and rsynced
+  into a volume. An `--unsigned` build keeps its volume, which makes the next one incremental. A
+  signed build starts from an empty one and removes it, so nothing an earlier build left behind
+  reaches a release. Into a *subdirectory* of the volume: the volume root is owned by root, and
+  `rsync -a` sets times on its destination root, which a non-owner cannot do however writable the
+  directory is.
+- **Signing does not happen in the container.** It runs code from npm and crates.io, so it builds
+  with a throwaway updater key, and the AppImages are signed on the host afterwards with the real
+  one (`scripts/updater-sign.ts`). The APT repository's GPG key never goes near a container either:
+  it lives on a YubiKey and Docker Desktop on macOS cannot pass a USB device through.
+  `pnpm run publish:apt` signs and uploads from the host.
 
 The build scripts are otherwise platform-aware rather than macOS-shaped: `universal-apple-darwin`
 is a lipo of two Apple slices, so it is asked for only on darwin, and elsewhere the host target is

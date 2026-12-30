@@ -1344,8 +1344,9 @@ pnpm run build:linux      # container: .deb, .rpm, AppImage -> dist-linux/ (upda
 pnpm run publish:apt      # host: aptly add + sign Release (a touch) + rclone sync to R2
 ```
 
-`build:linux --unsigned` uses a throwaway updater key for iterating; the result installs fine and
-can never update, so it is not publishable.
+The container never holds the updater key: `build:linux` signs the AppImages on the host once it is
+done. `build:linux --unsigned` leaves them on a throwaway key for iterating; the result installs
+fine and can never update, so it is not publishable.
 
 `publish:apt` needs three things in `.env.local`: `BRAMBLE_APT_GPG_KEY` (the fingerprint of the
 repository key), and `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` from the R2 API

@@ -30,19 +30,12 @@
 // describes a file that no longer exists and every Windows update fails.
 
 import { execFileSync } from "node:child_process";
-import {
-	existsSync,
-	mkdirSync,
-	mkdtempSync,
-	readdirSync,
-	readFileSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { compileEnv, copyBuildTree } from "./build-tree.ts";
 import { signingKey } from "./desktop-signing-key.ts";
+import { throwawayUpdaterKey } from "./throwaway-updater-key.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CONF = "clients/desktop/src-tauri/tauri.conf.json";
@@ -301,33 +294,6 @@ function checkToolchain(): void {
 		fail(`build-windows: missing cross toolchain. Run:\n  ${missing.join("\n  ")}`);
 }
 
-/** A key for this build only, so iterating does not wait on a YubiKey touch. */
-function throwawayKey(): string {
-	const tmp = mkdtempSync(join(tmpdir(), "bramble-windows-key-"));
-	try {
-		const path = join(tmp, "throwaway.key");
-		execFileSync(
-			"pnpm",
-			[
-				"--filter",
-				"@vault/platform-desktop",
-				"exec",
-				"tauri",
-				"signer",
-				"generate",
-				"-w",
-				path,
-				"-p",
-				"",
-			],
-			{ cwd: ROOT, stdio: "ignore" },
-		);
-		return readFileSync(path, "utf8");
-	} finally {
-		rmSync(tmp, { recursive: true, force: true });
-	}
-}
-
 function crossBuild(): void {
 	// Before the toolchain check, so someone who meant to cut a release is told that rather than
 	// being sent to install a compiler they do not need.
@@ -359,11 +325,11 @@ function crossBuild(): void {
 			cwd: ROOT,
 			stdio: "inherit",
 			env: {
-				...process.env,
+				...compileEnv(ROOT, process.env),
 				// Read by stage-proxy, which runs as Tauri's beforeBuildCommand and is given no
 				// arguments of its own. Without it the host's proxy ships as a Mach-O named .exe.
 				BRAMBLE_TARGET: triple,
-				TAURI_SIGNING_PRIVATE_KEY: throwawayKey(),
+				TAURI_SIGNING_PRIVATE_KEY: throwawayUpdaterKey(ROOT),
 				TAURI_SIGNING_PRIVATE_KEY_PASSWORD: "",
 			},
 		},
@@ -397,6 +363,9 @@ function containerBuild(): void {
 	);
 	const out = join(ROOT, BUNDLE);
 	mkdirSync(out, { recursive: true });
+	const source = join(ROOT, "clients/desktop/src-tauri/target/.windows-source");
+	copyBuildTree(ROOT, source);
+	process.once("exit", () => rmSync(source, { recursive: true, force: true }));
 	// The commit's time, or the caller's (a check of a release, which builds a tree with no .git).
 	const epoch = process.env.SOURCE_DATE_EPOCH ?? capture("git", ["log", "-1", "--format=%ct"]);
 	execFileSync(
@@ -414,7 +383,7 @@ function containerBuild(): void {
 			...(signFrom ? ["-v", `${signFrom}:/signed:ro`] : []),
 			...(compiled ? ["-v", `${compiled}:/compiled:ro`] : []),
 			"-v",
-			`${ROOT}:/src:ro`,
+			`${source}:/src:ro`,
 			"-v",
 			`${process.env.BRAMBLE_WINDOWS_WORK ?? "bramble-windows-workspace"}:/work`,
 			"-v",
