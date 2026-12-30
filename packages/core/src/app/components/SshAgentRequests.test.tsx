@@ -115,6 +115,18 @@ describe("SSH agent requests", () => {
 		await waitFor(() => expect(h.calls).toEqual(["show W"]));
 	});
 
+	it("leaves the vault picked while another's open, as in a window still loading it", async () => {
+		const agent = fakeAgent([
+			{ ...deploy, id: "r0", caller: "ssh", mode: "switch", vaultId: "W", vaultName: "Work" },
+		]);
+		const { rerender } = mount(agent.adapter);
+		await act(async () => {});
+		expect(h.calls).toEqual([]);
+		h.isLocked = false;
+		rerender(tree(agent.adapter));
+		expect(await screen.findByText("Open Work?")).toBeTruthy();
+	});
+
 	it("shows the line on that vault's unlock screen only", async () => {
 		const agent = fakeAgent();
 		mount(agent.adapter);

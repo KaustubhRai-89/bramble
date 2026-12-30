@@ -1733,6 +1733,11 @@ On desktop, closing a vault is one place in Rust (`open_vaults.rs`): the key, it
 `index_store`, its SSH keys, its clock and its decrypted copies go together, with or without a window. The window takes the size of the vault it shows and
 the lock screen's without one, so a switch to a locked vault shrinks it even while another is open.
 
+**The vault picked stays picked while an unlock runs** (`holdVault` in `useVault.tsx`), so the window can't
+name one vault, to the shell too, while another's key is the one loaded. A vault that's open but can't be
+read when the window starts closes, as its unlock screen says; the extension leaves it, as another of its
+windows may be showing it.
+
 On phones a switch isn't a lock, so the autofill sessions are left alone. `startAutofillLockSync` ends them
 all when the user locks the app, and one vault's when only that is locked or deleted, even if it was the last
 one open in the app: autofill has an unlock of its own, so another may be open there. iOS deletes that vault's

@@ -61,9 +61,10 @@ export function SshAgentRequests() {
 	const staysOpen = useFlag("severalVaults");
 	const { t } = useLingui();
 
-	// Once per request: picking another vault on the unlock screen is the user's choice.
+	// Once per request: picking another vault on the unlock screen is the user's choice. The other
+	// kinds are asked with a vault open, which a window just opened may still be loading.
 	const selectedFor = useRef<string | null>(null);
-	const wanted = current?.vaultId;
+	const wanted = current?.mode === "unlock" ? current.vaultId : undefined;
 	const requestId = current?.id;
 	useEffect(() => {
 		if (!isLocked || !wanted || !requestId || selectedFor.current === requestId) return;

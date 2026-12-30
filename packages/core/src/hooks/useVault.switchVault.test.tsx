@@ -57,6 +57,9 @@ function makePlatform({ open }: { open?: Set<string> } = {}) {
 		externalLock?.();
 	});
 	const calls: string[] = [];
+	/** What an unlock waits on; a test puts its own here to act while one is under way. */
+	const unwrap = { until: Promise.resolve(true) };
+	const reads = { fail: false };
 	const crypto = {
 		isLocked: async () => false,
 		onExternalLock: (cb: (cause?: ExternalLockCause) => void) => {
@@ -64,8 +67,11 @@ function makePlatform({ open }: { open?: Set<string> } = {}) {
 			return () => {};
 		},
 		onExternalChange: () => () => {},
-		unwrapVekPassword: async () => true,
-		decryptWithVek: async () => JSON.stringify({ entries: [], tombstones: [] }),
+		unwrapVekPassword: () => unwrap.until,
+		decryptWithVek: async () => {
+			if (reads.fail) throw new Error("unreadable");
+			return JSON.stringify({ entries: [], tombstones: [] });
+		},
 		decryptEntries: async () => [],
 		// As desktop's adapter: the lock is announced before lock() resumes.
 		lock,
@@ -75,8 +81,9 @@ function makePlatform({ open }: { open?: Set<string> } = {}) {
 			...crypto,
 			isLocked: async () => !open.has(id),
 			unwrapVekPassword: async () => {
-				open.add(id);
-				return true;
+				const ok = await unwrap.until;
+				if (ok) open.add(id);
+				return ok;
 			},
 			closeVault: async () => {
 				calls.push(`close ${id}`);
@@ -110,7 +117,7 @@ function makePlatform({ open }: { open?: Set<string> } = {}) {
 		},
 		clipboard: {},
 	} as unknown as Platform;
-	return { platform, lock, calls };
+	return { platform, lock, calls, unwrap, reads };
 }
 
 function mount(platform: Platform) {
@@ -282,4 +289,100 @@ it("locks a vault behind the one on screen, which stays open", async () => {
 	expect([...open]).toEqual(["vault-1"]);
 	expect(seen.state?.isLocked).toBe(false);
 	expect(seen.state?.lockedByUser).toBe(false);
+});
+
+/** Both vaults locked, with "vault-1" picked and its unlock held until `finish`. */
+async function unlocking(opts: { platform?: Partial<Platform> } = {}) {
+	const open = new Set<string>();
+	const p = makePlatform({ open });
+	const seen = mount({ ...p.platform, ...opts.platform });
+	await waitFor(() => expect(seen.state?.ready).toBe(true));
+	expect(seen.registry?.activeId).toBe("vault-1");
+	let finish!: (ok: boolean) => void;
+	p.unwrap.until = new Promise((r) => {
+		finish = r;
+	});
+	const unlocked = seen.actions?.unlock("pw").then(
+		() => "opened",
+		() => "refused",
+	);
+	return { ...p, open, seen, unlocked, finish };
+}
+
+it("a vault asked for during an unlock doesn't take the place of the one that opens", async () => {
+	const v = await unlocking();
+	const shown = v.seen.actions?.showVault("vault-2");
+	v.finish(true);
+	expect(await v.unlocked).toBe("opened");
+	await shown;
+	await waitFor(() => expect(v.seen.state?.isLocked).toBe(false));
+	expect(v.seen.registry?.activeId).toBe("vault-1");
+	expect([...v.open]).toEqual(["vault-1"]);
+	// The shell goes by what the window says is open.
+	expect(v.calls).not.toContain("active vault-2");
+	expect(v.seen.renders.some((r) => r.activeId === "vault-2")).toBe(false);
+});
+
+it("a vault asked for during an unlock comes up once that unlock is refused", async () => {
+	const v = await unlocking();
+	const shown = v.seen.actions?.showVault("vault-2");
+	v.finish(false);
+	expect(await v.unlocked).toBe("refused");
+	await shown;
+	await waitFor(() => expect(v.seen.registry?.activeId).toBe("vault-2"));
+	expect(v.seen.state?.isLocked).toBe(true);
+	expect(v.open.size).toBe(0);
+});
+
+it("a switch during an unlock leaves the vault that opened, once it has", async () => {
+	const v = await unlocking();
+	const switched = v.seen.actions?.switchVault("vault-2");
+	v.finish(true);
+	expect(await v.unlocked).toBe("opened");
+	await switched;
+	await waitFor(() => expect(v.seen.registry?.activeId).toBe("vault-2"));
+	expect(v.seen.state?.isLocked).toBe(true);
+	expect(v.open.size).toBe(0);
+	expect(v.seen.renders.some((r) => r.activeId === "vault-2" && !r.isLocked)).toBe(false);
+});
+
+it("closes a vault a finger opened after the screen moved on to another", async () => {
+	const open = new Set<string>();
+	const p = makePlatform({ open });
+	let touch!: () => void;
+	const biometric = {
+		isAvailable: async () => true,
+		isEnabled: async () => true,
+		sessionOnly: async () => true,
+		disable: async () => {},
+		unlock: async (id: string) => {
+			await new Promise<void>((r) => {
+				touch = r;
+			});
+			open.add(id);
+		},
+	};
+	const seen = mount({ ...p.platform, biometric } as unknown as Platform);
+	await waitFor(() => expect(seen.state?.biometricSessionOnly).toBe(true));
+
+	// It listens for as long as the unlock screen shows, so it can't hold the screen.
+	const scanned = seen.actions?.unlockWithBiometric(false);
+	await seen.actions?.showVault("vault-2");
+	await waitFor(() => expect(seen.registry?.activeId).toBe("vault-2"));
+	touch();
+	await scanned;
+	expect(open.size).toBe(0);
+	expect(seen.renders.some((r) => r.activeId === "vault-2" && !r.isLocked)).toBe(false);
+});
+
+it("locks a vault that was open but couldn't be read, as its unlock screen says", async () => {
+	vi.spyOn(console, "error").mockImplementation(() => {});
+	const open = new Set(["vault-1"]);
+	const p = makePlatform({ open });
+	p.reads.fail = true;
+	const seen = mount(p.platform);
+	await waitFor(() => expect(seen.state?.ready).toBe(true));
+	expect(seen.state?.isLocked).toBe(true);
+	expect(open.size).toBe(0);
+	vi.restoreAllMocks();
 });

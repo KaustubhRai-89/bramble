@@ -440,7 +440,7 @@ export function Auth() {
 	listenRef.current = { unlockWithBiometric, rearm };
 	// One scan at a time: a second Claim while one runs is refused by fprintd.
 	const scanningRef = useRef(false);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: scanRound restarts a scan that wound down
+	// biome-ignore lint/correctness/useExhaustiveDependencies: scanRound restarts a scan that wound down, activeId one for another vault
 	useEffect(() => {
 		if (!biometricSessionOnly || !showBiometric || !visible || !appActive) return;
 		if (scanningRef.current) return;
@@ -481,7 +481,7 @@ export function Auth() {
 		return () => {
 			live = false;
 		};
-	}, [biometricSessionOnly, showBiometric, visible, appActive, scanRound]);
+	}, [biometricSessionOnly, showBiometric, visible, appActive, scanRound, activeId]);
 	// The same opt-in, under the same rules, for the browser's Touch ID / Windows Hello passkey (#180).
 	const keyAutoOffered = platformKeyAutoOffered({
 		keyAvailable: webauthnKeyAvailable,

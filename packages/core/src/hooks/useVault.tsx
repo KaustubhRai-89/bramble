@@ -1060,6 +1060,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		webauthnKeyLabels,
 		isLocked,
 		biometricEnabled,
+		biometricSessionOnly,
 		activeId,
 		olderVaultFile,
 	});
@@ -1068,9 +1069,31 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		webauthnKeyLabels,
 		isLocked,
 		biometricEnabled,
+		biometricSessionOnly,
 		activeId,
 		olderVaultFile,
 	};
+
+	/** The unlock under way: whether it opens its vault. The vault picked stays picked until it ends,
+	 * or the one it opens would show under another's name, and the shell go by that other one. */
+	const unlockUnderWayRef = useRef<Promise<boolean> | null>(null);
+	const holdVault = useCallback(<T,>(unlocking: Promise<T>): Promise<T> => {
+		const ends = unlocking.then(
+			() => true,
+			() => false,
+		);
+		unlockUnderWayRef.current = ends;
+		void ends.then(() => {
+			if (unlockUnderWayRef.current === ends) unlockUnderWayRef.current = null;
+		});
+		return unlocking;
+	}, []);
+	/** Waits for it to end: true if there was one and it opened its vault. */
+	const unlockEnded = useCallback(async () => {
+		let opened = false;
+		while (unlockUnderWayRef.current) opened = await unlockUnderWayRef.current;
+		return opened;
+	}, []);
 
 	// Sync metadata kept alongside (not on) the user-facing Entry: per-entry HLC
 	// stamps and the deletion graveyard. Held in refs because mutations thread
@@ -1527,6 +1550,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					// unlock screen, where the unlock click re-grants access, instead of
 					// showing a misleading empty list.
 					console.error("[vault] loadEntries failed on mount; showing unlock screen:", e);
+					if (cancelled) return;
+					// Locked, then, as it says. Not on the extension, where another window may show the
+					// vault (docs/multiple-vaults.md).
+					if (!crypto.notifyExternalChange)
+						await (crypto.closeVault?.() ?? crypto.lock()).catch(() => {});
 					if (!cancelled) setIsLocked(true);
 					return;
 				}
@@ -1621,14 +1649,15 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	useEffect(() => {
 		return crypto.onExternalUnlock?.((vaultId) => {
 			if (vaultId !== activeId || !isLockedRef.current) return;
-			void openUnlocked(vaultId)
-				.then(() => {
-					setIsLocked(false);
-					void shell.flushPendingCornerCapture().catch(() => {});
-				})
-				.catch((e) => console.error("[vault] an unlock elsewhere did not open the vault:", e));
+			const opening = openUnlocked(vaultId).then(() => {
+				setIsLocked(false);
+				void shell.flushPendingCornerCapture().catch(() => {});
+			});
+			void holdVault(opening).catch((e) =>
+				console.error("[vault] an unlock elsewhere did not open the vault:", e),
+			);
 		});
-	}, [crypto, activeId, openUnlocked, shell]);
+	}, [crypto, activeId, openUnlocked, shell, holdVault]);
 
 	// Re-decrypt when the background commits a vault write (corner-prompt path)
 	// outside this context, keeping in-memory entries in sync with disk.
@@ -1784,14 +1813,16 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		async (id: string) => {
 			// With the selection, in one render: the unlock screen never shows for a vault that's open.
 			const open = id !== latestRef.current.activeId && (await isVaultOpen(platformCrypto, id));
+			if (await unlockEnded()) return;
 			setOpening(open);
 			selectVault(id);
 		},
-		[platformCrypto, selectVault],
+		[platformCrypto, selectVault, unlockEnded],
 	);
 
 	const switchVault = useCallback(
 		async (id: string) => {
+			await unlockEnded();
 			const keepsOpen = staysOpen(platformCrypto, id) !== null;
 			if (!keepsOpen) await lock();
 			const open = await isVaultOpen(platformCrypto, id);
@@ -1802,7 +1833,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			setLockedByUser(false);
 			selectVault(id);
 		},
-		[lock, selectVault, platformCrypto, closeOpenVault],
+		[lock, selectVault, platformCrypto, closeOpenVault, unlockEnded],
 	);
 
 	/** Run a get() assertion over the given slots, returning the PRF secret. */
@@ -3336,6 +3367,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				loadEntries,
 				onStaleCache: () => setBiometricEnabled(false),
 			});
+			// A finger listened for (`unlocks`) can land once another vault's unlock screen shows.
+			if (latestRef.current.activeId !== activeId) {
+				await (crypto.closeVault?.() ?? crypto.lock()).catch(() => {});
+				return;
+			}
 			await afterOpened(activeId);
 			setIsLocked(false);
 			void shell.flushPendingCornerCapture().catch(() => {});
@@ -4090,11 +4126,31 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		};
 	}, [crypto, storage, readDecodedBlob]);
 
+	/** The unlocks a user starts, each holding the vault picked. Not a gate that listens for a finger
+	 * as long as the unlock screen shows (fprintd), which would hold it for good. */
+	const unlocks = useMemo<
+		Pick<
+			VaultActions,
+			"unlock" | "unlockWithWebauthnKey" | "unlockWithRecoveryCode" | "unlockWithBiometric"
+		>
+	>(
+		() => ({
+			unlock: (...args) => holdVault(unlock(...args)),
+			unlockWithWebauthnKey: (...args) => holdVault(unlockWithWebauthnKey(...args)),
+			unlockWithRecoveryCode: (...args) => holdVault(unlockWithRecoveryCode(...args)),
+			unlockWithBiometric: (...args) => {
+				const unlocking = unlockWithBiometric(...args);
+				return latestRef.current.biometricSessionOnly ? unlocking : holdVault(unlocking);
+			},
+		}),
+		[holdVault, unlock, unlockWithWebauthnKey, unlockWithRecoveryCode, unlockWithBiometric],
+	);
+
 	// Every action is referentially stable (state reads route through latestRef), so this
 	// memo builds once: the actions value never changes and useVaultActions never re-renders.
 	const actions = useMemo<VaultActions>(
 		() => ({
-			unlock,
+			...unlocks,
 			lock,
 			lockVault,
 			openOlderVaultFile,
@@ -4149,17 +4205,14 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			changeMasterPassword,
 			setMasterPassword,
 			disableMasterPassword,
-			unlockWithWebauthnKey,
 			registerWebauthnKey,
 			revokeWebauthnKey,
 			generateRecoveryCode,
 			rotateSecret,
 			pairAgain,
-			unlockWithRecoveryCode,
 			enableBiometric,
 			disableBiometric,
 			rearmBiometric,
-			unlockWithBiometric,
 			refreshBiometric,
 			inviteDevice,
 			joinGroup,
@@ -4169,7 +4222,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			letInWaitingDevice,
 		}),
 		[
-			unlock,
+			unlocks,
 			lock,
 			lockVault,
 			openOlderVaultFile,
@@ -4224,17 +4277,14 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			changeMasterPassword,
 			setMasterPassword,
 			disableMasterPassword,
-			unlockWithWebauthnKey,
 			registerWebauthnKey,
 			revokeWebauthnKey,
 			generateRecoveryCode,
 			rotateSecret,
 			pairAgain,
-			unlockWithRecoveryCode,
 			enableBiometric,
 			disableBiometric,
 			rearmBiometric,
-			unlockWithBiometric,
 			refreshBiometric,
 			inviteDevice,
 			joinGroup,

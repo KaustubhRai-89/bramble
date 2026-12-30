@@ -252,7 +252,9 @@ is forwarded. On such a connection:
 - **A request always shows what it now needs.** One waiting on an unlock that finds another vault
   opened asks again, as the switch card. A window opened after a request was asked (rebuilt after
   a close, or reloaded) fetches the requests already waiting. While locked, the key's vault is put
-  on the unlock screen once per request, so choosing another vault there sticks.
+  on the unlock screen once per request, so choosing another vault there sticks. An unlock already
+  under way finishes first (`holdVault` in core's `useVault.tsx`): if it opens its vault, that one
+  stays on screen and the request asks again as the switch card, and if not, the key's vault comes up.
 - **Hostile keys can't stall the app.** At most 1024 bcrypt-pbkdf rounds and 8192-bit RSA; beyond
   either, the key is "not supported". Keys are parsed off the main thread.
 - **Only the vault window drives the agent.** The spotlight panel's capability

@@ -24,6 +24,7 @@ const popup = vi.hoisted(() => ({ canPopOut: false, mustHandOff: false, openWind
 const keys = vi.hoisted(() => ({ reachable: true }));
 const prefs = vi.hoisted(() => ({ biometricAutoPrompt: false }));
 const handedOver = vi.hoisted(() => ({ draft: undefined as unknown }));
+const picked = vi.hoisted(() => ({ id: "v1" }));
 
 vi.mock("../../../hooks/useVault", () => ({
 	useVault: () => ({
@@ -51,7 +52,7 @@ vi.mock("../../../hooks/usePrefs", () => ({ usePrefs: () => ({ prefs }) }));
 vi.mock("../../../hooks/useVaultRegistry", () => ({
 	useVaultRegistry: () => ({
 		vaults: [{ id: "v1", label: "Personal", number: 1 }],
-		activeId: "v1",
+		activeId: picked.id,
 		clearSelection: () => {},
 	}),
 }));
@@ -96,6 +97,7 @@ afterEach(() => {
 	keys.reachable = true;
 	prefs.biometricAutoPrompt = false;
 	handedOver.draft = undefined;
+	picked.id = "v1";
 });
 
 async function mount(keyPin: Partial<SecurityKeyPinAdapter> | null = {}) {
@@ -110,15 +112,18 @@ async function mount(keyPin: Partial<SecurityKeyPinAdapter> | null = {}) {
 		shell: { appName: "Bramble" },
 		securityKeyPin,
 	} as unknown as Platform;
+	const tree = () => (
+		<I18nProvider i18n={i18n}>
+			<PlatformProvider platform={platform}>
+				<Auth />
+			</PlatformProvider>
+		</I18nProvider>
+	);
+	let rerender!: ReturnType<typeof render>["rerender"];
 	await act(async () => {
-		render(
-			<I18nProvider i18n={i18n}>
-				<PlatformProvider platform={platform}>
-					<Auth />
-				</PlatformProvider>
-			</I18nProvider>,
-		);
+		rerender = render(tree()).rerender;
 	});
+	return () => act(async () => rerender(tree()));
 }
 
 const pressUnlock = () =>
@@ -416,6 +421,26 @@ describe("Auth for a vault with a second factor", () => {
 		with2fa({ keyFile: false, securityKey: false }, { hasPasswordSlot: false });
 		await mount(null);
 		expect(screen.getByText("This vault needs a newer version of Bramble.")).toBeTruthy();
+	});
+});
+
+describe("Auth that listens for a finger", () => {
+	it("listens for the vault picked since, once the scan for the last one ends", async () => {
+		const scans: { vault: string; end: () => void }[] = [];
+		const scan = (vault: string) => () =>
+			new Promise<void>((end) => {
+				scans.push({ vault, end });
+			});
+		const gate = { biometricEnabled: true, biometricAvailable: true, biometricSessionOnly: true };
+		vault.state = { ...gate, unlockWithBiometric: scan("v1") };
+		const again = await mount(null);
+		picked.id = "v2";
+		vault.state = { ...gate, unlockWithBiometric: scan("v2") };
+		await again();
+		// fprintd refuses a second scan beside a running one.
+		expect(scans.map((s) => s.vault)).toEqual(["v1"]);
+		await act(async () => scans[0]?.end());
+		expect(scans.map((s) => s.vault)).toEqual(["v1", "v2"]);
 	});
 });
 
