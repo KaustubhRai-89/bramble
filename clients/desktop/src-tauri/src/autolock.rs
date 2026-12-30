@@ -17,8 +17,8 @@ use serde_json::{Map, Value};
 use tauri::{AppHandle, Emitter};
 
 use crate::{
-    biometric, files, open_vaults, os_session, os_session::Session, secure_store, storage,
-    storage::ops,
+    biometric, files, open_vaults, os_session, os_session::Session, secure_store, spotlight,
+    storage, storage::ops,
 };
 
 pub const LOCKED_EVENT: &str = "vault://auto-locked";
@@ -413,6 +413,15 @@ fn held() -> Vec<Holder> {
 }
 
 fn run(app: &AppHandle, left: Option<Why>) {
+    // From here, as the vault window may be gone: on Wayland closing it destroys it.
+    if close_due(left, |vault, why| tell(app, vault, why)) {
+        spotlight::hide(app);
+    }
+}
+
+/// Close what is due. True if that closed the last vault open.
+fn close_due(left: Option<Why>, tell: impl Fn(Option<&str>, Why)) -> bool {
+    let was_open = !open_vaults::none();
     // Also with every vault locked: this wipes the keys an idle lock kept.
     if left.is_some() {
         biometric::forget_all();
@@ -426,7 +435,7 @@ fn run(app: &AppHandle, left: Option<Why>) {
     };
     if let Some(why) = due.lock_all {
         open_vaults::close_all();
-        tell(app, None, why);
+        tell(None, why);
     }
     for holder in due.start {
         opened(holder.as_deref());
@@ -434,9 +443,10 @@ fn run(app: &AppHandle, left: Option<Why>) {
     for holder in due.close {
         open_vaults::close(holder.as_deref(), true);
         if holder.is_some() {
-            tell(app, holder.as_deref(), Why::Idle);
+            tell(holder.as_deref(), Why::Idle);
         }
     }
+    was_open && open_vaults::none()
 }
 
 pub fn start(app: AppHandle) {
@@ -666,6 +676,39 @@ mod tests {
         assert_eq!(last_used("personal"), None);
         autolock_vault_on_screen(None);
         open_vaults::close_all();
+    }
+
+    /// Quick Access goes then. While another vault is open it still has something to find.
+    #[test]
+    fn a_check_says_when_it_closed_the_last_vault_open() {
+        let _g = crate::pairing::test_lock();
+        open_vaults::close_all();
+        *PREFS.lock().unwrap() = Some(ON);
+        let told = RefCell::new(Vec::new());
+        let closed_last = |left| {
+            close_due(left, |vault, _| {
+                told.borrow_mut().push(vault.map(str::to_owned))
+            })
+        };
+        let open = |id: &str, used: u64| {
+            open_vaults::testing::open(id);
+            clocks().used.insert(vault(id), used);
+        };
+        assert!(!closed_last(Some(Why::Slept)));
+        open("family", 1);
+        open("personal", now_ms());
+        assert!(!closed_last(None));
+        assert!(!open_vaults::is_open("family") && open_vaults::is_open("personal"));
+        clocks().used.insert(vault("personal"), 1);
+        assert!(closed_last(None));
+        assert!(!closed_last(None));
+
+        open("family", now_ms());
+        open("personal", now_ms());
+        assert!(closed_last(Some(Why::ScreenLocked)));
+        assert!(open_vaults::none());
+        assert_eq!(told.take(), [vault("family"), vault("personal"), None]);
+        *PREFS.lock().unwrap() = None;
     }
 
     #[test]
