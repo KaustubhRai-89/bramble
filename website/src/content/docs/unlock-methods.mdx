@@ -60,6 +60,9 @@ keywords:
   - Take your key away or unplug it, then try again
   - FIDO2
   - passkey unlock
+  - Older key
+  - Older key. Add it again for better protection.
+  - unlock.bramble.sh
   - Tap to unlock
   - Additional unlock methods
   - Security keys and Touch ID
@@ -138,7 +141,7 @@ Your phone's secure hardware keeps the key, so this works on that phone only. Yo
 
 On Windows, this needs Windows 11 version 25H2 with its latest updates. On older versions, use a security key instead. Windows Hello in the desktop app doesn't need this update.
 
-It works in that browser only. Set it up in each browser you use.
+It works in that browser only. Set it up in each browser you use.<Since commit="73d53181" on="chromium"> If one is marked **Older key**, it still works: choose **Add again** and confirm, and Bramble removes the old one once the new one is in.</Since><Since commit="73d53181" on="firefox"> In Firefox, do this in Bramble's own window.</Since><Since commit="73d53181" on="chromium"> Once every browser that used it is done, delete the old **bramble.sh** passkey: on a Mac in the [Passwords app](https://support.apple.com/guide/passwords/remove-a-password-mchl77e2cb66/mac), on Windows under [**Settings → Accounts → Passkeys**](https://support.microsoft.com/en-us/accounts-billing/security/manage-your-saved-passkeys). Leave the one named **unlock.bramble.sh**. Does Bramble Desktop hold your browser's Touch ID key? Update the desktop app first, then remove the older key there, in **Settings → Security** under **Touch ID for your browser**.</Since>
 
 Turn on **Unlock on open** to get the prompt as soon as Bramble opens. In Firefox, the setting is only in Bramble's own window, and only that window asks by itself. To open it, choose **Open in window** at the top right of Bramble's popup. In the popup itself, choose **Tap to unlock**.
 
@@ -197,7 +200,7 @@ Name each key so you can tell them apart later. Add a second key as a spare. Eve
 
 In Firefox on a Mac, a security key needs macOS 26.4 or later. If Firefox says it didn't let Bramble register a key, open `about:addons`, choose Bramble, open **Permissions** and turn on **Access your data for all websites**. If your organization manages Firefox, its policy may block this.
 
-A key marked **PIN not used** unlocks with a touch alone. Add it again so it asks for its PIN, then remove the old one.
+A key marked **PIN not used** unlocks with a touch alone. Add it again so it asks for its PIN, then remove the old one.<Since commit="73d53181"> A key marked **Older key** still works too. Choose **Add again** next to it for better protection: Bramble removes the old one once the new one is in.</Since>
 
 In the desktop app, open **Settings → Security** and choose **Add** under **Security keys**. Enter the key's PIN under **Security key PIN**, choose **Add key** and touch the key. If Bramble asks you to touch it again, do: some keys, YubiKeys among them, need a second touch. Bramble only uses the PIN to add the key and never stores it. A key with no PIN yet asks you to choose one, and a key that's already added isn't added twice.
 
