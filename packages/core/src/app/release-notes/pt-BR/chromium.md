@@ -28,4 +28,6 @@ Mover entradas entre cofres é mais confiável.
 - As verificações semanais de vazamento agora são distribuídas ao longo do tempo.
 - Interromper a sincronização em um dispositivo agora solicita sua Senha Mestra.
 - O Bramble agora avisa você antes de salvar uma senha para um servidor de backup em um endereço http://, que não é criptografado.
+- Ao desbloquear o Bramble, ele agora mostra a lista dos seus itens, e não a última tela ou busca de antes do bloqueio.
+- Se outra janela do Bramble ainda estiver salvando, uma tentativa de salvar agora avisa isso e mantém o que você digitou.
 - Várias correções e melhorias na interface.

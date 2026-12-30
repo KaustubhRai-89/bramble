@@ -29,4 +29,6 @@ version: 1.50.0
 - I controlli settimanali delle violazioni sono ora distribuiti nel tempo.
 - Interrompere la sincronizzazione su un dispositivo ora richiede la password principale.
 - Bramble ora avverte prima di salvare una password per un server di backup a un indirizzo http://, che non è cifrato.
+- Quando sblocca Bramble, ora mostra l'elenco dei suoi elementi, non l'ultima schermata o ricerca precedente al blocco.
+- Se un'altra finestra di Bramble sta ancora salvando, ora un salvataggio lo indica e conserva ciò che ha digitato.
 - Diverse correzioni e miglioramenti dell'interfaccia.

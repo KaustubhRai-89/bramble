@@ -28,4 +28,6 @@ Mover entradas entre cajas fuertes es más fiable.
 - Las comprobaciones semanales de filtraciones ahora se distribuyen a lo largo del tiempo.
 - Detener la sincronización en un dispositivo ahora le pide su contraseña maestra.
 - Ahora Bramble le avisa antes de guardar una contraseña para un servidor de respaldo en una dirección http://, que no está cifrada.
+- Cuando desbloquea Bramble, ahora muestra la lista de sus elementos, no la última pantalla o búsqueda de antes de que se bloqueara.
+- Si otra ventana de Bramble sigue guardando, ahora el guardado lo indica y conserva lo que haya escrito.
 - Varias correcciones y mejoras de la interfaz.

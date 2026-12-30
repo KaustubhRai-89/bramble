@@ -29,4 +29,6 @@ version: 1.50.0
 - Les vérifications de fuites hebdomadaires sont désormais réparties dans le temps.
 - L'arrêt de la synchronisation sur un appareil demande désormais votre mot de passe maître.
 - Bramble vous avertit désormais avant d'enregistrer un mot de passe pour un serveur de sauvegarde à une adresse http://, qui n'est pas chiffrée.
+- Lorsque vous déverrouillez Bramble, il affiche désormais la liste de vos éléments, et non le dernier écran ou la dernière recherche d'avant son verrouillage.
+- Si une autre fenêtre Bramble est toujours en cours d'enregistrement, l'enregistrement signale désormais cette situation et conserve ce que vous avez saisi.
 - Diverses corrections et améliorations de l'interface.

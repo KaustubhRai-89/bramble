@@ -28,4 +28,6 @@ Moving entries between vaults is more reliable.
 - Weekly breach checks are now spread out over time.
 - Stopping sync on a device now asks for your master password.
 - Bramble now warns you before it saves a password for a backup server at an http:// address, which isn't encrypted.
+- When you unlock Bramble, it now shows the list of your items, not the last screen or search from before it locked.
+- If another Bramble window is still saving, a save now says so and keeps what you typed.
 - Various fixes and UI improvements.
