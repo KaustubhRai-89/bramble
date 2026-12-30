@@ -20,7 +20,7 @@ version: 1.50.0
 - Eine lange Website-Adresse in einem Login zeigt jetzt immer den gesamten Website-Namen.
 - Um Ihr Master-Passwort auszuschalten, müssen Sie es jetzt zuerst eingeben.
 - Nichts auf einer Seite kann die Login-Liste mehr verdecken, und Bramble füllt ein Login nur aus, wenn die Liste sichtbar ist.
-- Identitäten und benutzerdefinierte Felder füllen jetzt nur Eingabefelder, die Sie sehen oder zu denen Sie scrollen können.
+- Bramble füllt Identitäten und benutzerdefinierte Felder nicht mehr in Eingabefelder, die ausgeblendet sind oder außerhalb der Seite liegen.
 - In einem 2FA-Code-Feld zeigt die Liste jetzt jedes Login für die Website und gibt an, welche kein 2FA-Code haben.
 - Das Verknüpfen der Desktop-App ersetzt keinen Browser-Tresor mehr, für den Cloud-Backups oder ein Postfach eingerichtet sind.
 - Ist die automatische Sperre auf „Sofort“ eingestellt, sperrt Bramble jetzt immer, wenn Sie es schließen.

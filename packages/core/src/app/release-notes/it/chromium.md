@@ -19,7 +19,7 @@ Lo spostamento di voci tra casseforti è più affidabile.
 - In un accesso, un indirizzo di sito web molto lungo mostra ora sempre il nome completo del sito.
 - Per disattivare la password principale, ora deve inserirla prima.
 - Nulla in una pagina può più coprire l'elenco degli accessi e Bramble compila un accesso solo quando l'elenco è visibile.
-- Le identità e i campi personalizzati ora riempiono solo le caselle visibili o raggiungibili con lo scorrimento.
+- Bramble non inserisce più identità e campi personalizzati in campi di testo nascosti o fuori dalla pagina.
 - In un campo del codice 2FA, l'elenco ora mostra tutti gli accessi per il sito e indica quali non hanno un codice 2FA.
 - Collegare l'app desktop non sostituisce più una cassaforte del browser con backup su cloud o una casella configurata.
 - Con il blocco automatico impostato su «Immediato», Bramble ora si blocca sempre quando lo chiude.

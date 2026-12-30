@@ -20,7 +20,7 @@ Tap to unlock works on the first click.
 - A long website address in a login now always shows the whole site name.
 - To turn off your master password, you now have to enter it first.
 - Nothing on a page can cover the login list any more, and Bramble fills in a login only when the list is visible.
-- Identities and custom fields now fill only boxes you can see or scroll to.
+- Bramble no longer fills identities and custom fields into boxes that are hidden or off the page.
 - On a 2FA code box, the list now shows every login for the site and says which ones have no 2FA code.
 - Linking the desktop app no longer replaces a browser vault that has cloud backups or a mailbox set up.
 - With auto-lock set to Immediate, Bramble now always locks when you close it.

@@ -19,7 +19,7 @@ Le déplacement des entrées entre les coffres-forts est plus fiable.
 - Une adresse de site web longue dans un identifiant affiche désormais toujours le nom du site en entier.
 - Pour désactiver votre mot de passe principal, vous devez désormais le saisir d'abord.
 - Aucun élément d'une page ne peut plus couvrir la liste des identifiants, et Bramble ne remplit un identifiant que lorsque la liste est visible.
-- Les identités et les champs personnalisés ne remplissent désormais que les champs visibles ou atteignables par le défilement.
+- Bramble ne remplit plus d'identités ni de champs personnalisés dans des champs masqués ou hors de la page.
 - Dans un champ de code 2FA, la liste affiche désormais tous les identifiants du site et indique lesquels n'ont pas de code 2FA.
 - La liaison de l'application de bureau ne remplace plus un coffre-fort de navigateur qui comporte des sauvegardes dans le cloud ou une boîte aux lettres configurée.
 - Avec le verrouillage automatique réglé sur « Immédiat », Bramble se verrouille désormais toujours lorsque vous le fermez.

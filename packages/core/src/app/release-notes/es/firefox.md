@@ -20,7 +20,7 @@ version: 1.50.0
 - Una dirección web larga en un inicio de sesión ahora muestra siempre el nombre completo del sitio.
 - Para desactivar la contraseña maestra, ahora debe introducirla primero.
 - Nada en una página puede volver a cubrir la lista de inicios de sesión, y Bramble rellena un inicio de sesión solo cuando la lista está visible.
-- Las identidades y los campos personalizados ahora solo rellenan los campos que puede ver o a los que puede desplazarse.
+- Bramble ya no rellena identidades ni campos personalizados en casillas ocultas o fuera de la página.
 - En un campo de Código 2FA, la lista ahora muestra todos los inicios de sesión del sitio y dice cuáles no tienen Código 2FA.
 - Vincular la aplicación de escritorio ya no sustituye una caja fuerte del navegador que tenga copias de seguridad en la nube o un buzón configurado.
 - Con el bloqueo automático configurado en «Inmediato», Bramble ahora siempre se bloquea cuando lo cierra.

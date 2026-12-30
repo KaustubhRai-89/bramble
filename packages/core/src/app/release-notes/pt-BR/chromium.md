@@ -19,7 +19,7 @@ Mover entradas entre cofres é mais confiável.
 - Um endereço de website longo em um login agora sempre mostra o nome do site completo.
 - Para desativar a Senha Mestra, agora você precisa digitá-la primeiro.
 - Nada em uma página pode mais cobrir a lista de logins, e o Bramble preenche um login somente quando a lista está visível.
-- Identidades e campos personalizados agora preenchem apenas os campos que você pode ver ou alcançar rolando a página.
+- O Bramble não preenche mais identidades e campos personalizados em campos ocultos ou fora da página.
 - Em um campo de Código 2FA, a lista agora mostra todos os logins do site e indica quais não têm Código 2FA.
 - Vincular o aplicativo de desktop não substitui mais um cofre do navegador que tem backups na nuvem ou uma caixa de correio configurada.
 - Com o bloqueio automático definido como “Imediato”, o Bramble agora sempre bloqueia quando você o fecha.
