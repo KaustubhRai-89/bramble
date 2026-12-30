@@ -11,8 +11,15 @@ use lopdf::{
 
 use super::{jpeg, Edit, KeptReason, Planned};
 
-/// Keys that describe the file rather than the page: XMP, and what an editing application left.
-const METADATA_KEYS: [&[u8]; 3] = [b"Metadata", b"PieceInfo", b"LastModified"];
+/// Keys that describe the file rather than the page: XMP, what an editing application left, and what
+/// LaTeX keeps of a figure's own PDF.
+const METADATA_KEYS: [&[u8]; 5] = [
+    b"Metadata",
+    b"PieceInfo",
+    b"LastModified",
+    b"PTEX.InfoDict",
+    b"PTEX.FileName",
+];
 /// Far more objects than ordinary documents have (a long tagged report has tens of thousands).
 /// The parser holds each one at many times its size on disk, and verifying holds two documents
 /// at once: 100,000 objects peaked at about 720 MB. Past this, the file is attached as it is.
@@ -214,12 +221,9 @@ pub(crate) fn plan(src: &[u8]) -> Result<Planned, KeptReason> {
     let mut images: HashMap<ObjectId, Vec<u8>> = HashMap::new();
     for (id, obj) in &doc.objects {
         let Some(d) = dict_of(obj) else { continue };
-        if d.has(b"PieceInfo")
-            || d.has(b"LastModified")
-            || (d.has(b"Metadata") && !kept_metadata_ok(*id, d))
-        {
-            found = true;
-        }
+        found |= METADATA_KEYS
+            .iter()
+            .any(|key| d.has(key) && !(*key == b"Metadata" && kept_metadata_ok(*id, d)));
         if let Object::Stream(s) = obj {
             if let Some(clean) = is_dct_only(&s.dict)
                 .then(|| jpeg::scrub_embedded(&s.content))
@@ -494,8 +498,11 @@ fn every_page_has_its_content(doc: &Document) -> bool {
         .and_then(Object::as_i64);
     let different: HashSet<_> = pages.values().collect();
     let is_stream = |o: &Object| matches!(doc.dereference(o), Ok((_, Object::Stream(_))));
-    let has_its_content = |page: &Dictionary| match page.get(b"Contents") {
+    // Pages can share one list, which is looked through once.
+    let mut lists = HashSet::new();
+    let mut has_its_content = |page: &Dictionary| match page.get(b"Contents") {
         Ok(contents) => match doc.dereference(contents) {
+            Ok((Some(id), Object::Array(_))) if !lists.insert(id) => true,
             Ok((_, Object::Array(parts))) => parts.iter().all(is_stream),
             _ => is_stream(contents),
         },
@@ -608,6 +615,17 @@ pub(crate) fn prune_unreachable(doc: &mut Document) {
     doc.objects.retain(|id, _| reached.contains(id));
 }
 
+/// The streams of a page's content, in order, and what each holds.
+fn page_streams(doc: &Document, page: ObjectId) -> Vec<(ObjectId, &[u8])> {
+    doc.get_page_contents(page)
+        .into_iter()
+        .filter_map(|id| match doc.get_object(id) {
+            Ok(Object::Stream(s)) => Some((id, s.content.as_slice())),
+            _ => None,
+        })
+        .collect()
+}
+
 /// Same pages, each page's content streams byte for byte, and every other stream the copy still
 /// refers to as the original has it, or as the JPEG scrubber leaves it.
 pub(crate) fn verify(src: &[u8], out: &[u8]) -> bool {
@@ -615,21 +633,26 @@ pub(crate) fn verify(src: &[u8], out: &[u8]) -> bool {
         return false;
     };
     let (pa, pb) = (a.get_pages(), b.get_pages());
+    // Pages can share one list of content, and a list can name a stream many times: what was the same
+    // once isn't compared again.
+    let (mut lists, mut streams) = (HashSet::new(), HashSet::new());
     pa.len() == pb.len()
         && pa.values().zip(pb.values()).all(|(x, y)| {
-            let raw = |doc: &Document, page: ObjectId| -> Vec<Vec<u8>> {
-                doc.get_page_contents(page)
-                    .into_iter()
-                    .filter_map(|id| {
-                        doc.get_object(id)
-                            .ok()?
-                            .as_stream()
-                            .ok()
-                            .map(|s| s.content.clone())
-                    })
-                    .collect()
+            let list = |doc: &Document, page: ObjectId| {
+                let contents = doc.get_dictionary(page).and_then(|p| p.get(b"Contents"));
+                contents.and_then(|c| doc.dereference(c)).ok()?.0
             };
-            raw(&a, *x) == raw(&b, *y)
+            if let (Some(i), Some(j)) = (list(&a, *x), list(&b, *y)) {
+                if !lists.insert((i, j)) {
+                    return true;
+                }
+            }
+            let (xs, ys) = (page_streams(&a, *x), page_streams(&b, *y));
+            xs.len() == ys.len()
+                && xs
+                    .iter()
+                    .zip(&ys)
+                    .all(|((i, x), (j, y))| !streams.insert((*i, *j)) || x == y)
         })
         && reachable(&b)
             .iter()
@@ -790,6 +813,12 @@ mod tests {
         out
     }
 
+    fn saved(doc: &mut Document) -> Vec<u8> {
+        let mut out = Vec::new();
+        doc.save_to(&mut out).unwrap();
+        out
+    }
+
     fn scrub(src: &[u8]) -> Vec<u8> {
         let p = plan_file(src);
         assert_eq!(p.outcome, Outcome::Scrubbed);
@@ -836,6 +865,40 @@ mod tests {
         assert_ne!(Some(out_id), src_id);
         assert_erased(&out);
         assert_erased(&all_stream_bytes(&doc));
+    }
+
+    /// LaTeX keeps the document information of a figure's own PDF, and its file name.
+    #[test]
+    fn what_latex_keeps_about_a_figure_removed() {
+        let mut doc = Document::load_mem(&build(Options {
+            info: false,
+            catalog_xmp: None,
+            page_metadata: false,
+            image: false,
+            ..opts()
+        }))
+        .unwrap();
+        let info = doc.add_object(dictionary! { "Author" => text("Fixture Author") });
+        let figure = doc.add_object(Stream::new(
+            dictionary! {
+                "Type" => "XObject", "Subtype" => "Form",
+                "BBox" => vec![0.into(), 0.into(), 10.into(), 10.into()],
+                "PTEX.FileName" => text("./Fixture Co/figure.pdf"),
+                "PTEX.PageNumber" => 1, "PTEX.InfoDict" => info,
+            },
+            b"0 0 10 10 re f".to_vec(),
+        ));
+        let page = doc.get_pages()[&1];
+        let page = doc.get_object_mut(page).unwrap().as_dict_mut().unwrap();
+        page.set(
+            "Resources",
+            dictionary! { "XObject" => dictionary! { "Fm1" => figure } },
+        );
+        let src = saved(&mut doc);
+        let out = scrub(&src);
+        assert!(verify(&src, &out));
+        assert_erased(&out);
+        assert!(out.windows(14).any(|w| w == b"0 0 10 10 re f"));
     }
 
     #[test]
@@ -1527,6 +1590,62 @@ mod tests {
         assert_erased(&scrub(&src));
     }
 
+    /// Pages that share one list of content, which names a stream of `size` bytes over and over.
+    fn sharing_a_list(pages: usize, named: usize, size: usize) -> Document {
+        let mut doc = Document::load_mem(&build(Options {
+            page_metadata: false,
+            image: false,
+            ..opts()
+        }))
+        .unwrap();
+        let mut page = doc.get_dictionary(doc.get_pages()[&1]).unwrap().clone();
+        let content = page.get(b"Contents").unwrap().as_reference().unwrap();
+        let root = page.get(b"Parent").unwrap().as_reference().unwrap();
+        let stream = doc.get_object_mut(content).unwrap().as_stream_mut();
+        stream.unwrap().set_content(vec![b' '; size]);
+        page.set(
+            "Contents",
+            doc.add_object(vec![Object::Reference(content); named]),
+        );
+        let kids: Vec<Object> = (0..pages)
+            .map(|_| doc.add_object(page.clone()).into())
+            .collect();
+        let root = doc.get_object_mut(root).unwrap().as_dict_mut().unwrap();
+        root.set("Count", i64::try_from(pages).unwrap());
+        root.set("Kids", kids);
+        doc
+    }
+
+    #[test]
+    fn content_named_many_times_costs_linear_time() {
+        for mut doc in [
+            sharing_a_list(4_000, 200_000, 10),
+            sharing_a_list(1, 200_000, 1 << 20),
+        ] {
+            let src = saved(&mut doc);
+            let started = std::time::Instant::now();
+            assert!(verify(&src, &scrub(&src)));
+            assert!(started.elapsed() < std::time::Duration::from_secs(5));
+        }
+    }
+
+    #[test]
+    fn a_copy_with_other_content_on_a_page_fails_verification() {
+        let src = saved(&mut sharing_a_list(3, 2, 10));
+        let out = Document::load_mem(&scrub(&src)).unwrap();
+        for page in out.get_pages().values() {
+            let list = out.get_dictionary(*page).unwrap().get(b"Contents").unwrap();
+            let list = out.dereference(list).unwrap().1.as_array().unwrap();
+            for other in [&list[..1], &[&list[..], &list[..1]].concat()] {
+                let mut doc = out.clone();
+                let other = doc.add_object(other.to_vec());
+                let page = doc.get_object_mut(*page).unwrap().as_dict_mut().unwrap();
+                page.set("Contents", other);
+                assert!(!verify(&src, &saved(&mut doc)));
+            }
+        }
+    }
+
     #[test]
     fn a_copy_that_changes_or_lacks_a_stream_fails_verification() {
         let src = build(opts());
@@ -1539,11 +1658,6 @@ mod tests {
             .find(|(_, o)| o.as_stream().is_ok_and(|s| is_dct_only(&s.dict)))
             .unwrap()
             .0;
-        let saved = |doc: &mut Document| {
-            let mut out = Vec::new();
-            doc.save_to(&mut out).unwrap();
-            out
-        };
         assert!(verify(&src, &saved(&mut doc)));
         doc.get_object_mut(image)
             .unwrap()
