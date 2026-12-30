@@ -229,8 +229,8 @@ fn answer(request: Request, now: &Snapshot) -> (Reply, Effect) {
                     Reply {
                         ok: true,
                         username: Some(e.username.clone()),
-                        password: Some(e.password.clone()),
-                        totp: e.totp.clone(),
+                        password: Some(e.password.to_string()),
+                        totp: e.totp.as_deref().map(str::to_string),
                         ..Default::default()
                     },
                     Effect::Used { vault_id },
@@ -328,7 +328,7 @@ mod tests {
             hostnames: vec!["github.com".into()],
             username: format!("{id}@example.com"),
             password: password.into(),
-            totp: totp.map(str::to_string),
+            totp: totp.map(Into::into),
             subdomain_match: Some("exact".into()),
             ..Default::default()
         }

@@ -12,6 +12,8 @@
 
 use std::{
     collections::BTreeMap,
+    fmt,
+    ops::Deref,
     sync::{
         atomic::{AtomicU64, Ordering},
         Mutex,
@@ -29,12 +31,39 @@ use vault_crypto::{
     vault_rows::rows_each,
 };
 
+use zeroize::{Zeroize, ZeroizeOnDrop};
+
 use crate::{autolock, open_vaults, pairing::VAULT_REGISTRY_KEY, storage, totp::Totp};
+
+/// A password or 2FA key in the index: wiped when dropped, as a lock or a new index does, and never
+/// printed. A copy handed out by `snapshot` is wiped the same way.
+#[derive(Clone, Default, PartialEq, Eq, Deserialize, Zeroize, ZeroizeOnDrop)]
+pub struct Secret(String);
+
+impl Deref for Secret {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl From<&str> for Secret {
+    fn from(value: &str) -> Self {
+        Self(value.to_owned())
+    }
+}
+
+impl fmt::Debug for Secret {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("Secret(..)")
+    }
+}
 
 /// One indexed login. Only the fields the link actually answers with are modelled; the rest of
 /// what `@core` pushes is carried through `serde(default)` obscurity rather than mirrored,
 /// so adding a field on the TS side does not break the desktop.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IndexEntry {
     #[serde(default)]
@@ -51,9 +80,9 @@ pub struct IndexEntry {
     #[serde(default)]
     pub username: String,
     #[serde(default)]
-    pub password: String,
+    pub password: Secret,
     #[serde(default)]
-    pub totp: Option<String>,
+    pub totp: Option<Secret>,
     /// "exact" or "subdomain"; the macOS AutoFill sheet matches with it.
     #[serde(default)]
     pub subdomain_match: Option<String>,
@@ -203,7 +232,7 @@ pub fn spotlight_copy_password(app: AppHandle, vault_id: String, id: String) -> 
         return Err("no password".into());
     }
     autolock::touch(&vault_id);
-    copy_for_a_while(&app, entry.password)
+    copy_for_a_while(&app, &entry.password)
 }
 
 /// Put a result's current 2FA code on the clipboard, made here from the index for the same reason
@@ -219,7 +248,7 @@ pub fn spotlight_copy_totp(app: AppHandle, vault_id: String, id: String) -> Resu
         .as_secs();
     let code = totp_code(&vault_id, &id, now)?;
     autolock::touch(&vault_id);
-    copy_for_a_while(&app, code)
+    copy_for_a_while(&app, &code)
 }
 
 fn totp_code(vault: &str, id: &str, unix_secs: u64) -> Result<String, String> {
@@ -232,7 +261,7 @@ fn totp_code(vault: &str, id: &str, unix_secs: u64) -> Result<String, String> {
     Ok(totp.code_at(unix_secs))
 }
 
-fn copy_for_a_while(app: &AppHandle, text: String) -> Result<(), String> {
+fn copy_for_a_while(app: &AppHandle, text: &str) -> Result<(), String> {
     app.clipboard()
         .write_text(text)
         .map_err(|e| format!("clipboard: {e}"))?;
@@ -558,7 +587,7 @@ mod tests {
             id: id.into(),
             kind: "login".into(),
             name: format!("site {id}"),
-            totp: totp.map(str::to_string),
+            totp: totp.map(Secret::from),
             ..Default::default()
         };
         holds(vec![
@@ -751,10 +780,39 @@ mod tests {
     }
 
     #[test]
+    fn a_closing_vaults_passwords_and_2fa_keys_are_wiped() {
+        fn wiped_when_dropped(_: &impl ZeroizeOnDrop) {}
+        let _g = test_lock();
+        holds(vec![IndexEntry {
+            totp: Some("JBSWY3DPEHPK3PXP".into()),
+            ..login("a", "github.com", "octocat")
+        }]);
+        let entry = secret_for("a").unwrap();
+        wiped_when_dropped(&entry.password);
+        wiped_when_dropped(entry.totp.as_ref().unwrap());
+        open_vaults::close(Some(VAULT), false);
+        assert!(INDEX.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_entry_never_prints_its_password_or_2fa_key() {
+        let entry = IndexEntry {
+            totp: Some("JBSWY3DPEHPK3PXP".into()),
+            ..login("a", "github.com", "octocat")
+        };
+        let printed = format!("{entry:?}");
+        assert!(printed.contains("octocat"), "{printed}");
+        assert!(
+            !printed.contains("hunter2") && !printed.contains("JBSWY3DPEHPK3PXP"),
+            "{printed}"
+        );
+    }
+
+    #[test]
     fn the_secret_is_reachable_only_by_id() {
         let _g = test_lock();
         holds(vec![login("a", "github.com", "octocat")]);
-        assert_eq!(secret_for("a").unwrap().password, "hunter2");
+        assert_eq!(&*secret_for("a").unwrap().password, "hunter2");
         assert!(secret_for("nope").is_none());
     }
 
@@ -786,7 +844,7 @@ mod tests {
         );
 
         // Keeping the relying party must not keep the key that came with it.
-        let kept = serde_json::to_string(&snapshot(VAULT)).unwrap();
+        let kept = format!("{:?}", snapshot(VAULT));
         assert!(
             !kept.contains("PRIVATE-KEY-BYTES"),
             "a passkey's key in the index: {kept}"

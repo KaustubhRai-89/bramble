@@ -350,7 +350,7 @@ pub fn spotlight_request_fill(vault_id: String, id: String) -> Result<(), String
     let frame = serde_json::json!({
         "fill": {
             "username": entry.username,
-            "password": entry.password,
+            "password": *entry.password,
             "code": code,
         }
     });
