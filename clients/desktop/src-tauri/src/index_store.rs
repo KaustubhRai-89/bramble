@@ -174,6 +174,16 @@ pub fn snapshot(vault: &str) -> Vec<IndexEntry> {
     INDEX.lock().unwrap().get(vault).cloned().unwrap_or_default()
 }
 
+/// Whether an open vault holds an entry with this id.
+pub fn has(vault: &str, id: &str) -> bool {
+    open_vaults::is_open(vault)
+        && INDEX
+            .lock()
+            .unwrap()
+            .get(vault)
+            .is_some_and(|entries| entries.iter().any(|e| e.id == id))
+}
+
 /// Put a result's password on the clipboard and dismiss the panel.
 ///
 /// Done here rather than by handing the secret to the panel: the whole point of that webview

@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewWindow};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut};
 
-use crate::{lifetime, storage, storage::ops};
+use crate::{index_store, lifetime, storage, storage::ops};
 
 /// Where the panel's top-left was placed when it opened. The panel grows downward as results
 /// appear, so the anchor has to survive a resize: macOS measures a window from its bottom-left
@@ -281,16 +281,22 @@ pub fn spotlight_open_main(app: AppHandle) {
 
 /// Dismiss the panel, raise the vault window, and send it to one entry.
 ///
-/// The route is asked for, not enforced: it goes through the app's own router, so a request made
-/// while the vault is locked lands on the unlock screen instead of past it.
+/// The route is asked for, not enforced: it goes through the app's own router, whose guards still
+/// run.
 #[tauri::command]
 pub fn spotlight_open_entry(app: AppHandle, vault_id: String, id: String) {
     hide(&app);
     crate::lifetime::show_main(&app);
-    let _ = app.emit(
-        "navigate",
-        serde_json::json!({ "href": format!("/vault/{id}"), "vaultId": vault_id }),
-    );
+    if let Some(route) = entry_route(&vault_id, &id) {
+        let _ = app.emit("navigate", route);
+    }
+}
+
+/// Where the vault window goes for an entry the panel can list. None for any other id, so what
+/// goes into the route is always an entry's.
+fn entry_route(vault_id: &str, id: &str) -> Option<Value> {
+    index_store::has(vault_id, id)
+        .then(|| json!({ "href": format!("/vault/{id}"), "vaultId": vault_id }))
 }
 
 #[tauri::command]
@@ -325,6 +331,32 @@ pub fn spotlight_set_height(app: AppHandle, height: f64, collapsed: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_vault_window_is_sent_only_to_entries_the_panel_can_list() {
+        let _g = crate::pairing::test_lock();
+        crate::open_vaults::close_all();
+        crate::open_vaults::testing::open("personal");
+        let entry = serde_json::from_value(json!({ "id": "e1" })).unwrap();
+        index_store::set("personal", vec![entry]);
+
+        assert_eq!(
+            entry_route("personal", "e1"),
+            Some(json!({ "href": "/vault/e1", "vaultId": "personal" }))
+        );
+        for id in [
+            "e2",
+            "",
+            "e1/../../settings",
+            "../settings?tab=sync",
+            "new/login",
+        ] {
+            assert_eq!(entry_route("personal", id), None, "{id:?}");
+        }
+        assert_eq!(entry_route("family", "e1"), None);
+        crate::open_vaults::close_all();
+        assert_eq!(entry_route("personal", "e1"), None);
+    }
 
     #[test]
     fn the_shortcut_defaults_turns_off_and_follows_a_choice() {
