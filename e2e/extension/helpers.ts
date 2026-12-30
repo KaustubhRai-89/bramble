@@ -437,6 +437,9 @@ export async function selectVault(page: Page, name: RegExp, password = STRONG_PW
 	await expectUnlocked(page);
 }
 
+/** A breach service answer that lists none of a test's passwords. */
+export const NOT_IN_A_BREACH = "0018A45C4D1DEF81644B54AB7F969B88D65:10\r\n";
+
 /** Turn breach checks on and hold every one until the returned function runs: a login's save asks
  *  about its password first, so meanwhile the save is running. */
 export async function holdBreachChecks(popup: Page): Promise<() => void> {
@@ -447,7 +450,7 @@ export async function holdBreachChecks(popup: Page): Promise<() => void> {
 	await popup.context().route("https://api.pwnedpasswords.com/range/*", async (route) => {
 		await answered;
 		const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
-		await route.fulfill({ headers: cors, contentType: "text/plain", body: "" });
+		await route.fulfill({ headers: cors, contentType: "text/plain", body: NOT_IN_A_BREACH });
 	});
 	await popup.evaluate(() => chrome.storage.local.set({ "pref.breachCheckEnabled": true }));
 	await popup.reload();

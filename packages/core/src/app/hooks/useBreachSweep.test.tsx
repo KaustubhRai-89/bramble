@@ -35,12 +35,15 @@ const login = (id: string): LoginEntry => ({
 	password: `pw-${id}`,
 });
 
+/** A range answer with none of these passwords in it. */
+const NOT_FOUND = "0018A45C4D1DEF81644B54AB7F969B88D65:10\r\n";
+
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
 	h.entries = [];
 	h.saves = [];
 	h.enabled = true;
-	fetchMock = vi.fn(async () => new Response(""));
+	fetchMock = vi.fn(async () => new Response(NOT_FOUND));
 	vi.stubGlobal("fetch", fetchMock);
 });
 afterEach(() => {
@@ -125,7 +128,7 @@ describe("useBreachSweep", () => {
 		const view = mount();
 		await waitFor(() => expect(fetchMock).toHaveBeenCalled());
 		view.rerender(false);
-		answer(new Response(""));
+		answer(new Response(NOT_FOUND));
 		await new Promise((r) => setTimeout(r, 20));
 		expect(h.saves).toEqual([]);
 	});
