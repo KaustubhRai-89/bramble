@@ -34,7 +34,11 @@ Chrome keys added while the flag is off are under the implicit rpID: once it is 
 Today a security key is added on each device separately. A key added in Firefox does not
 unlock the phone, and one added in Chrome never works anywhere but Chrome. This design adds a
 key once and lets it unlock the vault on every device in the sync group. Chrome moves to the
-`bramble.sh` rpID to make that possible.
+shared rpID to make that possible.
+
+The shared rpID was `bramble.sh` when this was written and is `unlock.bramble.sh` since 2026-12-29
+([security-keys.md](security-keys.md), "One rpID for every key"). Keys under either travel, each
+record naming its own.
 
 ## Why it is per device today
 
@@ -45,7 +49,7 @@ Two separate reasons, only one of them about the keys:
    its new password slot and the forwarded emergency code. This was a gap, not a limit: every slot
    wraps the same vault key, so another device's slot would open this device's vault.
 2. **Chrome's security keys use another rpID.** A WebAuthn credential belongs to one rpID. Firefox,
-   the desktop app and both phone apps register security keys under `bramble.sh`; Chrome uses its
+   the desktop app and both phone apps register security keys under the shared one; Chrome uses its
    implicit extension-id rpID ([security-keys.md](security-keys.md)). A slot made in Chrome could
    travel and still be useless anywhere else.
 
@@ -59,7 +63,7 @@ key. So any device that has the slot and asks under the same rpID can use the ke
 - Remove a key on any device; it stops unlocking everywhere.
 - A device that joins the group gets the keys with the vault and can use them at once.
 - Keys already added on Firefox, the desktop app and the phones travel without being added again.
-- Chrome adds new keys under `bramble.sh`, and keys already added there keep working.
+- Chrome adds new keys under the shared rpID, and keys already added there keep working.
 
 ## Non-goals
 
@@ -113,7 +117,7 @@ Two variants of A were also rejected:
 
 ## Design
 
-### 1. Chrome registers security keys under `bramble.sh`
+### 1. Chrome registers security keys under the shared rpID
 
 `rpIdFor("securityKey")` returns the shared rpID on every target. `implicitUsable` stays true on
 Chromium, only for unlocking keys added before.
@@ -136,7 +140,7 @@ A key travels when all of these hold:
   asks for `cross-platform` and records what answered. The native backends reach only security
   keys (authenticator-rs over USB, Windows' API with `CROSS_PLATFORM`, AuthenticationServices'
   security-key provider, yubikit-android).
-- It is under `bramble.sh`.
+- It is under the shared rpID, or the one before it.
 - Its secret was read with the PIN (`uv: true`). Every key added since "Keys use their PIN" is
   ([security-keys-desktop-firefox.md](security-keys-desktop-firefox.md)).
 - It is not held by Bramble Desktop.
@@ -148,7 +152,7 @@ Everything else stays on its device, exactly as today.
 Settings key `unlockKey:<slotIdB64>`. The value:
 
 ```ts
-{ slot: string /* the 0x02 payload, base64 */, rpId: "bramble.sh", label: string, addedAt: number, addedBy: string /* roster id */ }
+{ slot: string /* the 0x02 payload, base64 */, rpId: string, label: string, addedAt: number, addedBy: string /* roster id */ }
 ```
 
 or, once removed, `{ removed: true }`.
@@ -193,7 +197,7 @@ tried once per open, so a write that changed nothing on disk can't loop.
   make the next read refuse the file as older than the mark. They carry the records; the slots
   follow at the next unlock. If those writers get the guard later, they can reconcile too.
 - It updates this device's key labels (`pref.securityKeyLabels`) for the slots it adds: kind
-  `securityKey`, `uv: true`, `rpId: "bramble.sh"`, and a flag that the key travels with the vault
+  `securityKey`, `uv: true`, the record's `rpId`, and a flag that the key travels with the vault
   (not `synced`, which already means "the provider backs this credential up"). Unlock reads labels
   before the vault opens, so this is what lets it ask the right way with one prompt.
 
@@ -307,15 +311,15 @@ to measure: Windows and Linux (items 1 and 2), and items 3 to 5.
 
 The list, written before building:
 
-1. **Chrome, a security key, explicit `rp.id: "bramble.sh"`, PRF at get**, on macOS, Windows (which
+1. **Chrome, a security key, explicit `rp.id: "unlock.bramble.sh"`, PRF at get**, on macOS, Windows (which
    goes through Windows' WebAuthn API) and Linux. Only platform keys were measured with the
    explicit rpID in Chrome.
-2. **One secret everywhere.** Add a key in Chrome under `bramble.sh`, then read its secret with the
+2. **One secret everywhere.** Add a key in Chrome under the shared rpID, then read its secret with the
    same salt in Firefox, the desktop app (macOS, Windows, Linux), iOS and Android. Each applies
    WebAuthn's PRF hash in a different library (the browser, authenticator-rs, AuthenticationServices,
    yubikit-android). Only same-platform reads were compared so far.
 3. **Chrome with restricted site access** (chrome://extensions, Site access "On click" or only some
-   sites) and with an enterprise policy blocking `bramble.sh`. If claiming the rpID fails there,
+   sites) and with an enterprise policy blocking `unlock.bramble.sh`. If claiming the rpID fails there,
    adding a key needs Firefox's kind of message (`RP_ID_REFUSED_FIREFOX`), not "too old". Platform
    keys have the same exposure today.
 4. **What the browsers offer for a security key.** With a domain rpID and `cross-platform`, Chrome

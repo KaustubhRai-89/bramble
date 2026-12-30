@@ -106,15 +106,31 @@ exactly like an authenticator that does not support PRF.
 
 ### One rpID for every key
 
-The rpID is `bramble.sh` because that is the domain we own. WebAuthn does not verify ownership
-(no DNS or `.well-known` lookup happens for a plain `rp.id`), so an unowned domain works fine
-and this was briefly `bramble.app`, which we do not own. It would still have been wrong:
-password managers display the rpID to the user as the site a passkey belongs to, so every key
-would have shown a stranger's domain. The apex is used rather than a subdomain because an rpID
-can be narrowed later but never widened.
+The rpID is `unlock.bramble.sh` (`UNLOCK_RP_ID`, `packages/core/src/vault/reserved-rp.ts`), a name
+with no pages. An rpID is shared by every page on that name and under it, so the unlock keys have one
+of their own, apart from the website's (the apex, which they used until 2026-12). So:
 
-Platform keys register under a **shared explicit rpID** (`bramble.sh`) on BOTH browsers, so a
-key registered in Chrome unlocks in Firefox: Apple Passwords syncs the credential and Windows
+- **Never serve a page on `unlock.bramble.sh`, or on any name under it.** Its one file is
+  `/.well-known/apple-app-site-association`, which iOS needs before the app may use the rpID
+  ([security-keys-mobile.md](security-keys-mobile.md)). `/.well-known/webauthn` must stay a 404: it
+  would let other sites use the rpID.
+- It is ours because password managers show the rpID as the site a passkey belongs to. WebAuthn
+  checks no ownership (no DNS or `.well-known` lookup for a plain `rp.id`), so browsers and the
+  desktop app work whether or not the name resolves.
+
+**Keys from before keep unlocking.** They are under `OLD_UNLOCK_RP_ID` (`bramble.sh`): a credential
+can't be moved to another rpID, so each has to be added again, and Settings marks them "Older key"
+with **Add again** (`markOldKeys`), which removes the old slot once the new key is in. The old
+passkey stays in Apple Passwords or Windows Hello until it is deleted there. No new key is made under
+the old rpID, and no page is answered for either (`isReservedRpId`, here and in the desktop, iOS and
+Android apps). Dropping the old one is a later decision: a key nobody added again would stop working.
+
+Until then a vault can ask twice, so the desktop and phone apps call `stopAskingForKeys` when they end
+a request themselves: the key answers a cancel as it does "nothing matched", and unlock would go on to
+the second rpID.
+
+Platform keys register under a **shared explicit rpID** on BOTH browsers, so a key registered in
+Chrome unlocks in Firefox: Apple Passwords syncs the credential and Windows
 Hello is an OS store both browsers reach, so a matching rpID was the only thing missing.
 Measured accepted on Chromium from a `chrome-extension://` origin, with PRF, 2026-08-31. This
 is supported behaviour on both engines, not a trick: Chrome M122+ and Firefox 150+ both let an
@@ -130,16 +146,17 @@ the right one; a label from before says only the kind, which is enough to tell.
 Firefox 135+ has it on Linux and Windows, and Firefox 152+ on macOS 26.4+. Measured on a YubiKey
 2026-12-05; see [security-keys-desktop-firefox.md](security-keys-desktop-firefox.md).)
 
-The cost is that a Chromium vault can hold slots under two rpIDs until its older keys are added
-again, and the vault file does not record which is which. Unlock therefore asks under the rpIDs the
-slots' labels name (`unlockRpIdOrder`), so a vault that has only new keys or only older ones costs
-one prompt and only a mixed one pays for a second. `minimum_chrome_version` stays at 116 so existing security-key users on older
+The cost is that a vault can hold slots under two rpIDs, three in Chromium, until its older keys are
+added again, and the vault file does not record which is which. Unlock therefore asks under the
+rpIDs the slots' labels name (`unlockRpIdOrder`), so a vault that has only new keys or only older
+ones costs one prompt and only a mixed one pays for more. A slot with no label (a restored vault) is
+tried under each, and where it answered is kept (`pref.securityKeyRpIds`), so that is paid once. `minimum_chrome_version` stays at 116 so existing security-key users on older
 Chrome keep working; a platform registration there fails with a version message instead.
 
 **Firefox is never offered the implicit rpID.** It rejects its own `moz-extension://` origin as
 an RP with `SecurityError: The operation is insecure` - a hard refusal, not a miss - so trying it
 is not a cheap wrong guess. It has no security keys registered under an implicit rpID to lose
-either (`securityKeys` is false there), so the shared rpID is its only candidate. The shell
+either, so the shared rpID and the one before it are its only candidates. The shell
 declares this via `setWebauthnRpId(rpId, { implicitUsable })`.
 
 Registration was never affected, which is why it worked while unlock did not: `createPrfCredential`
@@ -150,9 +167,9 @@ mounted state. The state loads asynchronously, so a window that unlocks the inst
 exactly what the Firefox pop-out handoff does - would otherwise see an empty map, conclude there
 is no platform key, and try the wrong rpID first.
 
-### When neither rpID matches, unlock says so
+### When no rpID matches, unlock says so
 
-After both rpIDs have been tried, a slot may still not match: a security key registered in
+After each rpID has been tried, a slot may still not match: a security key registered in
 Chrome cannot be used from Firefox at all. Nothing in the vault file records which slot belongs
 to which rpID, and local labels do not help - they live in per-browser extension storage, so a
 foreign slot is simply absent rather than marked. A filter would never fire.

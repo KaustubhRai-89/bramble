@@ -135,8 +135,9 @@ func evalPrf(_ secretB64: String, _ salts: PrfSalts) -> (first: SymmetricKey, se
 	return (SymmetricKey(data: first), second.map { SymmetricKey(data: $0) })
 }
 
-/// The browser extension's unlock rpID: Bramble never holds a passkey for it (core-rust's rule).
+/// The rpIDs of Bramble's own unlock keys, today's and the one before it: no site is answered for them
+/// (@core's vault/reserved-rp.ts).
 func isReservedRpId(_ rpId: String) -> Bool {
 	let id = rpId.hasSuffix(".") ? String(rpId.dropLast()) : rpId
-	return id.lowercased() == "bramble.sh"
+	return ["unlock.bramble.sh", "bramble.sh"].contains(id.lowercased())
 }

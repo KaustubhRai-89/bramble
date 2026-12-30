@@ -25,7 +25,7 @@ import {
 	type TwoFactorSlot,
 	twoFactorPayloads,
 } from "./two-factor-slot";
-import { askableRpId, getPrfSecretAcrossRpIds } from "./webauthn-ceremony";
+import { askableRpId, getPrfSecretAcrossRpIds, unlockRpIdOrder } from "./webauthn-ceremony";
 
 type Core = Pick<
 	CryptoAdapter,
@@ -147,10 +147,9 @@ async function tapKey(slots: KeySlot[], pin: string | undefined) {
 			if ((e as { cause?: { name?: string } })?.cause?.name !== "NotAllowedError") throw e;
 			throw new SecondFactorError("no-key-answered");
 		});
-	const rpIds = new Set(slots.map((s) => askableRpId(s.factor.rpId)?.rpId));
 	const first = await ask(
 		slots,
-		[...rpIds].sort((a, b) => Number(a === undefined) - Number(b === undefined)),
+		unlockRpIdOrder(slots.map((s) => askableRpId(s.factor.rpId)?.rpId)),
 	);
 	const slot = slots.find((s) => sameBytes(s.factor.credentialId, first.rawId));
 	if (!slot) throw new SecondFactorError("other-key");

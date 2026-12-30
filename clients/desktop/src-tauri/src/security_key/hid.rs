@@ -659,6 +659,7 @@ mod macos {
 
 #[cfg(test)]
 mod tests {
+    use super::super::UNLOCK_RP_ID;
     use super::*;
     use authenticator::crypto::{COSEEC2Key, COSEKey, COSEKeyType, Curve};
     use authenticator::ctap2::attestation::{
@@ -846,7 +847,7 @@ mod tests {
             token,
             emit,
             CreateReq {
-                rp_id: "bramble.sh".into(),
+                rp_id: UNLOCK_RP_ID.into(),
                 user_name: "YubiKey".into(),
                 user_id: vec![1],
                 salt: SALT.to_vec(),
@@ -924,8 +925,8 @@ mod tests {
 
     #[test]
     fn create_asks_for_pin_and_prf() {
-        let args = build_register_args("bramble.sh", "YubiKey", &[1, 2], &SALT, Some("1234"), &[]);
-        assert_eq!(args.relying_party.id, "bramble.sh");
+        let args = build_register_args(UNLOCK_RP_ID, "YubiKey", &[1, 2], &SALT, Some("1234"), &[]);
+        assert_eq!(args.relying_party.id, UNLOCK_RP_ID);
         assert_eq!(
             args.user_verification_req,
             UserVerificationRequirement::Required
@@ -945,8 +946,8 @@ mod tests {
     fn get_sends_each_slots_salt_by_credential() {
         let allow = vec![(vec![1u8], vec![11u8; 32]), (vec![2u8], vec![22u8; 32])];
         let args =
-            build_sign_args("bramble.sh", &allow, &SALT, "required", Some("1234"), true).unwrap();
-        assert_eq!(args.relying_party_id, "bramble.sh");
+            build_sign_args(UNLOCK_RP_ID, &allow, &SALT, "required", Some("1234"), true).unwrap();
+        assert_eq!(args.relying_party_id, UNLOCK_RP_ID);
         assert_eq!(
             args.user_verification_req,
             UserVerificationRequirement::Required
@@ -976,10 +977,10 @@ mod tests {
             ("preferred", UserVerificationRequirement::Preferred),
             ("discouraged", UserVerificationRequirement::Discouraged),
         ] {
-            let args = build_sign_args("bramble.sh", &allow, &SALT, asked, None, true).unwrap();
+            let args = build_sign_args(UNLOCK_RP_ID, &allow, &SALT, asked, None, true).unwrap();
             assert_eq!(args.user_verification_req, expected);
         }
-        assert!(build_sign_args("bramble.sh", &allow, &SALT, "sometimes", None, true).is_err());
+        assert!(build_sign_args(UNLOCK_RP_ID, &allow, &SALT, "sometimes", None, true).is_err());
     }
 
     #[test]
@@ -1113,7 +1114,7 @@ mod tests {
             token,
             emit,
             GetReq {
-                rp_id: "bramble.sh".into(),
+                rp_id: UNLOCK_RP_ID.into(),
                 allow: vec![(CRED.to_vec(), SALT.to_vec())],
                 salt: SALT.to_vec(),
                 user_verification: "required".into(),
@@ -1217,7 +1218,7 @@ mod tests {
             key,
             emit,
             CreateReq {
-                rp_id: "bramble.sh".into(),
+                rp_id: UNLOCK_RP_ID.into(),
                 user_name: "Token2".into(),
                 user_id: vec![1],
                 salt: SALT.to_vec(),
@@ -1293,7 +1294,7 @@ mod tests {
                 Arc::new(WaitsForTouch(StdMutex::new(None))),
                 emit,
                 CreateReq {
-                    rp_id: "bramble.sh".into(),
+                    rp_id: UNLOCK_RP_ID.into(),
                     user_name: "YubiKey".into(),
                     user_id: vec![1],
                     salt: SALT.to_vec(),
@@ -1474,7 +1475,7 @@ mod tests {
                 ceremony_token,
                 emit,
                 CreateReq {
-                    rp_id: "bramble.sh".into(),
+                    rp_id: UNLOCK_RP_ID.into(),
                     user_name: "YubiKey".into(),
                     user_id: vec![1],
                     salt: SALT.to_vec(),

@@ -164,7 +164,7 @@ describe("desktopAutofill", () => {
 			id: "u",
 			passkey: {
 				credentialId: "Y2lk",
-				rpId: "bramble.sh",
+				rpId: "unlock.bramble.sh",
 				userHandle: "dWg=",
 				alg: -7,
 				privateKey: "sk",
@@ -173,7 +173,7 @@ describe("desktopAutofill", () => {
 		await personal().setIndex([login, unlock]);
 		expect(invoke).toHaveBeenCalledWith("link_set_index", { vaultId: "v1", entries: [login] });
 		const m = mirrorCall()?.mirror as unknown as { passkeyIdentities: { rpId: string }[] };
-		expect(m.passkeyIdentities.map((p) => p.rpId)).toEqual(["bramble.sh"]);
+		expect(m.passkeyIdentities.map((p) => p.rpId)).toEqual(["unlock.bramble.sh"]);
 	});
 
 	// The active-vault setting still names the last vault partway through an unlock: a copy built

@@ -10,6 +10,7 @@ import { useVault } from "../../../../hooks/useVault";
 import { useVaultRegistry } from "../../../../hooks/useVaultRegistry";
 import { givenDeviceName } from "../../../../sync/device-names";
 import { browserName, isMac, isWindows } from "../../../../util/device-label";
+import type { WebauthnKeyMeta } from "../../../../vault/slot-policy";
 import { displayLabel } from "../../../../vault/vault-registry";
 import type { WebauthnKeyKind } from "../../../../vault/webauthn-ceremony";
 import { ReauthField } from "../../../components/ReauthField";
@@ -56,25 +57,36 @@ export function TapToUnlockSection() {
 	const [error, setError] = useState<string | null>(null);
 	// The key being asked about: its "where it lives" note makes way for the buttons.
 	const [removingId, setRemovingId] = useState<string | null>(null);
-	// A key being added again (Chrome's older keys, a key read without its PIN): the old one goes once
-	// the new one is in.
-	const [replacing, setReplacing] = useState<string | null>(null);
+	// A key being added again (an older key, a key read without its PIN): the old one goes once the new
+	// one is in.
+	const [replacing, setReplacing] = useState<WebauthnKeyMeta | null>(null);
+
+	const handleRevoke = useCallback(
+		async (slotIdB64: string) => {
+			setError(null);
+			try {
+				await revokeWebauthnKey(slotIdB64);
+			} catch (err) {
+				setError(String(err instanceof Error ? err.message : err));
+			}
+		},
+		[revokeWebauthnKey],
+	);
 
 	const runRegister = useCallback(
 		async (kind: WebauthnKeyKind, named: string) => {
 			setError(null);
 			setBusy(kind);
 			try {
-				const replaces = kind === "securityKey" ? replacing : null;
+				// The other kind of key is one more way in, not that key again.
+				const replaces = replacing?.kind === kind ? replacing.slotIdB64 : null;
 				if (replaces) await registerWebauthnKey(named, kind, reauth.auth(), { replaces });
 				else await registerWebauthnKey(named, kind, reauth.auth());
 				setLabel("");
 				reauth.reset();
 				setAdding(false);
-				if (replaces) {
-					setReplacing(null);
-					await revokeWebauthnKey(replaces);
-				}
+				setReplacing(null);
+				if (replaces) await handleRevoke(replaces);
 			} catch (err) {
 				if (reauth.takeError(err)) return;
 				// A key this vault already has is the one refusal with words of its own here.
@@ -87,7 +99,7 @@ export function TapToUnlockSection() {
 				setBusy(null);
 			}
 		},
-		[registerWebauthnKey, revokeWebauthnKey, reauth, replacing],
+		[registerWebauthnKey, handleRevoke, reauth, replacing],
 	);
 
 	// Resume a registration the popup could not host (Firefox); no-op everywhere else. The name
@@ -133,20 +145,18 @@ export function TapToUnlockSection() {
 		return name ? t`Added on ${name}` : t`Added on another device`;
 	};
 
-	const addAgain = (slotIdB64: string, keyLabel: string) => {
+	const addAgain = (key: WebauthnKeyMeta) => {
 		setError(null);
-		setReplacing(slotIdB64);
-		setLabel(keyLabel);
+		setReplacing(key);
+		setLabel(key.label);
 		setAdding(true);
 	};
 
-	const handleRevoke = async (slotIdB64: string) => {
-		setError(null);
-		try {
-			await revokeWebauthnKey(slotIdB64);
-		} catch (err) {
-			setError(String(err instanceof Error ? err.message : err));
-		}
+	/** The security-key form is done, with the key in or not. */
+	const closeForm = (added: boolean) => {
+		setAdding(false);
+		setReplacing(null);
+		if (added && replacing) void handleRevoke(replacing.slotIdB64);
 	};
 
 	return (
@@ -233,12 +243,20 @@ export function TapToUnlockSection() {
 										</Button>
 									)}
 								/>
-								{/* Added before keys had to use their PIN, and read without it since: a thief
-								    holding the key needs no PIN. Adding it again asks for one. */}
-								{k.kind === "securityKey" && k.uv === false && (
+								{/* Under the rpID from before the unlock keys had their own (markOldKeys). Or added
+								    before keys had to use their PIN, and read without it since: a thief holding the
+								    key needs no PIN. Adding it again settles both. */}
+								{k.olderKey ? (
 									<p className="basis-full text-muted-foreground">
-										<Trans>PIN not used. Add this key again to use its PIN.</Trans>
+										<Trans>Older key. Add it again for better protection.</Trans>
 									</p>
+								) : (
+									k.kind === "securityKey" &&
+									k.uv === false && (
+										<p className="basis-full text-muted-foreground">
+											<Trans>PIN not used. Add this key again to use its PIN.</Trans>
+										</p>
+									)
 								)}
 								{k.addedBy && (
 									<p className="basis-full text-muted-foreground">
@@ -253,16 +271,16 @@ export function TapToUnlockSection() {
 										</Trans>
 									</p>
 								)}
-								{/* Adding it again puts it under the shared rpID, so it travels; the old one goes. */}
-								{canPlatformKeys &&
-									!mustHandOff &&
-									k.kind === "securityKey" &&
-									(k.browserOnly || k.uv === false) && (
+								{/* Adding it again puts it under the shared rpID, so a security key travels; the old
+								    one goes. */}
+								{!mustHandOff &&
+									(k.kind === "platform" ? canPlatformKeys : canSecurityKeys) &&
+									(k.olderKey || k.browserOnly || (k.kind === "securityKey" && k.uv === false)) && (
 										<Button
 											variant="link"
 											size="none"
 											className="basis-full justify-start text-xs"
-											onClick={() => addAgain(k.slotIdB64, k.label)}
+											onClick={() => addAgain(k)}
 										>
 											{k.browserOnly ? (
 												<Trans>Add again to use it on all your devices</Trans>
@@ -302,7 +320,11 @@ export function TapToUnlockSection() {
 				className="max-w-sm"
 			>
 				<div className="px-4.5 pt-4 pb-4.5">
-					<SecurityKeyAddForm onDone={() => setAdding(false)} onCancel={() => setAdding(false)} />
+					<SecurityKeyAddForm
+						onDone={() => closeForm(true)}
+						onCancel={() => closeForm(false)}
+						replaces={replacing}
+					/>
 				</div>
 			</Modal>
 

@@ -12,6 +12,7 @@ import {
 } from "../test/vault-fixtures";
 import { bytesToBase64 } from "../util/bytes";
 import type { Slot, VaultBlob } from "../vault-format";
+import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "./reserved-rp";
 import {
 	hasTriedWayIn,
 	removePasswordSlot,
@@ -39,7 +40,7 @@ const answer = (credential: string, prf: number, uv = true): BackendGetResult =>
 
 beforeEach(() => {
 	get.mockReset();
-	setWebauthnRpId("bramble.sh");
+	setWebauthnRpId(UNLOCK_RP_ID);
 	setWebauthnBackend({ create: vi.fn(), get });
 });
 afterEach(() => {
@@ -111,6 +112,15 @@ describe("asking for a security key", () => {
 		const blob = vault(securityKeySlot("aaa", { rpId: "" }), securityKeySlot("bbb"));
 		await tap(blob, opensWith(1));
 		expect(get.mock.calls.map(([o]) => o.rpId)).toEqual(["bramble.sh", undefined]);
+	});
+
+	it("asks for keys of both ages, each under its own site", async () => {
+		get
+			.mockRejectedValueOnce(new DOMException("", "NotAllowedError"))
+			.mockResolvedValueOnce(answer("bbb", 2));
+		const newer = securityKeySlot("aaa", { rpId: UNLOCK_RP_ID });
+		await tap(vault(securityKeySlot("bbb"), newer), opensWith(2));
+		expect(get.mock.calls.map(([o]) => o.rpId)).toEqual([UNLOCK_RP_ID, OLD_UNLOCK_RP_ID]);
 	});
 
 	it("never asks under a site the file names", async () => {

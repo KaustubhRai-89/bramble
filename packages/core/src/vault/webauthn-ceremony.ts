@@ -6,6 +6,7 @@ import { SecurityKeyError } from "../adapters/security-key";
 import { flagValue } from "../dev-flags";
 import { bytesToBase64Url } from "../util/bytes";
 import { LEN_HMAC_SECRET_SALT } from "../vault-format";
+import { OLD_UNLOCK_RP_ID } from "./reserved-rp";
 import { isHeldByBramble } from "./slot-policy";
 
 /** True where the platform can do WebAuthn at all (false in mobile webviews, etc.). */
@@ -92,14 +93,14 @@ export function rpIdFor(kind: WebauthnKeyKind): string | undefined {
 /**
  * The rpID a slot was added under, from its label: an explicit rpID, undefined for the implicit
  * one, or null when nothing says. Labels from before rpIDs were recorded give only the kind:
- * platform keys always used the shared rpID, and security keys the implicit one wherever it was
- * usable (Chromium) and the shared one everywhere else.
+ * platform keys always used the shared rpID of that time, and security keys the implicit one
+ * wherever it was usable (Chromium) and the shared one everywhere else.
  */
 export function slotRpId(label: { kind?: WebauthnKeyKind; rpId?: string } | undefined) {
 	if (!label) return null;
 	if (label.rpId) return label.rpId;
-	if (label.kind === "platform") return platformRpId;
-	return implicitRpIdUsable ? undefined : platformRpId;
+	if (label.kind !== "platform" && implicitRpIdUsable) return undefined;
+	return platformRpId && OLD_UNLOCK_RP_ID;
 }
 
 /**
@@ -108,28 +109,24 @@ export function slotRpId(label: { kind?: WebauthnKeyKind; rpId?: string } | unde
  */
 export function askableRpId(rpId: string): { rpId: string | undefined } | undefined {
 	if (rpId === "") return implicitRpIdUsable ? { rpId: undefined } : undefined;
-	return rpId === platformRpId ? { rpId } : undefined;
+	const ours = platformRpId !== undefined && [platformRpId, OLD_UNLOCK_RP_ID].includes(rpId);
+	return ours ? { rpId } : undefined;
 }
 
 /**
  * The rpIDs an unlock asks under, in order, from each slot's (`slotRpId`). The vault file does not
- * record them, so a slot with no label may be under either, and the wrong guess costs a prompt.
- * The shared rpID goes first: it is where every key now goes. See docs/security-keys.md.
+ * record them, so a slot with no label may be under any, and each wrong guess costs a prompt: what
+ * the labels name goes first, newest first, then the guesses, the older shared rpID ahead because
+ * most such keys have it. See docs/security-keys.md.
  */
 export function unlockRpIdOrder(slotRpIds: (string | undefined | null)[]): (string | undefined)[] {
-	const wanted = new Set<string | undefined>();
-	for (const rpId of slotRpIds) {
-		if (rpId !== null) wanted.add(rpId);
-		else {
-			wanted.add(platformRpId);
-			wanted.add(undefined);
-		}
-	}
-	const order: (string | undefined)[] = [];
-	for (const rpId of [platformRpId, undefined, ...wanted]) {
-		if (wanted.has(rpId) && !order.includes(rpId)) order.push(rpId);
-	}
-	const usable = order.filter((v) => v !== undefined || implicitRpIdUsable);
+	const named = new Set(slotRpIds.filter((rpId) => rpId !== null));
+	const shared = platformRpId ? [OLD_UNLOCK_RP_ID, platformRpId] : [];
+	const guesses = slotRpIds.includes(null) ? [...shared, undefined] : [];
+	const order = [platformRpId, OLD_UNLOCK_RP_ID, undefined, ...named].filter((v) => named.has(v));
+	const usable = [...new Set([...order, ...guesses])].filter(
+		(v) => v !== undefined || implicitRpIdUsable,
+	);
 	// Never return nothing: a platform with no explicit rpID installed has only the implicit one,
 	// whatever we think of it.
 	return usable.length > 0 ? usable : [platformRpId];
@@ -520,10 +517,18 @@ export async function getPrfSecret(
 	};
 }
 
+/** How many key requests the app itself has called off. */
+let calledOff = 0;
+/** For whatever ends a key request from inside the app (a lock, the screen's Cancel). The key answers
+ * that as it does "nothing matched", which would send an unlock on to ask under its next rpID. */
+export function stopAskingForKeys(): void {
+	calledOff++;
+}
+
 /**
- * Unlock across both rpIDs. A Chromium vault can hold slots under the shared rpID and Chrome's
- * older security keys under the implicit one at once, and a slot with no label may be under
- * either, so the wrong guess has to be survivable rather than fatal.
+ * Unlock across the rpIDs. A vault can hold slots under the shared rpID, the shared one before it
+ * and, in Chromium, the implicit one at once, and a slot with no label may be under any, so the
+ * wrong guess has to be survivable rather than fatal.
  *
  * Only the LAST candidate may report failure. An earlier one failing means "no credential for
  * this rpID", which is not something to tell the user about when another prompt is coming. Any
@@ -544,6 +549,7 @@ export async function getPrfSecretAcrossRpIds(
 	rpId: string | undefined;
 }> {
 	let lastError: unknown;
+	const before = calledOff;
 	for (let i = 0; i < candidates.length; i++) {
 		const rpId = candidates[i];
 		const isLast = i === candidates.length - 1;
@@ -556,7 +562,7 @@ export async function getPrfSecretAcrossRpIds(
 			});
 			return { ...got, rpId };
 		} catch (e) {
-			if (isLast) throw e;
+			if (isLast || calledOff !== before) throw e;
 			// NotAllowedError is "nothing matched"; SecurityError is "this origin may not claim
 			// that rpID at all". Both mean try the next one. Anything else is a real fault worth
 			// surfacing now rather than after a second doomed prompt.

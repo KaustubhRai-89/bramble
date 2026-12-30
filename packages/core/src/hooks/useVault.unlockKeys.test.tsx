@@ -13,6 +13,7 @@ import { syncKeyFor } from "../sync/sync-keys";
 import { passwordSlot } from "../test/vault-fixtures";
 import { mountVault } from "../test/vault-harness";
 import { base64ToBytes, bytesToBase64 } from "../util/bytes";
+import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "../vault/reserved-rp";
 import type { StoredKeyLabel } from "../vault/slot-policy";
 import { REMOVED, recordFor, unlockKeySetting } from "../vault/unlock-keys";
 import { VAULT_REGISTRY_KEY } from "../vault/vault-registry";
@@ -67,7 +68,7 @@ const travelling = (over: Partial<StoredKeyLabel> = {}): StoredKeyLabel => ({
 	addedAt: 1,
 	kind: "securityKey",
 	uv: true,
-	rpId: "bramble.sh",
+	rpId: UNLOCK_RP_ID,
 	roaming: true,
 	...over,
 });
@@ -76,6 +77,7 @@ const addRecord = (slot: WebauthnSlot, wall = 10): SyncedSettings => ({
 	[unlockKeySetting(id(slot))]: {
 		hlc: { wall, counter: 0, node: "dev-a" },
 		value: recordFor(slot, {
+			rpId: UNLOCK_RP_ID,
 			label: "YubiKey",
 			addedAt: 5,
 			addedBy: "dev-a",
@@ -191,7 +193,8 @@ function device(opts: {
 		});
 		for (const cb of externalChanges) cb();
 	};
-	return { platform, disk, settings, slotIds, labels, arrive, writes: () => writes };
+	const answeredUnder = () => (meta.get("pref.securityKeyRpIds") ?? {}) as Record<string, string>;
+	return { platform, disk, settings, slotIds, labels, answeredUnder, arrive, writes: () => writes };
 }
 
 async function open(d: ReturnType<typeof device>) {
@@ -224,7 +227,7 @@ function installKey(over: Partial<WebauthnBackend> = {}) {
 
 describe("a key added here", () => {
 	it("goes to the vault's other devices as a record", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		installKey();
 		const d = device({ slots: [passwordSlot()] });
 		const vault = await open(d);
@@ -232,10 +235,10 @@ describe("a key added here", () => {
 		await act(() => vault.actions().registerWebauthnKey("YubiKey", "securityKey", MASTER));
 
 		expect(d.slotIds()).toEqual([NEW_SLOT_ID]);
-		expect(d.labels()[NEW_SLOT_ID]).toMatchObject({ rpId: "bramble.sh", roaming: true, uv: true });
+		expect(d.labels()[NEW_SLOT_ID]).toMatchObject({ rpId: UNLOCK_RP_ID, roaming: true, uv: true });
 		const record = d.settings()[unlockKeySetting(NEW_SLOT_ID)]?.value;
 		expect(record).toMatchObject({
-			rpId: "bramble.sh",
+			rpId: UNLOCK_RP_ID,
 			label: "YubiKey",
 			addedBy: "dev-b",
 			addedOn: "Chrome on Mac",
@@ -246,7 +249,7 @@ describe("a key added here", () => {
 	});
 
 	it("stays here when this machine's own authenticator answered", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		installKey({
 			create: vi.fn(async () => ({
 				rawId: new Uint8Array([9]),
@@ -269,7 +272,7 @@ describe("a key added here", () => {
 
 describe("a key added on another device", () => {
 	it("is written into this file, labelled so unlock asks the right way", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const d = device({ slots: [passwordSlot()], settings: addRecord(KEY) });
 		const vault = await open(d);
 
@@ -278,7 +281,7 @@ describe("a key added on another device", () => {
 		expect(d.labels()[id(KEY)]).toMatchObject({
 			kind: "securityKey",
 			uv: true,
-			rpId: "bramble.sh",
+			rpId: UNLOCK_RP_ID,
 		});
 		await waitFor(() =>
 			expect(vault.state().webauthnKeys[0]).toMatchObject({
@@ -290,7 +293,7 @@ describe("a key added on another device", () => {
 	});
 
 	it("arriving while the vault is open, shows in its list without leaving the screen", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const d = device({ slots: [passwordSlot()] });
 		const vault = await open(d);
 		expect(vault.state().webauthnKeys).toEqual([]);
@@ -307,7 +310,7 @@ describe("a key added on another device", () => {
 	});
 
 	it("put in the file by the join, only needs its label at the first open, not another write", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const d = device({ slots: [passwordSlot(), KEY], settings: addRecord(KEY) });
 		const vault = await open(d);
 
@@ -319,7 +322,7 @@ describe("a key added on another device", () => {
 	});
 
 	it("unlocks here with one prompt, under the shared rpID", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const backend = installKey();
 		const d = device({
 			slots: [passwordSlot(), KEY],
@@ -333,7 +336,7 @@ describe("a key added on another device", () => {
 
 		expect(backend.get).toHaveBeenCalledOnce();
 		expect(backend.get).toHaveBeenCalledWith(
-			expect.objectContaining({ rpId: "bramble.sh", userVerification: "required" }),
+			expect.objectContaining({ rpId: UNLOCK_RP_ID, userVerification: "required" }),
 		);
 		expect(vault.state().isLocked).toBe(false);
 	});
@@ -341,7 +344,7 @@ describe("a key added on another device", () => {
 
 describe("removing a key that travels", () => {
 	it("records the removal and takes it out of this file", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const d = device({
 			slots: [passwordSlot(), KEY],
 			settings: addRecord(KEY),
@@ -357,7 +360,7 @@ describe("removing a key that travels", () => {
 	});
 
 	it("records nothing when this device can't remove it (its last way in)", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const d = device({
 			slots: [KEY],
 			settings: addRecord(KEY),
@@ -372,7 +375,7 @@ describe("removing a key that travels", () => {
 	});
 
 	it("removed elsewhere, it goes from this file too", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const d = device({
 			slots: [passwordSlot(), KEY],
 			settings: {
@@ -390,7 +393,7 @@ describe("removing a key that travels", () => {
 	});
 
 	it("removed elsewhere, it stays where it is the only way in, and says so", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const d = device({
 			slots: [KEY],
 			settings: {
@@ -408,7 +411,7 @@ describe("removing a key that travels", () => {
 	});
 
 	it("goes once a master password is turned on there", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		installKey();
 		const d = device({
 			slots: [KEY],
@@ -431,7 +434,7 @@ describe("removing a key that travels", () => {
 
 describe("keys added before this", () => {
 	it("one that qualifies is published on the next open", async () => {
-		setWebauthnRpId("bramble.sh", { implicitUsable: false });
+		setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
 		const d = device({
 			slots: [passwordSlot(), KEY],
 			labels: { [id(KEY)]: travelling({ rpId: undefined }) },
@@ -439,12 +442,14 @@ describe("keys added before this", () => {
 		await open(d);
 
 		await waitFor(() =>
-			expect(d.settings()[unlockKeySetting(id(KEY))]?.value).toMatchObject({ rpId: "bramble.sh" }),
+			expect(d.settings()[unlockKeySetting(id(KEY))]?.value).toMatchObject({
+				rpId: OLD_UNLOCK_RP_ID,
+			}),
 		);
 	});
 
 	it("Chrome's older keys still unlock under its implicit rpID, with one prompt", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const backend = installKey();
 		const d = device({
 			slots: [passwordSlot(), KEY],
@@ -460,7 +465,7 @@ describe("keys added before this", () => {
 	});
 
 	it("Chrome's older keys stay in Chrome and say so", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const d = device({
 			slots: [passwordSlot(), KEY],
 			labels: { [id(KEY)]: travelling({ rpId: undefined }) },
@@ -472,7 +477,7 @@ describe("keys added before this", () => {
 	});
 
 	it("records what answered at the next unlock, then publishes the key", async () => {
-		setWebauthnRpId("bramble.sh", { implicitUsable: false });
+		setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
 		installKey();
 		const d = device({
 			slots: [passwordSlot(), KEY],
@@ -490,7 +495,7 @@ describe("keys added before this", () => {
 
 describe("a key from another device, until it has unlocked here", () => {
 	it("doesn't let the master password go", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const d = device({
 			slots: [passwordSlot(), KEY],
 			settings: addRecord(KEY),
@@ -505,7 +510,7 @@ describe("a key from another device, until it has unlocked here", () => {
 	});
 
 	it("counts once it has unlocked here", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		installKey();
 		const d = device({
 			slots: [passwordSlot(), KEY],
@@ -523,7 +528,7 @@ describe("a key from another device, until it has unlocked here", () => {
 
 describe("adding a key again", () => {
 	it("doesn't let the old slot's credential refuse the same key", async () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const backend = installKey();
 		const d = device({
 			slots: [passwordSlot(), KEY],
@@ -543,7 +548,7 @@ describe("adding a key again", () => {
 
 describe("removing a key this device hasn't published yet", () => {
 	it("records a removal, so the publish under way doesn't bring it back", async () => {
-		setWebauthnRpId("bramble.sh", { implicitUsable: false });
+		setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
 		let release: (name: string) => void = () => {};
 		const held = new Promise<string>((resolve) => {
 			release = resolve;
@@ -574,10 +579,72 @@ describe("removing a key this device hasn't published yet", () => {
 	});
 });
 
+describe("keys from before the unlock keys had an rpID of their own", () => {
+	it.each([false, true])("are listed as older ones (keys travel: %s)", async (travels) => {
+		setOverride("securityKeySync", travels);
+		setWebauthnRpId(UNLOCK_RP_ID);
+		const NEWER = key(0x40);
+		const d = device({
+			slots: [passwordSlot(), KEY, NEWER],
+			labels: {
+				[id(KEY)]: travelling({ kind: "platform", rpId: undefined }),
+				[id(NEWER)]: travelling({ kind: "platform" }),
+			},
+		});
+		const vault = await open(d);
+
+		await waitFor(() => expect(vault.state().webauthnKeys).toHaveLength(2));
+		expect(vault.state().webauthnKeys.map((k) => k.olderKey)).toEqual([true, undefined]);
+	});
+});
+
+describe("a key nothing here describes (a restored vault)", () => {
+	/** A key registered under the newer rpID alone, and the rpIDs it was asked under. */
+	const installNewer = () => {
+		const asked: (string | undefined)[] = [];
+		installKey({
+			get: async ({ rpId }) => {
+				asked.push(rpId);
+				if (rpId !== UNLOCK_RP_ID) throw new DOMException("", "NotAllowedError");
+				return { rawId: KEY.credentialId, prfFirst: fill(32, 1), uv: true };
+			},
+		});
+		return asked;
+	};
+
+	it("costs a wrong guess once: the next unlock asks where it answered", async () => {
+		setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
+		const asked = installNewer();
+		const d = device({ slots: [passwordSlot(), KEY], locked: true });
+		const vault = await open(d);
+
+		await act(() => vault.actions().unlockWithWebauthnKey());
+		expect(asked).toEqual([OLD_UNLOCK_RP_ID, UNLOCK_RP_ID]);
+
+		await act(() => vault.actions().lock());
+		await act(() => vault.actions().unlockWithWebauthnKey());
+		expect(asked).toEqual([OLD_UNLOCK_RP_ID, UNLOCK_RP_ID, UNLOCK_RP_ID]);
+		// Still no label: this device didn't add the key.
+		expect(d.labels()).toEqual({});
+	});
+
+	it("forgets where it answered once the key is removed", async () => {
+		setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
+		installNewer();
+		const d = device({ slots: [passwordSlot(), KEY], locked: true });
+		const vault = await open(d);
+		await act(() => vault.actions().unlockWithWebauthnKey());
+		expect(d.answeredUnder()).toEqual({ [id(KEY)]: UNLOCK_RP_ID });
+
+		await act(() => vault.actions().revokeWebauthnKey(id(KEY)));
+		expect(d.answeredUnder()).toEqual({});
+	});
+});
+
 describe("while keys don't travel (the flag off)", () => {
 	it("publishes nothing and brings nothing in", async () => {
 		clearOverrides();
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		installKey();
 		const d = device({ slots: [passwordSlot()], settings: addRecord(KEY) });
 		const vault = await open(d);
@@ -593,7 +660,7 @@ describe("while keys don't travel (the flag off)", () => {
 
 	it("doesn't mark Chrome's keys as working in this browser only", async () => {
 		clearOverrides();
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const d = device({
 			slots: [passwordSlot(), KEY],
 			labels: { [id(KEY)]: travelling({ rpId: undefined }) },

@@ -73,6 +73,18 @@ describe("buildProviderMirror", () => {
 		expect(m.passkeyIdentities.map((p) => p.rpId)).toEqual(["github.com"]);
 	});
 
+	// Bramble Desktop from before the unlock keys' own rpID saves one as an ordinary login, and the
+	// browser it unlocks may have no other way in once that Mac updates.
+	it("mirrors an unlock key kept on a login for the Mac alone, and never an older one", () => {
+		const kept = login({
+			passkeys: [passkey("unlock.bramble.sh"), passkey("bramble.sh")],
+		} as Partial<IndexEntry>);
+		const mac = buildProviderMirror([kept], { quickType: false, includeUnlockKeys: true });
+		expect(mac.passkeys.map((p) => p.rpId)).toEqual(["unlock.bramble.sh"]);
+		expect(mac.passkeyIdentities.map((p) => p.rpId)).toEqual(["unlock.bramble.sh"]);
+		expect(buildProviderMirror([kept], { quickType: false }).passkeys).toEqual([]);
+	});
+
 	// The AutoFill extensions read the list as a whole: one number they can't would lose them all.
 	it("leaves out a passkey whose algorithm no signer can read, and keeps the others", () => {
 		const algs = [2 ** 31, 4_294_967_289, 1.5, 1e300, Number.NaN];

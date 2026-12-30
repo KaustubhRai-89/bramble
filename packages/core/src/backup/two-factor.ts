@@ -9,7 +9,7 @@ import type { StorageAdapter } from "../adapters/storage";
 import { flagValue } from "../dev-flags";
 import type { SyncedSettings } from "../sync/entries-payload";
 import { base64ToBytes, bytesToBase64 } from "../util/bytes";
-import { UNLOCK_RP_ID } from "../vault/reserved-rp";
+import { isUnlockRpId } from "../vault/reserved-rp";
 import { isHeldByBramble } from "../vault/slot-policy";
 import { masterPasswordId, secondFactorsOf } from "../vault/two-factor";
 import {
@@ -173,7 +173,7 @@ export function opensElsewhere(factor: Factor): boolean {
 	return (
 		factor.kind === "security-key" &&
 		!factor.onlyHere &&
-		factor.rpId === UNLOCK_RP_ID &&
+		isUnlockRpId(factor.rpId) &&
 		// Its secret is in the vault it would open.
 		!isHeldByBramble(factor.credentialId)
 	);

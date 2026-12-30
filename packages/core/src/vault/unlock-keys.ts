@@ -25,7 +25,7 @@ import {
 	type WebauthnSlot,
 } from "../vault-format";
 import { z } from "../zod";
-import { UNLOCK_RP_ID } from "./reserved-rp";
+import { isUnlockRpId, OLD_UNLOCK_RP_ID } from "./reserved-rp";
 import {
 	hasTriedWayIn,
 	isHeldByBramble,
@@ -93,11 +93,11 @@ export function travellingKeys(settings: SyncedSettings | undefined): Map<string
 
 export function recordFor(
 	slot: WebauthnSlot,
-	meta: Omit<UnlockKeyRecord, "slot" | "rpId">,
+	meta: Omit<UnlockKeyRecord, "slot">,
 ): UnlockKeyRecord {
 	return {
 		slot: bytesToBase64(encodeWebauthnPayload(slot)),
-		rpId: UNLOCK_RP_ID,
+		rpId: meta.rpId,
 		label: meta.label,
 		addedAt: meta.addedAt,
 		...(meta.addedBy ? { addedBy: meta.addedBy } : {}),
@@ -107,13 +107,13 @@ export function recordFor(
 
 /**
  * Whether a slot of this device's may travel: a security key a roaming authenticator answered,
- * under the shared rpID, read with its PIN, not one Bramble Desktop holds. A label that never
+ * under a shared rpID, read with its PIN, not one Bramble Desktop holds. A label that never
  * recorded what answered counts as roaming only where the backend reaches nothing else.
  */
 export function keyTravels(slot: WebauthnSlot, label: StoredKeyLabel | undefined): boolean {
 	if (label?.kind !== "securityKey" || label.uv !== true) return false;
 	if (isHeldByBramble(slot.credentialId)) return false;
-	if (slotRpId(label) !== UNLOCK_RP_ID) return false;
+	if (!isUnlockRpId(slotRpId(label))) return false;
 	return label.roaming ?? backendReachesOnlySecurityKeys();
 }
 
@@ -298,6 +298,17 @@ export function withoutUnlockKeys(
 ): SyncedSettings | undefined {
 	if (!settings) return settings;
 	return Object.fromEntries(Object.entries(settings).filter(([key]) => !isUnlockKeySetting(key)));
+}
+
+/** The key list, with those to add again marked: the ones under the rpID from before the unlock keys
+ * had their own. */
+export function markOldKeys(
+	keys: WebauthnKeyMeta[],
+	labels: Record<string, StoredKeyLabel>,
+): WebauthnKeyMeta[] {
+	return keys.map((key) =>
+		slotRpId(labels[key.slotIdB64]) === OLD_UNLOCK_RP_ID ? { ...key, olderKey: true } : key,
+	);
 }
 
 /**

@@ -459,6 +459,7 @@ import {
 	describeTravel,
 	keysToPublish,
 	keyTravels,
+	markOldKeys,
 	REMOVED,
 	type ReconciledKeys,
 	reconcileUnlockKeys,
@@ -492,6 +493,8 @@ export { entryDataSchema };
 
 // Renaming this VALUE would orphan every existing user's key labels; only the constant moved.
 const WEBAUTHN_KEY_LABELS_PREF = "pref.securityKeyLabels";
+/** Slot id to the rpID its key answered under ("" the implicit one), for slots with no label. */
+const WEBAUTHN_KEY_RP_IDS_PREF = "pref.securityKeyRpIds";
 /** Set when a vault's damaged file was replaced by the copy saved before it, until dismissed. */
 
 /** A key's secret did not open its slot: the wrong secret, not a refused or missing key. */
@@ -1895,21 +1898,37 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			pin?: string,
 		) => {
 			// The vault file does not record a slot's rpID, so its label does, and a slot without one
-			// (Chrome's older keys, a backup restored here) may need both tried. Per slot of THIS vault:
-			// the labels pref is not vault-scoped, so reading it raw would let a key in another vault cost
-			// this one an extra prompt. `storedLabels` comes from readKeyLabels.
-			const rpIds = slots.map((s) => slotRpId(storedLabels[bytesToBase64(s.slotId)]));
+			// (a backup restored here) may need each tried, once: where it answered is kept. Per slot of
+			// THIS vault: the labels pref is not vault-scoped, so reading it raw would let a key in another
+			// vault cost this one an extra prompt. `storedLabels` comes from readKeyLabels.
+			const answered =
+				(await storage.getMeta<Record<string, string>>(WEBAUTHN_KEY_RP_IDS_PREF)) ?? {};
+			const rpIds = slots.map((s) => {
+				const id = bytesToBase64(s.slotId);
+				const rpId = slotRpId(storedLabels[id]);
+				return rpId === null && id in answered ? answered[id] || undefined : rpId;
+			});
 
 			// Slots carry their salts, so whichever key is tapped answers with its own: one prompt.
-			return getPrfSecretAcrossRpIds(
+			const attempt = await getPrfSecretAcrossRpIds(
 				slots,
 				slots[0]!.salt,
 				unlockRpIdOrder(rpIds),
 				userVerification,
 				pin,
 			);
+			const used = matchSlotByCredentialId(slots, attempt.rawId);
+			const usedId = used && bytesToBase64(used.slotId);
+			const rpId = attempt.rpId ?? "";
+			if (usedId && !storedLabels[usedId] && answered[usedId] !== rpId) {
+				// Not kept, the next unlock guesses again.
+				await storage
+					.setMeta(WEBAUTHN_KEY_RP_IDS_PREF, { ...answered, [usedId]: rpId })
+					.catch(() => {});
+			}
+			return attempt;
 		},
-		[],
+		[storage],
 	);
 
 	/**
@@ -2190,6 +2209,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			const labels = { ...latestRef.current.webauthnKeyLabels };
 			delete labels[slotIdB64];
 			await storage.setMeta(WEBAUTHN_KEY_LABELS_PREF, labels);
+			const { [slotIdB64]: gone, ...answered } =
+				(await storage.getMeta<Record<string, string>>(WEBAUTHN_KEY_RP_IDS_PREF)) ?? {};
+			if (gone !== undefined) await storage.setMeta(WEBAUTHN_KEY_RP_IDS_PREF, answered);
 			await refreshSlotMetadata();
 		},
 		[readDecodedBlob, storage, refreshSlotMetadata, saveWait],
@@ -2725,10 +2747,12 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				for (const slot of publish) {
 					const id = bytesToBase64(slot.slotId);
 					const label = labels[id];
-					if (!label) continue;
+					const rpId = slotRpId(label);
+					if (!label || !rpId) continue;
 					// Recorded meanwhile (removed while this run waited): never written over.
 					if (vaultStateRef.current.settings?.[unlockKeySetting(id)]) continue;
 					const record = recordFor(slot, {
+						rpId,
 						label: label.label,
 						addedAt: label.addedAt,
 						addedBy,
@@ -3928,7 +3952,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
 	const hasWebauthnSlot = webauthnSlots.length > 0;
 	const webauthnKeys = useMemo<WebauthnKeyMeta[]>(() => {
-		const keys = describeWebauthnKeys(webauthnSlots, webauthnKeyLabels, bytesToBase64);
+		const keys = markOldKeys(
+			describeWebauthnKeys(webauthnSlots, webauthnKeyLabels, bytesToBase64),
+			webauthnKeyLabels,
+		);
 		return keySync ? describeTravel(keys, syncedSettings, webauthnKeyLabels, ownDeviceId) : keys;
 	}, [keySync, webauthnSlots, webauthnKeyLabels, syncedSettings, ownDeviceId]);
 

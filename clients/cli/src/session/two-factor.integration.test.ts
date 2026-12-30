@@ -10,6 +10,7 @@ import type { EntryData } from "@core/hooks/useVault";
 import { makeClock } from "@core/sync/device-clock";
 import { base64ToBytes, bytesToBase64, bytesToHex, hexToBytes } from "@core/util/bytes";
 import { makeReadDecodedBlob, openEntries } from "@core/vault/open-vault";
+import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "@core/vault/reserved-rp";
 import { takesLoneKeys } from "@core/vault/slot-policy";
 import {
 	checkMasterPassword,
@@ -76,7 +77,7 @@ const tap = vi.fn();
 
 beforeAll(async () => {
 	crypto = await wasmCrypto();
-	setWebauthnRpId("bramble.sh");
+	setWebauthnRpId(UNLOCK_RP_ID);
 	setWebauthnBackend({ create: vi.fn(), get: tap });
 });
 
@@ -191,7 +192,7 @@ describe("what a vault asks for", () => {
 	it("doesn't offer a security key this app can't ask for", () => {
 		setWebauthnRpId(undefined);
 		expect(secondFactorsOf(fileOf("on"))).toEqual({ keyFile: true, securityKey: false });
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 	});
 
 	it("takes no key that would open it alone", () => {
@@ -215,7 +216,11 @@ describe("opening one", () => {
 		await unlock(fileOf("on"), made.password, SECURITY_KEY);
 		expect(tap).toHaveBeenCalledTimes(1);
 		expect(tap).toHaveBeenCalledWith(
-			expect.objectContaining({ rpId: "bramble.sh", userVerification: "required", pin: "1234" }),
+			expect.objectContaining({
+				rpId: OLD_UNLOCK_RP_ID,
+				userVerification: "required",
+				pin: "1234",
+			}),
 		);
 	});
 

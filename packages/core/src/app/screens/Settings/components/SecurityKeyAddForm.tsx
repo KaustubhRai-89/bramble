@@ -32,6 +32,7 @@ export function SecurityKeyAddForm({
 	onDone,
 	onCancel,
 	add,
+	replaces,
 }: {
 	onDone: () => void;
 	onCancel: () => void;
@@ -42,6 +43,8 @@ export function SecurityKeyAddForm({
 		auth: VaultReauth,
 		opts: { pin?: string; newPin?: string; signal: AbortSignal },
 	) => Promise<void>;
+	/** The key being added again, under its name. The caller removes the old one once this is in. */
+	replaces?: { slotIdB64: string; label: string } | null;
 }) {
 	const { registerWebauthnKey } = useVault();
 	const reauth = useReauth();
@@ -50,7 +53,7 @@ export function SecurityKeyAddForm({
 	const inBrowser = useCan("platformKeys");
 	const status = useKeyStatus(keyPin);
 	const { t } = useLingui();
-	const [label, setLabel] = useState("");
+	const [label, setLabel] = useState(replaces?.label ?? "");
 	const [pin, setPin] = useState("");
 	const [newPin, setNewPin] = useState("");
 	const [confirm, setConfirm] = useState("");
@@ -87,7 +90,12 @@ export function SecurityKeyAddForm({
 			const named = label.trim() || i18n._(msg`Security key`);
 			const how = { ...opts, signal: abort.current.signal };
 			if (add) await add(named, reauth.auth(), how);
-			else await registerWebauthnKey(named, "securityKey", reauth.auth(), how);
+			else {
+				await registerWebauthnKey(named, "securityKey", reauth.auth(), {
+					...how,
+					...(replaces ? { replaces: replaces.slotIdB64 } : {}),
+				});
+			}
 			onDone();
 		} catch (err) {
 			if (cancelled.current) return;

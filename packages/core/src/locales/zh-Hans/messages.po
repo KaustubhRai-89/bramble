@@ -4110,6 +4110,10 @@ msgstr "提供此登录信息"
 msgid "Offer to save logins"
 msgstr "提示保存登录信息"
 
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Older key. Add it again for better protection."
+msgstr "较旧的密钥。请重新添加以获得更好的保护。"
+
 #: packages/core/src/app/components/SasDisplay.tsx
 msgid "Older version on the other device? Compare this instead:"
 msgstr "另一台设备上是旧版本？请改为比对以下内容："

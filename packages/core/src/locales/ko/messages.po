@@ -4746,6 +4746,10 @@ msgstr "이 로그인 제안"
 msgid "Offer to save logins"
 msgstr "로그인 저장 제안"
 
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Older key. Add it again for better protection."
+msgstr "이전 키입니다. 더 나은 보호를 위해 다시 추가해 주세요."
+
 #: packages/core/src/app/components/SasDisplay.tsx
 msgid "Older version on the other device? Compare this instead:"
 msgstr "다른 기기에 이전 버전이 있나요? 대신 이것을 비교하세요:"

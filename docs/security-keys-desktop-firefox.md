@@ -147,6 +147,9 @@ and the UI hides.
 
 ### 2. rpIDs
 
+The shared rpID is `unlock.bramble.sh` since 2026-12-29; keys added under `bramble.sh` before still
+unlock ([security-keys.md](security-keys.md), "One rpID for every key").
+
 | Where | Security keys | Platform keys |
 | --- | --- | --- |
 | Chromium | implicit extension id (unchanged, forever) | `bramble.sh` |
@@ -254,7 +257,8 @@ on a prompt mid-ceremony:
   vault's own credential ids, so a key that already unlocks it refuses (`AlreadyAdded`) instead of
   being added twice; the browsers get the same list as `excludeCredentials`.
 - `security_key_get { rpId, allow: [{ credentialIdB64, saltB64 }], saltB64, userVerification, pin? }`.
-  Both take only the unlock keys' own `rpId`, `bramble.sh`, and refuse any other.
+  Create takes only the unlock keys' own `rpId`, get that one and the one before it, and both refuse
+  any other.
 - `security_key_cancel`, for a lock or a window that closes mid-ceremony.
 - Event `security-key-status`: `insert` (no key answered yet), `touch`, `touch-again` (the second
   touch while adding), `choose` (several keys: touch the one to use), `done`.

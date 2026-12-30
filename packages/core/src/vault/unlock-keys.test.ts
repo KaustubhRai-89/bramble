@@ -18,12 +18,14 @@ import {
 	type VaultBlob,
 	type WebauthnSlot,
 } from "../vault-format";
+import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "./reserved-rp";
 import type { StoredKeyLabel, WebauthnKeyMeta } from "./slot-policy";
 import {
 	describeTravel,
 	keysToPublish,
 	keyTravels,
 	MAX_TRAVELLING_KEYS,
+	markOldKeys,
 	REMOVED,
 	reconcileUnlockKeys,
 	recordFor,
@@ -81,6 +83,7 @@ const added = (slot: WebauthnSlot, stamp = hlc(10), addedAt = 1): SyncedSettings
 	[unlockKeySetting(id(slot))]: {
 		hlc: stamp,
 		value: recordFor(slot, {
+			rpId: UNLOCK_RP_ID,
 			label: "YubiKey",
 			addedAt,
 			addedBy: "dev-a",
@@ -98,7 +101,7 @@ const travelling = (over: Partial<StoredKeyLabel> = {}): StoredKeyLabel => ({
 	addedAt: 1,
 	kind: "securityKey",
 	uv: true,
-	rpId: "bramble.sh",
+	rpId: UNLOCK_RP_ID,
 	roaming: true,
 	...over,
 });
@@ -110,7 +113,7 @@ afterEach(() => {
 
 describe("which keys travel", () => {
 	it("a security key a roaming authenticator answered, under the shared rpID, with its PIN", () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		expect(keyTravels(key(1), travelling())).toBe(true);
 	});
 
@@ -121,42 +124,62 @@ describe("which keys travel", () => {
 		["one this machine's own authenticator answered", { roaming: false }],
 		["one under another rpID", { rpId: "example.com" }],
 	])("not %s", (_name, over) => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		expect(keyTravels(key(1), travelling(over))).toBe(false);
 	});
 
+	it("one from before new keys got an rpID of their own, too", () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		expect(keyTravels(key(1), travelling({ rpId: OLD_UNLOCK_RP_ID }))).toBe(true);
+	});
+
 	it("not Chrome's older keys, which are under the implicit rpID", () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		expect(keyTravels(key(1), travelling({ rpId: undefined }))).toBe(false);
 	});
 
 	it("an older Firefox key once its unlock recorded what answered", () => {
-		setWebauthnRpId("bramble.sh", { implicitUsable: false });
+		setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
 		expect(keyTravels(key(1), travelling({ rpId: undefined, roaming: undefined }))).toBe(false);
 		expect(keyTravels(key(1), travelling({ rpId: undefined }))).toBe(true);
 	});
 
 	it("an older key on a backend that reaches only security keys", () => {
-		setWebauthnRpId("bramble.sh", { implicitUsable: false });
+		setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
 		setWebauthnBackend({ ...browserBackend, reachesOnlySecurityKeys: true });
 		expect(keyTravels(key(1), travelling({ rpId: undefined, roaming: undefined }))).toBe(true);
 	});
 
 	it("not a key Bramble Desktop holds", () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const held = { ...key(1), credentialId: new Uint8Array([0x42, 0x52, 0x4d, 0x55, 1]) };
 		expect(keyTravels(held, travelling())).toBe(false);
 	});
 
 	it("not a slot with no label", () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		expect(keyTravels(key(1), undefined)).toBe(false);
+	});
+});
+
+describe("the keys to add again", () => {
+	it("are those under the older rpID, by label or by its absence there", () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		const list = [1, 2, 3, 4, 5].map((v) => ({ slotIdB64: id(key(v)) }) as WebauthnKeyMeta);
+		const marked = markOldKeys(list, {
+			[id(key(1))]: travelling({ rpId: OLD_UNLOCK_RP_ID }),
+			[id(key(2))]: travelling({ kind: "platform", rpId: undefined }),
+			[id(key(3))]: travelling(),
+			// Chrome's own rpID, which no page can ask for either.
+			[id(key(4))]: travelling({ rpId: undefined }),
+		});
+		expect(marked.map((k) => k.olderKey)).toEqual([true, true, undefined, undefined, undefined]);
 	});
 });
 
 describe("publishing this device's keys", () => {
 	it("offers those that travel and have no record, oldest first", () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const [a, b, c] = [key(1), key(2), key(3)];
 		const labels = {
 			[id(a)]: travelling({ addedAt: 30 }),
@@ -167,14 +190,14 @@ describe("publishing this device's keys", () => {
 	});
 
 	it("never publishes a key again once it was removed", () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const a = key(1);
 		expect(keysToPublish([a], { [id(a)]: travelling() }, removed(a))).toEqual([]);
 		expect(keysToPublish([a], { [id(a)]: travelling() }, added(a))).toEqual([]);
 	});
 
 	it("stops at the limit", () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const others = Array.from({ length: MAX_TRAVELLING_KEYS - 1 }, (_, i) => key(0x80 + i));
 		const settings = Object.assign({}, ...others.map((s) => added(s)));
 		const [a, b] = [key(1), key(2)];
@@ -193,7 +216,7 @@ describe("reconcileUnlockKeys", () => {
 			label: "YubiKey",
 			kind: "securityKey",
 			uv: true,
-			rpId: "bramble.sh",
+			rpId: UNLOCK_RP_ID,
 			roaming: true,
 			// Not this device's way in until it has unlocked here.
 			untried: true,
@@ -284,7 +307,10 @@ describe("reconcileUnlockKeys", () => {
 	it("ignores a record whose slot names another slot id", () => {
 		const [a, b] = [key(1), key(2)];
 		const forged: SyncedSettings = {
-			[unlockKeySetting(id(a))]: { hlc: hlc(1), value: recordFor(b, { label: "x", addedAt: 1 }) },
+			[unlockKeySetting(id(a))]: {
+				hlc: hlc(1),
+				value: recordFor(b, { rpId: UNLOCK_RP_ID, label: "x", addedAt: 1 }),
+			},
 		};
 		expect(reconcileUnlockKeys(blob([password()]), forged, {}).added).toEqual([]);
 	});
@@ -294,7 +320,7 @@ describe("reconcileUnlockKeys", () => {
 		const bad: SyncedSettings = {
 			[unlockKeySetting(id(a))]: {
 				hlc: hlc(1),
-				value: { slot: "AAAA", rpId: "bramble.sh", label: "", addedAt: 1 },
+				value: { slot: "AAAA", rpId: UNLOCK_RP_ID, label: "", addedAt: 1 },
 			},
 			[unlockKeySetting("junk")]: { hlc: hlc(1), value: 42 },
 		};
@@ -308,7 +334,7 @@ describe("pending, without reading the file", () => {
 	});
 
 	it("is something to do for a key to bring in, label, take out or publish", () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const a = key(1);
 		expect(unlockKeysPending([], {}, added(a))).toBe(true);
 		expect(unlockKeysPending([a], {}, added(a))).toBe(true);
@@ -385,14 +411,14 @@ describe("the key list", () => {
 	});
 
 	it("says a key travels, and where another device added it", () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const a = key(1);
 		const [listed] = describeTravel([meta(a)], added(a), {}, "dev-b");
 		expect(listed).toMatchObject({ travels: true, addedBy: "dev-a", addedOn: "Firefox on Mac" });
 	});
 
 	it("says nothing of where this device's own key was added", () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const a = key(1);
 		const [listed] = describeTravel([meta(a)], added(a), {}, "dev-a");
 		expect(listed?.travels).toBe(true);
@@ -405,7 +431,7 @@ describe("the key list", () => {
 	});
 
 	it("marks Chrome's older keys as working in this browser only", () => {
-		setWebauthnRpId("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
 		const a = key(1);
 		const labels = { [id(a)]: travelling({ rpId: undefined }) };
 		expect(describeTravel([meta(a)], undefined, labels, "dev-a")[0]?.browserOnly).toBe(true);

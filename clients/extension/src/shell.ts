@@ -71,16 +71,9 @@ const manifest = api.runtime.getManifest();
 // then unlocks in either browser, and a security key's slot can travel to the vault's other devices
 // (docs/security-key-sync.md). Chromium's security keys from before 2026-12 are under the implicit
 // extension-id rpID, so unlock still tries that there (`implicitUsable`); see rpIdFor(). Depends on
-// bramble.sh being covered by host_permissions (<all_urls> today) - narrowing that would break
-// unlock. Needs Chrome M122+ / Firefox 150+.
-// bramble.sh because we OWN it. WebAuthn never verifies ownership of an rpID (there is no DNS or
-// .well-known lookup for a plain rp.id; the check is only "could an origin I have permission for
-// claim this"), so the earlier bramble.app worked despite belonging to someone else. It would
-// still have been wrong: password managers show the rpID to the user as the site a passkey
-// belongs to, so every Bramble key would have listed a stranger's domain. See docs/security-keys.md.
-//
-// The apex, not a subdomain: an rpID can be narrowed later but never widened, so this keeps the
-// door open for bramble.sh itself to share credentials one day.
+// host_permissions covering it and the one before it (<all_urls> today) - narrowing that would break
+// unlock. Needs Chrome M122+ / Firefox 150+. Why this one: docs/security-keys.md, "One rpID for
+// every key".
 // Firefox cannot use its implicit moz-extension:// rpID at all (SecurityError, not a miss), and
 // has no keys registered under one either, so the shared rpID is its only option, for both kinds.
 //

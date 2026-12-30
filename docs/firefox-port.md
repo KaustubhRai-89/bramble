@@ -427,6 +427,9 @@ Plan, now confirmed by measurement: enable on FF 150+ as **platform-authenticato
 Chrome-only until [security-keys-desktop-firefox.md](security-keys-desktop-firefox.md) is built. The explicit rpID depends on `bramble.sh` being covered by
 `host_permissions`; the manifest ships `<all_urls>`, so narrowing that would break this path.
 
+The rpID is `unlock.bramble.sh` since 2026-12-29 ([security-keys.md](security-keys.md), "One rpID for
+every key").
+
 ## Namespace: `chrome.*` vs `browser.*`
 
 The code is promise-style (`await chrome.storage.local.get(...)`). Chrome MV3 returns promises

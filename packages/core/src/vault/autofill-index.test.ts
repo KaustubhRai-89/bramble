@@ -123,6 +123,7 @@ describe("toAutofillIndex", () => {
 		expect(toAutofillIndex([login])[0]).toMatchObject({ lastUsedAt: 1_700_000_000_000 });
 	});
 
+	// One under the newer rpID stays, for the Mac's mirror (buildProviderMirror).
 	it("drops bramble.sh passkeys from the index but keeps the entry's others", () => {
 		const pk = (credentialId: string, rpId: string) => ({
 			credentialId,
@@ -141,7 +142,11 @@ describe("toAutofillIndex", () => {
 			urls: ["https://example.com"],
 			username: "u",
 			password: "p",
-			passkeys: [pk("unlock", "bramble.sh"), pk("site", "example.com")],
+			passkeys: [
+				pk("unlock", "bramble.sh"),
+				pk("site", "example.com"),
+				pk("kept", "unlock.bramble.sh"),
+			],
 		} as unknown as Entry;
 		const onlyUnlock = {
 			type: "login",
@@ -155,7 +160,7 @@ describe("toAutofillIndex", () => {
 		const [a, b] = toAutofillIndex([both, onlyUnlock]) as {
 			passkeys?: { credentialId: string }[];
 		}[];
-		expect(a?.passkeys?.map((p) => p.credentialId)).toEqual(["site"]);
+		expect(a?.passkeys?.map((p) => p.credentialId)).toEqual(["site", "kept"]);
 		expect(b?.passkeys).toBeUndefined();
 	});
 

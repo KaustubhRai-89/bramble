@@ -129,6 +129,8 @@ export interface WebauthnKeyMeta {
 	keptHere?: true;
 	/** A Chrome security key from before the shared rpID: it unlocks in Chrome only. */
 	browserOnly?: true;
+	/** Under the rpID from before the unlock keys had their own (`markOldKeys`). */
+	olderKey?: true;
 	/** From another device, and not yet used to unlock here (StoredKeyLabel.untried). */
 	untried?: true;
 }

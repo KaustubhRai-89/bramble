@@ -4110,6 +4110,10 @@ msgstr "اعرض تسجيل الدخول هذا"
 msgid "Offer to save logins"
 msgstr "اقتراح حفظ بيانات تسجيل الدخول"
 
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Older key. Add it again for better protection."
+msgstr "مفتاح أقدم. أضفه مرة أخرى للحصول على حماية أفضل."
+
 #: packages/core/src/app/components/SasDisplay.tsx
 msgid "Older version on the other device? Compare this instead:"
 msgstr "هل الإصدار على الجهاز الآخر أقدم؟ قارن بهذا بدلاً من ذلك:"

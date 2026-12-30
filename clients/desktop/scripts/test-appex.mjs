@@ -46,6 +46,10 @@ try {
 		[match, "AutofillMatchTests.swift"],
 		[[join(shared, "PasskeyList.swift"), ...match], "PasskeyListTests.swift"],
 		[
+			[...["VaultGroups", "AutofillCore", "AutofillInsert", "Totp"].map((f) => join(shared, `${f}.swift`)), ...match],
+			"AutofillCoreTests.swift",
+		],
+		[
 			[...["LoginList", "VaultGroups", "AutofillCore", "AutofillInsert", "Totp"].map((f) => join(shared, `${f}.swift`)), ...match],
 			"LoginListTests.swift",
 		],

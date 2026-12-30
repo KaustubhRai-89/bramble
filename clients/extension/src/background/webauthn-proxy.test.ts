@@ -131,18 +131,21 @@ describe("handleCreate", () => {
 		expect(d.crypto.passkeyMakeCredential).not.toHaveBeenCalled();
 	});
 
-	it("refuses a create for bramble.sh before any ceremony", async () => {
-		const d = deps();
-		const res = await handleCreate(
-			d,
-			1,
-			createJson({ origin: "https://bramble.sh", rp: { id: "bramble.sh", name: "Vault" } }),
-			caller("https://bramble.sh"),
-		);
-		expect(res.error?.name).toBe("NotAllowedError");
-		expect(d.ceremony).not.toHaveBeenCalled();
-		expect(d.crypto.passkeyMakeCredential).not.toHaveBeenCalled();
-	});
+	it.each(["bramble.sh", "unlock.bramble.sh"])(
+		"refuses a create for %s before any ceremony",
+		async (site) => {
+			const d = deps();
+			const res = await handleCreate(
+				d,
+				1,
+				createJson({ origin: `https://${site}`, rp: { id: site, name: "Vault" } }),
+				caller(`https://${site}`),
+			);
+			expect(res.error?.name).toBe("NotAllowedError");
+			expect(d.ceremony).not.toHaveBeenCalled();
+			expect(d.crypto.passkeyMakeCredential).not.toHaveBeenCalled();
+		},
+	);
 
 	it("rejects when ES256 is not offered", async () => {
 		const res = await handleCreate(
@@ -303,17 +306,20 @@ describe("handleGet", () => {
 		expect(res.error?.name).toBe("NotAllowedError");
 	});
 
-	it("refuses a get for bramble.sh before any ceremony", async () => {
-		const d = deps();
-		const res = await handleGet(
-			d,
-			1,
-			getJson({ origin: "https://bramble.sh", rpId: "bramble.sh" }),
-			caller("https://bramble.sh"),
-		);
-		expect(res.error?.name).toBe("NotAllowedError");
-		expect(d.ceremony).not.toHaveBeenCalled();
-	});
+	it.each(["bramble.sh", "unlock.bramble.sh"])(
+		"refuses a get for %s before any ceremony",
+		async (site) => {
+			const d = deps();
+			const res = await handleGet(
+				d,
+				1,
+				getJson({ origin: `https://${site}`, rpId: site }),
+				caller(`https://${site}`),
+			);
+			expect(res.error?.name).toBe("NotAllowedError");
+			expect(d.ceremony).not.toHaveBeenCalled();
+		},
+	);
 
 	it("rejects a cross-origin rpId with SecurityError", async () => {
 		const res = await handleGet(deps(), 1, getJson(), caller("https://evil.com"));

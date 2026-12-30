@@ -6,6 +6,7 @@ import { groupFingerprint } from "../sync/former-groups";
 import { compareHlc } from "../sync/hlc";
 import { mountVaultActions } from "../test/vault-harness";
 import { bytesToBase64 } from "../util/bytes";
+import { UNLOCK_RP_ID } from "../vault/reserved-rp";
 import { recordFor, unlockKeySetting } from "../vault/unlock-keys";
 import { VAULT_REGISTRY_KEY } from "../vault/vault-registry";
 import { SLOT_KIND_WEBAUTHN, type WebauthnSlot } from "../vault-format";
@@ -483,7 +484,12 @@ describe("rotateSecret", () => {
 			payload: {
 				entries: [],
 				tombstones: [],
-				settings: { [k1]: { hlc: add, value: recordFor(slot, { label: "YubiKey", addedAt: 1 }) } },
+				settings: {
+					[k1]: {
+						hlc: add,
+						value: recordFor(slot, { rpId: UNLOCK_RP_ID, label: "YubiKey", addedAt: 1 }),
+					},
+				},
 			},
 		});
 		const get = await actions(h);

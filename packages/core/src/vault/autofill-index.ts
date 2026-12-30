@@ -19,7 +19,7 @@ import type {
 } from "../hooks/useVault";
 import { withScheme } from "../util/url";
 import { fieldKind, fillUsername } from "./custom-fields";
-import { isReservedRpId } from "./reserved-rp";
+import { isReservedRpId, UNLOCK_RP_ID } from "./reserved-rp";
 import { explicitUriMatch, isAppUri, type UriMatchable, type UriMatchType } from "./uri-match";
 
 export { isAppUri };
@@ -167,8 +167,10 @@ function loginIndexEntry(entry: LoginEntry): IndexEntry {
 	};
 }
 
+/** Not an unlock key, but for one under the newer rpID: only the Mac serves it (buildProviderMirror),
+ * and findPasskeys answers no page with it. */
 function servedPasskeys(entry: LoginEntry): LoginEntry["passkeys"] {
-	const served = entry.passkeys?.filter((p) => !isReservedRpId(p.rpId));
+	const served = entry.passkeys?.filter((p) => p.rpId === UNLOCK_RP_ID || !isReservedRpId(p.rpId));
 	return served?.length ? served : undefined;
 }
 

@@ -692,6 +692,13 @@ master password. So the worst case is typing the master password, not a lockout.
 turn that into a lockout is guarded (below). Everything else is a trade-off, and "native" (the key
 is vault data, managed like every other passkey) won over keeping it outside the vault.
 
+**Two rpIDs since 2026-12-29.** New keys are under `unlock.bramble.sh`, older ones under `bramble.sh`
+([security-keys.md](security-keys.md), "One rpID for every key"); everything said of `bramble.sh`
+below holds for both. Bramble Desktop 0.30.0 and earlier knows only the older one: asked to keep a
+new key, it saves an ordinary login passkey, which syncs and carries no `BRMU` marker. So the
+desktop app ships before the extension that asks for it, and the mirror goes on serving such a login
+passkey on the Mac (`buildProviderMirror`), or updating the app would end that browser's unlock.
+
 **What changes:**
 
 1. **A hidden entry type**, `unlock-key`: the `bramble.sh` passkey and nothing else, created by the

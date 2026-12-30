@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SecurityKeyError } from "../adapters/security-key";
 import { clearOverrides, setOverride } from "../dev-flags";
+import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "./reserved-rp";
 import {
+	askableRpId,
 	browserBackend,
 	createPrfCredential,
 	getPrfSecret,
@@ -11,6 +13,7 @@ import {
 	setWebauthnInterceptionPauser,
 	setWebauthnRpId,
 	slotRpId,
+	stopAskingForKeys,
 	unlockRpIdOrder,
 	type WebauthnBackend,
 	webauthnUnlockPossible,
@@ -495,55 +498,94 @@ describe("a browser that refuses passkeys in this window", () => {
 
 describe("rpID selection", () => {
 	it("routes platform keys to the shared rpID and security keys to the implicit one, keys not travelling", () => {
-		setWebauthnRpId("bramble.sh");
-		expect(rpIdFor("platform")).toBe("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
+		expect(rpIdFor("platform")).toBe(UNLOCK_RP_ID);
 		expect(rpIdFor("securityKey")).toBeUndefined();
 	});
 
 	it("routes every new key to the shared rpID, Chrome's security keys included", () => {
 		setOverride("securityKeySync", true);
-		setWebauthnRpId("bramble.sh");
-		expect(rpIdFor("platform")).toBe("bramble.sh");
-		expect(rpIdFor("securityKey")).toBe("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
+		expect(rpIdFor("platform")).toBe(UNLOCK_RP_ID);
+		expect(rpIdFor("securityKey")).toBe(UNLOCK_RP_ID);
 	});
 
 	it("reads a slot's rpID off its label, and Chrome's older security keys as the implicit one", () => {
-		setWebauthnRpId("bramble.sh");
-		expect(slotRpId({ kind: "securityKey", rpId: "bramble.sh" })).toBe("bramble.sh");
-		expect(slotRpId({ kind: "platform" })).toBe("bramble.sh");
+		setWebauthnRpId(UNLOCK_RP_ID);
+		expect(slotRpId({ kind: "securityKey", rpId: UNLOCK_RP_ID })).toBe(UNLOCK_RP_ID);
+		expect(slotRpId({ kind: "platform", rpId: OLD_UNLOCK_RP_ID })).toBe(OLD_UNLOCK_RP_ID);
 		expect(slotRpId({ kind: "securityKey" })).toBeUndefined();
 		expect(slotRpId({})).toBeUndefined();
 		expect(slotRpId(undefined)).toBeNull();
 	});
 
-	it("reads older security keys as the shared rpID where the implicit one never worked", () => {
-		setWebauthnRpId("bramble.sh", { implicitUsable: false });
-		expect(slotRpId({ kind: "securityKey" })).toBe("bramble.sh");
+	it("reads a label from before rpIDs were recorded as the rpID of that time", () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		expect(slotRpId({ kind: "platform" })).toBe(OLD_UNLOCK_RP_ID);
+		setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
+		expect(slotRpId({ kind: "securityKey" })).toBe(OLD_UNLOCK_RP_ID);
+	});
+
+	it("claims no rpID for such a label where the browser can claim none", () => {
+		setWebauthnRpId(undefined);
+		expect(slotRpId({ kind: "platform" })).toBeUndefined();
+	});
+
+	it("asks for an older key under its own rpID alone", () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		expect(unlockRpIdOrder([OLD_UNLOCK_RP_ID])).toEqual([OLD_UNLOCK_RP_ID]);
+	});
+
+	it("asks for the newest first in a vault with keys of every age", () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		expect(unlockRpIdOrder([undefined, OLD_UNLOCK_RP_ID, UNLOCK_RP_ID])).toEqual([
+			UNLOCK_RP_ID,
+			OLD_UNLOCK_RP_ID,
+			undefined,
+		]);
 	});
 
 	it("asks once when every slot says where it lives", () => {
-		setWebauthnRpId("bramble.sh");
-		expect(unlockRpIdOrder(["bramble.sh", "bramble.sh"])).toEqual(["bramble.sh"]);
+		setWebauthnRpId(UNLOCK_RP_ID);
+		expect(unlockRpIdOrder([UNLOCK_RP_ID, UNLOCK_RP_ID])).toEqual([UNLOCK_RP_ID]);
 		expect(unlockRpIdOrder([undefined])).toEqual([undefined]);
 	});
 
 	it("tries the shared rpID first in a vault holding both, then Chrome's older keys", () => {
-		setWebauthnRpId("bramble.sh");
-		expect(unlockRpIdOrder([undefined, "bramble.sh"])).toEqual(["bramble.sh", undefined]);
+		setWebauthnRpId(UNLOCK_RP_ID);
+		expect(unlockRpIdOrder([undefined, UNLOCK_RP_ID])).toEqual([UNLOCK_RP_ID, undefined]);
 	});
 
-	it("tries both for a slot nothing describes", () => {
-		setWebauthnRpId("bramble.sh");
-		expect(unlockRpIdOrder([null])).toEqual(["bramble.sh", undefined]);
+	it("tries each for a slot nothing describes, the older one first: most such keys have it", () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		expect(unlockRpIdOrder([null])).toEqual([OLD_UNLOCK_RP_ID, UNLOCK_RP_ID, undefined]);
+	});
+
+	it("tries what a label names before guessing for a slot without one", () => {
+		setWebauthnRpId(UNLOCK_RP_ID);
+		expect(unlockRpIdOrder([null, UNLOCK_RP_ID])).toEqual([
+			UNLOCK_RP_ID,
+			OLD_UNLOCK_RP_ID,
+			undefined,
+		]);
+	});
+
+	it("asks for a key a file names under either rpID, and no other", () => {
+		setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
+		expect(askableRpId(UNLOCK_RP_ID)).toEqual({ rpId: UNLOCK_RP_ID });
+		expect(askableRpId(OLD_UNLOCK_RP_ID)).toEqual({ rpId: OLD_UNLOCK_RP_ID });
+		expect(askableRpId("www.bramble.sh")).toBeUndefined();
+		setWebauthnRpId(undefined);
+		expect(askableRpId(OLD_UNLOCK_RP_ID)).toBeUndefined();
 	});
 
 	it("never offers Firefox an rpID it is refused outright", () => {
 		// Firefox rejects its own moz-extension:// origin as an RP with SecurityError - a hard
 		// refusal, not a miss - so offering it is not a cheap wrong guess. It has no security keys
 		// registered under an implicit rpID either, so there is nothing to lose by dropping it.
-		setWebauthnRpId("bramble.sh", { implicitUsable: false });
-		expect(unlockRpIdOrder([null])).toEqual(["bramble.sh"]);
-		expect(unlockRpIdOrder(["bramble.sh"])).toEqual(["bramble.sh"]);
+		setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
+		expect(unlockRpIdOrder([null])).toEqual([OLD_UNLOCK_RP_ID, UNLOCK_RP_ID]);
+		expect(unlockRpIdOrder([UNLOCK_RP_ID])).toEqual([UNLOCK_RP_ID]);
 	});
 
 	it("falls back to the implicit rpID when no explicit one is installed", () => {
@@ -628,7 +670,20 @@ describe("unlocking across both rpIDs", () => {
 		expect(get).toHaveBeenCalledOnce();
 	});
 
-	it("handles a single candidate, which is every non-extension platform", async () => {
+	it("asks nothing more once the app calls the request off, and asks as before the next time", async () => {
+		const get = getForRpId("bramble.sh");
+		stubCredentials({ get });
+
+		const calledOff = getPrfSecretAcrossRpIds(ALLOW, SALT, [undefined, "bramble.sh"]);
+		stopAskingForKeys();
+		await expect(calledOff).rejects.toMatchObject({ name: "NotAllowedError" });
+		expect(get).toHaveBeenCalledOnce();
+
+		const next = await getPrfSecretAcrossRpIds(ALLOW, SALT, [undefined, "bramble.sh"]);
+		expect(next.rpId).toBe("bramble.sh");
+	});
+
+	it("handles a single candidate", async () => {
 		const get = getForRpId(undefined);
 		stubCredentials({ get });
 

@@ -1,6 +1,10 @@
 import { SecurityKeyError, type SecurityKeyStatus } from "@core/adapters/security-key";
-import { UNLOCK_RP_ID } from "@core/vault/reserved-rp";
-import { rpIdFor, webauthnUnlockPossible } from "@core/vault/webauthn-ceremony";
+import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "@core/vault/reserved-rp";
+import {
+	getPrfSecretAcrossRpIds,
+	rpIdFor,
+	webauthnUnlockPossible,
+} from "@core/vault/webauthn-ceremony";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The phones reach a security key through the native SecurityKey plugin (AuthenticationServices on
@@ -230,6 +234,28 @@ describe("installSecurityKeys", () => {
 		expect(webauthnUnlockPossible()).toBe(true);
 		expect(rpIdFor("securityKey")).toBe(UNLOCK_RP_ID);
 	});
+
+	it.each(["a lock", "the vault closing", "the screen's Cancel"])(
+		"%s ends an unlock that would ask again for an older key",
+		async (how) => {
+			h.replies.support = { value: "inline" };
+			h.onScreen = "v1";
+			const pinField = await installSecurityKeys();
+			h.rejects.get = { code: "NotAllowedError", message: "cancelled" };
+
+			const unlock = getPrfSecretAcrossRpIds(
+				[{ credentialId: new Uint8Array([1]) }],
+				new Uint8Array([2]),
+				[UNLOCK_RP_ID, OLD_UNLOCK_RP_ID],
+			);
+			if (how === "a lock") h.onState?.(true);
+			else if (how === "the vault closing") h.onClosed?.("v1");
+			else await pinField?.cancel();
+
+			await expect(unlock).rejects.toThrow();
+			expect(h.calls.filter((c) => c.method === "get")).toHaveLength(1);
+		},
+	);
 
 	it("cancels a request when the vault locks", async () => {
 		h.replies.support = { value: "inline" };

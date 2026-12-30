@@ -61,6 +61,7 @@ let keys: {
 	addedOn?: string;
 	keptHere?: true;
 	browserOnly?: true;
+	olderKey?: true;
 }[] = [];
 const revokeWebauthnKey = vi.fn(async (_slotIdB64: string) => {});
 
@@ -245,6 +246,72 @@ describe("TapToUnlockSection, a key that skips its PIN", () => {
 		];
 		await mount();
 		expect(screen.queryByText(/PIN not used/)).toBeNull();
+	});
+});
+
+describe("TapToUnlockSection, a key from before new keys had an rpID of their own", () => {
+	const older = (over: Partial<(typeof keys)[number]> = {}) => ({
+		slotIdB64: "AA==",
+		label: "Laptop",
+		addedAt: 1,
+		kind: "platform",
+		synced: true,
+		olderKey: true as const,
+		...over,
+	});
+	const click = (name: string) =>
+		act(async () => {
+			fireEvent.click(screen.getByRole("button", { name }));
+		});
+	const NOTE = "Older key. Add it again for better protection.";
+
+	it("says so, and adds a Touch ID key again before the old one goes", async () => {
+		keys = [older()];
+		let revokedFirst = false;
+		registerWebauthnKey.mockImplementationOnce(async () => {
+			revokedFirst = revokeWebauthnKey.mock.calls.length > 0;
+		});
+		await mount();
+		expect(screen.getByText(NOTE)).toBeTruthy();
+		await click("Add again");
+		await click("This device");
+		expect(registerWebauthnKey).toHaveBeenCalledWith("Laptop", "platform", KEY, {
+			replaces: "AA==",
+		});
+		expect(revokedFirst).toBe(false);
+		expect(revokeWebauthnKey).toHaveBeenCalledWith("AA==");
+	});
+
+	it("keeps it when the key added is of the other kind", async () => {
+		keys = [older()];
+		await mount();
+		await click("Add again");
+		await click("Security key");
+		expect(registerWebauthnKey).toHaveBeenCalledWith("Laptop", "securityKey", KEY);
+		expect(revokeWebauthnKey).not.toHaveBeenCalled();
+	});
+
+	it("says one thing of a security key that skips its PIN too: adding it again settles both", async () => {
+		keys = [older({ kind: "securityKey", uv: false })];
+		await mount();
+		expect(screen.getByText(NOTE)).toBeTruthy();
+		expect(screen.queryByText(/PIN not used/)).toBeNull();
+		expect(screen.getAllByRole("button", { name: "Add again" })).toHaveLength(1);
+	});
+
+	it("offers nothing in a Firefox popup, which can't add a key itself", async () => {
+		handoff.mustHandOff = true;
+		keys = [older()];
+		await mount();
+		expect(screen.getByText(NOTE)).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Add again" })).toBeNull();
+	});
+
+	it("says nothing of a newer key", async () => {
+		keys = [older({ olderKey: undefined })];
+		await mount();
+		expect(screen.queryByText(NOTE)).toBeNull();
+		expect(screen.queryByRole("button", { name: "Add again" })).toBeNull();
 	});
 });
 
@@ -436,6 +503,60 @@ describe("TapToUnlockSection on desktop", () => {
 			pin: "1234",
 			signal: SIGNAL,
 		});
+	});
+
+	it("adds an older key again under its name, then removes the old one", async () => {
+		keys = [
+			{
+				slotIdB64: "AA==",
+				label: "Work key",
+				addedAt: 1,
+				kind: "securityKey",
+				synced: false,
+				uv: true,
+				olderKey: true,
+			},
+		];
+		await mountDesktop(fakeKeyPin().adapter);
+		fireEvent.click(screen.getByRole("button", { name: "Add again" }));
+		type("Security key PIN", "1234");
+		await addKey();
+		expect(registerWebauthnKey).toHaveBeenCalledWith("Work key", "securityKey", MASTER, {
+			pin: "1234",
+			replaces: "AA==",
+			signal: SIGNAL,
+		});
+		expect(revokeWebauthnKey).toHaveBeenCalledWith("AA==");
+
+		// And a plain Add after it replaces nothing.
+		revokeWebauthnKey.mockClear();
+		fireEvent.click(screen.getByRole("button", { name: "Add" }));
+		type("Security key PIN", "1234");
+		await addKey();
+		expect(revokeWebauthnKey).not.toHaveBeenCalled();
+	});
+
+	it("keeps the older key when adding it again fails or is cancelled", async () => {
+		keys = [
+			{
+				slotIdB64: "AA==",
+				label: "Work key",
+				addedAt: 1,
+				kind: "securityKey",
+				synced: false,
+				uv: true,
+				olderKey: true,
+			},
+		];
+		registerWebauthnKey.mockRejectedValueOnce(new SecurityKeyError("wrong", "Wrong PIN.", 7));
+		await mountDesktop(fakeKeyPin().adapter);
+		fireEvent.click(screen.getByRole("button", { name: "Add again" }));
+		type("Security key PIN", "0000");
+		await addKey();
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		});
+		expect(revokeWebauthnKey).not.toHaveBeenCalled();
 	});
 
 	it("adds a key that reads a fingerprint with the PIN left empty", async () => {

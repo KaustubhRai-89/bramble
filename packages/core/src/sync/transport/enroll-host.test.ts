@@ -7,6 +7,7 @@ import {
 	sharedPake,
 } from "../../test/short-code-fakes";
 import { base64ToBytes, bytesToBase64 } from "../../util/bytes";
+import { UNLOCK_RP_ID } from "../../vault/reserved-rp";
 import { REMOVED, recordFor, unlockKeySetting } from "../../vault/unlock-keys";
 import {
 	decodeVaultBlob,
@@ -308,7 +309,12 @@ describe("receiveBundle — provable password match", () => {
 		const settings = {
 			[unlockKeySetting(bytesToBase64(kept.slotId))]: {
 				hlc,
-				value: recordFor(kept, { label: "YubiKey", addedAt: 5, addedBy: "dev-a" }),
+				value: recordFor(kept, {
+					rpId: UNLOCK_RP_ID,
+					label: "YubiKey",
+					addedAt: 5,
+					addedBy: "dev-a",
+				}),
 			},
 			[unlockKeySetting(bytesToBase64(gone.slotId))]: { hlc, value: REMOVED },
 		};

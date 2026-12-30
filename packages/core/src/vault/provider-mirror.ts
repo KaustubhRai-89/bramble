@@ -9,7 +9,7 @@ import { fullName } from "../identity/names";
 import { streetLines } from "../identity/street";
 import { bytesToBase64 } from "../util/bytes";
 import { findPasswordSlot, type VaultBlob, verifierPrefix } from "../vault-format";
-import { isReservedRpId } from "./reserved-rp";
+import { isReservedRpId, UNLOCK_RP_ID } from "./reserved-rp";
 
 export interface ProviderCredential {
 	recordId: string;
@@ -194,7 +194,10 @@ export function buildProviderMirror(
 		}
 		// A login can hold passkeys with no password (a passkey-only account).
 		for (const p of e.passkeys ?? []) {
-			if (isReservedRpId(p.rpId) || !readable(p)) continue;
+			// Bramble Desktop from before this rpID saved a browser's unlock key as a login's passkey. That
+			// browser may have no other way in, so the Mac goes on answering it.
+			const unlockKey = opts.includeUnlockKeys && p.rpId === UNLOCK_RP_ID;
+			if ((isReservedRpId(p.rpId) && !unlockKey) || !readable(p)) continue;
 			passkeys.push(stored(p));
 		}
 	}

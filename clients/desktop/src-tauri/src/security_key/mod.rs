@@ -32,9 +32,10 @@ mod webauthn_bindings;
 
 const STATUS_EVENT: &str = "security-key-status";
 
-/// The one relying party a key is asked for: `UNLOCK_RP_ID` in @core's vault/reserved-rp.ts, which
-/// every key this app adds or reads is under.
-const UNLOCK_RP_ID: &str = "bramble.sh";
+/// The relying party every new key is added under, and the one they were added under before, whose
+/// keys are still read: @core's vault/reserved-rp.ts.
+const UNLOCK_RP_ID: &str = "unlock.bramble.sh";
+const OLD_UNLOCK_RP_ID: &str = "bramble.sh";
 
 /// How long a ceremony waits for the key: about what the browsers give a WebAuthn prompt.
 #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
@@ -198,9 +199,9 @@ fn decode(b64: &str) -> Result<Vec<u8>, KeyError> {
         .map_err(|_| KeyError::new("Internal", "Malformed security key request."))
 }
 
-/// `rp_id`, refused unless it is Bramble's own.
-fn unlock_rp_id(rp_id: String) -> Result<String, KeyError> {
-    if rp_id != UNLOCK_RP_ID {
+/// `rp_id`, refused unless it is one of `ours`.
+fn unlock_rp_id(rp_id: String, ours: &[&str]) -> Result<String, KeyError> {
+    if !ours.contains(&rp_id.as_str()) {
         return Err(KeyError::new(
             "Internal",
             "Security keys here only unlock Bramble.",
@@ -306,7 +307,7 @@ fn create_req(
 ) -> Result<CreateReq, KeyError> {
     let (pin, new_pin) = (secret_pin(pin), secret_pin(new_pin));
     Ok(CreateReq {
-        rp_id: unlock_rp_id(rp_id)?,
+        rp_id: unlock_rp_id(rp_id, &[UNLOCK_RP_ID])?,
         user_name,
         user_id: decode(&user_id_b64)?,
         salt: decode(&salt_b64)?,
@@ -329,7 +330,7 @@ fn get_req(
 ) -> Result<GetReq, KeyError> {
     let pin = secret_pin(pin);
     Ok(GetReq {
-        rp_id: unlock_rp_id(rp_id)?,
+        rp_id: unlock_rp_id(rp_id, &[UNLOCK_RP_ID, OLD_UNLOCK_RP_ID])?,
         allow: allow
             .iter()
             .map(|a| Ok((decode(&a.credential_id_b64)?, decode(&a.salt_b64)?)))
@@ -505,21 +506,27 @@ mod tests {
             .map(|req| req.rp_id)
             .map_err(|e| e.code)
         };
-        assert_eq!(create("bramble.sh"), Ok("bramble.sh".into()));
+        let new = "unlock.bramble.sh";
+        assert_eq!(create(new), Ok(new.into()));
+        assert_eq!(get(new), Ok(new.into()));
+        // Keys from before are read, and no new one is made beside them.
         assert_eq!(get("bramble.sh"), Ok("bramble.sh".into()));
+        assert_eq!(create("bramble.sh"), Err("Internal"));
         for other in [
             "example.com",
             "www.bramble.sh",
+            "x.unlock.bramble.sh",
             "bramble.sh.",
-            "BRAMBLE.SH",
+            "UNLOCK.BRAMBLE.SH",
             "",
         ] {
             assert_eq!(create(other), Err("Internal"), "create for {other:?}");
             assert_eq!(get(other), Err("Internal"), "get for {other:?}");
         }
-        // Core asks for its own copy of the id.
+        // Core asks for its own copies of the ids.
         let core = include_str!("../../../../../packages/core/src/vault/reserved-rp.ts");
-        assert!(core.contains(&format!("UNLOCK_RP_ID = \"{UNLOCK_RP_ID}\"")));
+        assert!(core.contains(&format!("const UNLOCK_RP_ID = \"{UNLOCK_RP_ID}\"")));
+        assert!(core.contains(&format!("const OLD_UNLOCK_RP_ID = \"{OLD_UNLOCK_RP_ID}\"")));
     }
 
     #[test]

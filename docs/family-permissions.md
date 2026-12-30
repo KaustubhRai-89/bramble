@@ -128,7 +128,7 @@ it ([security-keys.md](security-keys.md)), under a salt of its own:
     adminKey  = Ed25519(HKDF(PRF(credential, adminSalt), "bramble/admin-key/v1"))
 
 - **The same on every device.** Only keys that travel ([security-key-sync.md](security-key-sync.md))
-  can be admins: under `bramble.sh`, a roaming key, its secret read with the PIN. One credential
+  can be admins: under the unlock keys' rpID, a roaming key, its secret read with the PIN. One credential
   answers on every device, and the salt comes from the pinned founding key, so every device derives
   the same admin key and the salt never changes.
 - **One salt for every admin key.** PRF output differs per credential, so one salt still gives each

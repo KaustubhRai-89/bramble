@@ -5003,6 +5003,10 @@ msgstr "Oferecer este login"
 msgid "Offer to save logins"
 msgstr "Oferta para salvar logins"
 
+#: packages/core/src/app/screens/Settings/components/TapToUnlockSection.tsx
+msgid "Older key. Add it again for better protection."
+msgstr "Chave mais antiga. Adicione-a novamente para maior proteção."
+
 #: packages/core/src/app/components/SasDisplay.tsx
 msgid "Older version on the other device? Compare this instead:"
 msgstr "Versão mais antiga no outro dispositivo? Compare esta em vez disso:"

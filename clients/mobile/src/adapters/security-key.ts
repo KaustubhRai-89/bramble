@@ -12,6 +12,7 @@ import { UNLOCK_RP_ID } from "@core/vault/reserved-rp";
 import {
 	setWebauthnBackend,
 	setWebauthnRpId,
+	stopAskingForKeys,
 	type WebauthnBackend,
 } from "@core/vault/webauthn-ceremony";
 import { armFilePickGrace } from "../auto-lock";
@@ -72,6 +73,11 @@ export const mobileWebauthnBackend: WebauthnBackend = nativeWebauthnBackend(
 	"Bramble adds security keys only, with their PIN.",
 );
 
+const cancelRequest = (): Promise<void> => {
+	stopAskingForKeys();
+	return Native.cancel();
+};
+
 const mobileSecurityKeyPin: SecurityKeyPinAdapter = {
 	onStatus(cb) {
 		const handle = Native.addListener("status", cb);
@@ -83,7 +89,7 @@ const mobileSecurityKeyPin: SecurityKeyPinAdapter = {
 		Native.present()
 			.then((r) => r.value)
 			.catch(() => false),
-	cancel: () => Native.cancel(),
+	cancel: cancelRequest,
 };
 
 /**
@@ -104,7 +110,7 @@ export async function installSecurityKeys(): Promise<SecurityKeyPinAdapter | und
 	}
 	setWebauthnRpId(UNLOCK_RP_ID, { implicitUsable: false });
 	setWebauthnBackend(mobileWebauthnBackend);
-	const cancel = () => void Native.cancel().catch(() => {});
+	const cancel = () => void cancelRequest().catch(() => {});
 	onVaultStateChange((locked) => {
 		if (locked) cancel();
 	});

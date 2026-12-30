@@ -7,6 +7,7 @@ import { groupFingerprint } from "../sync/former-groups";
 import { formatShortCode } from "../sync/short-code";
 import { mountVaultActions } from "../test/vault-harness";
 import { bytesToBase64 } from "../util/bytes";
+import { UNLOCK_RP_ID } from "../vault/reserved-rp";
 import { OlderVaultFileError } from "../vault/slot-mark";
 import { newFactorSetting } from "../vault/two-factor-records";
 import { recordFor, unlockKeySetting } from "../vault/unlock-keys";
@@ -310,7 +311,7 @@ describe("pairAgain", () => {
 			ownSettings: {
 				[unlockKeySetting(bytesToBase64(slot.slotId))]: {
 					hlc: stamp,
-					value: recordFor(slot, { label: "YubiKey", addedAt: 1 }),
+					value: recordFor(slot, { rpId: UNLOCK_RP_ID, label: "YubiKey", addedAt: 1 }),
 				},
 				"backup.twoFactor": { hlc: stamp, value: { v: 1, iv: "iv", ciphertext: "on" } },
 				[newFactorSetting()]: { hlc: stamp, value: { v: 1, iv: "iv", ciphertext: "key" } },

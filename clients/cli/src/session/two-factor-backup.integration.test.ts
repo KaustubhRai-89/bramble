@@ -26,6 +26,7 @@ import type { EntryData } from "@core/hooks/useVault";
 import { memoryBlobStore } from "@core/test/memory-blob-store";
 import { base64ToBytes, bytesToBase64 } from "@core/util/bytes";
 import { keyFileLine, keyFileText, makeKeyFileCode } from "@core/vault/key-file";
+import { OLD_UNLOCK_RP_ID, UNLOCK_RP_ID } from "@core/vault/reserved-rp";
 import { slotsForNewPassword } from "@core/vault/two-factor";
 import {
 	BACKUP_TWO_FACTOR,
@@ -135,7 +136,7 @@ async function opens(bytes: Uint8Array, key: BackupKey): Promise<boolean> {
 }
 
 const about = { label: "", addedAt: 1 };
-const securityKey = (first: number, rpId = "bramble.sh", onlyHere = false): FactorRecord => ({
+const securityKey = (first: number, rpId = UNLOCK_RP_ID, onlyHere = false): FactorRecord => ({
 	kind: "security-key",
 	params: bytesToBase64(
 		securityKeyParams({
@@ -249,12 +250,17 @@ describe("a backup that needs a second factor", () => {
 		const d = await device();
 		await d.addFactor(securityKey(1));
 		await d.addFactor(securityKey(5, ""));
-		await d.addFactor(securityKey(6, "bramble.sh", true));
+		await d.addFactor(securityKey(6, UNLOCK_RP_ID, true));
+		await d.addFactor(securityKey(7, OLD_UNLOCK_RP_ID));
 		await d.turnOn();
 		await d.keep();
-		expect(await readFactors(crypto, d.session.settings())).toHaveLength(3);
+		expect(await readFactors(crypto, d.session.settings())).toHaveLength(4);
 		const backup = await bytesOf(await d.plan());
-		expect(kinds(decodeVaultBlob(backup))).toEqual([SLOT_KIND_RECOVERY, SLOT_KIND_TWO_FACTOR]);
+		expect(kinds(decodeVaultBlob(backup))).toEqual([
+			SLOT_KIND_RECOVERY,
+			SLOT_KIND_TWO_FACTOR,
+			SLOT_KIND_TWO_FACTOR,
+		]);
 	});
 });
 
