@@ -134,8 +134,9 @@ handed-over notes, so they cannot be edited out before it publishes:
 - **Security-relevant changes**: each commit since the previous release of that target that
   changed a file the target ships and that is on the security-sensitive list,
   `SECURITY_PATHS` in `scripts/release-paths.ts` (cryptography, the vault format, sync, unlock,
-  autofill, passkeys, each app's native code, permissions, the updater). Tests, docs and version
-  bumps never count. "None" is said in so many words. Anyone can recompute it from a clone:
+  imports, autofill, passkeys, each app's native code, permissions, install scripts, the updater).
+  Tests and docs never count, nor does a `chore(release)` commit in which every file is release
+  metadata (`isReleaseFile`). "None" is said in so many words. Anyone can recompute it from a clone:
   `node scripts/release-evidence.ts security <previous tag> <tag> <target>`.
 - **How this release was checked**: the CI run that passed (and on which attempt), every job in it,
   the release run that built and signed it, how to rebuild it reproducibly and what the daily

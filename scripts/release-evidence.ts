@@ -146,9 +146,10 @@ export function securityCommits(log: string, target: string): SecurityCommit[] {
 	for (const chunk of log.split("\0").slice(1)) {
 		const [head = "", ...rest] = chunk.split("\n");
 		const [sha = "", subject = ""] = head.split("\t");
+		const changed = rest.filter(Boolean);
 		// Version bumps: the manifests they touch are on the list for what other commits do to them.
-		if (/^chore\(release\)/.test(subject)) continue;
-		const files = securityFiles(rest.filter(Boolean), target);
+		if (/^chore\(release\)/.test(subject) && changed.every(isReleaseFile)) continue;
+		const files = securityFiles(changed, target);
 		if (files.length) out.push({ sha, subject, files });
 	}
 	return out;
