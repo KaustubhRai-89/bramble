@@ -4,7 +4,7 @@
 // chunked + retried), and `translateText` for a single prose blob.
 
 import { LOCALES } from "./locales.mjs";
-import { messageError } from "./message-syntax.mjs";
+import { cutShort, messageError } from "./message-syntax.mjs";
 
 const DEEPSEEK_KEY = process.env.DEEPSEEK_API_KEY;
 const API_BASE = process.env.I18N_API_BASE ?? "https://api.deepseek.com";
@@ -185,6 +185,7 @@ async function batchOnce(language, strings) {
 		if (placeholders(src) !== placeholders(out[i]) || icuMismatch(src, out[i], language)) {
 			throw new Error(`placeholder mismatch in ${JSON.stringify(out[i])}`);
 		}
+		if (cutShort(src, out[i])) throw new Error(`cut at a quotation mark: ${JSON.stringify(out[i])}`);
 		// A message the source's compiler takes and the translation's it doesn't ("{#}" for "#"):
 		// compiled, it would drop out of the catalog and show as its id.
 		if (!messageError(src) && messageError(out[i])) {

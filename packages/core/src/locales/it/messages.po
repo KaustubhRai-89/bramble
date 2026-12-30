@@ -3875,7 +3875,7 @@ msgstr "È questo il suo dispositivo?"
 #. placeholder {0}: approval.label
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "It calls itself \"{0}\". Only the symbols above prove who it is."
-msgstr "Si fa chiamare \\\""
+msgstr "Si fa chiamare \"{0}\". Solo i simboli qui sopra dimostrano chi è."
 
 #: packages/core/src/app/screens/EntryDetail/ConflictBanner.tsx
 msgid "It holds {extra} passkeys the version shown doesn't."
