@@ -1722,7 +1722,8 @@ vault (`packages/core-rust/src/keys.rs`). Every call that uses a key says which 
   app loses every key with the process.
 - **The desktop keeps the timeouts itself**, each vault's with the device's, in the credential store
   (`LockPrefs`). Another program rewriting `meta.json` changes neither when a vault locks nor what Settings
-  shows.
+  shows. Nor does it change which vault counts as the one on screen, which decides the browsers that are
+  served (`pairing::vault_shown`).
 - **What's decrypted on disk goes with its vault.** An opened attachment's copy is in a folder named for
   the vault, deleted when that vault closes.
 - **Backups** use each vault's own key, so on phones, where a run needs the vault open, every open vault's

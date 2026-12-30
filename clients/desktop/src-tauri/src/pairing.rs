@@ -410,11 +410,31 @@ pub fn public_key(root: &Path) -> Res<String> {
     Ok(identity(root)?.1)
 }
 
+/// The vault the window shows, as it last said. It decides whose browsers are served, and any program
+/// of the user's can write meta.json, so the file is read once: for a window that has said nothing yet.
+static SHOWN: Mutex<Option<Option<String>>> = Mutex::new(None);
+
+pub(crate) fn vault_shown(root: &Path) -> Res<Option<String>> {
+    let mut shown = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(vault_id) = shown.as_ref() {
+        return Ok(vault_id.clone());
+    }
+    let recorded = storage::ops::get_meta(root, ACTIVE_VAULT_KEY)?
+        .and_then(|id| id.as_str().map(str::to_string));
+    *shown = Some(recorded.clone());
+    Ok(recorded)
+}
+
+/// The window shows this vault now, or none.
+pub(crate) fn show_vault(vault_id: Option<&str>) {
+    *SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = Some(vault_id.map(str::to_string));
+}
+
 /// The vault open in the app: the active one the webview recorded, else the only one there is.
 /// With several and none recorded there is no safe answer, so nobody is admitted. Before the
 /// registry existed the one vault had no id, which storage calls `DEFAULT_VAULT_ID`.
 pub(crate) fn open_vault_id(root: &Path) -> Res<Option<String>> {
-    if let Some(serde_json::Value::String(id)) = storage::ops::get_meta(root, ACTIVE_VAULT_KEY)? {
+    if let Some(id) = vault_shown(root)? {
         return Ok(Some(id));
     }
     Ok(match storage::ops::get_meta(root, VAULT_REGISTRY_KEY)? {
@@ -836,6 +856,7 @@ pub(crate) fn test_lock() -> std::sync::MutexGuard<'static, ()> {
     let guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     vault_crypto::lock();
     *TEST_STORE.lock().unwrap() = None;
+    *SHOWN.lock().unwrap() = None;
     drop_pending();
     guard
 }
@@ -856,6 +877,7 @@ mod tests {
         *TEST_STORE.lock().unwrap() = None;
         *CACHED.lock().unwrap() = None;
         *STORE_READS.lock().unwrap() = 0;
+        *SHOWN.lock().unwrap() = None;
         drop_pending();
         guard
     }
@@ -1119,7 +1141,7 @@ mod tests {
 
     /// Which vault is open, as the webview records it on unlock.
     fn open_vault(root: &Path, id: &str) {
-        crate::storage::ops::set_meta(root, "active-vault".into(), serde_json::json!(id)).unwrap();
+        crate::storage::set_meta(root, "active-vault".into(), serde_json::json!(id)).unwrap();
     }
 
     /// The vaults on this device and when each was made, as the webview's registry holds them.
@@ -1163,6 +1185,43 @@ mod tests {
         open_vault(d.path(), "vault-a");
         close(&accept_known(d.path(), &browser).unwrap());
         assert_eq!(paired_peers(d.path()).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn which_vault_is_open_is_the_windows_word_and_not_the_files() {
+        let _g = setup();
+        let d = root();
+        register(d.path(), &[("vault-a", 1), ("vault-b", 1)]);
+        open_vault(d.path(), "vault-a");
+        let browser = link(d.path(), "chrome");
+        open_vault(d.path(), "vault-b");
+
+        // Another program changes the file, or empties it.
+        for file in [
+            serde_json::json!({ "active-vault": "vault-a" }),
+            serde_json::json!({ "vault.registry": { "vaults": [{ "id": "vault-a" }] } }),
+        ] {
+            fs::write(d.path().join("meta.json"), file.to_string()).unwrap();
+            assert_eq!(open_vault_id(d.path()).unwrap().as_deref(), Some("vault-b"));
+            assert!(!admitted(d.path(), &browser));
+            let read = crate::storage::get_meta(d.path(), "active-vault").unwrap();
+            assert_eq!(read, Some("vault-b".into()));
+        }
+
+        // The window closes that vault for good, or shows the other one.
+        crate::storage::remove_meta(d.path(), "active-vault").unwrap();
+        assert_ne!(open_vault_id(d.path()).unwrap().as_deref(), Some("vault-b"));
+        open_vault(d.path(), "vault-a");
+        assert!(admitted(d.path(), &browser));
+    }
+
+    #[test]
+    fn a_window_that_has_opened_no_vault_yet_goes_by_the_one_open_last_time() {
+        let _g = setup();
+        let d = root();
+        register(d.path(), &[("vault-a", 1), ("vault-b", 1)]);
+        crate::storage::ops::set_meta(d.path(), "active-vault".into(), "vault-b".into()).unwrap();
+        assert_eq!(open_vault_id(d.path()).unwrap().as_deref(), Some("vault-b"));
     }
 
     #[test]

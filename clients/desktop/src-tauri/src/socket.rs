@@ -1825,8 +1825,8 @@ mod tests {
             ] }),
         )
         .unwrap();
-        crate::storage::ops::set_meta(dir.path(), "active-vault".into(), serde_json::json!(open))
-            .unwrap();
+        // Without the recheck that comes with it in the app, so a test can ask in between.
+        pairing::show_vault(Some(open));
     }
 
     #[test]

@@ -2,7 +2,10 @@
 //! app data dir and defer to the shared filesystem layer in packages/vault-store, which holds the
 //! layout, the atomic writes and the `.bak` snapshots.
 
-use std::{path::PathBuf, sync::Mutex};
+use std::{
+    path::{Path, PathBuf},
+    sync::Mutex,
+};
 
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
@@ -149,32 +152,50 @@ pub fn storage_delete_vault(app: AppHandle, vault_id: String) -> CmdResult<()> {
 
 #[tauri::command]
 pub fn storage_get_meta(app: AppHandle, key: String) -> CmdResult<Option<Value>> {
-    // The lock's own settings come from the copy it runs on, so Settings shows what is enforced.
-    if let Some(value) = crate::autolock::pref_value(&key) {
-        return Ok(value);
-    }
-    ops::get_meta(&data_dir(&app)?, &key)
+    get_meta(&data_dir(&app)?, &key)
 }
 
 #[tauri::command]
 pub fn storage_set_meta(app: AppHandle, key: String, value: Value) -> CmdResult<()> {
-    let dir = data_dir(&app)?;
-    let opened = key == crate::pairing::ACTIVE_VAULT_KEY;
+    set_meta(&data_dir(&app)?, key, value)
+}
+
+#[tauri::command]
+pub fn storage_remove_meta(app: AppHandle, key: String) -> CmdResult<()> {
+    remove_meta(&data_dir(&app)?, &key)
+}
+
+pub(crate) fn get_meta(dir: &Path, key: &str) -> CmdResult<Option<Value>> {
+    // The lock's own settings come from the copy it runs on, so Settings shows what is enforced.
+    if let Some(value) = crate::autolock::pref_value(key) {
+        return Ok(value);
+    }
+    // As does which vault is open, which the app goes by.
+    if key == crate::pairing::ACTIVE_VAULT_KEY {
+        return Ok(crate::pairing::vault_shown(dir)?.map(Value::String));
+    }
+    ops::get_meta(dir, key)
+}
+
+/// What the window writes. The app acts on some of it, and goes by its own copy from then on.
+pub(crate) fn set_meta(dir: &Path, key: String, value: Value) -> CmdResult<()> {
+    let opened =
+        (key == crate::pairing::ACTIVE_VAULT_KEY).then(|| value.as_str().map(str::to_string));
     crate::autolock::pref_written(&key, Some(&value));
-    ops::set_meta(&dir, key, value)?;
+    ops::set_meta(dir, key, value)?;
     // Browsers are linked per vault: showing another changes what each may have.
-    if opened {
+    if let Some(vault_id) = opened {
+        crate::pairing::show_vault(vault_id.as_deref());
         crate::socket::recheck_browsers();
     }
     Ok(())
 }
 
-#[tauri::command]
-pub fn storage_remove_meta(app: AppHandle, key: String) -> CmdResult<()> {
-    let dir = data_dir(&app)?;
-    crate::autolock::pref_written(&key, None);
-    ops::remove_meta(&dir, &key)?;
+pub(crate) fn remove_meta(dir: &Path, key: &str) -> CmdResult<()> {
+    crate::autolock::pref_written(key, None);
+    ops::remove_meta(dir, key)?;
     if key == crate::pairing::ACTIVE_VAULT_KEY {
+        crate::pairing::show_vault(None);
         crate::socket::recheck_browsers();
     }
     Ok(())

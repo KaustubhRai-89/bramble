@@ -421,8 +421,9 @@ same way.
 
 ### Constraints from the code
 
-- **The desktop keeps one vault unlocked** (`vault_crypto`), and its open vault is meta
-  `active-vault` (`pairing::open_vault_id`). Its per-vault lists and the admission gate (connect,
+- **The desktop keeps one vault unlocked** (`vault_crypto`), and its open vault is the one its window
+  last said it shows (`pairing::open_vault_id`). That is recorded as meta `active-vault` too, but
+  the file is read only until the window has said so: any program can write it. Its per-vault lists and the admission gate (connect,
   every frame, every push, closing on `vault_opened`) are the enforcement point.
 - **The desktop has one sync identity for every vault** (`clients/desktop/src/sync/keys.ts`: "both
   keypairs are shared by all of them"). The extension cannot tell desk-a from desk-b by it, only
