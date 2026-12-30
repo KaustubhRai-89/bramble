@@ -6,6 +6,7 @@ import {
 	expectUnlocked,
 	lock,
 	openPopup,
+	optionsUrl,
 	savedToList,
 	unlock,
 } from "./helpers";
@@ -63,6 +64,43 @@ test("the first vault takes the color picked on the welcome screen", async ({
 		.toBeNull();
 	await lock(popup);
 	await expect.poll(() => tint(popup)).toBe("teal");
+});
+
+/** The space above the setup screen's title and under its last button. */
+const space = (page: Page) =>
+	page.evaluate(() => {
+		const title = document.querySelector("h1")?.getBoundingClientRect().top ?? 0;
+		const buttons = [...document.querySelectorAll("button")];
+		const end = Math.max(...buttons.map((b) => b.getBoundingClientRect().bottom));
+		return { above: title, under: window.innerHeight - end };
+	});
+
+test("setup's screens sit in the middle of the tab, and stay put while a password is typed", async ({
+	context,
+	extensionId,
+}) => {
+	const setup = await context.newPage();
+	const back = setup.getByRole("button", { name: "Back" });
+	const offCenter = async () => {
+		const { above, under } = await space(setup);
+		return Math.abs(above - under);
+	};
+	await setup.goto(optionsUrl(extensionId));
+	await expect(setup.getByRole("button", { name: /^Join a device/ })).toBeVisible();
+	await expect.poll(offCenter).toBeLessThan(20);
+	await setup.getByRole("button", { name: /^Join a device/ }).click();
+	await expect(setup.getByRole("button", { name: "Join vault" })).toBeVisible();
+	await expect.poll(offCenter).toBeLessThan(20);
+	await back.click();
+	await setup.getByRole("button", { name: /^Create a new vault/ }).click();
+	await expect(setup.getByRole("button", { name: "Create vault" })).toBeVisible();
+	await expect.poll(offCenter).toBeLessThan(20);
+
+	const field = setup.getByLabel("Master password", { exact: true });
+	const before = await field.boundingBox();
+	await field.fill("password1");
+	await expect(setup.getByText(/^This password is weak/)).toBeVisible();
+	expect((await field.boundingBox())?.y).toBe(before?.y);
 });
 
 // The whole vault is rewritten from memory on every change, and a reopened popup has nothing in

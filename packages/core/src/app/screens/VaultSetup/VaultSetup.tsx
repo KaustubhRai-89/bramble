@@ -10,7 +10,6 @@ import { setAppBackHandler } from "../../android-back";
 import { BrambleGlyph } from "../../components/BrambleGlyph";
 import { SasDisplay } from "../../components/SasDisplay";
 import { KeyHint, KeyHints } from "../../components/ui/kbd";
-import { cn } from "../../components/ui/utils";
 import type { NewVaultImport } from "../Import/ImportShell";
 import { DesktopLinkBanner } from "./components/DesktopLinkBanner";
 import { DesktopLinkCard } from "./components/DesktopLinkCard";
@@ -20,6 +19,7 @@ import { RestoreOrImport } from "./components/RestoreOrImport";
 import { SetupChoices } from "./components/SetupChoices";
 import { SetupHeader } from "./components/SetupHeader";
 import type { VaultSetupFormValues, VaultSetupMode } from "./types";
+import { useCentered } from "./useCentered";
 
 export type { VaultSetupMode } from "./types";
 
@@ -145,6 +145,12 @@ export function VaultSetup({
 		return () => setAppBackHandler(null);
 	}, [canGoBack]);
 
+	// In a tab or a window. A phone keeps Cancel and Back at the top, and so do the long lists.
+	const centered = useCentered(
+		!mobile && !joining && (choosing || effectiveMode === "create" || effectiveMode === "join"),
+		`${effectiveMode} ${!!adding}`,
+	);
+
 	// While the join runs (a new empty vault is briefly active), show a dedicated connecting state
 	// instead of the setup form. Not for the desktop link:
 	// its card runs the join and hands over when the vault opens, so it shows its own progress.
@@ -212,56 +218,52 @@ export function VaultSetup({
 	);
 	return (
 		<div className="min-h-screen bg-background flex flex-col">
-			<div
-				className={cn(
-					"mx-auto flex w-full max-w-xl flex-1 flex-col pt-4 pb-6",
-					// A tab or a window has room to spare; a phone keeps Cancel at the top.
-					choosing && !mobile && "justify-center",
-				)}
-			>
-				{effectiveMode === "desktop" ? (
-					<DesktopLinkCard
-						from={adding ? "add" : "setup"}
-						header={header}
-						onBack={back}
-						onLinked={onDesktopLinked}
-					/>
-				) : (
-					<>
-						{header}
-						{choosing ? (
-							<>
-								{desktopLink && (
-									<div className="px-5">
-										<DesktopLinkBanner onLink={() => handleModeChange("desktop")} />
-									</div>
-								)}
-								<SetupChoices
-									onChoose={handleModeChange}
-									showJoin={!!onJoin}
-									showRestore={!!(onRestore && into)}
-								/>
-							</>
-						) : (
-							<div className="px-5 pt-2">
-								{effectiveMode === "restore" && onRestore && into ? (
-									<RestoreOrImport onRestored={onRestore} into={into} />
-								) : effectiveMode === "join" && onJoin ? (
-									<JoinCard onJoin={onJoin} busy={!!joining} error={joinError ?? null} />
-								) : (
-									<PasswordCard
-										form={form}
-										busy={busy}
-										submitError={submitError}
-										onSubmit={handleCreate}
-										showName={adding}
-										defaultColor={newColor}
+			<div className="mx-auto w-full max-w-xl flex-1 pt-4 pb-6">
+				<div ref={centered}>
+					{effectiveMode === "desktop" ? (
+						<DesktopLinkCard
+							from={adding ? "add" : "setup"}
+							header={header}
+							onBack={back}
+							onLinked={onDesktopLinked}
+						/>
+					) : (
+						<>
+							{header}
+							{choosing ? (
+								<>
+									{desktopLink && (
+										<div className="px-5">
+											<DesktopLinkBanner onLink={() => handleModeChange("desktop")} />
+										</div>
+									)}
+									<SetupChoices
+										onChoose={handleModeChange}
+										showJoin={!!onJoin}
+										showRestore={!!(onRestore && into)}
 									/>
-								)}
-							</div>
-						)}
-					</>
-				)}
+								</>
+							) : (
+								<div className="px-5 pt-2">
+									{effectiveMode === "restore" && onRestore && into ? (
+										<RestoreOrImport onRestored={onRestore} into={into} />
+									) : effectiveMode === "join" && onJoin ? (
+										<JoinCard onJoin={onJoin} busy={!!joining} error={joinError ?? null} />
+									) : (
+										<PasswordCard
+											form={form}
+											busy={busy}
+											submitError={submitError}
+											onSubmit={handleCreate}
+											showName={adding}
+											defaultColor={newColor}
+										/>
+									)}
+								</div>
+							)}
+						</>
+					)}
+				</div>
 			</div>
 			{adding && (
 				<footer className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
