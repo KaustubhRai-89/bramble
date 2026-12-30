@@ -91,6 +91,8 @@ pub(crate) mod ops {
     const OPEN_DIR: &str = "open";
     /// Not a vault id: `validate_vault_id` refuses the space.
     const NO_VAULT: &str = "no vault";
+    /// Starts a KeePass folder's name. See `new_kdbx_dir`.
+    const KDBX_DIR: &str = "kdbx-";
     /// Mirrors `MAX_ATTACHMENT_BYTES` in packages/core/src/backup/archive.ts.
     pub const MAX_ATTACHMENT_BYTES: u64 = 90 * 1024 * 1024;
 
@@ -477,9 +479,13 @@ pub(crate) mod ops {
         Ok(dir)
     }
 
-    /// `<cache>/open/<vault>/<token>`, created owner-only.
+    /// `<cache>/open/<vault>/<token>`, created owner-only. Never a KeePass folder, whose files the
+    /// webview may read back, in any case: most file systems here ignore it.
     fn open_folder(cache: &Path, vault_id: &str, token: &str) -> CmdResult<PathBuf> {
         validate_key(token)?;
+        if token.to_ascii_lowercase().starts_with(KDBX_DIR) {
+            return Err("invalid key".into());
+        }
         let dir = make_copies_dir(cache, Some(vault_id))?.join(token);
         io(fs::create_dir_all(&dir), "create open folder")?;
         restrict_dir(&dir)?;
@@ -687,7 +693,7 @@ pub(crate) mod ops {
         let mut id = [0u8; 16];
         getrandom::fill(&mut id).map_err(|e| format!("KeePass folder id: {e}"))?;
         let name: String = id.iter().map(|b| format!("{b:02x}")).collect();
-        Ok(make_copies_dir(cache, vault_id)?.join(format!("kdbx-{name}")))
+        Ok(make_copies_dir(cache, vault_id)?.join(format!("{KDBX_DIR}{name}")))
     }
 
     /// Whether `dir` is a folder `new_kdbx_dir` could have made. The webview names these
@@ -704,7 +710,7 @@ pub(crate) mod ops {
             && dir
                 .file_name()
                 .and_then(|n| n.to_str())
-                .and_then(|n| n.strip_prefix("kdbx-"))
+                .and_then(|n| n.strip_prefix(KDBX_DIR))
                 .is_some_and(|id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()))
     }
 
@@ -1459,6 +1465,34 @@ mod tests {
         fs::create_dir_all(&setup).unwrap();
         ops::discard_kdbx_dir(cache.path(), &setup).unwrap();
         assert!(!setup.exists());
+    }
+
+    // The webview names an opened file's folder, and names a KeePass one back to read from it.
+    #[test]
+    fn an_opened_file_never_lands_in_a_keepass_folder() {
+        let _vek = unlocked();
+        let dir = tempfile::tempdir().unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        let src = dir.path().join("a.txt");
+        fs::write(&src, b"plain").unwrap();
+        let sealed = ops::seal(dir.path(), VAULT, "tok-k", &src, r#"{"name":"a.txt","mime":""}"#)
+            .unwrap();
+        let open_as = |token: &str| {
+            ops::open_copy(
+                dir.path(), cache.path(), VAULT, &sealed.hash, token, "a.txt",
+                &sealed.wrapped_fek, &sealed.fek_iv, &sealed.nonce_prefix,
+            )
+        };
+        let id = "0".repeat(32);
+        // A file system that ignores case takes them all for the same folder.
+        for token in [format!("kdbx-{id}"), format!("KDBX-{id}"), format!("Kdbx-{id}")] {
+            assert!(open_as(&token).is_err(), "{token}");
+        }
+        assert!(!cache.path().join("open").join(VAULT).join(format!("kdbx-{id}")).exists());
+        let copy = open_as("0b9e6f0e-8c1d-4c53-9d0a-6a1f6f3a2b11").unwrap();
+        assert!(ops::read_kdbx(cache.path(), &copy, 0, 5).is_err());
+        ops::sweep_opened(cache.path(), Some(VAULT)).unwrap();
+        vault_crypto::lock();
     }
 
     #[test]
