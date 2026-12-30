@@ -179,6 +179,9 @@ winreg = "0.55"
 # this crate's stop at WebAuthn API 7.
 # System_Registry: waiting on the taskbar's light or dark setting, for the tray (src/lifetime.rs).
 windows = { version = "0.62.2", features = ["Foundation", "Security_Credentials", "Security_Cryptography", "Storage_Streams", "UI_ViewManagement", "Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging"] }
+# Clearing the form values WebView2 saved (src/webview_data.rs). Already in the tree via tauri, whose
+# version it has to match.
+webview2-com = "0.39"
 # Building the pipe's DACL. `SecurityDescriptor::deserialize` takes the SDDL string form, and
 # widestring is how interprocess spells the UTF-16 it wants; the version tracks its own.
 widestring = "1"

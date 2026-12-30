@@ -47,6 +47,9 @@ None of this can be automated honestly: it needs a real desktop, a real browser,
 - [ ] A wrong master password is refused without a hint beyond "wrong password".
 - [ ] Save an identity, then start another one and type the same first letters: Windows offers no
       list of earlier values under the field (`generalAutofillEnabled` is off in tauri.conf.json).
+- [ ] Fill in some forms in 0.30.0 or older, update, start Bramble once and quit it: the `autofill`
+      table of `%LOCALAPPDATA%\app.bramble.desktop\EBWebView\Default\Web Data` (SQLite) is empty,
+      and the theme and text size are still the ones chosen before.
 - [ ] Create/rename/delete an entry, then check the files under
       `%APPDATA%\app.bramble.desktop\vaults`: only the header should be readable strings,
       everything else ciphertext. No vault key material anywhere in the Credential Manager

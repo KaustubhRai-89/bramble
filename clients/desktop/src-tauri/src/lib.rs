@@ -57,6 +57,8 @@ mod sync_crypto;
 mod update_log;
 #[cfg(desktop)]
 mod updates;
+#[cfg(windows)]
+mod webview_data;
 mod window_bounds;
 // RuntimeAuthority takes the unresolved ACL only in debug builds.
 #[cfg(all(test, debug_assertions))]
@@ -226,6 +228,11 @@ pub fn run() {
             )?;
 
             files::start(app.handle());
+
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window(lifetime::MAIN) {
+                webview_data::clear_saved_forms(&window);
+            }
 
             // The handler serves whichever shortcut Settings chose; `spotlight::apply` registers
             // it once the tray, which shows it, exists.
