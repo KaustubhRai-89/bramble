@@ -6,6 +6,17 @@ export function withScheme(url: string): string {
 	return /^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url : `https://${url}`;
 }
 
+/** Whether what is sent to `url` crosses the network unencrypted: plain http to anything but this
+ * device. */
+export function isPlainHttp(url: string): boolean {
+	try {
+		const { protocol, hostname } = new URL(url);
+		return protocol === "http:" && !/^(localhost|\[::1\]|127(\.\d+){3})$/.test(hostname);
+	} catch {
+		return false;
+	}
+}
+
 /**
  * The link "open website" follows for a stored website, or null when it isn't http(s): an app
  * URI, a typo, or a `javascript:`/`file:` value that must never become a clickable link.

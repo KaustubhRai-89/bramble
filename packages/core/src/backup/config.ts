@@ -1,5 +1,6 @@
 import { TRANSFER_INTERRUPTED } from "../adapters/http";
 import { base64ToBytes, bytesToBase64 } from "../util/bytes";
+import { isPlainHttp } from "../util/url";
 import type { AttachmentListCache, BackupBlocked, ReadList } from "./archive";
 import type { SnapshotRecord } from "./orchestrator";
 import type { ProviderConfig } from "./types";
@@ -211,17 +212,9 @@ export function credsOriginOf(t: CredsBinding): string | null {
 	}
 }
 
-/** Whether what a target sends, its sign-in included, crosses the network unencrypted: plain http to
- * anything but this device. */
+/** Whether what a target sends, its sign-in included, crosses the network unencrypted. */
 export function sendsInTheClear(t: CredsBinding): boolean {
-	const origin = credsOriginOf(t);
-	if (!origin?.startsWith("http:")) return false;
-	const { hostname } = new URL(origin);
-	return !(
-		hostname === "localhost" ||
-		hostname === "[::1]" ||
-		/^127\.\d+\.\d+\.\d+$/.test(hostname)
-	);
+	return isPlainHttp(credsOriginOf(t) ?? "");
 }
 
 /**
