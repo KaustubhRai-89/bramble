@@ -55,7 +55,7 @@ import {
 import { publishToPlatform } from "./publish-index";
 import { acceptRisks, strengthFingerprint } from "./risk-acceptance";
 import { normalizeTags, tagKey, tagsEqual } from "./tags";
-import { withVaultWriteLock } from "./write-lock";
+import { type LockWait, withVaultWriteLock } from "./write-lock";
 
 // Coalesce a burst of uses into one write.
 const USE_COALESCE_MS = 60_000;
@@ -142,6 +142,8 @@ export interface EntryMutationsDeps {
 	clock: () => Promise<HybridClock>;
 	/** A write had to merge: memory lacks what it merged with until it is read again. */
 	onDiskMerged?: () => void;
+	/** How long a save waits for another writer before it fails, having written nothing. */
+	saveWait?: LockWait;
 }
 
 export interface ImportOptions {
@@ -541,7 +543,7 @@ export function createEntryMutations(deps: EntryMutationsDeps): EntryMutations {
 			// Last, so the read this asks for comes after the caller has committed.
 			if (!unmoved && next.diskSeen !== undefined) onDiskMerged?.();
 			return next.diskSeen === undefined ? state : { ...state, diskSeen: written };
-		});
+		}, deps.saveWait);
 
 	const withDisk = async (current: VaultEntries) => (await mergeWithDisk(current)).state;
 

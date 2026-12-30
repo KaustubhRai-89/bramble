@@ -23,6 +23,7 @@ import { harness, twoWindows, vaultDisk } from "./entry-mutations.harness";
 import { effectivePartStamps, PART_STAMP_FIELDS } from "./parts";
 import { MAX_PASSWORD_CHANGELOG } from "./password-changelog";
 import { acceptRisks, strengthFingerprint } from "./risk-acceptance";
+import { withVaultWriteLock } from "./write-lock";
 
 /** A written entry's stamps as combining reads them (own-stamp ones are left out on disk). */
 const eff = (e: Entry) => effectivePartStamps(e, { hlc: e.partStampsAt! });
@@ -1935,6 +1936,21 @@ describe("createEntryMutations: two windows on one vault", () => {
 		await second.mutations.add(two, login("Saved second"));
 		const onDisk = await first.load();
 		expect(names(onDisk.entries)).toEqual(["Saved first", "Saved second"]);
+	});
+
+	it("a save that can't get its turn writes nothing, then or later, and can be tried again", async () => {
+		const { first, one, disk } = await opened();
+		const before = disk.bytes;
+		let letGo!: () => void;
+		const stuck = withVaultWriteLock(() => new Promise<void>((resolve) => (letGo = resolve)));
+		await expect(first.mutations.add(one, login("Refused"))).rejects.toThrow("busy");
+		letGo();
+		await stuck;
+		await withVaultWriteLock(async () => {});
+		expect(disk.bytes).toBe(before);
+
+		await first.mutations.add(one, login("Second try"));
+		expect(names((await first.load()).entries)).toEqual(["Second try"]);
 	});
 
 	it("a delete in the other window stays deleted", async () => {

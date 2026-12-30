@@ -184,6 +184,10 @@ export interface ShellAdapter {
 	/** Native calls still unanswered, oldest first ("Plugin.method 42s"), so a stalled save can
 	 * say what it waits on. Absent where native calls can't stall the app (extension, desktop). */
 	pendingNativeCalls?(): string[];
+	/** How long a save waits for another writer (another window, a sync) before it fails and says so,
+	 * in ms. Set where a window closes easily under a save that waits: the extension's popup. Absent,
+	 * it waits as long as it takes. */
+	saveWaitMs?: number;
 	/**
 	 * Match the OS status and navigation bar icons to the app's resolved theme, which the user
 	 * can set apart from the OS's. Absent where the app draws under no system bars (extension,

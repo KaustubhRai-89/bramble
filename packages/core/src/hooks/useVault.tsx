@@ -481,7 +481,7 @@ import {
 	unlockRpIdOrder,
 	type WebauthnKeyKind,
 } from "../vault/webauthn-ceremony";
-import { withVaultWriteLock } from "../vault/write-lock";
+import { type LockWait, withVaultWriteLock } from "../vault/write-lock";
 import { type SyncedSettingsAccess, SyncedSettingsContext } from "./synced-settings";
 import { useFlag } from "./useFlag";
 import { PER_VAULT_PREF_KEYS, PREF_ALIAS_PROVIDER } from "./usePrefs";
@@ -945,6 +945,20 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	// Vault actions reject with copy the screens render directly, so it has to be translated
 	// here rather than at each call site. Internal invariants below stay untranslated on purpose.
 	const { t } = useLingui();
+	/** For what the user saves, never for what syncing or an unlock writes on its own: those wait. */
+	const saveWait = useMemo<LockWait | undefined>(
+		() =>
+			shell.saveWaitMs === undefined
+				? undefined
+				: {
+						ms: shell.saveWaitMs,
+						refused: () =>
+							new UserFacingError(
+								t`Not saved. Bramble is still writing another change to this vault. Try again in a moment.`,
+							),
+					},
+		[shell, t],
+	);
 	// The app operates on one vault at a time; bind its id so this provider's blob reads and
 	// writes address the active vault. Metadata stays device-global. See useVaultRegistry.
 	const {
@@ -1238,11 +1252,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	const openOlderVaultFile = useCallback(async () => {
 		const copy = latestRef.current.olderVaultFile;
 		if (!copy) return;
-		await withVaultWriteLock(() => slotGuard.accept(copy));
+		await withVaultWriteLock(() => slotGuard.accept(copy), saveWait);
 		sawOlderFile(null);
 		if (copy === "snapshot") sawRestoredCopy();
 		await refreshSlotMetadata();
-	}, [slotGuard, sawOlderFile, sawRestoredCopy, refreshSlotMetadata]);
+	}, [slotGuard, sawOlderFile, sawRestoredCopy, refreshSlotMetadata, saveWait]);
 
 	/**
 	 * Publish the autofill index, best-effort.
@@ -2134,7 +2148,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			await withVaultWriteLock(async () => {
 				const { blob } = await readDecodedBlob();
 				await storage.writeVaultBlob(encodeVaultBlob(addWebauthnSlot(blob, slot)));
-			});
+			}, saveWait);
 
 			const labels = { ...latestRef.current.webauthnKeyLabels };
 			const rpId = rpIdFor(kind);
@@ -2153,7 +2167,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			// once this refresh shows it.
 			await refreshSlotMetadata();
 		},
-		[crypto, readDecodedBlob, storage, refreshSlotMetadata, reauthorize, t, refuse],
+		[crypto, readDecodedBlob, storage, refreshSlotMetadata, reauthorize, t, refuse, saveWait],
 	);
 
 	/** Remove a security-key slot and its stored label. A key that travels is removed on every
@@ -2172,13 +2186,13 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				if (!here) return;
 				const newBlob = removeWebauthnSlot(blob, base64ToBytes(slotIdB64));
 				await storage.writeVaultBlob(encodeVaultBlob(newBlob));
-			});
+			}, saveWait);
 			const labels = { ...latestRef.current.webauthnKeyLabels };
 			delete labels[slotIdB64];
 			await storage.setMeta(WEBAUTHN_KEY_LABELS_PREF, labels);
 			await refreshSlotMetadata();
 		},
-		[readDecodedBlob, storage, refreshSlotMetadata],
+		[readDecodedBlob, storage, refreshSlotMetadata, saveWait],
 	);
 
 	/** Create a new vault (parallel to any existing ones) with a password slot and an initial recovery slot. */
@@ -2359,8 +2373,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				readDecodedBlob,
 				clock: ensureClock,
 				onDiskMerged: () => reloadAfterMergeRef.current(),
+				saveWait,
 			}),
-		[crypto, storage, autofill, readDecodedBlob, ensureClock],
+		[crypto, storage, autofill, readDecodedBlob, ensureClock, saveWait],
 	);
 
 	// Attachments write through the SAME persist as entry mutations, so the vault keeps one
@@ -2819,7 +2834,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					await slotGuard.undoWrite(blob).catch(() => false);
 					throw new Error(t`Couldn't save the master password. Please try again.`);
 				}
-			});
+			}, saveWait);
 			await refreshSlotMetadata();
 			// The provider's copy carries the password slot: the old password must stop opening it.
 			await refreshAutofillIndex();
@@ -2835,6 +2850,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			settleBackupSlots,
 			activeId,
 			t,
+			saveWait,
 		],
 	);
 
@@ -2921,7 +2937,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					);
 				}
 				await storage.writeVaultBlob(encodeVaultBlob(newBlob));
-			});
+			}, saveWait);
 			await refreshSlotMetadata();
 			await refreshAutofillIndex();
 		},
@@ -2936,6 +2952,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			reauthorize,
 			t,
 			refuse,
+			saveWait,
 		],
 	);
 
@@ -3181,7 +3198,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					setIsLocked(true);
 					throw new Error(t`Rotation failed and nothing was changed. Unlock and try again.`);
 				}
-			}).catch(async (e) => {
+			}, saveWait).catch(async (e) => {
 				// Back into the group only with the vault it has the key of. A write that couldn't be
 				// undone leaves it held, and the next unlock lets it go.
 				if (held && (!wrote || restored)) {
@@ -3224,6 +3241,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			opensWithLoadedKey,
 			settleBackupSlots,
 			activeId,
+			saveWait,
 		],
 	);
 
@@ -3238,10 +3256,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		await withVaultWriteLock(async () => {
 			const { blob } = await readDecodedBlob();
 			await storage.writeVaultBlob(encodeVaultBlob(upsertRecoverySlot(blob, slot)));
-		});
+		}, saveWait);
 		await refreshSlotMetadata();
 		return code;
-	}, [crypto, readDecodedBlob, wrapRecoverySlot, storage, refreshSlotMetadata, t]);
+	}, [crypto, readDecodedBlob, wrapRecoverySlot, storage, refreshSlotMetadata, t, saveWait]);
 
 	/** Unlock by trying the code against every recovery slot. */
 	const unlockWithRecoveryCode = useCallback(

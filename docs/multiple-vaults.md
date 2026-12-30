@@ -1636,11 +1636,15 @@ the vault closes or changes is dropped.
 Tracked only where `notifyExternalChange` exists, which is the extension. Desktop and mobile have one UI
 context, and each save there would pay for the reads.
 
-Limits, both small: the gap between comparing with the disk and writing it is a few milliseconds wide, so
-two saves landing inside it can lose one. And every window on a device shares one sync identity, so the
-same entry edited in two windows at once is not seen as a conflict: the later save wins, as a later edit on
-one device always has. Saving in two windows at the same millisecond needs two hands; the second limit is the
-one a person could meet.
+Comparing, merging and writing are one turn of the vault write lock (`vault/write-lock.ts`), which every
+writer takes, in any window or the background. In an extension window, a save the user made waits 10 seconds
+for its turn (`saveWaitMs` on the shell), since the popup can close under it: then it fails, having written
+nothing, and the form says so and keeps what was typed. Everything else waits as long as it takes: a sync
+merge, what an unlock tidies, pairing again, and a save in the background, which keeps the worker running
+meanwhile, as what it saves is held nowhere else.
+
+One limit: every window on a device shares one sync identity, so the same entry edited in two windows at
+once is not seen as a conflict. The later save wins, as a later edit on one device always has.
 
 ## Keeping several vaults open
 

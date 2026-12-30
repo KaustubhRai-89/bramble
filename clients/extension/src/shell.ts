@@ -113,6 +113,7 @@ export const extensionShell: ShellAdapter = {
 	deviceLabel: extensionDeviceLabel,
 	appName: manifest.name,
 	version: manifest.version,
+	saveWaitMs: 10_000,
 	async openSetup(screen?: OptionsScreen) {
 		// openOptionsPage() can't carry a query string; open a targeted screen as a
 		// tab on options.html with ?screen= instead.

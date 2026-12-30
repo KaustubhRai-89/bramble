@@ -17,6 +17,7 @@ import {
 } from "@core/vault-format";
 import { api } from "../platform-api";
 import { extensionStorage } from "../storage";
+import { keepAwake } from "./event-page-keepalive";
 import { sendToOffscreen } from "./offscreen-client";
 import { witnessStamp } from "./sync-clock";
 
@@ -42,18 +43,24 @@ export async function changeVaultEntries(
 	vaultId: string,
 	mutate: (entries: EncryptedEntry[], payload: EntriesPayload) => Promise<EncryptedEntry[]>,
 ): Promise<void> {
-	await withVaultWriteLock(async () => {
-		const blob = await readAndDecodeVault(vaultId);
-		const outer = await reencryptOuterWithEntryChange(blob, mutate, vaultId);
-		await writeVault(
-			encodeVaultBlob({
-				slots: blob.slots,
-				entriesIv: outer.entriesIv,
-				entriesCiphertext: outer.entriesCiphertext,
-			}),
-			vaultId,
-		);
-	});
+	// Waits its turn for as long as that takes: what it saves is held nowhere else.
+	const stop = keepAwake();
+	try {
+		await withVaultWriteLock(async () => {
+			const blob = await readAndDecodeVault(vaultId);
+			const outer = await reencryptOuterWithEntryChange(blob, mutate, vaultId);
+			await writeVault(
+				encodeVaultBlob({
+					slots: blob.slots,
+					entriesIv: outer.entriesIv,
+					entriesCiphertext: outer.entriesCiphertext,
+				}),
+				vaultId,
+			);
+		});
+	} finally {
+		stop();
+	}
 	await noteSave(extensionStorage, vaultId);
 }
 

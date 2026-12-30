@@ -109,6 +109,9 @@ function decodeBlob(bytes: Uint8Array) {
 	return { blob: decodeVaultBlob(bytes) };
 }
 
+/** Short, for a test that waits it out. */
+const SAVE_WAIT = { ms: 20, refused: () => new Error("busy") };
+
 function harnessOn(
 	disk: { bytes: Uint8Array },
 	now: () => number,
@@ -161,7 +164,7 @@ function harnessOn(
 		autofill,
 		readDecodedBlob,
 		clock: async () => c,
-		...(window ? { onDiskMerged: window.onDiskMerged } : {}),
+		...(window ? { onDiskMerged: window.onDiskMerged, saveWait: SAVE_WAIT } : {}),
 	});
 	return { mutations, writes: () => writes, indexCalls, sshKeyCalls, crypto, clock: c };
 }
