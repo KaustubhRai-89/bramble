@@ -25,4 +25,6 @@ The last sync time is right when you use the mailbox.
 - If saving a new passkey to your vault fails, Bramble now tries again later instead of losing it.
 - A security key you add on one device now unlocks your vault on all your synced devices.
 - Security keys that unlock Bramble are better protected. Older ones still work. To replace one, choose Add again in Settings → Security.
+- Adding a device is simpler: choose Phone or Computer, then follow three steps.
+- Add a vault now asks first whether to create a vault, join a device, or restore or import.
 - Various fixes and UI improvements.

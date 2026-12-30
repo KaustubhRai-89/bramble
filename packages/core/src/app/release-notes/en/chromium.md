@@ -33,4 +33,6 @@ Moving entries between vaults is more reliable.
 - A security key you add on one device now unlocks your vault on all your synced devices. For keys you added before, choose Add again in Settings → Security.
 - Keys that unlock Bramble (Touch ID, Windows Hello or a security key) are better protected. Older ones still work. To replace one, choose Add again in Settings → Security.
 - The Bramble icon in a field now opens the login list in pop-up sign-in boxes that used to block the click.
+- Adding a device is simpler: choose Phone or Computer, then follow three steps.
+- Add a vault now asks first whether to create a vault, join a device, or restore or import.
 - Various fixes and UI improvements.

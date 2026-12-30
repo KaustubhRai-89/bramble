@@ -35,4 +35,6 @@ Tap to unlock works on the first click.
 - On a Mac, adding a security key no longer stops after the first tap, and unlocking with one no longer asks for it twice.
 - Keys that unlock Bramble (Touch ID, Windows Hello or a security key) are better protected. Older ones still work. To replace one, choose Add again in Settings → Security.
 - The Bramble icon in a field now opens the login list in pop-up sign-in boxes that used to block the click.
+- Adding a device is simpler: choose Phone or Computer, then follow three steps.
+- Add a vault now asks first whether to create a vault, join a device, or restore or import.
 - Various fixes and UI improvements.
