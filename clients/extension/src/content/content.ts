@@ -105,8 +105,17 @@ function entriesForKind(
 ): MatchSummary[] {
 	if (kind === "identity") return result.identities ?? [];
 	if (kind === "card") return result.cards;
-	if (kind === "otp") return result.otps ?? [];
+	if (kind === "otp") return codeRows(result);
 	return result.logins;
+}
+
+/** The rows under a one-time-code box: every login for the site, saying which have no code. */
+function codeRows(result: QueryResult): MatchSummary[] {
+	return (result.otps ?? []).map((row) =>
+		row.noCode
+			? { ...row, secondary: [t("otpNoCode"), row.secondary].filter(Boolean).join(" · ") }
+			: row,
+	);
 }
 
 let mutationObserver: MutationObserver | null = null;
@@ -1384,7 +1393,7 @@ async function shortcutMatches(
 	if (!response?.ok || !isQueryResult(response.data)) return null;
 	const { logins, otps, locked, disabled } = response.data;
 	if (locked || disabled) return null;
-	const matches = (otp ? (otps ?? []) : logins).filter(shortcutMayChoose);
+	const matches = (otp ? (otps ?? []).filter((m) => !m.noCode) : logins).filter(shortcutMayChoose);
 	return { matches, last: matches.find((l) => l.id === response.data.shortcutLoginId) };
 }
 
@@ -1452,8 +1461,9 @@ function offerFor(field: HTMLInputElement): FieldOffer | null {
 			return n > 0 ? { hint: t("hintCards"), count: n } : null;
 		}
 		if (kind === "otp") {
-			const n = (cachedResult.otps ?? []).length;
-			return n > 0 ? { hint: t("hintOtp"), count: n } : null;
+			const otps = cachedResult.otps ?? [];
+			const hint = t(otps.some((m) => !m.noCode) ? "hintOtp" : "hintLogins");
+			return otps.length > 0 ? { hint, count: otps.length } : null;
 		}
 	}
 	const anyLogins = locked ? LOCKED_HAS_LOGINS : cachedResult.logins.length > 0;
@@ -1598,6 +1608,16 @@ function fillAndReport(
 	});
 }
 
+/** Fill the row the user picked. A login with no code has nothing for a code box, so its row opens
+ *  the login in Bramble, where one can be added. */
+function pickRow(field: HTMLInputElement, entryId: string, otpOnly: boolean): void {
+	if (otpOnly && cachedResult?.otps?.some((m) => m.id === entryId && m.noCode)) {
+		openEntryDetails(entryId);
+		return;
+	}
+	fillAndReport(field, entryId, entryName(entryId) ?? "", { otpOnly });
+}
+
 /** The name of the entry a picker row named. The id came from the same query response. */
 function entryName(id: string): string | undefined {
 	if (!cachedResult) return undefined;
@@ -1739,7 +1759,7 @@ function handleResult(result: QueryResult | undefined, queriedHref: string = loc
 		return;
 	}
 	if (kind === "otp") {
-		const otps = result.otps ?? [];
+		const otps = entriesForKind(result, "otp");
 		if (otps.length > 0) showMatchesFor(otps, target, { otpOnly: true });
 		return;
 	}
@@ -2025,7 +2045,7 @@ picker.onPick((entryId, otpOnly) => {
 	const field = anchorField();
 	if (!field) return;
 	if (switchToSwallowedField()) return;
-	fillAndReport(field, entryId, entryName(entryId) ?? "", { otpOnly });
+	pickRow(field, entryId, otpOnly);
 });
 picker.onUnlockRequest((field) => {
 	cancelOperations();
@@ -2187,7 +2207,7 @@ if (frameRelay.isTop()) {
 		onPick: (entryId, otpOnly) => {
 			const field = relayedField;
 			if (!field) return;
-			fillAndReport(field, entryId, entryName(entryId) ?? "", { otpOnly });
+			pickRow(field, entryId, otpOnly);
 		},
 		onHighlight: (_active, label) => {
 			if (label) affordance.announce(label);
@@ -2531,9 +2551,9 @@ function bootstrap(): void {
 				// multiple matches of this field's kind to disambiguate.
 				const model = getPageFields();
 				const kind = fieldKind(model, target);
-				// Only the username box narrows the list. In a password box nothing on it answers
-				// to the typing, and it lies over the next box or the submit button.
-				const unnarrowed = kind === "login" && target !== model.login.username;
+				// Only the username box narrows the list. In a password or a code box nothing on it
+				// answers to the typing, and it lies over the next box or the submit button.
+				const unnarrowed = kind === "otp" || (kind === "login" && target !== model.login.username);
 				const count = entriesForKind(cachedResult, kind).length;
 				if (unnarrowed || (count <= 1 && kind !== "login" && !cachedResult.locked)) {
 					// Held away like a dismissal: a re-query landing between keys would put it back.

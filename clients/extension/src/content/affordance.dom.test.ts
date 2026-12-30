@@ -468,7 +468,9 @@ describe("affordance: the in-field mark", () => {
 
 		expect(part(".hint", pass).classList.contains("show")).toBe(true);
 		expect(part(".hint", user).classList.contains("show")).toBe(false);
-		expect(part(".hint-text", pass).textContent).toBe("Saved logins for this site");
+		expect(part(".hint-text", pass).getAttribute("data-tp-text")).toBe(
+			"Saved logins for this site",
+		);
 
 		vi.advanceTimersByTime(5000);
 		expect(part(".hint", pass).classList.contains("show")).toBe(false);

@@ -542,12 +542,13 @@ function queryResult(
 					...menuIcon(loginSite(entry)),
 				});
 			}
-			if (hasOtp && entry.totp) {
+			if (hasOtp) {
 				otps.push({
 					id: entry.id,
 					name: entry.name,
 					secondary: entry.username,
 					autofillEnabled: entry.autofillEnabled,
+					...(entry.totp ? {} : { noCode: true }),
 					...menuIcon(loginSite(entry)),
 				});
 			}
@@ -572,7 +573,7 @@ function queryResult(
 	const closest = (a: MatchSummary, b: MatchSummary) =>
 		(rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0);
 	logins.sort(closest);
-	otps.sort(closest);
+	otps.sort((a, b) => Number(!!a.noCode) - Number(!!b.noCode) || closest(a, b));
 	const result: QueryResult = {
 		logins,
 		cards,

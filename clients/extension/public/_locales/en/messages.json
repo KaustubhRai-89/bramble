@@ -235,6 +235,10 @@
 		"message": "Saved one-time codes",
 		"description": "One-time hint beside the in-field Bramble mark on a one-time-code field."
 	},
+	"otpNoCode": {
+		"message": "No 2FA code",
+		"description": "Shown beside a login's username in the list under a one-time-code field, when that login has no 2FA code saved."
+	},
 	"hintGeneratedPassword": {
 		"message": "A strong password is ready",
 		"description": "One-time hint beside the in-field Bramble mark on a signup password field."

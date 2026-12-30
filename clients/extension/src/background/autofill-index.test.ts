@@ -231,7 +231,7 @@ describe("AUTOFILL_FIND origin gate + matching", () => {
 		expect(resp.data.logins.map((l: any) => l.id)).toEqual(["login1", "login2"]);
 	});
 
-	it("offers cards on any host and otps only for totp logins", async () => {
+	it("offers cards on any host and otps only for the site's logins", async () => {
 		const bg = await unlockedWithIndex();
 		const { resp } = await bg.send(
 			{
@@ -248,13 +248,17 @@ describe("AUTOFILL_FIND origin gate + matching", () => {
 		expect(resp.data.logins).toHaveLength(0);
 	});
 
-	it("lists only totp logins under otps on a matching host", async () => {
+	it("lists every login of the site for a code box, the ones without a code marked and last", async () => {
 		const bg = await unlockedWithIndex();
 		const { resp } = await bg.send(
 			{ type: "AUTOFILL_FIND", payload: { hostname: "example.com", hasOtp: true } },
 			extensionSender,
 		);
-		expect(resp.data.otps.map((o: any) => o.id)).toEqual(["login2"]);
+		expect(resp.data.otps.map((o: any) => [o.id, o.noCode])).toEqual([
+			["login2", undefined],
+			["login1", true],
+		]);
+		expect(JSON.stringify(resp.data)).not.toMatch(/totp/i);
 	});
 
 	it("reports locked, and nothing else, once the index is gone", async () => {
@@ -535,7 +539,7 @@ describe("logins ordered by how closely their host fits the page (#183)", () => 
 	it("puts the page's own host first, then its parent, then the rest", async () => {
 		const data = await query("https://stats.example.com");
 		expect(data.logins.map((l: { id: string }) => l.id)).toEqual(["stats", "apex", "deep", "d1"]);
-		expect(data.otps.map((l: { id: string }) => l.id)).toEqual(["stats"]);
+		expect(data.otps.map((l: { id: string }) => l.id)).toEqual(["stats", "apex", "deep", "d1"]);
 	});
 
 	it("keeps the apex first on the apex, and vault order among equals", async () => {

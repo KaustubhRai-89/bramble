@@ -2493,7 +2493,7 @@ describe("content: a code widget whose boxes have wrappers of their own", () => 
 		invalidatePageFields();
 	});
 
-	it("offers the code on any box", () => {
+	it("offers the code on any box, and keeps out of the way of one typed by hand", () => {
 		for (const id of ["d0", "d3"]) {
 			showMatches.mockClear();
 			(document.getElementById(id) as HTMLInputElement).focus();
@@ -2501,6 +2501,14 @@ describe("content: a code widget whose boxes have wrappers of their own", () => 
 			pendingQueryResponses.pop()?.({ ok: true, data: result({ otps: [CODE] }) });
 			expect(showMatches.mock.calls.at(-1)?.[0]).toEqual([CODE]);
 		}
+		const second = { ...CODE, id: "2" };
+		send({ type: "VAULT_LOCK_STATE", payload: { locked: false } });
+		pendingQueryResponses.pop()?.({ ok: true, data: result({ otps: [CODE, second] }) });
+		const box = document.getElementById("d3") as HTMLInputElement;
+		expect(pickerState.anchor).toBe(box);
+		box.value = "4";
+		dispatchTrustedInteraction("input", box);
+		expect(pickerState.host).toBeNull();
 	});
 });
 
@@ -2807,6 +2815,8 @@ describe("content: the fill shortcut, pressed again (#426)", () => {
 		expect(await press([], { otps: LOGINS, shortcutLoginId: "b" })).toBe("b");
 		// The login it signed in with has no code here: the first that has one, as before.
 		expect(await press([], { otps: [CAROL], shortcutLoginId: "b" })).toBe("c");
+		const without = LOGINS.map((login) => ({ ...login, noCode: true }));
+		expect(await press([], { otps: [...without, CAROL], shortcutLoginId: "b" })).toBe("c");
 	});
 });
 
@@ -3242,6 +3252,60 @@ describe("content: icon mode marks every field with something to offer", () => {
 		send({ type: "AUTOFILL_TRIGGER", payload: { trigger: "shortcut" } });
 		expect(field("user").hasAttribute("aria-haspopup")).toBe(false);
 		expect(field("pass").hasAttribute("aria-haspopup")).toBe(false);
+	});
+});
+
+// A page sees the marks and when the menu opens, so neither may depend on which logins have a code.
+describe("content: a code box on a site whose login has no code", () => {
+	const GITHUB = { id: "1", name: "GitHub", secondary: "alice@example.com" };
+	const code = () => document.getElementById("code") as HTMLInputElement;
+	const sent = (type: string) =>
+		[...safeSendMessage.mock.calls, ...safeRequest.mock.calls]
+			.map(([m]) => m as { type?: string; payload?: { reason?: string; entryId?: string } })
+			.filter((m) => m.type === type);
+	function answer(otps: { id: string; name: string; secondary: string; noCode?: true }[]): void {
+		send({ type: "AUTOFILL_ENABLED", payload: { enabled: false } });
+		send({ type: "AUTOFILL_ENABLED", payload: { enabled: true } });
+		pendingQueryResponses.pop()?.({ ok: true, data: result({ trigger: "icon", otps }) });
+	}
+
+	beforeEach(() => {
+		pendingQueryResponses.length = 0;
+		pendingSelectResponses.length = 0;
+		showMatches.mockClear();
+		safeSendMessage.mockClear();
+		safeRequest.mockClear();
+		document.body.innerHTML = `<form>
+			<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" />
+		</form>`;
+		invalidatePageFields();
+	});
+
+	afterEach(() => {
+		send({ type: "AUTOFILL_TRIGGER", payload: { trigger: "focus" } });
+	});
+
+	it("marks it all the same, says so in the menu, and opens the login on a pick", () => {
+		answer([{ ...GITHUB, noCode: true }]);
+		expect(code().getAttribute("aria-haspopup")).toBe("listbox");
+		code().focus();
+		dispatchTrustedInteraction("keydown", code(), { key: "ArrowDown", altKey: true });
+		expect(showMatches.mock.calls.at(-1)?.[0]).toEqual([
+			{ ...GITHUB, noCode: true, secondary: "otpNoCode · alice@example.com" },
+		]);
+
+		pickCb?.("1", true);
+		expect(sent("AUTOFILL_SELECT")).toEqual([]);
+		expect(sent("POPOUT_OPEN").map((m) => m.payload)).toEqual([{ reason: "entry", entryId: "1" }]);
+	});
+
+	it("still fills the code of a login that has one", () => {
+		answer([GITHUB, { ...GITHUB, id: "2", noCode: true }]);
+		code().focus();
+		dispatchTrustedInteraction("keydown", code(), { key: "ArrowDown", altKey: true });
+		pickCb?.("1", true);
+		expect(sent("AUTOFILL_SELECT").map((m) => m.payload?.entryId)).toEqual(["1"]);
+		expect(sent("POPOUT_OPEN")).toEqual([]);
 	});
 });
 

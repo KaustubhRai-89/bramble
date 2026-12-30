@@ -929,7 +929,8 @@ function showHint(field: HTMLInputElement, text: string): boolean {
 	if (hintMark === mark && ui.hint.classList.contains("show")) return true;
 	clearHint();
 	hintMark = mark;
-	ui.hintText.textContent = text;
+	// Generated content, like the rest: the page's text search must not read what a field would list.
+	ui.hintText.dataset.tpText = text;
 	ui.hint.classList.add("show");
 	// It hangs over the next field, whose own mark would be drawn on top of it.
 	ui.host.style.zIndex = HINT_Z;

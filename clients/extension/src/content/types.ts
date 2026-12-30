@@ -24,6 +24,8 @@ export interface MatchSummary {
 	icon?: SiteIconVars;
 	// With more than one vault open, the row's vault: a place in the result's `vaults`.
 	vault?: number;
+	// In `otps`, a login with no TOTP key: listed, with nothing to fill.
+	noCode?: true;
 }
 
 export interface CustomFieldData {
@@ -45,7 +47,8 @@ export interface QueryResult {
 	// The login the fill shortcut last filled in this tab, for a sign-in's next step. Always an id
 	// this response already carries; absent from an older background.
 	shortcutLoginId?: string;
-	// Hostname-matched logins with a TOTP key (offered on a one-time-code field).
+	// Hostname-matched logins, for a one-time-code field: the ones with a TOTP key first, the rest
+	// marked `noCode`.
 	otps: MatchSummary[];
 	// Every identity, the one last used on this site first, when the page asked and the vault is
 	// unlocked. Absent otherwise and from an older background.

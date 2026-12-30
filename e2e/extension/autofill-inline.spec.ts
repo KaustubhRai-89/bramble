@@ -872,6 +872,42 @@ test("a row's open action opens the entry details without filling", async ({
 	await expect(page.locator("#user")).toHaveValue("");
 });
 
+test("a code box has a mark when the site's login has no code, and its row opens the login", async ({
+	context,
+	extensionId,
+}) => {
+	const popup = await context.newPage();
+	await createVault(popup, extensionId);
+	await openPopup(popup, extensionId);
+	await seedExampleLogin(popup);
+	await setTrigger(popup, "icon");
+
+	const page = await context.newPage();
+	await serve(
+		page,
+		`<!doctype html><html><body style="margin: 40px"><form>
+			<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" />
+		</form></body></html>`,
+	);
+	await page.goto("https://example.com/");
+	const code = page.locator("#code");
+	await markOn(code);
+	const mark = await markCenter(code);
+	await page.mouse.click(mark.x, mark.y);
+	await expect.poll(() => pickerFrame(page)).toBeDefined();
+	const row = pickerFrame(page)!.locator("[data-entry-id]");
+	await expect(row).toHaveCount(1);
+	await expect(row.locator(".tp-name")).toHaveText("Example Login");
+	await expect(row.locator(".tp-user")).toHaveText("No 2FA code · alice@example.com");
+
+	await waitOutPickerClickGuard(page);
+	const opened = context.waitForEvent("page");
+	await row.click();
+	const details = await opened;
+	await expect(details.getByRole("heading", { level: 2, name: "Example Login" })).toBeVisible();
+	await expect(code).toHaveValue("");
+});
+
 test("a field near the bottom opens the menu above it, fully inside the viewport", async ({
 	context,
 	extensionId,

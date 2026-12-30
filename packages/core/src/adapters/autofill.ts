@@ -41,6 +41,8 @@ export interface MatchSummary {
 	icon?: SiteIconVars;
 	/** With more than one vault open, the row's vault: a place in the result's `vaults`. */
 	vault?: number;
+	/** In `otps`, a login with no TOTP key: listed, with nothing to fill. */
+	noCode?: true;
 }
 
 export type HostMatchRule = "baseDomain" | "host" | "subdomain" | "never" | "extensionOnly";
@@ -148,7 +150,9 @@ export interface QueryResult {
 	/** The login the fill shortcut last filled in this tab, when the same response carries it.
 	 * Extension only. */
 	shortcutLoginId?: string;
-	/** Hostname-matched logins carrying a TOTP key, offered when the page has a one-time-code field. */
+	/** Hostname-matched logins, when the page has a one-time-code field: the ones carrying a TOTP key
+	 * first, the rest marked `noCode`. A page can tell whether a field has a mark and a list, so
+	 * neither may say which logins have a key. */
 	otps: MatchSummary[];
 	/** Every identity, by name, when the page asked (it has an identity section) and the vault is
 	 * unlocked; absent otherwise. Extension only. */

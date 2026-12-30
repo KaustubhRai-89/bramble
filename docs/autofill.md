@@ -375,7 +375,8 @@ Each mark is a closed-shadow host pinned to its field (`content/affordance.ts`),
 time the field is on screen. The pick chip and the one-time hint ride the host of the field they
 belong to; the live region has a host of its own, so an announcement never depends on a field
 being on screen. Every host is one below the menu and the save prompt in stacking order, so an open
-menu covers the marks under it whichever host the page added last.
+menu covers the marks under it whichever host the page added last. The host showing the hint goes up
+that one step while it does, over the next field's mark, and an opening menu puts the hint away.
 
 Hosts go at the end of `<body>`, except beside a field in the browser's top layer: a `<dialog>` opened
 with `showModal()`, a popover, an element gone fullscreen. That layer paints over every z-index, and a
@@ -460,6 +461,12 @@ and numbered in black or white, whichever contrasts more with the ink by WCAG's 
 apart from the icon. The ink is read in the colour space the page wrote it in: a computed colour
 stays `oklch()`, `lab()` or `color()` rather than becoming `rgb()`, and reading only `rgb()` drew a
 white number on Tailwind's near-white `oklch(0.97 0 0)`.
+
+On a one-time-code field the mark, the count and the list cover every login for the site, with a
+code or not. A page can see that a field has a mark, or an open menu, so neither may say which
+logins have a 2FA code. The ones with a code come first; the others say "No 2FA code" (`noCode` in
+`otps`), and picking one opens the login in Bramble, where one can be added. Typing in a code field
+closes its menu, as in a password field: nothing on the list answers to it.
 
 The entry name is never a tooltip under the input. On a pick, the mark grows a small chip to its
 left with the entry name, holds it for 2s, then scrolls it into the berry over another 2s and hides.
