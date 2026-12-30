@@ -31,6 +31,8 @@ version: 1.50.0
 - Bramble ora avverte prima di salvare una password per un server di backup a un indirizzo http://, che non è cifrato.
 - Quando sblocca Bramble, ora mostra l'elenco dei suoi elementi, non l'ultima schermata o ricerca precedente al blocco.
 - Se un'altra finestra di Bramble sta ancora salvando, ora un salvataggio lo indica e conserva ciò che ha digitato.
+- Una chiave di sicurezza che aggiunge su un dispositivo ora sblocca la sua cassaforte su tutti i dispositivi sincronizzati.
+- Su un Mac, l'aggiunta di una chiave di sicurezza non si interrompe più dopo il primo tocco.
 - Le chiavi che sbloccano Bramble (Touch ID, Windows Hello o una chiave di sicurezza) sono protette meglio. Quelle più vecchie funzionano ancora. Per sostituirne una, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
 - L'icona Bramble in un campo ora apre l'elenco degli accessi nei popup di accesso che prima bloccavano il clic.
 - Diverse correzioni e miglioramenti dell'interfaccia.

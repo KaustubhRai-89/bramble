@@ -27,5 +27,6 @@ Ouvrir une application directement depuis sa connexion.
 - L'arrêt de la synchronisation sur un appareil demande désormais votre mot de passe maître.
 - Bramble vous avertit désormais avant d'enregistrer un mot de passe pour un serveur de sauvegarde à une adresse http://, qui n'est pas chiffrée.
 - Si l'enregistrement d'une nouvelle clé de passe dans votre coffre-fort échoue, Bramble réessaie plus tard au lieu de la perdre.
+- Une clé de sécurité que vous ajoutez sur un appareil déverrouille désormais votre coffre-fort sur tous vos appareils synchronisés.
 - Les clés de sécurité qui déverrouillent Bramble sont mieux protégées. Les plus anciennes fonctionnent toujours. Pour en remplacer une, choisissez « Ajouter à nouveau » dans Paramètres → Sécurité.
 - Diverses corrections et améliorations de l'interface.

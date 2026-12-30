@@ -30,6 +30,7 @@ Mover entradas entre cajas fuertes es más fiable.
 - Ahora Bramble le avisa antes de guardar una contraseña para un servidor de respaldo en una dirección http://, que no está cifrada.
 - Cuando desbloquea Bramble, ahora muestra la lista de sus elementos, no la última pantalla o búsqueda de antes de que se bloqueara.
 - Si otra ventana de Bramble sigue guardando, ahora el guardado lo indica y conserva lo que haya escrito.
+- Una llave de seguridad que añada en un dispositivo ahora desbloquea su caja fuerte en todos sus dispositivos sincronizados. Para las llaves que haya añadido antes, elija Añadir de nuevo en Configuración → Seguridad.
 - Las llaves que desbloquean Bramble (Touch ID, Windows Hello o una llave de seguridad) están mejor protegidas. Las anteriores siguen funcionando. Para sustituir una, elija Añadir de nuevo en Configuración → Seguridad.
 - El icono de Bramble en un campo ahora abre la lista de inicios de sesión en los cuadros emergentes de inicio de sesión que antes bloqueaban el clic.
 - Varias correcciones y mejoras de la interfaz.

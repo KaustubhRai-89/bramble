@@ -30,6 +30,7 @@ Moving entries between vaults is more reliable.
 - Bramble now warns you before it saves a password for a backup server at an http:// address, which isn't encrypted.
 - When you unlock Bramble, it now shows the list of your items, not the last screen or search from before it locked.
 - If another Bramble window is still saving, a save now says so and keeps what you typed.
+- A security key you add on one device now unlocks your vault on all your synced devices. For keys you added before, choose Add again in Settings → Security.
 - Keys that unlock Bramble (Touch ID, Windows Hello or a security key) are better protected. Older ones still work. To replace one, choose Add again in Settings → Security.
 - The Bramble icon in a field now opens the login list in pop-up sign-in boxes that used to block the click.
 - Various fixes and UI improvements.

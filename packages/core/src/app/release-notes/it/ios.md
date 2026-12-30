@@ -20,5 +20,6 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Interrompere la sincronizzazione su un dispositivo ora richiede la password principale.
 - Bramble ora avverte prima di salvare una password per un server di backup a un indirizzo http://, che non è cifrato.
 - Se il salvataggio di una nuova chiave di accesso nella cassaforte non riesce, ora Bramble riprova più tardi invece di perderla.
+- Una chiave di sicurezza che aggiunge su un dispositivo ora sblocca la sua cassaforte su tutti i dispositivi sincronizzati.
 - Le chiavi di sicurezza che sbloccano Bramble sono più protette. Quelle più vecchie funzionano ancora. Per sostituirne una, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
 - Diverse correzioni e miglioramenti dell'interfaccia.

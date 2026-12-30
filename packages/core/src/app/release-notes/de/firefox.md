@@ -31,6 +31,8 @@ version: 1.50.0
 - Bramble warnt Sie jetzt, bevor es ein Passwort für einen Backup-Server mit einer http://-Adresse speichert, die nicht verschlüsselt ist.
 - Wenn Sie Bramble entsperren, wird jetzt die Liste Ihrer Elemente angezeigt, nicht der letzte Bildschirm oder die letzte Suche von vor dem Sperren.
 - Wenn ein anderes Bramble-Fenster noch speichert, weist ein Speichervorgang jetzt darauf hin und behält Ihre Eingaben bei.
+- Ein Sicherheitsschlüssel, den Sie auf einem Gerät hinzufügen, entsperrt jetzt Ihren Tresor auf allen Ihren synchronisierten Geräten.
+- Auf einem Mac bricht das Hinzufügen eines Sicherheitsschlüssels nicht mehr nach der ersten Berührung ab.
 - Schlüssel, die Bramble entsperren (Touch ID, Windows Hello oder ein Sicherheitsschlüssel), sind besser geschützt. Ältere funktionieren weiterhin. Um einen zu ersetzen, wählen Sie „Erneut hinzufügen“ in Einstellungen → Sicherheit.
 - Das Bramble-Symbol in einem Feld öffnet die Login-Liste jetzt auch in Pop-up-Anmeldemasken, die den Klick bisher blockiert haben.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.
