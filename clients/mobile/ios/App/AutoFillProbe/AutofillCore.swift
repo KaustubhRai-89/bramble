@@ -51,6 +51,9 @@ struct Passkey: Decodable {
 	let prf: PasskeyPrf?
 	/// The open vault it is in.
 	var vaultId: String? = nil
+
+	/// What to sign with; nil when no algorithm has the stored number, so nothing can.
+	var signingAlg: Int32? { Int32(exactly: alg ?? -7) }
 }
 
 // A passkey's PRF secrets as the bundle carries them (STANDARD base64). Only credWithUV is ever

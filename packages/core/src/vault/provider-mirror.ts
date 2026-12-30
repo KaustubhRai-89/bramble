@@ -163,10 +163,12 @@ export function buildProviderMirror(
 		alg: p.alg,
 		prf: p.prf,
 	});
+	// A 32-bit integer. The extensions read the list whole, so one number they can't loses it all.
+	const readable = (p: PasskeyCredential) => (p.alg | 0) === p.alg;
 	for (const e of entries) {
 		// Only the macOS AutoFill extension serves the browser extension's own Touch ID key.
 		if (e.type === "unlock-key") {
-			if (opts.includeUnlockKeys) passkeys.push(stored(e.passkey));
+			if (opts.includeUnlockKeys && readable(e.passkey)) passkeys.push(stored(e.passkey));
 			continue;
 		}
 		const item = itemOf(e);
@@ -175,7 +177,8 @@ export function buildProviderMirror(
 			continue;
 		}
 		if (e.type !== "login") continue;
-		if (e.lastUsedAt) lastUsed.set(e.id, Math.floor(e.lastUsedAt / 1000));
+		const rank = Math.floor((e.lastUsedAt ?? 0) / 1000);
+		if (rank && Number.isSafeInteger(rank)) lastUsed.set(e.id, rank);
 		if (e.password) {
 			credentials.push({
 				recordId: e.id,
@@ -191,7 +194,7 @@ export function buildProviderMirror(
 		}
 		// A login can hold passkeys with no password (a passkey-only account).
 		for (const p of e.passkeys ?? []) {
-			if (isReservedRpId(p.rpId)) continue;
+			if (isReservedRpId(p.rpId) || !readable(p)) continue;
 			passkeys.push(stored(p));
 		}
 	}

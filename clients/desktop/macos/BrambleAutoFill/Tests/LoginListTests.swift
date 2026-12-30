@@ -38,7 +38,17 @@ struct LoginListTests {
 		check(got == want, "\(what): \(got)", line: line)
 	}
 
+	static func passkey(alg: Int?) -> Passkey {
+		Passkey(
+			credentialId: "pk", rpId: "shop.example", userName: "sam", userHandle: "", privateKey: "", alg: alg, prf: nil)
+	}
+
 	static func main() {
+		check(passkey(alg: -7).signingAlg == -7 && passkey(alg: -8).signingAlg == -8, "a passkey's algorithm")
+		check(passkey(alg: nil).signingAlg == -7, "ES256 where an older copy names none")
+		for alg in [Int.max, Int.min, Int(Int32.max) + 1, 4_294_967_289] {
+			check(passkey(alg: alg).signingAlg == nil, "no algorithm is \(alg)")
+		}
 		let shop = login("1", "Shop"), bank = login("2", "Bank"), mail = login("3", "Mail", "ama@example.com")
 		let passkey = Passkey(
 			credentialId: "pk", rpId: "shop.example", userName: "sam", userHandle: "", privateKey: "", alg: -7, prf: nil)

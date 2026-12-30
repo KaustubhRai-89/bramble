@@ -289,6 +289,7 @@ object VaultReader {
         val privateKey = pk.optString("privateKey", "")
         if (credentialId.isEmpty() || rpId.isEmpty() || privateKey.isEmpty()) return null
         if (PasskeyPolicy.isReservedRpId(rpId)) return null
+        val alg = signingAlg(pk.opt("alg")) ?: return null
         val prf = pk.optJSONObject("prf")
         val withUV = prf?.optString("credWithUV", "").orEmpty()
         val withoutUV = prf?.optString("credWithoutUV", "").orEmpty()
@@ -299,10 +300,13 @@ object VaultReader {
             userName = pk.optString("userName", ""),
             userHandle = pk.optString("userHandle", ""),
             privateKey = privateKey,
-            alg = pk.optInt("alg", -7),
+            alg = alg,
             prf = if (withUV.isEmpty() || withoutUV.isEmpty()) null else StoredPrf(withUV, withoutUV),
         )
     }
+
+    // What to sign with. optInt cuts a longer number down to one that may name another algorithm.
+    internal fun signingAlg(stored: Any?): Int? = if (stored == null) -7 else stored as? Int
 
     /**
      * Passkeys the credential provider just minted but the main app hasn't drained into the vault

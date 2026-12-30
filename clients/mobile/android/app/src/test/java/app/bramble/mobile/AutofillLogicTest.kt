@@ -294,6 +294,16 @@ class AutofillLogicTest {
         assertEquals(50, (1..50).map { PasswordGenerator.generate() }.toSet().size)
     }
 
+    @Test
+    fun `a passkey is signed with the algorithm stored for it, or not at all`() {
+        assertEquals(-7, VaultReader.signingAlg(-7))
+        assertEquals(-8, VaultReader.signingAlg(-8))
+        // One saved before passkeys named theirs.
+        assertEquals(-7, VaultReader.signingAlg(null))
+        // The last would be -7 if its high half were dropped.
+        for (alg in listOf(1.5, 1e300, "-7", Long.MAX_VALUE, 4_294_967_289L)) assertNull(VaultReader.signingAlg(alg))
+    }
+
     // --- app-URI projection + native-app matching ("fill and save") ---
 
     @Test

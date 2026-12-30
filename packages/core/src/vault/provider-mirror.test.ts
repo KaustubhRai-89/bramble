@@ -73,6 +73,28 @@ describe("buildProviderMirror", () => {
 		expect(m.passkeyIdentities.map((p) => p.rpId)).toEqual(["github.com"]);
 	});
 
+	// The AutoFill extensions read the list as a whole: one number they can't would lose them all.
+	it("leaves out a passkey whose algorithm no signer can read, and keeps the others", () => {
+		const algs = [2 ** 31, 4_294_967_289, 1.5, 1e300, Number.NaN];
+		const passkeys = [
+			...algs.map((alg) => ({ ...passkey("bad.test"), alg })),
+			{ ...passkey("ed.test"), alg: -8 },
+			passkey("github.com"),
+		];
+		const m = buildProviderMirror([login({ passkeys } as Partial<IndexEntry>)], {
+			quickType: true,
+		});
+		expect(m.passkeys.map((p) => p.rpId)).toEqual(["ed.test", "github.com"]);
+		expect(m.passkeyIdentities.map((p) => p.rpId)).toEqual(["ed.test", "github.com"]);
+	});
+
+	it("gives no rank to a login last used at a time no clock tells", () => {
+		const m = buildProviderMirror([login({ lastUsedAt: 1e300 } as Partial<IndexEntry>)], {
+			quickType: true,
+		});
+		expect(m.identities[0]).not.toHaveProperty("rank");
+	});
+
 	it("keeps a passkey-only login's passkeys and lists no password for it", () => {
 		const m = buildProviderMirror(
 			[login({ password: "", passkeys: [passkey("github.com")] } as Partial<IndexEntry>)],

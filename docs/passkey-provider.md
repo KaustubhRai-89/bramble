@@ -524,6 +524,8 @@ local "which provider made this passkey" UIs. Worth doing for attribution, not l
   cannot sign for rather than defaulting: a wrong guess yields a signature the RP rejects, which
   reads to the user as a corrupt passkey instead of a refusal. Import derives `alg` from the key's
   own PKCS#8 OID and never from anything the file declares.
+  A stored `alg` that isn't a 32-bit integer is refused as well, never cut down to one: it is left out
+  of the AutoFill copy for iOS and macOS and out of Android's list. The passkey stays in the vault.
 - **Version skew fails closed.** A peer running an older build that receives an Ed25519 passkey
   over sync will try to sign it as P-256 and produce a signature the relying party rejects. The
   stored credential is unharmed, and the same passkey works again from any updated device.

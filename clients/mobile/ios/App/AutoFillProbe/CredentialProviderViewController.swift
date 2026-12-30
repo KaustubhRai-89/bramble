@@ -1445,8 +1445,9 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 	private func assertPasskey(_ pk: Passkey, clientDataHash: Data, userVerified: Bool, prf: PrfGet?) {
 		guard let credID = Data(base64Encoded: pk.credentialId),
 			let userHandle = Data(base64Encoded: pk.userHandle),
+			let alg = pk.signingAlg,
 			let assertion = try? passkeyGetAssertion(
-				rpId: pk.rpId, privateKeyB64: pk.privateKey, alg: Int32(pk.alg ?? -7),
+				rpId: pk.rpId, privateKeyB64: pk.privateKey, alg: alg,
 				clientDataHashB64: clientDataHash.base64EncodedString(), userVerified: userVerified),
 			let authData = Data(base64Encoded: assertion.authenticatorData),
 			let sig = Data(base64Encoded: assertion.signature)
