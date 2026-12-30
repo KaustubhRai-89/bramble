@@ -20,6 +20,7 @@ import { type AutofillTrigger, isAutofillTrigger, usePrefs } from "../../../../h
 import { useVaultActions } from "../../../../hooks/useVault";
 import { useVaultRegistry } from "../../../../hooks/useVaultRegistry";
 import { parseVaultColor } from "../../../../vault/vault-colors";
+import { askForBreachChecks } from "../../../breach-sweep";
 import { Button } from "../../../components/ui/button";
 import { SelectField } from "../../../components/ui/select-field";
 import { TextField } from "../../../components/ui/text-field";
@@ -233,7 +234,10 @@ export function GeneralSection() {
 				>
 					<Toggle
 						checked={prefs.breachCheckEnabled}
-						onChange={(enabled) => void update("breachCheckEnabled", enabled)}
+						onChange={(enabled) => {
+							if (enabled) askForBreachChecks();
+							void update("breachCheckEnabled", enabled);
+						}}
 						label={t`Toggle breach checks`}
 					/>
 				</Row>

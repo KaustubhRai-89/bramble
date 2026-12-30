@@ -6,10 +6,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { type Platform, PlatformProvider } from "../../../../context/PlatformContext";
 import { clearOverrides, setOverride } from "../../../../dev-flags";
 import type { Target } from "../../../../flags";
+import { takeBreachChecksAsked } from "../../../breach-sweep";
 import { GeneralSection } from "./GeneralSection";
 
 const h = vi.hoisted(() => ({
 	passkeyProviderEnabled: false,
+	breachCheckEnabled: false,
 	update: (async () => {}) as (key: string, value: unknown) => Promise<void>,
 	refreshAutofillIndex: async () => {},
 }));
@@ -20,6 +22,7 @@ vi.mock("../../../../hooks/usePrefs", () => ({
 			autoLockMinutes: 15,
 			clipboardClearSeconds: 30,
 			neverSaveSites: [],
+			breachCheckEnabled: h.breachCheckEnabled,
 			passkeyProviderEnabled: h.passkeyProviderEnabled,
 			passkeyConfirmOncePerUnlock: false,
 		},
@@ -94,6 +97,23 @@ describe("GeneralSection auto-lock timeout", () => {
 			expect(timeoutOptions()).toContain("Immediate");
 			cleanup();
 		}
+	});
+});
+
+describe("GeneralSection breach checks", () => {
+	const toggle = () =>
+		fireEvent.click(screen.getByRole("button", { name: "Toggle breach checks" }));
+
+	it("asks for the checks at once when they're turned on, not when they're turned off", () => {
+		mount("chromium");
+		toggle();
+		expect(takeBreachChecksAsked()).toBe(true);
+		cleanup();
+		h.breachCheckEnabled = true;
+		mount("chromium");
+		toggle();
+		h.breachCheckEnabled = false;
+		expect(takeBreachChecksAsked()).toBe(false);
 	});
 });
 
