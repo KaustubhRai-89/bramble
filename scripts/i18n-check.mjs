@@ -303,7 +303,9 @@ for (const [listing, label] of [
 const EULA_URL = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/";
 for (const { appStore } of [{ appStore: "en-US" }, ...APP_STORE_LOCALES, ...APP_STORE_MIRRORS]) {
 	const path = join(FASTLANE_DIR, appStore, "description.txt");
-	if (existsSync(path) && !readFileSync(path, "utf8").includes(EULA_URL))
+	if (!existsSync(path)) continue;
+	const words = readFileSync(path, "utf8").split(/\s+/);
+	if (!words.some((word) => word === EULA_URL))
 		note(`fastlane[${appStore}/description.txt]: no link to ${EULA_URL}`);
 }
 
