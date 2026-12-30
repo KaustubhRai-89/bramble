@@ -217,20 +217,34 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 	// source they have already picked. Claims nothing when no transfer is waiting (the normal
 	// case, when the user opened Import themselves), and then the list is exactly right.
 	// Is a transfer waiting? Peeked (not claimed) so the destination can be settled first.
-	// Null until the peek answers, which the claim below waits for: on an app that is already
-	// unlocked the claim would otherwise win the race and import into the restored vault
-	// before we knew to ask which vault the user wanted.
-	const [transferPending, setTransferPending] = useState<boolean | null>(null);
+	// The claim below waits for the answer: on an app that is already unlocked it would
+	// otherwise win the race and import into the restored vault before we knew to ask which
+	// vault the user wanted.
+	const [transferPending, setTransferPending] = useState(false);
 	const [chosenVault, setChosenVault] = useState<string | null>(null);
-	const needsVaultChoice = transferPending === true && vaults.length > 1 && chosenVault === null;
+	const needsVaultChoice = transferPending && vaults.length > 1 && chosenVault === null;
 	useEffect(() => {
 		// Setup picks its own source; a transfer waiting goes to a vault that exists.
 		if (!exchange || into) return;
 		void exchange
 			.hasPendingImport()
 			.then(setTransferPending)
-			.catch(() => setTransferPending(false));
+			.catch(() => {});
 	}, [exchange, into]);
+	// One that comes later, while this screen is open, goes the same way: its vault is asked for.
+	const takeTransfer = useCallback(() => {
+		setChosenVault(null);
+		setTransferPending(true);
+	}, []);
+	// Not over something being read or reviewed: the transfer waits for its card to be tapped.
+	const occupied = useRef(false);
+	occupied.current = busy || result !== null || kdbxPending !== null;
+	useEffect(() => {
+		if (!exchange || into) return;
+		return exchange.onImportAvailable(() => {
+			if (!occupied.current) takeTransfer();
+		});
+	}, [exchange, into, takeTransfer]);
 
 	// Crypto the importers may need: converting a foreign passkey key runs in the Rust core.
 	const identities = useFlag("identityEntries");
@@ -323,15 +337,14 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 		}
 	};
 
-	const claimed = useRef(false);
 	useEffect(() => {
 		// The transfer is read against what is loaded, so only once that is the destination: a vault
 		// picked below opens only after the one that was open has locked.
-		if (!exchange || !ready || !vaultOpen || claimed.current) return;
-		// Wait for the peek, then for the destination if one has to be chosen.
-		if (transferPending === null || needsVaultChoice) return;
+		if (!exchange || !ready || !vaultOpen) return;
+		// Only one known to be waiting, and once its destination is settled.
+		if (!transferPending || needsVaultChoice) return;
 		if (chosenVault !== null && chosenVault !== activeId) return;
-		claimed.current = true;
+		setTransferPending(false);
 		void (async () => {
 			setBusy(true);
 			try {
@@ -571,6 +584,10 @@ function ImportFlow({ onClose, backupOnly = false, into, leading }: ImportShellP
 		setError(null);
 		setBusy(true);
 		try {
+			if (!into && vaults.length > 1 && (await exchange.hasPendingImport())) {
+				takeTransfer();
+				return;
+			}
 			const res = await importFromOs(exchange, parserContext);
 			if (!res) {
 				setError(
