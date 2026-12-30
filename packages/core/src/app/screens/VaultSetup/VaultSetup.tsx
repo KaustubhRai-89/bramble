@@ -10,6 +10,7 @@ import { setAppBackHandler } from "../../android-back";
 import { BrambleGlyph } from "../../components/BrambleGlyph";
 import { SasDisplay } from "../../components/SasDisplay";
 import { KeyHint, KeyHints } from "../../components/ui/kbd";
+import { cn } from "../../components/ui/utils";
 import type { NewVaultImport } from "../Import/ImportShell";
 import { DesktopLinkBanner } from "./components/DesktopLinkBanner";
 import { DesktopLinkCard } from "./components/DesktopLinkCard";
@@ -211,7 +212,13 @@ export function VaultSetup({
 	);
 	return (
 		<div className="min-h-screen bg-background flex flex-col">
-			<div className="mx-auto flex w-full max-w-xl flex-1 flex-col pt-4 pb-6">
+			<div
+				className={cn(
+					"mx-auto flex w-full max-w-xl flex-1 flex-col pt-4 pb-6",
+					// A tab or a window has room to spare; a phone keeps Cancel at the top.
+					choosing && !mobile && "justify-center",
+				)}
+			>
 				{effectiveMode === "desktop" ? (
 					<DesktopLinkCard
 						from={adding ? "add" : "setup"}
