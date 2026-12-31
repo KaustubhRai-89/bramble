@@ -688,8 +688,8 @@ The account number travels in a request header, never a URL, so it cannot land i
 - **Rate limits** per mailbox and per account, and per salted address hash on the unauthenticated
   endpoints (new account, checkout). Hosted, every mailbox request is also limited per salted
   address hash before its signature is checked or anything is read, so naming made-up mailbox ids
-  can't get around the per-mailbox limit. Reading a mailbox's inbox, the costliest request, has a
-  lower limit of its own on the Node server.
+  can't get around the per-mailbox limit. An IPv6 address counts as its /64, as on the relay.
+  Reading a mailbox's inbox, the costliest request, has a lower limit of its own on the Node server.
 - **ALTCHA** proof of work on new account and checkout: self-hosted, no cookies, no tracking, and
   verified in the Worker with spent challenges remembered in D1. Proof of work only raises a
   bot's cost, so it is paired with the rate limits, never relied on alone.
@@ -1155,7 +1155,8 @@ The Node server (built; `pnpm --filter bramble-mailbox-server start`, see
 - `STORAGE=s3`, with its S3 settings, is still to come (Plan 4). The Docker image
   (`services/mailbox/Dockerfile`) stores on disk.
 
-There is no `TRUST_PROXY`: the server never reads a client address. It contains no billing code,
+A self-hosted server never reads a client address. In hosted mode it limits by address, and takes
+the one a reverse proxy names only from the proxies in `TRUST_PROXY` (its README). It contains no billing code,
 no account numbers and no ALTCHA (the token or a private network is the gate).
 
 ## Phasing (design call)

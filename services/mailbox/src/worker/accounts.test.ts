@@ -144,6 +144,10 @@ describe("paid time", () => {
 		await expect(
 			credit(db(), accountId, Number.NaN, `op9:${accountId}`, Date.now()),
 		).rejects.toThrow();
+		for (const days of [36_501, -36_501, Number.MAX_SAFE_INTEGER])
+			await expect(
+				credit(db(), accountId, days, `op10:${accountId}`, Date.now()),
+			).rejects.toThrow();
 	});
 });
 

@@ -40,13 +40,14 @@ function listen(fetch: Fetch, port: number, hostname?: string) {
 	});
 }
 
-/** A request that didn't come through the proxy names no address: it's limited as its socket's
- * peer, not under one key every such request would share. */
-function withAddress(header: string, fetch: Fetch): Fetch {
+/** Only the proxy may name the requester's address. A request that didn't come through it, or names
+ * none, is limited as its socket's peer, not under one key every such request would share. */
+function withAddress(header: string, trusts: (address: string) => boolean, fetch: Fetch): Fetch {
 	return (request, env) => {
-		if (request.headers.get(header)?.trim()) return fetch(request, env);
+		const peer = env.incoming.socket.remoteAddress ?? "unknown";
+		if (trusts(peer) && request.headers.get(header)?.trim()) return fetch(request, env);
 		const headers = new Headers(request.headers);
-		headers.set(header, env.incoming.socket.remoteAddress ?? "unknown");
+		headers.set(header, peer);
 		return fetch(new Request(request, { headers }), env);
 	};
 }
@@ -121,7 +122,8 @@ export async function startServer(env: Record<string, string | undefined>): Prom
 					const accountId = await resolveAccount(db, await key(), number);
 					if (!accountId) return null;
 					// Keyed by the id: the number is a secret and goes nowhere it isn't needed.
-					if (!(await perAccount(accountId))) throw new HttpError(429, "rate_limited");
+					// Apart from admission's, so asking can't use up what a new device needs.
+					if (!(await perAccount(`status:${accountId}`))) throw new HttpError(429, "rate_limited");
 					return accountStatus(db, accountId, hosted.quotaBytes);
 				},
 			},
@@ -144,7 +146,10 @@ export async function startServer(env: Record<string, string | undefined>): Prom
 
 	const app = createApp(deps);
 	const { server, port } = await listen(
-		withVersion(env, hosted ? withAddress(hosted.addressHeader, app.fetch) : app.fetch),
+		withVersion(
+			env,
+			hosted ? withAddress(hosted.addressHeader, hosted.trustsProxy, app.fetch) : app.fetch,
+		),
 		config.port,
 	);
 	const url = `http://localhost:${port}`;

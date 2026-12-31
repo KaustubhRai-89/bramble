@@ -19,6 +19,7 @@ import { heldBytes } from "../core/quota.ts";
 import type * as schema from "../core/schema.ts";
 import { accountCredits, accounts, mailboxes } from "../core/schema.ts";
 import { DAY_MS } from "../core/time.ts";
+import { limitedAddress } from "./address.ts";
 
 /** The account key, typed from WebCrypto itself: Node and Workers both have it, under different
  * global type names. */
@@ -58,9 +59,10 @@ async function keyHash(key: AccountKey, digits: string): Promise<string> {
 	return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(digits)));
 }
 
-/** An address as the rate limiter keys it: keyed-hashed, so no address leaves the Worker. */
+/** An address as the rate limiter keys it: an IPv6 one as its /64, and keyed-hashed, so no address
+ * leaves the Worker. */
 export async function addressHash(key: AccountKey, address: string): Promise<string> {
-	return keyHash(key, `address:${address}`);
+	return keyHash(key, `address:${limitedAddress(address)}`);
 }
 
 /** A new account, collect-only until credited. The number is returned once and never stored. */
@@ -99,6 +101,9 @@ export async function resolveAccount(
 	return row?.id ?? null;
 }
 
+/** A century: past any purchase, and far from a date the apps couldn't read. */
+const MAX_CREDIT_DAYS = 36_500;
+
 /** Add paid days, from the later of now and paid-through, once per `op`: a repeated op adds
  * nothing and says so. Negative days remove time, never further back than now. */
 export async function credit(
@@ -109,6 +114,7 @@ export async function credit(
 	now: number,
 ): Promise<{ paidThrough: number; applied: boolean }> {
 	if (!Number.isSafeInteger(days)) throw new Error("credit takes whole days");
+	if (Math.abs(days) > MAX_CREDIT_DAYS) throw new Error("credit takes at most a century");
 	const ms = days * DAY_MS;
 	// One statement, so two payments landing at once can't read the same value and lose one.
 	const paidThrough =

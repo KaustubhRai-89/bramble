@@ -38,7 +38,8 @@ export function workerDeps(env: Env, now: () => number = Date.now): AppDeps {
 				const accountId = await resolveAccount(db, await key(), number);
 				if (!accountId) return null;
 				// Keyed by the id: the number is a secret and goes nowhere it isn't needed.
-				if (!(await env.ACCOUNT_LIMIT.limit({ key: accountId })).success) {
+				// Apart from admission's, so asking can't use up what a new device needs.
+				if (!(await env.ACCOUNT_LIMIT.limit({ key: `status:${accountId}` })).success) {
 					throw new HttpError(429, "rate_limited");
 				}
 				return accountStatus(db, accountId, quotaBytes);
