@@ -1,4 +1,5 @@
 name: Android release
+run-name: Android ${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
 # Builds, signs and publishes the Android APK from GitHub, so a release needs neither a Mac nor a
 # YubiKey. docs/ci-releases.md has the whole trade; this file is the Android half of it.
 #

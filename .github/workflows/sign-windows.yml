@@ -1,4 +1,5 @@
 name: Sign Windows installer
+run-name: Windows installer ${{ inputs.version }}${{ inputs.desktop_run && format(', for desktop run {0}', inputs.desktop_run) || '' }}
 
 # Builds the Windows installer on a GitHub runner and Authenticode-signs it, with Azure Artifact
 # Signing or SignPath Foundation: the repository variable WINDOWS_SIGNER picks (`azure`, the default,
@@ -39,6 +40,11 @@ on:
       version:
         description: The version this run is expected to build, as a guard against a stale ref
         required: true
+        type: string
+      desktop_run:
+        description: The desktop release's run that started this one, named in its title (blank = started by hand)
+        required: false
+        default: ""
         type: string
       # Off unless asked for, so it is the TEST run that has to say so and not the release: a release
       # path that forgot a flag would otherwise ship whatever certificate the policy variable points

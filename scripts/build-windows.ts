@@ -146,7 +146,11 @@ function ciStartBuild(): void {
 	// Recorded before dispatching. A run created before this instant is somebody else's.
 	const since = new Date(Date.now() - 5_000).toISOString();
 	console.log(`build-windows: dispatching ${WORKFLOW} for ${v} on ${branch}…`);
-	execFileSync("gh", ["workflow", "run", WORKFLOW, "-f", `version=${v}`, "--ref", branch], {
+	// The run's title names the desktop release it belongs to, so an approval can tell.
+	const desktopRun = process.env.GITHUB_WORKFLOW === "Desktop release" && process.env.GITHUB_RUN_ID;
+	const inputs = [`version=${v}`, ...(desktopRun ? [`desktop_run=${desktopRun}`] : [])];
+	const fields = inputs.flatMap((input) => ["-f", input]);
+	execFileSync("gh", ["workflow", "run", WORKFLOW, ...fields, "--ref", branch], {
 		cwd: ROOT,
 		stdio: "inherit",
 	});

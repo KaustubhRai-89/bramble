@@ -1,4 +1,5 @@
 name: Desktop release
+run-name: Desktop ${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
 # Builds, signs and publishes the desktop app for macOS, Linux and Windows as one release, so it
 # needs neither a Mac nor a YubiKey. docs/ci-releases.md has the trade.
 #

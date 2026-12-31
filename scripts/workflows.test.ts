@@ -101,3 +101,19 @@ it("the desktop release waits for Windows before it takes the token that commits
 	assert.ok(wait > 0 && token > 0, "both steps are there");
 	assert.ok(wait < token, "the wait comes first");
 });
+
+// GitHub gives out a run's title but not its inputs, so without one every release of an app looks
+// the same to whoever approves it.
+it("a release's run says what it releases, and the Windows one which desktop release it's for", () => {
+	for (const [f, workflow] of WORKFLOWS) {
+		const releases = /^ {4}environment: (?:[\w-]+-release|windows-signing)$/m.test(workflow);
+		if (!releases || !workflow.includes("workflow_dispatch:")) continue;
+		assert.match(workflow, /^run-name: .*(?:inputs\.(?:version|release)|github\.ref_name)/m, f);
+		if (workflow.includes("dry_run:")) assert.match(workflow, /^run-name: .*inputs\.dry_run/m, f);
+	}
+	assert.match(
+		WORKFLOWS.get("sign-windows.yml") ?? "",
+		/^run-name: Windows installer .*', for desktop run \{0\}', inputs\.desktop_run/m,
+	);
+	assert.match(WORKFLOWS.get("desktop-release.yml") ?? "", /^name: Desktop release$/m);
+});

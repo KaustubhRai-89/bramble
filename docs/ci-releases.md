@@ -212,6 +212,10 @@ Each target runs as its own release process, so a failure stops that one and not
 every guard, prompt and editor behaves as it does when run alone. That also means **one set of
 notes and one approval per target**: the saving is the typing, not the attention.
 
+Each run is titled by what it releases (`run-name`: "Desktop 0.31.0", "iOS ..., submit to the App
+Store"), a dry run says so, and the Windows signing run names the desktop run that started it, so an
+approval shows what it is for.
+
 They do not watch. Watching is serial, so the first would block on its approval while the second
 sat undispatched; the run URLs are printed instead.
 

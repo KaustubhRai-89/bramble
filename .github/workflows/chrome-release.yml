@@ -1,4 +1,5 @@
 name: Chrome release
+run-name: Chrome ${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
 # Builds the Chromium extension, packs and signs the .crx, submits it to the Chrome Web Store, and
 # publishes the GitHub release, so a release needs neither a Mac nor a YubiKey. docs/ci-releases.md
 # has the trade; this follows the Firefox workflow's shape, for the same reasons.

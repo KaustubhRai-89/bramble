@@ -1,4 +1,5 @@
 name: CLI release
+run-name: Command line ${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
 # Builds, signs and publishes the command-line app (docs/cli.md, "Release and signing") for macOS
 # and Linux as one release. Every build is reproducible (docs/reproducible-builds.md,
 # "Command-line app"), and `node scripts/verify-release.ts <version>-cli` checks one.

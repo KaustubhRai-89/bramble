@@ -1,4 +1,5 @@
 name: Safari App Store
+run-name: Safari ${{ github.ref_name }}${{ inputs.check_only && ', credentials check only' || inputs.metadata_only && (inputs.submit && ', submit to the App Store' || ', listing only') || ', TestFlight' }}
 
 # Builds Bramble for Safari, the Mac App Store app that carries the Safari extension
 # (clients/safari, docs/safari-port.md), uploads it to TestFlight, and submits it for review.

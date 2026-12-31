@@ -1,4 +1,5 @@
 name: Firefox release
+run-name: Firefox ${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
 # Builds the Firefox extension, submits it to addons.mozilla.org for listed review, and publishes
 # the GitHub release, so a release needs neither a Mac nor a YubiKey. docs/ci-releases.md has the
 # trade; the Android workflow is the template and this follows it, with two differences that come

@@ -1,4 +1,5 @@
 name: APT release
+run-name: APT and RPM ${{ inputs.release }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 # Publishes a release's .debs to the APT repository (apt.bramble.sh), the desktop app's (bramble) or
 # the command-line app's (bramble-cli): refills an aptly repo from the live one, adds the release,
