@@ -9,6 +9,7 @@ import { type Http2Bindings, type HttpBindings, serve } from "@hono/node-server"
 import { type AppDeps, createApp } from "../core/app.ts";
 import { HttpError } from "../core/auth.ts";
 import { selfHostedEntitlement } from "../core/entitlement.ts";
+import { arrivingBytes } from "../core/quota.ts";
 import { sweep } from "../core/sweep.ts";
 import { accountKey, accountStatus, addressHash, resolveAccount } from "../hosted/accounts.ts";
 import { accountEntitlement } from "../hosted/entitlement.ts";
@@ -89,9 +90,11 @@ export async function startServer(env: Record<string, string | undefined>): Prom
 	const bodies = diskBodies(join(config.dataDir, "bodies"));
 	const { hosted } = config;
 	const key = hosted ? () => accountKey(hosted.accountKey) : null;
+	const arriving = arrivingBytes();
 	const deps: AppDeps = {
 		db,
 		bodies,
+		arriving,
 		// A self-hosted mailbox has no billing: posting is never gated.
 		entitlement: selfHostedEntitlement(db, config.quotaBytes),
 		now: Date.now,
@@ -111,6 +114,7 @@ export async function startServer(env: Record<string, string | undefined>): Prom
 				key,
 				{ quotaBytes: hosted.quotaBytes, maxMailboxes: hosted.maxMailboxes, limit: perAccount },
 				Date.now,
+				arriving,
 			),
 			accounts: {
 				async status(number: string) {

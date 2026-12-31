@@ -5,7 +5,7 @@ import {
 	formatAccountNumber,
 } from "@vault/core/src/sync/mailbox/protocol.ts";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { DELIVERY_BYTES, ROW_BYTES } from "../core/quota.ts";
+import { arrivingBytes, DELIVERY_BYTES, ROW_BYTES } from "../core/quota.ts";
 import {
 	accountKey,
 	accountStatus,
@@ -159,6 +159,7 @@ describe("quota", () => {
 			key,
 			{ quotaBytes: 100, maxMailboxes: 20 },
 			Date.now,
+			arrivingBytes(),
 		);
 		const used = 70 + 2 * (ROW_BYTES + DELIVERY_BYTES);
 		expect(await entitlement.usage(one.id)).toEqual({ usedBytes: used, quotaBytes: 100 });

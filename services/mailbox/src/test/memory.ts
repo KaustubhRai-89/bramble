@@ -10,6 +10,7 @@ import { type AppDeps, createApp, type Db, type Entitlement } from "../core/app.
 import { HttpError } from "../core/auth.ts";
 import { type BodyStore, HashMismatchError } from "../core/bodies.ts";
 import { selfHostedEntitlement } from "../core/entitlement.ts";
+import { arrivingBytes } from "../core/quota.ts";
 import { accounts as accountRows } from "../core/schema.ts";
 import { openDb } from "../node/db.ts";
 
@@ -107,6 +108,7 @@ export function makeServer(opts: ServerOpts = {}) {
 	const hosted = opts.accounts ? fakeAccounts(db, opts.accounts) : null;
 	const deps: AppDeps = {
 		db,
+		arriving: arrivingBytes(),
 		bodies: (opts.wrapBodies ?? ((b) => b))(memoryBodies(() => clock.now)),
 		entitlement: {
 			...selfHosted,

@@ -15,6 +15,7 @@ import type { BodyStore } from "./bodies.ts";
 import { rootMessage } from "./errors.ts";
 import { isMember, mailboxRoutes } from "./mailboxes.ts";
 import { messageRoutes } from "./messages.ts";
+import type { Arriving } from "./quota.ts";
 import type * as schema from "./schema.ts";
 
 // better-sqlite3 (sync) and D1 (async) both fit; every call is awaited.
@@ -26,6 +27,8 @@ export interface Entitlement {
 	canPost(mailboxId: string): Promise<boolean>;
 	/** What a post to this mailbox counts against, and what that already holds. */
 	usage(mailboxId: string): Promise<{ usedBytes: number; quotaBytes: number | null }>;
+	/** The mailboxes, this one included, that count against the same quota. Absent: it alone. */
+	sharing?(mailboxId: string): Promise<string[]>;
 	/** A mailbox is being created, or moved (`mailboxId`), with the account header if one was
 	 * sent: the account it belongs to, or null for none. Throws HttpError to refuse it. A mailbox
 	 * being moved never counts against the account it moves to. */
@@ -33,12 +36,17 @@ export interface Entitlement {
 	/** Whether the account now holds more mailboxes than it may. Asked again after a create or a
 	 * move is written, since requests in flight together all pass `admit`'s count. */
 	overMailboxCap?(accountId: string): Promise<boolean>;
+	/** Whether what this mailbox holds may count against the account: it fits with everything there,
+	 * and the account is active unless the mailbox is empty. Asked once a move is written, as
+	 * `overMailboxCap` is, and for the same reason. */
+	canHold?(accountId: string, mailboxId: string): Promise<boolean>;
 }
 
 export interface AppDeps {
 	db: Db;
 	bodies: BodyStore;
 	entitlement: Entitlement;
+	arriving: Arriving;
 	now: () => number;
 	config: {
 		retentionMaxDays: number;

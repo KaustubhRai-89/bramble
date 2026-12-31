@@ -13,6 +13,7 @@ import {
 	ack,
 	activate,
 	createMailbox,
+	gatedBodies,
 	inbox,
 	postMessage,
 	replaceMessages,
@@ -243,6 +244,66 @@ describe("a full mailbox", () => {
 		const put = (list: string[]) => b.request("PUT", `/v1/mailboxes/${id}/wants`, { hashes: list });
 		expect((await put(hashes.slice(1))).status).toBe(204);
 		expect((await put(hashes)).status).toBe(507);
+	});
+});
+
+describe("bytes still arriving", () => {
+	const size = 1000;
+	const one = size + ROW_BYTES + DELIVERY_BYTES;
+
+	async function held(quotaBytes: number) {
+		const gate = gatedBodies();
+		const made = await group(2, { quotaBytes, wrapBodies: gate.wrap });
+		return { gate, ...made, a: made.devices[0]!, b: made.devices[1]! };
+	}
+
+	it("count against the quota while the body is on its way, and once when it has landed", async () => {
+		const { gate, server, a, b, id } = await held(2 * one);
+		gate.hold();
+		const slow = postMessage(a, id, { bytes: randomBytes(size) });
+		await gate.entered();
+		const next = postMessage(a, id, { bytes: randomBytes(size) });
+		await vi.waitFor(() => expect(server.deps.arriving.of([id])).toBe(2 * one));
+		const third = await postMessage(a, id, { bytes: randomBytes(size) });
+		expect(third.res.status).toBe(507);
+		expect((await uploadBlob(a, id, randomBytes(size), { to: [b] })).res.status).toBe(507);
+		const wants = await b.request("PUT", `/v1/mailboxes/${id}/wants`, { hashes: [newHash()] });
+		expect(wants.status).toBe(507);
+		gate.release();
+		expect([(await slow).res.status, (await next).res.status]).toEqual([200, 200]);
+		expect(server.deps.arriving.of([id])).toBe(0);
+		expect((await postMessage(a, id, { bytes: new Uint8Array(0) })).res.status).toBe(507);
+	});
+
+	it("are given back when the upload fails", async () => {
+		const { server, a, id } = await held(one);
+		const bytes = randomBytes(size);
+		const wrong = await postMessage(a, id, {
+			bytes,
+			request: { sendBytes: randomBytes(size) },
+		});
+		expect(wrong.res.status).toBe(401);
+		expect(server.deps.arriving.of([id])).toBe(0);
+		expect((await postMessage(a, id, { bytes })).res.status).toBe(200);
+	});
+
+	it("count for a held blob sent again by a member that doesn't hold it", async () => {
+		const gate = gatedBodies();
+		const bytes = randomBytes(size);
+		const { devices, id } = await group(3, {
+			quotaBytes: 2 * one + size / 2,
+			wrapBodies: gate.wrap,
+		});
+		const [a, b, c] = devices as [(typeof devices)[0], (typeof devices)[0], (typeof devices)[0]];
+		expect((await uploadBlob(a, id, bytes, { to: [b] })).res.status).toBe(200);
+		gate.hold();
+		const again = uploadBlob(c, id, bytes, { to: [b] });
+		await gate.entered();
+		const post = () => postMessage(a, id, { bytes: randomBytes(size), to: [b] });
+		expect((await post()).res.status).toBe(507);
+		gate.release();
+		expect((await again).res.status).toBe(200);
+		expect((await post()).res.status).toBe(200);
 	});
 });
 

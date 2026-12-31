@@ -727,6 +727,12 @@ still need it. Every stored message, blob and want also counts 4 KiB on top of i
 bytes for each device a message or blob still waits for, so metadata can't grow for free; a mailbox that may not post can't add wants either. Since everything is deleted on delivery, steady use sits far below that; the
 quota is what bounds a long-absent device or a burst of large attachments.
 
+An upload counts from the moment it's allowed, not once it has landed, so uploads in flight together
+can't pass the quota between them; one that fails gives its bytes back. A mailbox moved to another
+account takes what it holds along: the account needs room for it, and paid time unless the mailbox is
+empty. Otherwise the move is refused as `quota_exceeded` and the mailbox stays where it was, which
+the apps ask about again on the next sync.
+
 **Sizes** (designed 2026-12-18, not built). Two sizes: 1 GB at $2 a month and 5 GB at $4 a month.
 The bigger one is for families ([family-permissions.md](family-permissions.md)), whose devices are
 rarely open at the same time and whose attachments add up, but anyone can buy either.

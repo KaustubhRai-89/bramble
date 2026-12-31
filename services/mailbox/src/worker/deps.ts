@@ -4,6 +4,7 @@
 import { drizzle } from "drizzle-orm/d1";
 import type { AppDeps } from "../core/app.ts";
 import { HttpError } from "../core/auth.ts";
+import { arrivingBytes } from "../core/quota.ts";
 import * as schema from "../core/schema.ts";
 import { accountKey, accountStatus, addressHash, resolveAccount } from "../hosted/accounts.ts";
 import { accountEntitlement } from "../hosted/entitlement.ts";
@@ -15,8 +16,11 @@ export function workerDeps(env: Env, now: () => number = Date.now): AppDeps {
 	// on a missing secret.
 	const key = () => accountKey(env.ACCOUNT_KEY);
 	const quotaBytes = Number(env.ACCOUNT_QUOTA_BYTES);
+	// A request's own: an isolate isn't the only one, and one that is cut off never settles its bytes.
+	const arriving = arrivingBytes();
 	return {
 		db,
+		arriving,
 		bodies: r2Bodies(env.BODIES),
 		entitlement: accountEntitlement(
 			db,
@@ -27,6 +31,7 @@ export function workerDeps(env: Env, now: () => number = Date.now): AppDeps {
 				limit: async (accountId) => (await env.ACCOUNT_LIMIT.limit({ key: accountId })).success,
 			},
 			now,
+			arriving,
 		),
 		accounts: {
 			async status(number) {

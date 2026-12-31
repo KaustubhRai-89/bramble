@@ -21,7 +21,7 @@ import { HttpError, param, query, signedJson } from "./auth.ts";
 import { messageKey } from "./bodies.ts";
 import { type Candidates, deleteUndelivered } from "./cleanup.ts";
 import { mailboxParam, requireMember } from "./mailboxes.ts";
-import { checkQuota, DELIVERY_BYTES, ROW_BYTES } from "./quota.ts";
+import { DELIVERY_BYTES, ROW_BYTES, withinQuota } from "./quota.ts";
 import {
 	blobDeliveries,
 	blobs,
@@ -124,47 +124,48 @@ export function messageRoutes(deps: AppDeps) {
 		if (prior !== null) {
 			if (prior !== caller) throw new HttpError(409, "id_conflict");
 			// A repeat: the body is stored; make sure everyone it is for has a delivery.
-			await checkQuota(deps, mailboxId, (await missing(mailboxId, msgId, where)) * DELIVERY_BYTES);
-			return c.json({
-				stored: true,
-				recipients: await deliver(mailboxId, msgId, where),
-			} satisfies PostResponse);
+			const adding = (await missing(mailboxId, msgId, where)) * DELIVERY_BYTES;
+			const recipients = await withinQuota(deps, mailboxId, adding, () =>
+				deliver(mailboxId, msgId, where),
+			);
+			return c.json({ stored: true, recipients } satisfies PostResponse);
 		}
 		const reached = await countOf(where);
 		if (reached === 0) return c.json({ stored: false, recipients: 0 } satisfies PostResponse);
-		await checkQuota(deps, mailboxId, declared + ROW_BYTES + reached * DELIVERY_BYTES);
-
-		// Body, then row, then deliveries: a crash leaves an orphan or an undelivered row the sweep
-		// removes, never a delivery without a body.
-		const key = messageKey(mailboxId, msgId);
-		const size = await storeUpload(
-			deps,
-			c,
-			key,
-			declared,
-			c.var.contentSha256,
-			new HttpError(401, "bad_signature"),
-		);
-		const now = deps.now();
-		await db
-			.insert(messages)
-			.values({
-				mailboxId,
-				id: msgId,
-				sender: caller,
-				size,
-				createdAt: now,
-				expiresAt: now + retentionDays * DAY_MS,
-			})
-			.onConflictDoNothing();
-		if ((await senderOf(mailboxId, msgId)) !== caller) throw new HttpError(409, "id_conflict");
-		const recipients = await deliver(mailboxId, msgId, where);
-		if (recipients === 0) {
-			// Everyone it was for left while it was being written.
-			await deleteUndelivered(deps, mailboxId, { messages: [msgId], blobs: [] });
-			return c.json({ stored: false, recipients: 0 } satisfies PostResponse);
-		}
-		return c.json({ stored: true, recipients } satisfies PostResponse);
+		const adding = declared + ROW_BYTES + reached * DELIVERY_BYTES;
+		const recipients = await withinQuota(deps, mailboxId, adding, async () => {
+			// Body, then row, then deliveries: a crash leaves an orphan or an undelivered row the sweep
+			// removes, never a delivery without a body.
+			const key = messageKey(mailboxId, msgId);
+			const size = await storeUpload(
+				deps,
+				c,
+				key,
+				declared,
+				c.var.contentSha256,
+				new HttpError(401, "bad_signature"),
+			);
+			const now = deps.now();
+			await db
+				.insert(messages)
+				.values({
+					mailboxId,
+					id: msgId,
+					sender: caller,
+					size,
+					createdAt: now,
+					expiresAt: now + retentionDays * DAY_MS,
+				})
+				.onConflictDoNothing();
+			if ((await senderOf(mailboxId, msgId)) !== caller) throw new HttpError(409, "id_conflict");
+			const recipients = await deliver(mailboxId, msgId, where);
+			if (recipients === 0) {
+				// Everyone it was for left while it was being written.
+				await deleteUndelivered(deps, mailboxId, { messages: [msgId], blobs: [] });
+			}
+			return recipients;
+		});
+		return c.json({ stored: recipients > 0, recipients } satisfies PostResponse);
 	});
 
 	r.post(
