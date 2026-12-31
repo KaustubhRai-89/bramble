@@ -258,7 +258,9 @@ export async function keepOpenable(
 	}
 	const kept = withoutRejected(withSealsOf(current, merged), refused);
 	if (!kept.files) return kept;
-	// An attachment's own key isn't tried: one `current` lacks came under the key that is gone.
+	// An attachment's own key isn't tried. One `current` lacks came under the key of the versions the
+	// merge read, which is gone if none of them opens.
+	if (verdicts.some(Boolean) || (await openable(versions)).some(Boolean)) return kept;
 	const heldFiles = new Set((current.files ?? []).map((f) => f.id));
 	return { ...kept, files: kept.files.filter((f) => heldFiles.has(f.id)) };
 }

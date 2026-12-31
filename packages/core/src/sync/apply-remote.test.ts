@@ -607,6 +607,15 @@ describe("keepOpenable", () => {
 		expect(mergeEntriesPayload(after, kept)).toEqual(after);
 	});
 
+	// An unlock takes out of the file what this vault can't open, maybe since the merge read it.
+	it("brings an attachment beside a version that never opened here", async () => {
+		const stray = env("s", "old-key:stray", hlc(1, "z"));
+		const files = [...after.files, file("f2", "theirs", hlc(2, "y"))];
+		const merged = { ...after, entries: [...after.entries, stray], files };
+		const kept = await keepOpenable(merged, after, opensUnderNewKey);
+		expect(mergeEntriesPayload(after, kept)).toEqual({ ...after, files });
+	});
+
 	it("keeps an attachment's new key under a name another device gave it", async () => {
 		const renamed = file("f1", "old-key", hlc(2, "y"), "new name");
 		const kept = await keepOpenable({ ...before, files: [renamed] }, after, opensUnderNewKey);
