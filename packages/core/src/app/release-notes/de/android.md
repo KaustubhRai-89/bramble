@@ -36,4 +36,5 @@ version: 0.44.0
 - Wenn Sie ein mit LaTeX erstelltes PDF anhängen, entfernt Bramble jetzt auch die Dateinamen, Autoren und Datumsangaben der darin enthaltenen Abbildungen.
 - Ein Fehler wurde behoben, bei dem ein Gerät bis zu eine Stunde lang auf Änderungen wartete, nachdem Sie Ihr Postfach auf einen anderen Server verschoben hatten.
 - Mit „Bis die App geschlossen wird“ sperrt Autofill jetzt zusammen mit der App. Auch ein Neustart des Telefons sperrt es, unabhängig vom Timeout.
+- Wenn Sie ein Gerät entfernen, können Sie auch aufhören, einen Postfach- oder E-Mail-Alias-Server zu verwenden, den dessen Besitzer betreibt.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

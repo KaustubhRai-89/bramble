@@ -43,4 +43,5 @@ Tocar para desbloquear funciona no primeiro clique.
 - Desbloquear o Bramble em duas janelas ao mesmo tempo não desfaz mais a última alteração que você salvou.
 - Ao anexar um PDF criado com LaTeX, o Bramble agora também remove os nomes de arquivo, os autores e as datas das suas figuras.
 - Corrigimos um caso em que um dispositivo esperava até uma hora por alterações depois de você mover sua caixa de correio para outro servidor.
+- Ao remover um dispositivo, você também pode parar de usar um servidor de caixa de correio ou de alias de e-mail mantido pelo dono dele.
 - Várias correções e melhorias na interface.

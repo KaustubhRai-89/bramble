@@ -36,4 +36,5 @@ Abra um app direto do seu login.
 - Ao anexar um PDF criado com LaTeX, o Bramble agora também remove os nomes de arquivo, os autores e as datas das suas figuras.
 - Corrigimos um caso em que um dispositivo esperava até uma hora por alterações depois de você mover sua caixa de correio para outro servidor.
 - Com “Até o aplicativo fechar”, o preenchimento automático agora é bloqueado junto com o aplicativo. Reiniciar o telefone também o bloqueia, seja qual for o tempo limite.
+- Ao remover um dispositivo, você também pode parar de usar um servidor de caixa de correio ou de alias de e-mail mantido pelo dono dele.
 - Várias correções e melhorias na interface.

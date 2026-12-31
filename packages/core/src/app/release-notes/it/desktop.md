@@ -35,4 +35,5 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Se la modifica del codice di emergenza, di Touch ID, di Windows Hello o di «Avviare Bramble all'accesso» non riesce, Bramble ora indica il motivo.
 - Quando allega un PDF creato con LaTeX, Bramble ora rimuove anche i nomi dei file, gli autori e le date delle figure che contiene.
 - Risolto un caso in cui un dispositivo attendeva fino a un'ora le modifiche dopo lo spostamento della sua casella su un altro server.
+- Quando rimuove un dispositivo, può anche smettere di usare un server della casella o degli alias email gestito dal suo proprietario.
 - Diverse correzioni e miglioramenti dell'interfaccia.

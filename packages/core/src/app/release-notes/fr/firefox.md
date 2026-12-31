@@ -43,4 +43,5 @@ version: 1.50.0
 - Le déverrouillage de Bramble dans deux fenêtres à la fois n'annule plus la dernière modification que vous avez enregistrée.
 - Lorsque vous joignez un PDF créé avec LaTeX, Bramble supprime désormais aussi les noms de fichiers, les auteurs et les dates de ses figures.
 - Correction d'un cas où un appareil attendait jusqu'à une heure les modifications après le déplacement de votre boîte aux lettres vers un autre serveur.
+- Lorsque vous supprimez un appareil, vous pouvez aussi arrêter d'utiliser un serveur de boîte aux lettres ou d'alias e-mail géré par son propriétaire.
 - Diverses corrections et améliorations de l'interface.

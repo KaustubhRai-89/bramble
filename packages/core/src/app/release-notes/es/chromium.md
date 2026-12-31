@@ -41,4 +41,5 @@ Mover entradas entre cajas fuertes es más fiable.
 - Desbloquear Bramble en dos ventanas a la vez ya no deshace el último cambio que guardó.
 - Cuando adjunta un PDF creado con LaTeX, Bramble ahora también elimina los nombres de archivo, los autores y las fechas de sus figuras.
 - Se corrigió un caso en el que un dispositivo tardaba hasta una hora en recibir los cambios después de mover su buzón a otro servidor.
+- Al eliminar un dispositivo, también puede dejar de usar un servidor de buzón o de alias de correo electrónico que gestione su dueño.
 - Varias correcciones y mejoras de la interfaz.

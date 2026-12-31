@@ -35,4 +35,5 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - Se uma alteração no seu código de emergência, no Touch ID, no Windows Hello ou em “Iniciar o Bramble no login” falhar, o Bramble agora informa o motivo.
 - Ao anexar um PDF criado com LaTeX, o Bramble agora também remove os nomes de arquivo, os autores e as datas das suas figuras.
 - Corrigimos um caso em que um dispositivo esperava até uma hora por alterações depois de você mover sua caixa de correio para outro servidor.
+- Ao remover um dispositivo, você também pode parar de usar um servidor de caixa de correio ou de alias de e-mail mantido pelo dono dele.
 - Várias correções e melhorias na interface.

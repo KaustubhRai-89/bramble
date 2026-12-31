@@ -37,4 +37,5 @@ The last sync time is right when you use the mailbox.
 - If a change to your emergency code, Touch ID, Windows Hello or Start Bramble at login fails, Bramble now says why.
 - When you attach a PDF made with LaTeX, Bramble now also removes its figures' file names, authors and dates.
 - Fixed a case where a device waited up to an hour for changes after you moved your mailbox to another server.
+- When you remove a device, you can also stop using a mailbox or email alias server its owner runs.
 - Various fixes and UI improvements.

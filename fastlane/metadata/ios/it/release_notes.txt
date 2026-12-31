@@ -25,6 +25,7 @@ Novità in questa versione:
 - Quando allega un PDF creato con LaTeX, Bramble ora rimuove anche i nomi dei file, gli autori e le date delle figure che contiene.
 - Risolto un caso in cui un dispositivo attendeva fino a un'ora le modifiche dopo lo spostamento della sua casella su un altro server.
 - Con «Fino alla chiusura dell'app», ora il riempimento automatico si blocca insieme all'app. Anche il riavvio del telefono lo blocca, qualsiasi sia il timeout.
+- Quando rimuove un dispositivo, può anche smettere di usare un server della casella o degli alias email gestito dal suo proprietario.
 - Diverse correzioni e miglioramenti dell'interfaccia.
 
 Non è necessario alcun account: tutto ciò che lascia il dispositivo è crittografato end-to-end.

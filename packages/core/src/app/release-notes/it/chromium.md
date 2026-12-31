@@ -41,4 +41,5 @@ Lo spostamento di voci tra casseforti è più affidabile.
 - Sbloccare Bramble in due finestre contemporaneamente non annulla più l'ultima modifica salvata.
 - Quando allega un PDF creato con LaTeX, Bramble ora rimuove anche i nomi dei file, gli autori e le date delle figure che contiene.
 - Risolto un caso in cui un dispositivo attendeva fino a un'ora le modifiche dopo lo spostamento della sua casella su un altro server.
+- Quando rimuove un dispositivo, può anche smettere di usare un server della casella o degli alias email gestito dal suo proprietario.
 - Diverse correzioni e miglioramenti dell'interfaccia.

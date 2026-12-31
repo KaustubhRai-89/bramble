@@ -35,4 +35,5 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Si la modification de votre code d'urgence, de Touch ID, de Windows Hello ou de « Démarrer Bramble à l'ouverture de session » échoue, Bramble indique désormais pourquoi.
 - Lorsque vous joignez un PDF créé avec LaTeX, Bramble supprime désormais aussi les noms de fichiers, les auteurs et les dates de ses figures.
 - Correction d'un cas où un appareil attendait jusqu'à une heure les modifications après le déplacement de votre boîte aux lettres vers un autre serveur.
+- Lorsque vous supprimez un appareil, vous pouvez aussi arrêter d'utiliser un serveur de boîte aux lettres ou d'alias e-mail géré par son propriétaire.
 - Diverses corrections et améliorations de l'interface.

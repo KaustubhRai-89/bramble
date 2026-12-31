@@ -43,4 +43,5 @@ Moving entries between vaults is more reliable.
 - Unlocking Bramble in two windows at once no longer undoes the last change you saved.
 - When you attach a PDF made with LaTeX, Bramble now also removes its figures' file names, authors and dates.
 - Fixed a case where a device waited up to an hour for changes after you moved your mailbox to another server.
+- When you remove a device, you can also stop using a mailbox or email alias server its owner runs.
 - Various fixes and UI improvements.

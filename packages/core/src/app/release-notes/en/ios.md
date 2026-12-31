@@ -31,4 +31,5 @@ The last sync time is right when you use the mailbox.
 - When you attach a PDF made with LaTeX, Bramble now also removes its figures' file names, authors and dates.
 - Fixed a case where a device waited up to an hour for changes after you moved your mailbox to another server.
 - With Until app closes, autofill now locks with the app. Restarting your phone locks it too, whatever the timeout.
+- When you remove a device, you can also stop using a mailbox or email alias server its owner runs.
 - Various fixes and UI improvements.

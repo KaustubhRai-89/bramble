@@ -43,4 +43,5 @@ version: 1.50.0
 - Das gleichzeitige Entsperren von Bramble in zwei Fenstern macht die zuletzt gespeicherte Änderung nicht mehr rückgängig.
 - Wenn Sie ein mit LaTeX erstelltes PDF anhängen, entfernt Bramble jetzt auch die Dateinamen, Autoren und Datumsangaben der darin enthaltenen Abbildungen.
 - Ein Fehler wurde behoben, bei dem ein Gerät bis zu eine Stunde lang auf Änderungen wartete, nachdem Sie Ihr Postfach auf einen anderen Server verschoben hatten.
+- Wenn Sie ein Gerät entfernen, können Sie auch aufhören, einen Postfach- oder E-Mail-Alias-Server zu verwenden, den dessen Besitzer betreibt.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.
