@@ -25,6 +25,8 @@ const SWEEP_EVERY_MS = 3_600_000;
 const MAILBOX_PER_MINUTE = 600;
 const ACCOUNT_PER_MINUTE = 60;
 const ADDRESS_PER_MINUTE = 1200;
+/** This server's own: a sync round reads the inbox a few times, and collects with other requests. */
+const INBOX_PER_MINUTE = 240;
 
 type Fetch = (request: Request, env: HttpBindings | Http2Bindings) => Response | Promise<Response>;
 
@@ -120,6 +122,7 @@ export async function startServer(env: Record<string, string | undefined>): Prom
 				},
 			},
 			limit: perMailbox,
+			limitInbox: windowLimiter(INBOX_PER_MINUTE, 60_000),
 			limitAddress: async (address: string) =>
 				perAccount(`address:${await addressHash(await key(), address)}`),
 			limitRequests: async (address: string) => perAddress(await addressHash(await key(), address)),

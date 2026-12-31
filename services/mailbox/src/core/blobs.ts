@@ -11,7 +11,7 @@ import {
 	type PostResponse,
 	WantsBodySchema,
 } from "@vault/core/src/sync/mailbox/protocol.ts";
-import { and, count, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, count, eq, exists, inArray, ne, notExists, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppDeps, Env } from "./app.ts";
@@ -19,7 +19,7 @@ import { HttpError, param, query, signedJson } from "./auth.ts";
 import { blobKey } from "./bodies.ts";
 import { deleteUndelivered } from "./cleanup.ts";
 import { mailboxParam, requireMember } from "./mailboxes.ts";
-import { checkQuota, ROW_BYTES } from "./messages.ts";
+import { checkQuota, DELIVERY_BYTES, ROW_BYTES } from "./quota.ts";
 import { blobDeliveries, blobs, blobWants, members } from "./schema.ts";
 import { chunk, rowsPerInsert } from "./sql.ts";
 import { DAY_MS } from "./time.ts";
@@ -48,11 +48,31 @@ export function blobRoutes(deps: AppDeps) {
 		return (await db.select({ n: count() }).from(members).where(where).get())?.n ?? 0;
 	}
 
+	/** How many of the targets have no delivery of `hash` yet: the rows `deliver` would add. */
+	async function missing(mailboxId: string, hash: string, where: ReturnType<typeof targets>) {
+		const delivered = db
+			.select({ one: sql`1` })
+			.from(blobDeliveries)
+			.where(
+				and(
+					eq(blobDeliveries.mailboxId, mailboxId),
+					eq(blobDeliveries.hash, hash),
+					eq(blobDeliveries.member, members.sigKey),
+				),
+			);
+		return countOf(and(where, notExists(delivered)));
+	}
+
 	/**
 	 * Deliver `hash` to the targets as they are now, in one statement, as messages do; running it
 	 * again fills in what an earlier attempt never wrote. The targets' wants for it are answered.
 	 */
 	async function deliver(mailboxId: string, hash: string, where: ReturnType<typeof targets>) {
+		// Null once the blob is gone, which the insert refuses: never "stored" with nothing written.
+		const sentAt = db
+			.select({ at: blobs.createdAt })
+			.from(blobs)
+			.where(and(eq(blobs.mailboxId, mailboxId), eq(blobs.hash, hash)));
 		await db
 			.insert(blobDeliveries)
 			.select(
@@ -61,6 +81,7 @@ export function blobRoutes(deps: AppDeps) {
 						mailboxId: sql<string>`${mailboxId}`.as("mailbox_id"),
 						hash: sql<string>`${hash}`.as("hash"),
 						member: members.sigKey,
+						createdAt: sql<number>`(${sentAt})`.as("created_at"),
 					})
 					.from(members)
 					.where(where),
@@ -118,6 +139,7 @@ export function blobRoutes(deps: AppDeps) {
 			// Held already: make sure every target has a delivery. The body is read and checked against
 			// the hash unless the caller uploaded the blob or was delivered it, so knowing a hash alone
 			// gets nobody a copy for a key of their choosing.
+			await checkQuota(deps, mailboxId, (await missing(mailboxId, hash, where)) * DELIVERY_BYTES);
 			if (!(await holds(mailboxId, hash, caller, present.uploader))) {
 				await storeUpload(
 					deps,
@@ -133,9 +155,9 @@ export function blobRoutes(deps: AppDeps) {
 				recipients: await deliver(mailboxId, hash, where),
 			} satisfies PostResponse);
 		}
-		if ((await countOf(where)) === 0)
-			return c.json({ stored: false, recipients: 0 } satisfies PostResponse);
-		await checkQuota(deps, mailboxId, declared + ROW_BYTES);
+		const reached = await countOf(where);
+		if (reached === 0) return c.json({ stored: false, recipients: 0 } satisfies PostResponse);
+		await checkQuota(deps, mailboxId, declared + ROW_BYTES + reached * DELIVERY_BYTES);
 
 		// Body, then row, then deliveries, as for messages.
 		const size = await storeUpload(
@@ -210,9 +232,11 @@ export function blobRoutes(deps: AppDeps) {
 			if (!present || !(await holds(mailboxId, hash, caller, present.uploader))) {
 				throw new HttpError(404, "not_found");
 			}
+			const where = targets(mailboxId, caller, to);
+			await checkQuota(deps, mailboxId, (await missing(mailboxId, hash, where)) * DELIVERY_BYTES);
 			return c.json({
 				stored: true,
-				recipients: await deliver(mailboxId, hash, targets(mailboxId, caller, to)),
+				recipients: await deliver(mailboxId, hash, where),
 			} satisfies PostResponse);
 		},
 	);
@@ -244,6 +268,26 @@ export function blobRoutes(deps: AppDeps) {
 			createdAt: now,
 		}));
 		for (const part of chunk(rows, rowsPerInsert(4))) await db.insert(blobWants).values(part);
+		// One already waiting for the caller isn't wanted from anyone, so the inbox never has to read
+		// past it.
+		await db.delete(blobWants).where(
+			and(
+				eq(blobWants.mailboxId, mailboxId),
+				eq(blobWants.member, caller),
+				exists(
+					db
+						.select({ one: sql`1` })
+						.from(blobDeliveries)
+						.where(
+							and(
+								eq(blobDeliveries.mailboxId, blobWants.mailboxId),
+								eq(blobDeliveries.hash, blobWants.hash),
+								eq(blobDeliveries.member, blobWants.member),
+							),
+						),
+				),
+			),
+		);
 		return c.body(null, 204);
 	});
 

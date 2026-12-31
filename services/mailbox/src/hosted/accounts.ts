@@ -10,12 +10,12 @@ import {
 	type RenewalInput,
 	RenewalSchema,
 } from "@vault/core/src/sync/mailbox/protocol.ts";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import type { Db } from "../core/app.ts";
 import type { BodyStore } from "../core/bodies.ts";
 import { deleteMailbox } from "../core/cleanup.ts";
-import { heldBytes } from "../core/messages.ts";
+import { heldBytes } from "../core/quota.ts";
 import type * as schema from "../core/schema.ts";
 import { accountCredits, accounts, mailboxes } from "../core/schema.ts";
 import { DAY_MS } from "../core/time.ts";
@@ -177,11 +177,7 @@ export async function deleteAccount(db: Db, bodies: BodyStore, accountId: string
 
 /** The bytes every mailbox on the account holds: pending messages, blobs and wants. */
 export function accountUsedBytes(db: Db, accountId: string): Promise<number> {
-	const owned = db
-		.select({ id: mailboxes.id })
-		.from(mailboxes)
-		.where(eq(mailboxes.accountId, accountId));
-	return heldBytes(db, (column) => inArray(column, owned));
+	return heldBytes(db, eq(mailboxes.accountId, accountId));
 }
 
 /** Whether the account may post now: paid through a time still ahead, and not frozen. */

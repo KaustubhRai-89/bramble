@@ -49,6 +49,9 @@ export interface AppDeps {
 	};
 	/** false: refuse with 429 rate_limited. Absent on the self-hosted server. */
 	limit?(key: string): Promise<boolean>;
+	/** Hosted on Node, where one process answers everyone. false: refuse a member reading this
+	 * mailbox's inbox, the request that costs the most, with 429. */
+	limitInbox?(mailboxId: string): Promise<boolean>;
 	/** Hosted only. false: refuse a request carrying an account number from this address with 429,
 	 * before any account is looked up. */
 	limitAddress?(address: string): Promise<boolean>;
@@ -141,6 +144,15 @@ export function createApp(deps: AppDeps) {
 		};
 		app.use("/v1/mailboxes/:id/*", limited);
 		app.use("/v1/mailboxes/:id", limited);
+	}
+	const { limitInbox } = deps;
+	if (limitInbox) {
+		app.use("/v1/mailboxes/:id/inbox", async (c, next) => {
+			const id = c.req.param("id");
+			if ((await isMember(deps.db, id, c.var.sigKey)) && !(await limitInbox(id)))
+				throw new HttpError(429, "rate_limited");
+			await next();
+		});
 	}
 	const { accounts } = deps;
 	if (accounts) {

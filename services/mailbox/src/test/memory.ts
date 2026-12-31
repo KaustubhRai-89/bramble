@@ -63,6 +63,7 @@ export interface ServerOpts {
 	entitlement?: Partial<Entitlement>;
 	limit?: (key: string) => Promise<boolean>;
 	limitAddress?: (address: string) => Promise<boolean>;
+	limitInbox?: (mailboxId: string) => Promise<boolean>;
 	/** Hosted, as the Worker is: these accounts by their 25 digits, each `acct_<digits>`. */
 	accounts?: Record<string, AccountStatusResponse>;
 }
@@ -121,6 +122,7 @@ export function makeServer(opts: ServerOpts = {}) {
 		},
 		...(opts.limit ? { limit: opts.limit } : {}),
 		...(opts.limitAddress ? { limitAddress: opts.limitAddress } : {}),
+		...(opts.limitInbox ? { limitInbox: opts.limitInbox } : {}),
 		...(hosted ? { accounts: { status: hosted.status } } : {}),
 	};
 	return { app: createApp(deps), deps, clock };

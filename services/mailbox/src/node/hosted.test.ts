@@ -128,6 +128,26 @@ describe("hosted mode", () => {
 		expect((await ask("203.0.113.9")).status).not.toBe(429);
 	});
 
+	it("reading one mailbox's inbox is limited apart from the rest of its requests", async () => {
+		const device = await makeRemoteDevice(() => server.url);
+		const id = randomBytes(32).toString("base64url");
+		const { number } = (await call("open")).body.result as { number: string };
+		await device.request(
+			"POST",
+			`/v1/mailboxes/${id}`,
+			{ members: [device.sigKey] },
+			{ headers: { [HEADERS.account]: number } },
+		);
+		const get = async (what: string) =>
+			(await device.request("GET", `/v1/mailboxes/${id}/${what}`)).status;
+		const reads: number[] = [];
+		for (let i = 0; i < 25; i++)
+			reads.push(...(await Promise.all(Array.from({ length: 10 }, () => get("inbox")))));
+		expect(reads.filter((status) => status === 200).length).toBeLessThanOrEqual(240);
+		expect(reads).toContain(429);
+		expect(await get("members")).toBe(200);
+	});
+
 	it("an error crosses as its message alone, never the query and its values", async () => {
 		const res = await call("credit", ["no-such-account", 30, "sale:x"]);
 		expect(res.status).toBe(500);
