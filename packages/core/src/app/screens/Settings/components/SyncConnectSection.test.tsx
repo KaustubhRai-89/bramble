@@ -9,6 +9,7 @@ import {
 	type SyncedSettingsAccess,
 	SyncedSettingsContext,
 } from "../../../../hooks/synced-settings";
+import type { Prefs } from "../../../../hooks/usePrefs";
 import type { SyncedSettings } from "../../../../sync";
 import { encodePairingCode } from "../../../../sync/enrollment";
 import { SyncKeysLostError } from "../../../../sync/host/device-keys";
@@ -34,6 +35,11 @@ const h = vi.hoisted(() => ({
 	hasRecoveryCode: true,
 	/** What each stop was handed as proof. */
 	reauthorize: vi.fn(async (_auth: VaultReauth) => {}),
+	prefs: { mailbox: null, aliasProvider: null } as Pick<Prefs, "mailbox" | "aliasProvider">,
+	update: vi.fn(async (_key: string, _value: unknown) => {}),
+}));
+vi.mock("../../../../hooks/usePrefs", () => ({
+	usePrefs: () => ({ prefs: h.prefs, loaded: true, update: h.update }),
 }));
 vi.mock("../../../hooks/useWebauthnHandoff", () => ({
 	useWebauthnHandoff: () => ({ mustHandOff: false, openWindow: () => {} }),
@@ -74,6 +80,9 @@ afterEach(() => {
 	h.stopSyncSpike.mockClear();
 	h.reauthorize.mockReset();
 	h.vaults = [];
+	h.prefs = { mailbox: null, aliasProvider: null };
+	h.removeDevice.mockClear();
+	h.update.mockClear();
 });
 
 beforeAll(() => {
@@ -1015,6 +1024,115 @@ describe("removing a device", () => {
 		await removeFromList("tablet");
 		await screen.findByRole("button", { name: "Remove" });
 		expect(screen.queryByText(/This also removes/)).toBeNull();
+	});
+
+	describe("whose owner may run a server this vault uses", () => {
+		const QUESTION = "Also stop using a server its owner runs:";
+		const both = (): typeof h.prefs => ({
+			mailbox: { kind: "custom", url: "https://mailbox.example:7401" },
+			aliasProvider: {
+				provider: "addy",
+				baseUrl: "https://alias.example/",
+				options: {},
+				apiKey: "k",
+			},
+		});
+		const confirm = async () =>
+			fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+		const box = (name: string) => screen.getByRole<HTMLInputElement>("checkbox", { name });
+
+		it("offers each server, unticked, only while asking", async () => {
+			h.prefs = both();
+			mount({ group });
+			await screen.findByText("tablet");
+			expect(screen.queryByText(QUESTION)).toBeNull();
+			await removeFromList("tablet");
+			expect(await screen.findByRole("group", { name: QUESTION })).toBeTruthy();
+			expect(box("Mailbox: mailbox.example").checked).toBe(false);
+			expect(box("Email aliases: alias.example").checked).toBe(false);
+		});
+
+		it("removes the device, then stops using what was ticked", async () => {
+			h.prefs = both();
+			mount({ group });
+			await removeFromList("tablet");
+			fireEvent.click(await screen.findByLabelText("Mailbox: mailbox.example"));
+			fireEvent.click(box("Email aliases: alias.example"));
+			await confirm();
+			await waitFor(() => expect(h.update).toHaveBeenCalledTimes(2));
+			expect(h.removeDevice).toHaveBeenCalledWith("tablet");
+			expect(h.update.mock.calls).toEqual([
+				["mailbox", null],
+				["aliasProvider", null],
+			]);
+			// The mailbox's last round carries only what was written before it.
+			expect(h.removeDevice.mock.invocationCallOrder[0]).toBeLessThan(
+				h.update.mock.invocationCallOrder[0] as number,
+			);
+		});
+
+		it("only removes the device with nothing ticked", async () => {
+			h.prefs = both();
+			mount({ group });
+			await removeFromList("tablet");
+			await confirm();
+			await waitFor(() => expect(h.removeDevice).toHaveBeenCalledWith("tablet"));
+			expect(h.update).not.toHaveBeenCalled();
+		});
+
+		it("forgets the ticks on Cancel", async () => {
+			h.prefs = both();
+			mount({ group });
+			await removeFromList("tablet");
+			fireEvent.click(await screen.findByLabelText("Mailbox: mailbox.example"));
+			fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+			await removeFromList("phone");
+			await screen.findByText(QUESTION);
+			expect(box("Mailbox: mailbox.example").checked).toBe(false);
+		});
+
+		it("forgets the ticks when another device is picked instead", async () => {
+			h.prefs = both();
+			mount({ group });
+			await removeFromList("tablet");
+			fireEvent.click(await screen.findByLabelText("Mailbox: mailbox.example"));
+			await removeFromList("phone");
+			await waitFor(() => expect(box("Mailbox: mailbox.example").checked).toBe(false));
+		});
+
+		it("keeps using the servers, and says so, when the device can't be removed", async () => {
+			h.prefs = both();
+			h.removeDevice.mockRejectedValueOnce("the disk is full");
+			mount({ group });
+			await removeFromList("tablet");
+			fireEvent.click(await screen.findByLabelText("Mailbox: mailbox.example"));
+			await confirm();
+			expect(await screen.findByText("the disk is full")).toBeTruthy();
+			expect(h.update).not.toHaveBeenCalled();
+		});
+
+		it("says so when a server can't be stopped, with the device removed", async () => {
+			h.prefs = both();
+			h.update.mockRejectedValueOnce("the vault is locked");
+			mount({ group });
+			await removeFromList("tablet");
+			fireEvent.click(await screen.findByLabelText("Mailbox: mailbox.example"));
+			await confirm();
+			expect(await screen.findByText("the vault is locked")).toBeTruthy();
+			expect(h.removeDevice).toHaveBeenCalledWith("tablet");
+		});
+
+		it("offers nothing for Bramble's mailbox or a provider's own server", async () => {
+			h.prefs = {
+				mailbox: { kind: "hosted" },
+				aliasProvider: { provider: "addy", options: {}, apiKey: "k" },
+			};
+			mount({ group });
+			await removeFromList("tablet");
+			await screen.findByRole("button", { name: "Remove" });
+			expect(screen.queryByText(QUESTION)).toBeNull();
+			expect(screen.queryByRole("checkbox")).toBeNull();
+		});
 	});
 });
 

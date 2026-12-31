@@ -899,6 +899,10 @@ msgstr "כבר יש מספר חשבון?"
 msgid "Already using it on your other devices?"
 msgstr "כבר בשימוש במכשירים האחרים?"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Also stop using a server its owner runs:"
+msgstr "הפסקת השימוש גם בשרת שבעל המכשיר מפעיל:"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "An account number is 25 digits"
 msgstr "מספר חשבון מכיל 25 ספרות"
@@ -2498,6 +2502,10 @@ msgstr "דוא״ל"
 msgid "Email alias"
 msgstr "כינוי דוא״ל"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Email aliases: {aliasServer}"
+msgstr "כינויי דוא״ל: {aliasServer}"
+
 #: packages/core/src/app/components/ReauthField.tsx
 #: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
@@ -3687,6 +3695,10 @@ msgstr "בדיקת תיבת הדואר: היום"
 #: packages/core/src/app/components/MailboxExpiryCard.tsx
 msgid "Mailbox ended {date}"
 msgstr "תיבת הדואר הסתיימה ב־{date}"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Mailbox: {mailboxServer}"
+msgstr "תיבת הדואר: {mailboxServer}"
 
 #: packages/core/src/app/components/DefaultManagerCard.tsx
 msgid "Make Bramble your default password manager"

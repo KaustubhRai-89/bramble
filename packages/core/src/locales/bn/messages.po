@@ -1146,6 +1146,10 @@ msgstr "আপনার অন্যান্য ডিভাইসে ইতি
 #~ msgid "Also lock the vault whenever your computer's screen locks, whatever the timeout."
 #~ msgstr "সময়সীমা যা-ই হোক, কম্পিউটারের স্ক্রিন লক হলেই ভল্টও লক হবে।"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Also stop using a server its owner runs:"
+msgstr "ডিভাইসের মালিক যে সার্ভার চালান, সেটির ব্যবহারও বন্ধ করুন:"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "An account number is 25 digits"
 msgstr "একটি অ্যাকাউন্ট নম্বর ২৫ অঙ্কের"
@@ -3054,6 +3058,10 @@ msgstr "বিকল্প ইমেইল"
 #~ msgid "Email aliases"
 #~ msgstr "Email aliases"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Email aliases: {aliasServer}"
+msgstr "বিকল্প ইমেইল: {aliasServer}"
+
 #: packages/core/src/app/components/ReauthField.tsx
 #: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
@@ -4487,6 +4495,10 @@ msgstr "মেইলবক্সের মেয়াদ {date} শেষ হ�
 #: packages/core/src/app/components/MailboxExpiryCard.tsx
 #~ msgid "Mailbox time ends {date}"
 #~ msgstr "মেইলবক্সের সময় শেষ হবে {date}"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Mailbox: {mailboxServer}"
+msgstr "মেইলবক্স: {mailboxServer}"
 
 #: packages/core/src/app/components/DefaultManagerCard.tsx
 msgid "Make Bramble your default password manager"

@@ -899,6 +899,10 @@ msgstr "已有账号？"
 msgid "Already using it on your other devices?"
 msgstr "已在其他设备上使用？"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Also stop using a server its owner runs:"
+msgstr "同时停止使用该设备所有者运行的服务器："
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "An account number is 25 digits"
 msgstr "账号为 25 位数字"
@@ -2498,6 +2502,10 @@ msgstr "电子邮件"
 msgid "Email alias"
 msgstr "电子邮件别名"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Email aliases: {aliasServer}"
+msgstr "电子邮件别名：{aliasServer}"
+
 #: packages/core/src/app/components/ReauthField.tsx
 #: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
@@ -3687,6 +3695,10 @@ msgstr "邮箱中转上次连接：今天"
 #: packages/core/src/app/components/MailboxExpiryCard.tsx
 msgid "Mailbox ended {date}"
 msgstr "邮箱中转已于 {date} 结束"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Mailbox: {mailboxServer}"
+msgstr "邮箱中转：{mailboxServer}"
 
 #: packages/core/src/app/components/DefaultManagerCard.tsx
 msgid "Make Bramble your default password manager"

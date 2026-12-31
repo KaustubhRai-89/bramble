@@ -2,10 +2,13 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Copy, MonitorSmartphone, MoreHorizontal, TimerOff, Unlink } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { serverOf } from "../../../../aliases";
 import { usePlatform } from "../../../../context/PlatformContext";
 import { usePendingEnrollApproval } from "../../../../hooks/usePendingEnrollApproval";
+import { usePrefs } from "../../../../hooks/usePrefs";
 import { useVault, useVaultActions } from "../../../../hooks/useVault";
 import { useVaultRegistry } from "../../../../hooks/useVaultRegistry";
+import { hostLabel } from "../../../../import/shared";
 import {
 	activeDevices,
 	alsoRemoved,
@@ -33,6 +36,7 @@ import { StateScreen } from "../../../components/StateScreen";
 import { SyncKeysLost } from "../../../components/SyncKeysLost";
 import { AdvancedDisclosure } from "../../../components/ui/advanced-disclosure";
 import { Button } from "../../../components/ui/button";
+import { Checkbox } from "../../../components/ui/checkbox";
 import { DropdownMenu, DropdownMenuItem } from "../../../components/ui/dropdown-menu";
 import { InlineConfirm } from "../../../components/ui/inline-confirm";
 import { Modal, ModalHeader } from "../../../components/ui/modal";
@@ -176,6 +180,20 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 	const [confirmDisconnect, setConfirmDisconnect] = useState(false);
 	const [pairingAgain, setPairingAgain] = useState(false);
 	const [removingId, setRemovingId] = useState<string | null>(null);
+	const { prefs, update } = usePrefs();
+	const mailboxServer = prefs.mailbox?.kind === "custom" ? hostLabel(prefs.mailbox.url) : "";
+	const aliasServer = hostLabel(
+		(prefs.aliasProvider && serverOf(prefs.aliasProvider.provider, prefs.aliasProvider.baseUrl)) ??
+			"",
+	);
+	/** The servers of one's own to stop using along with the device being removed. */
+	const [stopMailbox, setStopMailbox] = useState(false);
+	const [stopAliases, setStopAliases] = useState(false);
+	const askToRemove = (id: string | null) => {
+		setRemovingId(id);
+		setStopMailbox(false);
+		setStopAliases(false);
+	};
 	// Names are synced settings, so any device can name any device. See useDeviceNames.
 	const { nameOf, rename, canRename } = useDeviceNames();
 	const checkIns = useMailboxCheckIns();
@@ -592,10 +610,16 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 		await refreshGroup().catch(() => {});
 	};
 	const remove = async (d: RosterEntry) => {
-		setRemovingId(null);
+		askToRemove(null);
 		try {
-			await removeDevice(d.id); // roster tombstone; ongoing sync propagates it
-			await refreshGroup();
+			try {
+				await removeDevice(d.id); // roster tombstone; ongoing sync propagates it
+				// Only after the removal: the mailbox's last round takes it to devices that only meet there.
+				if (stopMailbox) await update("mailbox", null);
+				if (stopAliases) await update("aliasProvider", null);
+			} finally {
+				await refreshGroup();
+			}
 		} catch (e) {
 			failed(e);
 		}
@@ -858,7 +882,7 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 										</DropdownMenuItem>
 									)}
 									{!mine && (
-										<DropdownMenuItem destructive onSelect={() => setRemovingId(d.id)}>
+										<DropdownMenuItem destructive onSelect={() => askToRemove(d.id)}>
 											<Trans>Remove</Trans>
 										</DropdownMenuItem>
 									)}
@@ -905,7 +929,7 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 											<InlineConfirm
 												className="shrink-0"
 												armed={removingId === d.id}
-												onArmedChange={(armed) => setRemovingId(armed ? d.id : null)}
+												onArmedChange={(armed) => askToRemove(armed ? d.id : null)}
 												confirmLabel={<Trans>Remove</Trans>}
 												onConfirm={() => remove(d)}
 												trigger={() => menu}
@@ -918,6 +942,33 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 												This also removes {goesWith.get(d.id)}, which uses the same keys.
 											</Trans>
 										</p>
+									)}
+									{removingId === d.id && (mailboxServer || aliasServer) && (
+										<fieldset className="basis-full space-y-2 text-xs">
+											<legend className="mb-2 text-muted-foreground">
+												<Trans>Also stop using a server its owner runs:</Trans>
+											</legend>
+											{mailboxServer && (
+												<Checkbox
+													checked={stopMailbox}
+													onChange={setStopMailbox}
+													className="text-xs"
+												>
+													<span className="min-w-0 break-all">{t`Mailbox: ${mailboxServer}`}</span>
+												</Checkbox>
+											)}
+											{aliasServer && (
+												<Checkbox
+													checked={stopAliases}
+													onChange={setStopAliases}
+													className="text-xs"
+												>
+													<span className="min-w-0 break-all">
+														{t`Email aliases: ${aliasServer}`}
+													</span>
+												</Checkbox>
+											)}
+										</fieldset>
 									)}
 								</li>
 							);

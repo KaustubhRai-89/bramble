@@ -1040,6 +1040,8 @@ Worker and hands off to Stripe or BTCPay). No app sells anything in-app.
 - **Settings.**
   - The choice is the synced setting `pref.mailbox` (`{ kind: "hosted" }` or
     `{ kind: "custom", url, token? }`), and the per-device opt-out is `pref.mailboxOff:<vaultId>`.
+  - Removing a device offers to stop using a server of one's own, mailbox or email aliases, in case
+    its owner runs it. The removal is written first, so the last round on that server carries both.
   - The status of the last round is `mailbox.status:<vaultId>`, which the Sync tab's Mailbox card
     and the devices list's check-ins read.
   - A round a private server refuses for its token records `token_required`, so the card names

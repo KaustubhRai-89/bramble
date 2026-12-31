@@ -5,6 +5,8 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { buildCryptoAdapter } from "@core/adapters/crypto-wasm";
 import type { MailboxSigner } from "@core/sync/mailbox/api";
+import { MAILBOX_PREF_KEY, readMailboxSettings } from "@core/sync/mailbox/config";
+import { createMailboxDriver } from "@core/sync/mailbox/driver";
 import { openMessage } from "@core/sync/mailbox/envelope";
 import { decodePlaintext } from "@core/sync/mailbox/plaintext";
 import { accountKeyOf } from "@core/sync/mailbox/protocol";
@@ -321,6 +323,55 @@ describe("mailbox sync end to end", () => {
 			expect.objectContaining({ sender: c.sigKey, reason: "revoked_sender" }),
 		);
 		expect(c.sigKey in (await statuses(a))).toBe(false);
+	});
+
+	it("a removal, then stopping the mailbox, both reach a device that only meets through it", async () => {
+		const [a, b, c] = (await testGroup(box, ["a", "b", "c"])) as [
+			TestDevice,
+			TestDevice,
+			TestDevice,
+		];
+		const driver = (d: TestDevice) =>
+			createMailboxDriver({
+				build: async () => ({ sync: engine(d), api: d.ctx.api }),
+				identity: async () => d.name,
+				readSettings: async () => readMailboxSettings((await d.entries()).settings),
+				offHere: async () => false,
+				writeStatus: async () => {},
+				writeLastSynced: async () => {},
+				alarms: { create: () => {}, clear: () => {} },
+				keepAlive: (run) => run(),
+				now: Date.now,
+				hosted: false,
+			});
+		const setMailbox = async (d: TestDevice, value: unknown) =>
+			d.vault.mutations.setSetting(await d.entries(), MAILBOX_PREF_KEY, value);
+		await setMailbox(a, { kind: "custom", url: box.url });
+		await rounds(3, engine(a), engine(b), engine(c));
+		const [A, B] = [driver(a), driver(b)];
+		for (const d of [A, B]) {
+			d.retarget("v");
+			await d.settled();
+		}
+
+		await addLogin(b, "Waiting on the server");
+		expect(await B.syncNow()).toBe("synced");
+		await addLogin(a, "Not sent yet");
+		a.roster.current = revokeDevice(a.roster.current, "c", {
+			wall: Date.now(),
+			counter: 0,
+			node: "a",
+		});
+		await setMailbox(a, null);
+		expect(await A.syncNow()).toBe("off");
+		expect(await names(a)).toEqual(["Not sent yet", "Waiting on the server"]);
+
+		// b hears of both in one round, and is off the mailbox from the next.
+		await B.syncNow();
+		expect(b.roster.current.devices.map((d) => d.id)).toEqual(["a", "b"]);
+		expect(await names(b)).toEqual(["Not sent yet", "Waiting on the server"]);
+		expect(readMailboxSettings((await b.entries()).settings).config).toBeNull();
+		expect(await B.syncNow()).toBe("off");
 	});
 
 	it("a full quota and collect-only keep collecting", async () => {

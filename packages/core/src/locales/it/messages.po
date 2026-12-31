@@ -1146,6 +1146,10 @@ msgstr "Lo sta già usando sugli altri dispositivi?"
 #~ msgid "Also lock the vault whenever your computer's screen locks, whatever the timeout."
 #~ msgstr "Blocca il caveau anche quando lo schermo del computer si blocca, indipendentemente dal timeout."
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Also stop using a server its owner runs:"
+msgstr "Smettere di usare anche un server gestito dal proprietario del dispositivo:"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "An account number is 25 digits"
 msgstr "Un numero account è composto da 25 cifre"
@@ -3054,6 +3058,10 @@ msgstr "Email"
 msgid "Email alias"
 msgstr "Alias email"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Email aliases: {aliasServer}"
+msgstr "Alias email: {aliasServer}"
+
 #: packages/core/src/app/components/ReauthField.tsx
 #: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
@@ -4491,6 +4499,10 @@ msgstr "Casella terminata il {date}"
 #: packages/core/src/app/components/MailboxExpiryCard.tsx
 #~ msgid "Mailbox time ends {date}"
 #~ msgstr "Tempo della casella termina il {date}"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Mailbox: {mailboxServer}"
+msgstr "Casella: {mailboxServer}"
 
 #: packages/core/src/app/components/DefaultManagerCard.tsx
 msgid "Make Bramble your default password manager"

@@ -1062,6 +1062,10 @@ msgstr "다른 기기에서 이미 사용 중이신가요?"
 #~ msgid "Also lock the vault whenever your computer's screen locks, whatever the timeout."
 #~ msgstr "시간 제한과 관계없이 컴퓨터 화면이 잠길 때마다 볼트도 잠급니다."
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Also stop using a server its owner runs:"
+msgstr "기기 소유자가 운영하는 서버도 사용 중지:"
+
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "An account number is 25 digits"
 msgstr "계정 번호는 25자리 숫자입니다"
@@ -2910,6 +2914,10 @@ msgstr "이메일"
 msgid "Email alias"
 msgstr "이메일 별칭"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Email aliases: {aliasServer}"
+msgstr "이메일 별칭: {aliasServer}"
+
 #: packages/core/src/app/components/ReauthField.tsx
 #: packages/core/src/app/components/VaultKeyFields.tsx
 #: packages/core/src/app/screens/Auth/Auth.tsx
@@ -4262,6 +4270,10 @@ msgstr "메일함 사용 기간이 {date}에 종료됨"
 #: packages/core/src/app/components/MailboxExpiryCard.tsx
 #~ msgid "Mailbox time ends {date}"
 #~ msgstr "메일함 시간 종료: {date}"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Mailbox: {mailboxServer}"
+msgstr "메일함: {mailboxServer}"
 
 #: packages/core/src/app/components/DefaultManagerCard.tsx
 msgid "Make Bramble your default password manager"
