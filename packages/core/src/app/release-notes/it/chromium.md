@@ -35,6 +35,10 @@ Lo spostamento di voci tra casseforti è più affidabile.
 - L'icona Bramble in un campo ora apre l'elenco degli accessi nei popup di accesso che prima bloccavano il clic.
 - La modifica della chiave di una cassaforte con “Ruotare segreto” o “Abbinare di nuovo” mentre Bramble sta salvando o sincronizzando non nasconde più gli elementi né danneggia gli allegati.
 - Ora un PDF danneggiato che allega viene conservato così com'è. In precedenza, la rimozione dei suoi metadati poteva lasciare una pagina o un'immagine vuota.
-- La rimozione di un dispositivo ora raggiunge sempre i suoi altri dispositivi.
+- Risolto un caso in cui la rimozione di un dispositivo non raggiungeva gli altri dispositivi.
 - Il trasferimento della casella dal suo server a quello di Bramble non si blocca più.
+- Risolto un caso in cui una nuova password principale, un nuovo codice di emergenza o una nuova chiave di sicurezza non sbloccava la cassaforte dopo «Ruotare segreto» o «Abbinare di nuovo» in un'altra finestra.
+- Sbloccare Bramble in due finestre contemporaneamente non annulla più l'ultima modifica salvata.
+- Quando allega un PDF creato con LaTeX, Bramble ora rimuove anche i nomi dei file, gli autori e le date delle figure che contiene.
+- Risolto un caso in cui un dispositivo attendeva fino a un'ora le modifiche dopo lo spostamento della sua casella su un altro server.
 - Diverse correzioni e miglioramenti dell'interfaccia.

@@ -6,5 +6,6 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 
 - Der Zeitpunkt der letzten Synchronisierung berücksichtigt jetzt auch das Postfach, nicht nur direkte Synchronisierungen zwischen Geräten.
 - Wenn Sie das Postfach ausschalten und wieder einschalten, gehen keine in der Zwischenzeit vorgenommenen Änderungen mehr verloren.
-- Das Entfernen eines Geräts erreicht jetzt immer Ihre anderen Geräte.
+- Ein Fehler wurde behoben, bei dem das Entfernen eines Geräts Ihre anderen Geräte nicht erreichte.
 - Das Verschieben Ihres Postfachs von Ihrem eigenen Server zu Bramble hängt nicht mehr fest.
+- Ein Fehler wurde behoben, bei dem ein Gerät bis zu eine Stunde lang auf Änderungen wartete, nachdem Sie Ihr Postfach auf einen anderen Server verschoben hatten.

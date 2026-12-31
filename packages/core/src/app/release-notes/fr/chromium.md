@@ -35,6 +35,10 @@ Le déplacement des entrées entre les coffres-forts est plus fiable.
 - L'icône Bramble dans un champ ouvre désormais la liste des identifiants dans les fenêtres contextuelles de connexion qui bloquaient le clic.
 - Le changement de la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau » pendant que Bramble enregistre ou synchronise ne masque plus d'éléments et n'endommage plus de pièces jointes.
 - Un PDF endommagé que vous joignez est désormais conservé tel quel. Auparavant, le nettoyage de ses métadonnées pouvait laisser une page ou une image vide.
-- La suppression d'un appareil est désormais toujours répercutée sur vos autres appareils.
+- Correction d'un cas où la suppression d'un appareil n'était pas transmise à vos autres appareils.
 - Le transfert de votre boîte aux lettres depuis votre propre serveur vers Bramble ne se bloque plus.
+- Correction d'un cas où un nouveau mot de passe maître, un nouveau code d'urgence ou une nouvelle clé de sécurité ne déverrouillait pas le coffre-fort après « Renouveler le secret » ou « Associer à nouveau » dans une autre fenêtre.
+- Le déverrouillage de Bramble dans deux fenêtres à la fois n'annule plus la dernière modification que vous avez enregistrée.
+- Lorsque vous joignez un PDF créé avec LaTeX, Bramble supprime désormais aussi les noms de fichiers, les auteurs et les dates de ses figures.
+- Correction d'un cas où un appareil attendait jusqu'à une heure les modifications après le déplacement de votre boîte aux lettres vers un autre serveur.
 - Diverses corrections et améliorations de l'interface.

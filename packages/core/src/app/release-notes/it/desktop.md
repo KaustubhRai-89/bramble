@@ -28,7 +28,11 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Un backup pianificato che non è stato possibile inviare non viene più mostrato come eseguito. Bramble ora indica il motivo e riprova.
 - La modifica della chiave di una cassaforte con “Ruotare segreto” o “Abbinare di nuovo” mentre Bramble sta salvando o sincronizzando non nasconde più gli elementi né danneggia gli allegati.
 - Ora un PDF danneggiato che allega viene conservato così com'è. In precedenza, la rimozione dei suoi metadati poteva lasciare una pagina o un'immagine vuota.
-- La rimozione di un dispositivo ora raggiunge sempre i suoi altri dispositivi.
+- Risolto un caso in cui la rimozione di un dispositivo non raggiungeva gli altri dispositivi.
 - Dopo lo sblocco, Bramble ora chiede conferma prima che un server raggiunto con ssh -A usi le sue chiavi SSH, a meno che la schermata di sblocco non ne abbia già mostrato il nome.
 - Il trasferimento della casella dal suo server a quello di Bramble non si blocca più.
+- Con «Chiedere prima di ogni utilizzo» attivo, lo sblocco di Bramble ora consente solo la richiesta SSH visualizzata sullo schermo.
+- Se la modifica del codice di emergenza, di Touch ID, di Windows Hello o di «Avviare Bramble all'accesso» non riesce, Bramble ora indica il motivo.
+- Quando allega un PDF creato con LaTeX, Bramble ora rimuove anche i nomi dei file, gli autori e le date delle figure che contiene.
+- Risolto un caso in cui un dispositivo attendeva fino a un'ora le modifiche dopo lo spostamento della sua casella su un altro server.
 - Diverse correzioni e miglioramenti dell'interfaccia.

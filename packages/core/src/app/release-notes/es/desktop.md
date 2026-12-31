@@ -28,7 +28,11 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - Una copia de seguridad programada que no se pudo enviar ya no se muestra como realizada. Bramble ahora indica el motivo y lo vuelve a intentar.
 - Cambiar la clave de una caja fuerte con «Rotar secreto» o «Volver a emparejar» mientras Bramble está guardando o sincronizando ya no oculta elementos ni daña los archivos adjuntos.
 - Ahora, un PDF dañado que adjunte se conserva tal cual. Antes, limpiar sus metadatos podía dejar en blanco una página o una imagen.
-- Al eliminar un dispositivo, el cambio ahora siempre llega a sus otros dispositivos.
+- Se corrigió un caso en el que, al eliminar un dispositivo, el cambio no llegaba a sus otros dispositivos.
 - Después de desbloquear, Bramble ahora pide confirmación antes de que un servidor al que accedió con ssh -A use sus claves SSH, salvo que la pantalla de desbloqueo ya haya mostrado su nombre.
 - El buzón ya no se queda atascado al pasarlo de su propio servidor al de Bramble.
+- Con «Preguntar antes de cada uso» activado, desbloquear Bramble ahora solo permite la solicitud SSH que aparece en pantalla.
+- Si un cambio en su código de emergencia, Touch ID, Windows Hello o «Iniciar Bramble al iniciar sesión» falla, Bramble ahora indica el motivo.
+- Cuando adjunta un PDF creado con LaTeX, Bramble ahora también elimina los nombres de archivo, los autores y las fechas de sus figuras.
+- Se corrigió un caso en el que un dispositivo tardaba hasta una hora en recibir los cambios después de mover su buzón a otro servidor.
 - Varias correcciones y mejoras de la interfaz.

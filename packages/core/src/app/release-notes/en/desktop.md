@@ -30,7 +30,11 @@ The last sync time is right when you use the mailbox.
 - A scheduled backup that couldn't be sent no longer shows as made. Bramble now says why and tries again.
 - Changing a vault's key with Rotate secret or Pair again while Bramble is saving or syncing no longer hides items or breaks attachments.
 - A damaged PDF you attach is now kept as it is. Before, scrubbing its metadata could leave a page or picture blank.
-- Removing a device now always reaches your other devices.
+- Fixed a case where removing a device didn't reach your other devices.
 - After you unlock, Bramble now asks before a server you reached with ssh -A uses your SSH keys, unless the unlock screen already showed its name.
 - Moving your mailbox from your own server to Bramble's no longer gets stuck.
+- With Ask before each use on, unlocking Bramble now allows only the SSH request on the screen.
+- If a change to your emergency code, Touch ID, Windows Hello or Start Bramble at login fails, Bramble now says why.
+- When you attach a PDF made with LaTeX, Bramble now also removes its figures' file names, authors and dates.
+- Fixed a case where a device waited up to an hour for changes after you moved your mailbox to another server.
 - Various fixes and UI improvements.

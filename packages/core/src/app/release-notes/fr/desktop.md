@@ -28,7 +28,11 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Une sauvegarde planifiée qui n'a pas pu être envoyée n'est plus marquée comme effectuée. Bramble indique maintenant pourquoi et réessaie.
 - Le changement de la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau » pendant que Bramble enregistre ou synchronise ne masque plus d'éléments et n'endommage plus de pièces jointes.
 - Un PDF endommagé que vous joignez est désormais conservé tel quel. Auparavant, le nettoyage de ses métadonnées pouvait laisser une page ou une image vide.
-- La suppression d'un appareil est désormais toujours répercutée sur vos autres appareils.
+- Correction d'un cas où la suppression d'un appareil n'était pas transmise à vos autres appareils.
 - Après le déverrouillage, Bramble demande désormais confirmation avant qu'un serveur auquel vous vous êtes connecté avec ssh -A n'utilise vos clés SSH, à moins que l'écran de déverrouillage n'ait déjà affiché son nom.
 - Le transfert de votre boîte aux lettres depuis votre propre serveur vers Bramble ne se bloque plus.
+- Lorsque « Demander avant chaque utilisation » est activé, le déverrouillage de Bramble n'autorise plus que la requête SSH affichée à l'écran.
+- Si la modification de votre code d'urgence, de Touch ID, de Windows Hello ou de « Démarrer Bramble à l'ouverture de session » échoue, Bramble indique désormais pourquoi.
+- Lorsque vous joignez un PDF créé avec LaTeX, Bramble supprime désormais aussi les noms de fichiers, les auteurs et les dates de ses figures.
+- Correction d'un cas où un appareil attendait jusqu'à une heure les modifications après le déplacement de votre boîte aux lettres vers un autre serveur.
 - Diverses corrections et améliorations de l'interface.

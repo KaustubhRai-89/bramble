@@ -24,6 +24,8 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Les clés de sécurité qui déverrouillent Bramble sont mieux protégées. Les plus anciennes fonctionnent toujours. Pour en remplacer une, choisissez « Ajouter à nouveau » dans Paramètres → Sécurité.
 - Le changement de la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau » pendant que Bramble enregistre ou synchronise ne masque plus d'éléments et n'endommage plus de pièces jointes.
 - Un PDF endommagé que vous joignez est désormais conservé tel quel. Auparavant, le nettoyage de ses métadonnées pouvait laisser une page ou une image vide.
-- La suppression d'un appareil est désormais toujours répercutée sur vos autres appareils.
+- Correction d'un cas où la suppression d'un appareil n'était pas transmise à vos autres appareils.
 - Le transfert de votre boîte aux lettres depuis votre propre serveur vers Bramble ne se bloque plus.
+- Lorsque vous joignez un PDF créé avec LaTeX, Bramble supprime désormais aussi les noms de fichiers, les auteurs et les dates de ses figures.
+- Correction d'un cas où un appareil attendait jusqu'à une heure les modifications après le déplacement de votre boîte aux lettres vers un autre serveur.
 - Diverses corrections et améliorations de l'interface.

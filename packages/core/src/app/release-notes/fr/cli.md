@@ -6,5 +6,6 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 
 - L'heure de la dernière synchronisation prend désormais en compte la boîte aux lettres, et non seulement les synchronisations directes entre appareils.
 - Désactiver puis réactiver la boîte aux lettres ne perd plus les modifications effectuées entre-temps.
-- La suppression d'un appareil est désormais toujours répercutée sur vos autres appareils.
+- Correction d'un cas où la suppression d'un appareil n'était pas transmise à vos autres appareils.
 - Le transfert de votre boîte aux lettres depuis votre propre serveur vers Bramble ne se bloque plus.
+- Correction d'un cas où un appareil attendait jusqu'à une heure les modifications après le déplacement de votre boîte aux lettres vers un autre serveur.

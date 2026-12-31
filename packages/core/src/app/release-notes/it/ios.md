@@ -24,6 +24,8 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Le chiavi di sicurezza che sbloccano Bramble sono più protette. Quelle più vecchie funzionano ancora. Per sostituirne una, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
 - La modifica della chiave di una cassaforte con “Ruotare segreto” o “Abbinare di nuovo” mentre Bramble sta salvando o sincronizzando non nasconde più gli elementi né danneggia gli allegati.
 - Ora un PDF danneggiato che allega viene conservato così com'è. In precedenza, la rimozione dei suoi metadati poteva lasciare una pagina o un'immagine vuota.
-- La rimozione di un dispositivo ora raggiunge sempre i suoi altri dispositivi.
+- Risolto un caso in cui la rimozione di un dispositivo non raggiungeva gli altri dispositivi.
 - Il trasferimento della casella dal suo server a quello di Bramble non si blocca più.
+- Quando allega un PDF creato con LaTeX, Bramble ora rimuove anche i nomi dei file, gli autori e le date delle figure che contiene.
+- Risolto un caso in cui un dispositivo attendeva fino a un'ora le modifiche dopo lo spostamento della sua casella su un altro server.
 - Diverse correzioni e miglioramenti dell'interfaccia.

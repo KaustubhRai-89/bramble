@@ -28,7 +28,11 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - Um backup agendado que não pôde ser enviado não aparece mais como concluído. Agora o Bramble informa o motivo e tenta novamente.
 - Alterar a chave de um cofre com “Rotacionar segredo” ou “Parear novamente” enquanto o Bramble está salvando ou sincronizando não oculta mais itens nem danifica anexos.
 - Agora, um PDF danificado que você anexa é mantido como está. Antes, remover seus metadados podia deixar uma página ou uma imagem em branco.
-- A remoção de um dispositivo agora sempre chega aos seus outros dispositivos.
+- Corrigimos um caso em que a remoção de um dispositivo não chegava aos seus outros dispositivos.
 - Depois que você desbloquear, o Bramble agora pede confirmação antes de um servidor ao qual você se conectou com ssh -A usar suas chaves SSH, a menos que a tela de desbloqueio já tenha mostrado o nome dele.
 - Mover sua caixa de correio do seu próprio servidor para o do Bramble não trava mais.
+- Com “Perguntar antes de cada uso” ativado, desbloquear o Bramble agora permite apenas a solicitação SSH que está na tela.
+- Se uma alteração no seu código de emergência, no Touch ID, no Windows Hello ou em “Iniciar o Bramble no login” falhar, o Bramble agora informa o motivo.
+- Ao anexar um PDF criado com LaTeX, o Bramble agora também remove os nomes de arquivo, os autores e as datas das suas figuras.
+- Corrigimos um caso em que um dispositivo esperava até uma hora por alterações depois de você mover sua caixa de correio para outro servidor.
 - Várias correções e melhorias na interface.

@@ -24,6 +24,8 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - As chaves de segurança que desbloqueiam o Bramble estão mais protegidas. As mais antigas continuam funcionando. Para substituir uma, escolha “Adicionar novamente” em Configurações → Segurança.
 - Alterar a chave de um cofre com “Rotacionar segredo” ou “Parear novamente” enquanto o Bramble está salvando ou sincronizando não oculta mais itens nem danifica anexos.
 - Agora, um PDF danificado que você anexa é mantido como está. Antes, remover seus metadados podia deixar uma página ou uma imagem em branco.
-- A remoção de um dispositivo agora sempre chega aos seus outros dispositivos.
+- Corrigimos um caso em que a remoção de um dispositivo não chegava aos seus outros dispositivos.
 - Mover sua caixa de correio do seu próprio servidor para o do Bramble não trava mais.
+- Ao anexar um PDF criado com LaTeX, o Bramble agora também remove os nomes de arquivo, os autores e as datas das suas figuras.
+- Corrigimos um caso em que um dispositivo esperava até uma hora por alterações depois de você mover sua caixa de correio para outro servidor.
 - Várias correções e melhorias na interface.

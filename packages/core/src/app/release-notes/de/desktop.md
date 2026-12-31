@@ -28,7 +28,11 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Ein geplantes Backup, das nicht gesendet werden konnte, wird nicht mehr als erstellt angezeigt. Bramble nennt nun den Grund und versucht es erneut.
 - Das Ändern des Schlüssels eines Tresors mit „Geheimnis rotieren“ oder „Erneut koppeln“, während Bramble speichert oder synchronisiert, blendet keine Elemente mehr aus und beschädigt keine Anhänge mehr.
 - Ein beschädigtes PDF, das Sie anhängen, wird jetzt unverändert beibehalten. Zuvor konnte das Bereinigen seiner Metadaten dazu führen, dass eine Seite oder ein Bild leer bleibt.
-- Das Entfernen eines Geräts erreicht jetzt immer Ihre anderen Geräte.
+- Ein Fehler wurde behoben, bei dem das Entfernen eines Geräts Ihre anderen Geräte nicht erreichte.
 - Nach dem Entsperren fragt Bramble jetzt nach, bevor ein Server, den Sie mit ssh -A erreicht haben, Ihre SSH-Schlüssel verwendet, es sei denn, der Entsperrbildschirm hat seinen Namen bereits angezeigt.
 - Das Verschieben Ihres Postfachs von Ihrem eigenen Server zu Bramble hängt nicht mehr fest.
+- Mit aktiviertem „Vor jeder Verwendung fragen“ erlaubt das Entsperren von Bramble jetzt nur noch die SSH-Anfrage auf dem Bildschirm.
+- Wenn eine Änderung an Ihrem Notfallcode, Touch ID, Windows Hello oder „Bramble bei der Anmeldung starten“ fehlschlägt, nennt Bramble jetzt den Grund.
+- Wenn Sie ein mit LaTeX erstelltes PDF anhängen, entfernt Bramble jetzt auch die Dateinamen, Autoren und Datumsangaben der darin enthaltenen Abbildungen.
+- Ein Fehler wurde behoben, bei dem ein Gerät bis zu eine Stunde lang auf Änderungen wartete, nachdem Sie Ihr Postfach auf einen anderen Server verschoben hatten.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

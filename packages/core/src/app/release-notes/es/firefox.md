@@ -37,6 +37,10 @@ version: 1.50.0
 - El icono de Bramble en un campo ahora abre la lista de inicios de sesión en los cuadros emergentes de inicio de sesión que antes bloqueaban el clic.
 - Cambiar la clave de una caja fuerte con «Rotar secreto» o «Volver a emparejar» mientras Bramble está guardando o sincronizando ya no oculta elementos ni daña los archivos adjuntos.
 - Ahora, un PDF dañado que adjunte se conserva tal cual. Antes, limpiar sus metadatos podía dejar en blanco una página o una imagen.
-- Al eliminar un dispositivo, el cambio ahora siempre llega a sus otros dispositivos.
+- Se corrigió un caso en el que, al eliminar un dispositivo, el cambio no llegaba a sus otros dispositivos.
 - El buzón ya no se queda atascado al pasarlo de su propio servidor al de Bramble.
+- Se corrigió un caso en el que una contraseña maestra, un código de emergencia o una clave de seguridad nuevos no desbloqueaban la caja fuerte tras «Rotar secreto» o «Volver a emparejar» en otra ventana.
+- Desbloquear Bramble en dos ventanas a la vez ya no deshace el último cambio que guardó.
+- Cuando adjunta un PDF creado con LaTeX, Bramble ahora también elimina los nombres de archivo, los autores y las fechas de sus figuras.
+- Se corrigió un caso en el que un dispositivo tardaba hasta una hora en recibir los cambios después de mover su buzón a otro servidor.
 - Varias correcciones y mejoras de la interfaz.
