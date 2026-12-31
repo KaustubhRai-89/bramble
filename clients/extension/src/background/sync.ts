@@ -628,7 +628,13 @@ export function queueApply<T>(vaultId: string, apply: () => Promise<T>): Promise
 
 /** A peer's payload arrived: merge into the pinned vault. Returns whether it changed. */
 export async function syncApplyRemote(vaultId: string, payloadJson: string): Promise<boolean> {
-	return queueApply(vaultId, () => applyRemoteNow(vaultId, payloadJson));
+	const arrived = syncEpoch;
+	return queueApply(vaultId, () => {
+		// The vault's key may have changed while this waited, and it came under the old one. A session
+		// still running asks for it again.
+		if (arrived !== syncEpoch) throw new Error("sync stopped before this merge had its turn");
+		return applyRemoteNow(vaultId, payloadJson);
+	});
 }
 
 async function applyRemoteNow(vaultId: string, payloadJson: string): Promise<boolean> {

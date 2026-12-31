@@ -7,6 +7,8 @@ import {
 	type Hlc,
 	nextCausal,
 } from "@core/sync";
+import { testVaultBytes } from "@core/test/vault-fixtures";
+import { bytesToBase64 } from "@core/util/bytes";
 import { withPartStamps } from "@core/vault/parts";
 import {
 	addVault,
@@ -839,6 +841,22 @@ describe("one merge at a time per vault", () => {
 		release();
 		await Promise.all([first, second]);
 		expect(order).toEqual(["first:start", "other", "first:end", "second"]);
+	});
+
+	// Rotate secret and Pair again stop sync before they change the vault's key.
+	it("a merge still waiting when sync stops never runs, and says so, to be asked for again", async () => {
+		stubChrome(
+			{ ...seedTwoVaults(), "vault-blob-b64:a": bytesToBase64(testVaultBytes()) },
+			{ [ACTIVE_VAULT_SESSION_KEY]: "a" },
+		);
+		const sync = await loadSync();
+		let release = () => {};
+		const first = sync.queueApply("a", () => new Promise<void>((r) => (release = r)));
+		const waiting = sync.syncApplyRemote("a", JSON.stringify(emptyEntriesPayload()));
+		const refused = expect(waiting).rejects.toThrow("sync stopped");
+		await sync.stopSync();
+		release();
+		await Promise.all([first, refused]);
 	});
 });
 

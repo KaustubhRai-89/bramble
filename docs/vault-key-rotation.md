@@ -121,7 +121,8 @@ Both flows run their key change and their one write under the vault write lock, 
 - **Saves wait, and seal under the key they write with.** The extension's background saves (a login
   from the page, a passkey) seal inside the write lock. A sync merge drops, under the lock, any
   version it brings that the loaded key doesn't open (`keepOpenable`): one read before a key change
-  can write after it. A window's save seals its entries in its turn, and takes the file's own seals
+  can write after it. One still waiting for its turn when sync stops, which both flows do first,
+  never runs. A window's save seals its entries in its turn, and takes the file's own seals
   for the siblings and attachments it read earlier (`withSealsOf`). An attachment sealed before its
   turn is refused if the key changed since. And each writer looks at the key once more when its
   entries are sealed (`writeEntriesBlob`, the background's `sealOver`): a window that closes in the
