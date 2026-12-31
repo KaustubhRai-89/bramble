@@ -32,11 +32,11 @@ jobs:
       - name: No commit credits Claude
         if: github.event_name == 'pull_request'
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+          COMMITS: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/commits
         run: |
-          git fetch --quiet --filter=tree:0 --unshallow origin "$BASE" "$HEAD"
-          sh scripts/no-ai-credit.sh --commits "$HEAD" --not "$BASE"
+          gh api --paginate "$COMMITS" --jq '.[].commit.message' > "$RUNNER_TEMP/messages"
+          sh scripts/no-ai-credit.sh --message "$RUNNER_TEMP/messages"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6

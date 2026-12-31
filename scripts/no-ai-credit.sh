@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Refuses commit messages that credit Claude: GitHub turns such a line into a contributor, and only
 # rewriting history takes it back out. Run by .githooks/commit-msg, .githooks/pre-push and ci.yml.
-#   no-ai-credit.sh --message <file>       one message, before it's committed
+#   no-ai-credit.sh --message <file>       messages in a file: the one being committed, a pull request's
 #   no-ai-credit.sh --commits <rev-list>   commits, by git rev-list arguments
 CREDIT='^[[:space:]]*(co-authored-by|signed-off-by|assisted-by):.*(claude|anthropic)|generated with .*claude'
 
