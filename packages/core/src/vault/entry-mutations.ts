@@ -540,7 +540,7 @@ export function createEntryMutations(deps: EntryMutationsDeps): EntryMutations {
 			const unmoved =
 				next.diskSeen != null &&
 				sameCiphertext(next.diskSeen, (await readDecodedBlob()).blob.entriesCiphertext);
-			if (!unmoved) await Promise.all(sealed.map((f) => deps.checkFile?.(f)));
+			await Promise.all(sealed.map((f) => deps.checkFile?.(f)));
 			const { payload, state } = unmoved
 				? { payload: own, state: next }
 				: await mergeWithDisk(next, own);

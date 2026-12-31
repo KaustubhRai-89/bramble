@@ -77,10 +77,10 @@ import { sendToOffscreen, setInProcessSyncBridge, useOffscreenDoc } from "./offs
 import { extensionOnly, type MessageEnvelope, on } from "./router";
 import { witnessStamps } from "./sync-clock";
 import {
-	base64ToBytes,
 	broadcastVaultChanged,
 	bytesToBase64,
 	readAndDecodeVault,
+	sealOver,
 	writeVault,
 } from "./vault-io";
 import * as vekStore from "./vek-store";
@@ -556,21 +556,8 @@ export function makeVaultSyncPort(ctx: SyncVaultCtx): VaultSyncPort {
 					current.payload,
 					await keepOpenable(merged, current.payload, openable),
 				);
-				const enc = await sendToOffscreen({
-					type: "CRYPTO_ENCRYPT_OUTER",
-					vaultId: ctx.vaultId,
-					payload: {
-						plaintext: encodeEntriesPayload(next),
-					},
-				});
-				if (!enc.ok || !enc.data) throw new Error(enc.error ?? "outer encrypt failed");
-				const { iv, ciphertext } = enc.data as { iv: string; ciphertext: string };
-				const newBlob = encodeVaultBlob({
-					slots,
-					entriesIv: base64ToBytes(iv),
-					entriesCiphertext: base64ToBytes(ciphertext),
-				});
-				await writeVault(newBlob, ctx.vaultId);
+				const sealed = await sealOver(current.blob, next, ctx.vaultId);
+				await writeVault(encodeVaultBlob({ slots, ...sealed }), ctx.vaultId);
 				return bringsSaves(current.payload, next);
 			});
 			if (saves) await noteSave(extensionStorage, ctx.vaultId);

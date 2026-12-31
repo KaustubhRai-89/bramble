@@ -620,6 +620,27 @@ describe("with a key loaded that isn't the file's", () => {
 	});
 });
 
+it("a save writes nothing when a key change cut short loads its key in the middle", async () => {
+	const v = await twoWindows();
+	const before = v.onDisk();
+	v.second.hold.payload = () => v.crypto.rotateVek();
+	await act(async () => {
+		await expect(v.second.actions().touchEntry("mail")).rejects.toThrow(/^Refusing to write/);
+	});
+	expect(v.onDisk()).toEqual(before);
+	expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
+});
+
+it("a file sealed under the key of a key change cut short isn't attached", async () => {
+	const v = await twoWindows();
+	await v.crypto.rotateVek();
+	v.second.hold.file = v.unlockElsewhere;
+	await act(async () => {
+		await expect(v.second.actions().attachFile(PHOTO)).rejects.toThrow(/^Not saved\./);
+	});
+	expect(await v.stored()).toEqual({ versions: VERSIONS, files: ["scan.pdf"] });
+});
+
 // As a version before these checks could leave a vault.
 describe("a vault whose last change put in a way in that opens nothing", () => {
 	it("opens with the master password from before, once the new one has been tried", async () => {

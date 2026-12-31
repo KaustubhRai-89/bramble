@@ -10,7 +10,12 @@ import { createEntriesBlobStore } from "./entries-blob";
 // VEK serves every vault, that could leave a file whose slots wrap key A holding entries sealed
 // under key B — unopenable by the master password AND the recovery code, since both wrap A.
 
-function harness(opts: { existing: Uint8Array; canDecrypt?: boolean }) {
+function harness(opts: {
+	existing: Uint8Array;
+	canDecrypt?: boolean;
+	/** Another key is loaded right before the new entries are sealed. */
+	keyChanges?: boolean;
+}) {
 	const calls: string[] = [];
 	const blob = testVaultBlob(opts.existing);
 	const crypto = {
@@ -20,7 +25,9 @@ function harness(opts: { existing: Uint8Array; canDecrypt?: boolean }) {
 		}),
 		decryptWithVek: vi.fn(async () => {
 			calls.push("decrypt");
-			if (opts.canDecrypt === false) throw new Error("aes decrypt: aead::Error");
+			if (opts.canDecrypt === false || (opts.keyChanges && calls.includes("encrypt"))) {
+				throw new Error("aes decrypt: aead::Error");
+			}
 			return JSON.stringify(emptyEntriesPayload());
 		}),
 	};
@@ -41,39 +48,36 @@ function harness(opts: { existing: Uint8Array; canDecrypt?: boolean }) {
 }
 
 describe("writeEntriesBlob ordering", () => {
-	it("reads the existing blob before sealing, not after", async () => {
-		// Sealing first took the key at one instant and the slot list at another; the write then
-		// pairs two snapshots that were never checked against each other.
+	it("reads the existing blob, seals, and checks the key once it has sealed", async () => {
+		// The key is taken at one instant and the slot list at another: the check comes last, so that
+		// it says which key sealed.
 		const { store, calls } = harness({ existing: fill(8, 0x01) });
 
 		await store.writeEntriesBlob(emptyEntriesPayload());
 
-		expect(calls).toEqual(["read", "decrypt", "encrypt", "write"]);
+		expect(calls).toEqual(["read", "encrypt", "decrypt", "write"]);
 	});
 });
 
 describe("the key check before a write", () => {
 	it("aborts without writing when the loaded key can't open the existing entries", async () => {
-		const { store, crypto, storage } = harness({
-			existing: fill(8, 0x01),
-			canDecrypt: false,
-		});
+		const { store, storage } = harness({ existing: fill(8, 0x01), canDecrypt: false });
 
 		await expect(store.writeEntriesBlob(emptyEntriesPayload())).rejects.toThrow(
 			/doesn't match this vault's existing entries/i,
 		);
 
-		// Nothing was sealed and nothing hit the disk: the point is that a bad write never happens.
+		// Nothing hit the disk: the point is that a bad write never happens.
 		expect(storage.writeVaultBlob).not.toHaveBeenCalled();
-		expect(crypto.encryptWithVek).not.toHaveBeenCalled();
 	});
 
-	it("verifies before sealing, then writes when the key matches", async () => {
-		const { store, calls } = harness({ existing: fill(8, 0x01) });
+	it("aborts when another key is loaded right before it seals", async () => {
+		const { store, storage } = harness({ existing: fill(8, 0x01), keyChanges: true });
 
-		await store.writeEntriesBlob(emptyEntriesPayload());
-
-		expect(calls).toEqual(["read", "decrypt", "encrypt", "write"]);
+		await expect(store.writeEntriesBlob(emptyEntriesPayload())).rejects.toThrow(
+			/doesn't match this vault's existing entries/i,
+		);
+		expect(storage.writeVaultBlob).not.toHaveBeenCalled();
 	});
 
 	it("skips the check on a fresh vault, which has no ciphertext to verify against", async () => {

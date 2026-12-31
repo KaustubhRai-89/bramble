@@ -400,11 +400,13 @@ describe("sync is pinned to one vault", () => {
 		releaseFirst();
 		await Promise.all([first, second]);
 		const outer = types().filter((t) => t?.endsWith("_OUTER"));
-		// The first merge reads, re-reads just before writing, and writes; only then the second reads.
-		expect(outer.slice(0, 4)).toEqual([
+		// The first merge reads, re-reads just before writing, seals and looks at the key again; only
+		// then the second reads.
+		expect(outer.slice(0, 5)).toEqual([
 			"CRYPTO_DECRYPT_OUTER",
 			"CRYPTO_DECRYPT_OUTER",
 			"CRYPTO_ENCRYPT_OUTER",
+			"CRYPTO_DECRYPT_OUTER",
 			"CRYPTO_DECRYPT_OUTER",
 		]);
 	});
@@ -478,6 +480,62 @@ describe("sync is pinned to one vault", () => {
 		).toEqual(["bg", "n"]);
 		// Only windows on this vault have anything to read again.
 		expect(sendMessage).toHaveBeenCalledWith({ type: "VAULT_CHANGED_EXTERNAL", vaultId: "a" });
+	});
+
+	it("a merge writes nothing when another key is loaded before it seals", async () => {
+		const blob = encodeVaultBlob({
+			slots: [
+				{
+					kind: SLOT_KIND_PASSWORD,
+					slotId: new Uint8Array(16),
+					salt: new Uint8Array(16),
+					verifier: new Uint8Array(32),
+					wrapIv: new Uint8Array(12),
+					wrappedVek: new Uint8Array(48),
+				},
+			],
+			entriesIv: new Uint8Array(12),
+			entriesCiphertext: new Uint8Array([1]),
+		});
+		const before = btoa(String.fromCharCode(...blob));
+		const { local } = stubChrome(
+			{ ...seedTwoVaults(), "vault-blob-b64:a": before },
+			{ [ACTIVE_VAULT_SESSION_KEY]: "a" },
+		);
+		sendToOffscreen.mockImplementation(async (m) => {
+			if (m.type === "CRYPTO_DECRYPT_OUTER") {
+				if (types().includes("CRYPTO_ENCRYPT_OUTER")) {
+					return { ok: false, error: "aes decrypt: aead::Error" };
+				}
+				return { ok: true, data: JSON.stringify(emptyEntriesPayload()) } as never;
+			}
+			if (m.type === "CRYPTO_ENCRYPT_OUTER") {
+				return { ok: true, data: { iv: "AAAAAAAAAAAAAAAA", ciphertext: "AA==" } } as never;
+			}
+			if (m.type === "CRYPTO_CHECK_ENTRIES") {
+				return {
+					ok: true,
+					data: ((m.payload?.entries ?? []) as unknown[]).map(() => true),
+				} as never;
+			}
+			return { ok: true };
+		});
+		const sync = await loadSync();
+		const remote = JSON.stringify({
+			entries: [
+				{
+					id: "n",
+					wrappedDek: "w",
+					dekIv: "d",
+					ciphertext: "c",
+					iv: "i",
+					hlc: { wall: 1, counter: 0, node: "p" },
+				},
+			],
+			tombstones: [],
+		});
+		await expect(sync.syncApplyRemote("a", remote)).rejects.toThrow(/^Refusing to write/);
+		expect(local["vault-blob-b64:a"]).toBe(before);
 	});
 
 	it("does not merge a peer's entry that doesn't decrypt in this vault", async () => {

@@ -1239,7 +1239,8 @@ decrypt, which is what *exposes* damage planted earlier.
   persisted.
 - `activeVaultId()` no longer guesses `vaults[0]` when several vaults exist and none is
   recorded active; the single-vault fallback stays for pre-`setActiveVault` installs.
-- `writeEntriesBlob` reads, verifies, seals, writes — in that order. It refuses to overwrite a
+- `writeEntriesBlob` reads, seals, verifies, writes, in that order: the key it verifies is then the
+  one that sealed, even when a key change landed in the middle. It refuses to overwrite a
   non-empty blob the loaded key cannot open, whoever is writing: a save, a merge, the sync host.
   Refusing costs one dropped write; writing costs the vault.
 - Inviting requires an explicitly captured VEK. There is no ambient fallback on either

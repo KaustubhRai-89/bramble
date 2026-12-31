@@ -8,6 +8,7 @@ import {
 	encodeEntriesPayload,
 } from "@core/sync";
 import { base64ToBytes, bytesToBase64 } from "@core/util/bytes";
+import { loadedKeyFits } from "@core/vault/entries-blob";
 import { withVaultWriteLock } from "@core/vault/write-lock";
 import {
 	decodeVaultBlob,
@@ -64,6 +65,40 @@ export async function changeVaultEntries(
 	await noteSave(extensionStorage, vaultId);
 }
 
+/**
+ * Seal a vault's entries via offscreen, to go in over `current`. Rejects when the loaded key isn't
+ * the one `current` has: looked at once they are sealed, as writeEntriesBlob does
+ * (core/vault/entries-blob.ts).
+ */
+export async function sealOver(
+	current: VaultBlob,
+	payload: EntriesPayload,
+	vaultId?: string,
+): Promise<{ entriesIv: Uint8Array; entriesCiphertext: Uint8Array }> {
+	const encrypted = await sendToOffscreen({
+		type: "CRYPTO_ENCRYPT_OUTER",
+		vaultId,
+		payload: { plaintext: encodeEntriesPayload(payload) },
+	});
+	if (!encrypted.ok || !encrypted.data || typeof encrypted.data !== "object") {
+		throw new Error(`outer encrypt failed: ${encrypted.error ?? "no data"}`);
+	}
+	const decryptWithVek = async (iv: string, ciphertext: string) => {
+		const res = await sendToOffscreen({
+			type: "CRYPTO_DECRYPT_OUTER",
+			vaultId,
+			payload: { iv, ciphertext },
+		});
+		if (!res.ok) throw new Error(res.error);
+		return res.data as string;
+	};
+	if (!(await loadedKeyFits({ decryptWithVek }, current))) {
+		throw new Error("Refusing to write: another key was loaded for this vault meanwhile.");
+	}
+	const { iv, ciphertext } = encrypted.data as { iv: string; ciphertext: string };
+	return { entriesIv: base64ToBytes(iv), entriesCiphertext: base64ToBytes(ciphertext) };
+}
+
 /** Decrypt, mutate, re-encrypt the outer entry list via offscreen so plaintext never leaves it.
  * `vaultId` tags the outer crypto ops so they use that vault's VEK (matching the blob read/write);
  * omitted resolves to the active vault. */
@@ -100,21 +135,8 @@ export async function reencryptOuterWithEntryChange(
 	// replace entries, so everything else has to survive verbatim. Naming them dropped
 	// `settings` on every background write, so a corner-prompt save or a passkey create erased
 	// the vault's synced settings, and the next field added here would have gone the same way.
-	const json = encodeEntriesPayload({ ...payload, entries: mutated });
-	const encrypted = await sendToOffscreen({
-		type: "CRYPTO_ENCRYPT_OUTER",
-		vaultId,
-		payload: { plaintext: json },
-	});
-	if (!encrypted.ok || !encrypted.data || typeof encrypted.data !== "object") {
-		throw new Error(`outer encrypt failed: ${encrypted.error ?? "no data"}`);
-	}
-	const { iv, ciphertext } = encrypted.data as { iv: string; ciphertext: string };
-	return {
-		entriesIv: base64ToBytes(iv),
-		entriesCiphertext: base64ToBytes(ciphertext),
-		entryCount: mutated.length,
-	};
+	const sealed = await sealOver(currentBlob, { ...payload, entries: mutated }, vaultId);
+	return { ...sealed, entryCount: mutated.length };
 }
 
 /** Tell the open windows on this vault that it changed, so they re-decrypt. */

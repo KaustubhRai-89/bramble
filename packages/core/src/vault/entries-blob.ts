@@ -69,12 +69,13 @@ export function createEntriesBlobStore({
 			);
 			return decodeEntriesPayload(json);
 		},
-		// Order is load-bearing: read, then verify, then seal, then write. Sealing first (as this
-		// did) meant the ciphertext was produced under whatever key was loaded at that moment, then
-		// married to a slot list read afterwards — two independent snapshots, and nothing checked
-		// they belonged together.
+		// Order is load-bearing: read, then seal, then verify, then write. The slot list and the key
+		// that seals are two snapshots, and a key change whose window closed can load its key between
+		// them (docs/vault-key-rotation.md). The key only changes that way during a save, so one that
+		// still opens the old entries once the new ones are sealed is the one that sealed them.
 		async writeEntriesBlob(payload, onWritten) {
 			const { blob } = await readDecodedBlob();
+			const { iv, ciphertext } = await crypto.encryptWithVek(encodeEntriesPayload(payload));
 			if (!(await loadedKeyFits(crypto, blob))) {
 				// The loaded key can't open what's already there, so it isn't this vault's key.
 				// Abort before writing: a bad write here is unrecoverable, and refusing costs one
@@ -83,7 +84,6 @@ export function createEntriesBlobStore({
 					"Refusing to write: the loaded key doesn't match this vault's existing entries.",
 				);
 			}
-			const { iv, ciphertext } = await crypto.encryptWithVek(encodeEntriesPayload(payload));
 			const entriesCiphertext = base64ToBytes(ciphertext);
 			await storage.writeVaultBlob(
 				encodeVaultBlob({
