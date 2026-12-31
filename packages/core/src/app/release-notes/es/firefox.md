@@ -35,6 +35,8 @@ version: 1.50.0
 - En un Mac, añadir una llave de seguridad ya no se detiene tras el primer toque, y desbloquear con ella ya no la pide dos veces.
 - Las llaves que desbloquean Bramble (Touch ID, Windows Hello o una llave de seguridad) están mejor protegidas. Las anteriores siguen funcionando. Para sustituir una, elija Añadir de nuevo en Configuración → Seguridad.
 - El icono de Bramble en un campo ahora abre la lista de inicios de sesión en los cuadros emergentes de inicio de sesión que antes bloqueaban el clic.
+- Añadir un dispositivo es más sencillo: elija Teléfono u Ordenador y siga tres pasos.
+- Añadir una caja fuerte ahora pregunta primero si desea crear una caja fuerte, unirse a un dispositivo o restaurar o importar.
 - Cambiar la clave de una caja fuerte con «Rotar secreto» o «Volver a emparejar» mientras Bramble está guardando o sincronizando ya no oculta elementos ni daña los archivos adjuntos.
 - Ahora, un PDF dañado que adjunte se conserva tal cual. Antes, limpiar sus metadatos podía dejar en blanco una página o una imagen.
 - Se corrigió un caso en el que, al eliminar un dispositivo, el cambio no llegaba a sus otros dispositivos.
@@ -46,4 +48,9 @@ version: 1.50.0
 - Al eliminar un dispositivo, también puede dejar de usar un servidor de buzón o de alias de correo electrónico que gestione su dueño.
 - Cuando elimine un dispositivo que haya usado otra persona, Bramble ahora le ayuda a cambiar la llave de la caja fuerte y la contraseña maestra.
 - Las copias de seguridad ya no se detienen después de cambiar la llave de una caja fuerte con «Rotar secreto» o «Volver a emparejar». Si la suya sí se detuvo, «Configuración» → «Copias de seguridad» ahora vuelve a pedir las credenciales de la copia de seguridad.
+- Asigne a un elemento un icono que otro elemento de su caja fuerte ya tiene.
+- Las nuevas copias de seguridad de Fastmail ya no fallan con un error 409. Si la suya sí falla, cambie su URL del servidor a https://myfiles.fastmail.com.
+- Pulse Ctrl+S (Cmd+S en un Mac) para guardar un elemento y Ctrl+L (Cmd+L en un Mac) para bloquear la caja fuerte.
+- Cambiar el ancho de la ventana mientras edita un elemento ya no hace perder lo que ha escrito.
+- Bramble ahora ofrece el código 2FA cuando inicia sesión en una consola UniFi.
 - Varias correcciones y mejoras de la interfaz.

@@ -33,6 +33,8 @@ Le déplacement des entrées entre les coffres-forts est plus fiable.
 - Une clé de sécurité que vous ajoutez sur un appareil déverrouille désormais votre coffre-fort sur tous vos appareils synchronisés. Pour les clés que vous avez ajoutées auparavant, choisissez « Ajouter à nouveau » dans Paramètres → Sécurité.
 - Les clés qui déverrouillent Bramble (Touch ID, Windows Hello ou une clé de sécurité) sont mieux protégées. Les plus anciennes fonctionnent toujours. Pour en remplacer une, choisissez « Ajouter à nouveau » dans Paramètres → Sécurité.
 - L'icône Bramble dans un champ ouvre désormais la liste des identifiants dans les fenêtres contextuelles de connexion qui bloquaient le clic.
+- Ajouter un appareil est plus simple : choisissez Téléphone ou Ordinateur, puis suivez trois étapes.
+- « Ajouter un coffre » demande désormais d'abord s'il faut créer un coffre, rejoindre un appareil, ou restaurer ou importer.
 - Le changement de la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau » pendant que Bramble enregistre ou synchronise ne masque plus d'éléments et n'endommage plus de pièces jointes.
 - Un PDF endommagé que vous joignez est désormais conservé tel quel. Auparavant, le nettoyage de ses métadonnées pouvait laisser une page ou une image vide.
 - Correction d'un cas où la suppression d'un appareil n'était pas transmise à vos autres appareils.
@@ -44,4 +46,9 @@ Le déplacement des entrées entre les coffres-forts est plus fiable.
 - Lorsque vous supprimez un appareil, vous pouvez aussi arrêter d'utiliser un serveur de boîte aux lettres ou d'alias e-mail géré par son propriétaire.
 - Quand vous retirez l'appareil d'une autre personne, Bramble aide désormais à changer la clé du coffre-fort et le mot de passe principal.
 - Les sauvegardes ne s'interrompent plus quand vous changez la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau ». Si les vôtres se sont interrompues, « Paramètres » → « Sauvegardes » redemande désormais les identifiants de la sauvegarde.
+- Donner à un élément l'icône qu'un autre élément de votre coffre-fort utilise déjà.
+- Les nouvelles sauvegardes Fastmail n'échouent plus avec une erreur 409. Si c'est le cas pour la vôtre, modifiez son URL du serveur en https://myfiles.fastmail.com.
+- Appuyez sur Ctrl+S (Cmd+S sur un Mac) pour enregistrer un élément, et sur Ctrl+L (Cmd+L sur un Mac) pour verrouiller le coffre-fort.
+- Modifier la largeur de la fenêtre pendant que vous modifiez un élément ne fait plus perdre ce que vous avez saisi.
+- Bramble propose désormais le code 2FA lorsque vous vous connectez à une console UniFi.
 - Diverses corrections et améliorations de l'interface.

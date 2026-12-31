@@ -9,3 +9,4 @@ The last sync time is right when you use the mailbox.
 - Fixed a case where removing a device didn't reach your other devices.
 - Moving your mailbox from your own server to Bramble's no longer gets stuck.
 - Fixed a case where a device waited up to an hour for changes after you moved your mailbox to another server.
+- bramble config password-echo sets what you see while you type a password, or shows nothing at all.

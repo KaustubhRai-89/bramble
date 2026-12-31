@@ -29,6 +29,8 @@ Abra una aplicación directamente desde su inicio de sesión.
 - Si guardar una nueva clave de acceso en su caja fuerte falla, Bramble ahora lo intenta de nuevo más tarde en lugar de perderla.
 - Una llave de seguridad que añada en un dispositivo ahora desbloquea su caja fuerte en todos sus dispositivos sincronizados.
 - Las llaves de seguridad que desbloquean Bramble están mejor protegidas. Las anteriores siguen funcionando. Para sustituir una, elija Añadir de nuevo en Configuración → Seguridad.
+- Añadir un dispositivo es más sencillo: elija Teléfono u Ordenador y siga tres pasos.
+- Añadir una caja fuerte ahora pregunta primero si desea crear una caja fuerte, unirse a un dispositivo o restaurar o importar.
 - Cambiar la clave de una caja fuerte con «Rotar secreto» o «Volver a emparejar» mientras Bramble está guardando o sincronizando ya no oculta elementos ni daña los archivos adjuntos.
 - Ahora, un PDF dañado que adjunte se conserva tal cual. Antes, limpiar sus metadatos podía dejar en blanco una página o una imagen.
 - Se corrigió un caso en el que, al eliminar un dispositivo, el cambio no llegaba a sus otros dispositivos.
@@ -39,4 +41,5 @@ Abra una aplicación directamente desde su inicio de sesión.
 - Al eliminar un dispositivo, también puede dejar de usar un servidor de buzón o de alias de correo electrónico que gestione su dueño.
 - Cuando elimine un dispositivo que haya usado otra persona, Bramble ahora le ayuda a cambiar la llave de la caja fuerte y la contraseña maestra.
 - Las copias de seguridad ya no se detienen después de cambiar la llave de una caja fuerte con «Rotar secreto» o «Volver a emparejar». Si la suya sí se detuvo, «Configuración» → «Copias de seguridad» ahora vuelve a pedir las credenciales de la copia de seguridad.
+- Cuando un sitio web tiene un cuadro separado para cada dígito de un código 2FA, el autorrelleno ahora coloca un dígito en cada cuadro.
 - Varias correcciones y mejoras de la interfaz.

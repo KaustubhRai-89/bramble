@@ -25,6 +25,8 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Se il salvataggio di una nuova chiave di accesso nella cassaforte non riesce, ora Bramble riprova più tardi invece di perderla.
 - Una chiave di sicurezza che aggiunge su un dispositivo ora sblocca la sua cassaforte su tutti i dispositivi sincronizzati.
 - Le chiavi di sicurezza che sbloccano Bramble sono più protette. Quelle più vecchie funzionano ancora. Per sostituirne una, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
+- Aggiungere un dispositivo è più semplice: scelga Telefono o Computer, quindi segua tre passaggi.
+- «Aggiungi una cassaforte» ora chiede prima se creare una cassaforte, unirsi a un dispositivo o ripristinare o importare.
 - Un backup pianificato che non è stato possibile inviare non viene più mostrato come eseguito. Bramble ora indica il motivo e riprova.
 - La modifica della chiave di una cassaforte con “Ruotare segreto” o “Abbinare di nuovo” mentre Bramble sta salvando o sincronizzando non nasconde più gli elementi né danneggia gli allegati.
 - Ora un PDF danneggiato che allega viene conservato così com'è. In precedenza, la rimozione dei suoi metadati poteva lasciare una pagina o un'immagine vuota.
@@ -38,4 +40,13 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Quando rimuove un dispositivo, può anche smettere di usare un server della casella o degli alias email gestito dal suo proprietario.
 - Quando rimuove un dispositivo usato da un'altra persona, Bramble ora la aiuta a cambiare la chiave della cassaforte e la password principale.
 - I backup non si interrompono più dopo aver cambiato la chiave di una cassaforte con «Ruotare segreto» o «Abbinare di nuovo». Se il suo si è interrotto, Impostazioni → Backup ora chiede di nuovo le credenziali del backup.
+- Assegni a un elemento un'icona che un altro elemento della sua cassaforte ha già.
+- I nuovi backup di Fastmail non falliscono più con un errore 409. Se il suo fallisce, cambi l'URL del server in https://myfiles.fastmail.com.
+- Premere Ctrl+S (Cmd+S su un Mac) per salvare un elemento e Ctrl+L (Cmd+L su un Mac) per bloccare la cassaforte.
+- Cambiare la larghezza della finestra mentre si modifica un elemento non fa più perdere il testo digitato.
+- Bramble impegna meno il processore del computer in background mentre un browser è collegato.
+- Su Mac e Linux è possibile lasciare vuoto il PIN per una chiave di sicurezza con un lettore di impronte digitali.
+- Su Ubuntu, ciò che si copia in Bramble ora viene di nuovo incollato in Chrome e Brave.
+- Su Windows, Brave ora si collega all'app desktop di Bramble anche se Chrome non è installato.
+- Brave Origin ora si collega all'app desktop di Bramble su Linux e Windows.
 - Diverse correzioni e miglioramenti dell'interfaccia.

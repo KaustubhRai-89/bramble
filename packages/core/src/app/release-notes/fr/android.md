@@ -29,6 +29,8 @@ Ouvrir une application directement depuis sa connexion.
 - Si l'enregistrement d'une nouvelle clé de passe dans votre coffre-fort échoue, Bramble réessaie plus tard au lieu de la perdre.
 - Une clé de sécurité que vous ajoutez sur un appareil déverrouille désormais votre coffre-fort sur tous vos appareils synchronisés.
 - Les clés de sécurité qui déverrouillent Bramble sont mieux protégées. Les plus anciennes fonctionnent toujours. Pour en remplacer une, choisissez « Ajouter à nouveau » dans Paramètres → Sécurité.
+- Ajouter un appareil est plus simple : choisissez Téléphone ou Ordinateur, puis suivez trois étapes.
+- « Ajouter un coffre » demande désormais d'abord s'il faut créer un coffre, rejoindre un appareil, ou restaurer ou importer.
 - Le changement de la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau » pendant que Bramble enregistre ou synchronise ne masque plus d'éléments et n'endommage plus de pièces jointes.
 - Un PDF endommagé que vous joignez est désormais conservé tel quel. Auparavant, le nettoyage de ses métadonnées pouvait laisser une page ou une image vide.
 - Correction d'un cas où la suppression d'un appareil n'était pas transmise à vos autres appareils.
@@ -39,4 +41,5 @@ Ouvrir une application directement depuis sa connexion.
 - Lorsque vous supprimez un appareil, vous pouvez aussi arrêter d'utiliser un serveur de boîte aux lettres ou d'alias e-mail géré par son propriétaire.
 - Quand vous retirez l'appareil d'une autre personne, Bramble aide désormais à changer la clé du coffre-fort et le mot de passe principal.
 - Les sauvegardes ne s'interrompent plus quand vous changez la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau ». Si les vôtres se sont interrompues, « Paramètres » → « Sauvegardes » redemande désormais les identifiants de la sauvegarde.
+- Lorsqu'un site web comporte une case distincte pour chaque chiffre d'un code 2FA, le remplissage automatique place désormais un chiffre dans chaque case.
 - Diverses corrections et améliorations de l'interface.

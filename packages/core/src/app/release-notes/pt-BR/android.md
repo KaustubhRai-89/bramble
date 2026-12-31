@@ -29,6 +29,8 @@ Abra um app direto do seu login.
 - Se o salvamento de uma nova chave de acesso no seu cofre falhar, o Bramble agora tentará novamente mais tarde em vez de perdê-la.
 - Uma chave de segurança que você adicionar em um dispositivo agora desbloqueia seu cofre em todos os seus dispositivos sincronizados.
 - As chaves de segurança que desbloqueiam o Bramble estão mais protegidas. As mais antigas continuam funcionando. Para substituir uma, escolha “Adicionar novamente” em Configurações → Segurança.
+- Adicionar um dispositivo é mais simples: escolha Telefone ou Computador e siga três etapas.
+- Adicionar um cofre agora pergunta primeiro se você quer criar um cofre, vincular um dispositivo ou restaurar ou importar.
 - Alterar a chave de um cofre com “Rotacionar segredo” ou “Parear novamente” enquanto o Bramble está salvando ou sincronizando não oculta mais itens nem danifica anexos.
 - Agora, um PDF danificado que você anexa é mantido como está. Antes, remover seus metadados podia deixar uma página ou uma imagem em branco.
 - Corrigimos um caso em que a remoção de um dispositivo não chegava aos seus outros dispositivos.
@@ -39,4 +41,5 @@ Abra um app direto do seu login.
 - Ao remover um dispositivo, você também pode parar de usar um servidor de caixa de correio ou de alias de e-mail mantido pelo dono dele.
 - Quando você remover um dispositivo que outra pessoa usou, o Bramble agora ajuda você a alterar a chave do cofre e a senha mestra.
 - Os backups não param mais depois que você altera a chave de um cofre com Rotacionar segredo ou Parear novamente. Se os seus pararam, Configurações → Backups agora solicita novamente as credenciais do backup.
+- Quando um site tem uma caixa separada para cada dígito de um código 2FA, o preenchimento automático agora coloca um dígito em cada caixa.
 - Várias correções e melhorias na interface.

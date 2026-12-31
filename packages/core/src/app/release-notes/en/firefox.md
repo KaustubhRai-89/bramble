@@ -48,4 +48,9 @@ Tap to unlock works on the first click.
 - When you remove a device, you can also stop using a mailbox or email alias server its owner runs.
 - When you remove a device someone else used, Bramble now helps you change the vault's key and master password.
 - Backups no longer stop after you change a vault's key with Rotate secret or Pair again. If yours did, Settings → Backups now asks for the backup's credentials again.
+- Give an item an icon that another item in your vault already has.
+- New Fastmail backups no longer fail with a 409 error. If yours does, change its Server URL to https://myfiles.fastmail.com.
+- Press Ctrl+S (Cmd+S on a Mac) to save an item, and Ctrl+L (Cmd+L on a Mac) to lock the vault.
+- Changing the window's width while you edit an item no longer loses what you typed.
+- Bramble now offers the 2FA code when you sign in to a UniFi console.
 - Various fixes and UI improvements.

@@ -25,6 +25,8 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Si l'enregistrement d'une nouvelle clé de passe dans votre coffre-fort échoue, Bramble réessaie plus tard au lieu de la perdre.
 - Une clé de sécurité que vous ajoutez sur un appareil déverrouille désormais votre coffre-fort sur tous vos appareils synchronisés.
 - Les clés de sécurité qui déverrouillent Bramble sont mieux protégées. Les plus anciennes fonctionnent toujours. Pour en remplacer une, choisissez « Ajouter à nouveau » dans Paramètres → Sécurité.
+- Ajouter un appareil est plus simple : choisissez Téléphone ou Ordinateur, puis suivez trois étapes.
+- « Ajouter un coffre » demande désormais d'abord s'il faut créer un coffre, rejoindre un appareil, ou restaurer ou importer.
 - Une sauvegarde planifiée qui n'a pas pu être envoyée n'est plus marquée comme effectuée. Bramble indique maintenant pourquoi et réessaie.
 - Le changement de la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau » pendant que Bramble enregistre ou synchronise ne masque plus d'éléments et n'endommage plus de pièces jointes.
 - Un PDF endommagé que vous joignez est désormais conservé tel quel. Auparavant, le nettoyage de ses métadonnées pouvait laisser une page ou une image vide.
@@ -38,4 +40,13 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Lorsque vous supprimez un appareil, vous pouvez aussi arrêter d'utiliser un serveur de boîte aux lettres ou d'alias e-mail géré par son propriétaire.
 - Quand vous retirez l'appareil d'une autre personne, Bramble aide désormais à changer la clé du coffre-fort et le mot de passe principal.
 - Les sauvegardes ne s'interrompent plus quand vous changez la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau ». Si les vôtres se sont interrompues, « Paramètres » → « Sauvegardes » redemande désormais les identifiants de la sauvegarde.
+- Donner à un élément l'icône qu'un autre élément de votre coffre-fort utilise déjà.
+- Les nouvelles sauvegardes Fastmail n'échouent plus avec une erreur 409. Si c'est le cas pour la vôtre, modifiez son URL du serveur en https://myfiles.fastmail.com.
+- Appuyez sur Ctrl+S (Cmd+S sur un Mac) pour enregistrer un élément, et sur Ctrl+L (Cmd+L sur un Mac) pour verrouiller le coffre-fort.
+- Modifier la largeur de la fenêtre pendant que vous modifiez un élément ne fait plus perdre ce que vous avez saisi.
+- Bramble utilise moins votre processeur en arrière-plan lorsqu'un navigateur est lié.
+- Sur Mac et Linux, vous pouvez laisser le PIN vide pour une clé de sécurité avec un lecteur d'empreintes.
+- Sur Ubuntu, ce que vous copiez dans Bramble se colle à nouveau dans Chrome et Brave.
+- Sur Windows, Brave se lie désormais à l'application de bureau Bramble même si Chrome n'est pas installé.
+- Brave Origin se lie désormais à l'application de bureau Bramble sur Linux et Windows.
 - Diverses corrections et améliorations de l'interface.

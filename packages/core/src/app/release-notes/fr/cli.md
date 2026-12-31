@@ -9,3 +9,4 @@ L'heure de la dernière synchronisation est exacte lorsque vous utilisez la boî
 - Correction d'un cas où la suppression d'un appareil n'était pas transmise à vos autres appareils.
 - Le transfert de votre boîte aux lettres depuis votre propre serveur vers Bramble ne se bloque plus.
 - Correction d'un cas où un appareil attendait jusqu'à une heure les modifications après le déplacement de votre boîte aux lettres vers un autre serveur.
+- bramble config password-echo définit ce qui s'affiche pendant la saisie d'un mot de passe, ou n'affiche rien du tout.

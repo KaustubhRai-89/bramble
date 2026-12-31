@@ -25,6 +25,8 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Wenn das Speichern eines neuen Passkeys in Ihrem Tresor fehlschlägt, versucht Bramble es jetzt später erneut, statt ihn zu verlieren.
 - Ein Sicherheitsschlüssel, den Sie auf einem Gerät hinzufügen, entsperrt jetzt Ihren Tresor auf allen Ihren synchronisierten Geräten.
 - Sicherheitsschlüssel, die Bramble entsperren, sind besser geschützt. Ältere funktionieren weiterhin. Um einen zu ersetzen, wählen Sie „Erneut hinzufügen“ in Einstellungen → Sicherheit.
+- Das Hinzufügen eines Geräts ist einfacher: Wählen Sie Telefon oder Computer und folgen Sie dann drei Schritten.
+- „Tresor hinzufügen“ fragt jetzt zuerst ab, ob Sie einen Tresor erstellen, einem Gerät beitreten oder etwas wiederherstellen oder importieren möchten.
 - Ein geplantes Backup, das nicht gesendet werden konnte, wird nicht mehr als erstellt angezeigt. Bramble nennt nun den Grund und versucht es erneut.
 - Das Ändern des Schlüssels eines Tresors mit „Geheimnis rotieren“ oder „Erneut koppeln“, während Bramble speichert oder synchronisiert, blendet keine Elemente mehr aus und beschädigt keine Anhänge mehr.
 - Ein beschädigtes PDF, das Sie anhängen, wird jetzt unverändert beibehalten. Zuvor konnte das Bereinigen seiner Metadaten dazu führen, dass eine Seite oder ein Bild leer bleibt.
@@ -38,4 +40,13 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Wenn Sie ein Gerät entfernen, können Sie auch aufhören, einen Postfach- oder E-Mail-Alias-Server zu verwenden, den dessen Besitzer betreibt.
 - Wenn Sie ein Gerät entfernen, das eine andere Person verwendet hat, hilft Bramble Ihnen jetzt dabei, den Schlüssel des Tresors und das Master-Passwort zu ändern.
 - Sicherungskopien stoppen nicht mehr, nachdem Sie den Schlüssel eines Tresors mit „Geheimnis rotieren“ oder „Erneut koppeln“ geändert haben. Falls Ihre gestoppt wurden, fragt „Einstellungen“ → „Sicherungskopien“ nun erneut nach den Zugangsdaten der Sicherungskopie.
+- Weisen Sie einem Element ein Symbol zu, das ein anderes Element in Ihrem Tresor bereits hat.
+- Neue Fastmail-Backups schlagen nicht mehr mit einem 409-Fehler fehl. Tritt bei Ihrem dieser Fehler auf, ändern Sie die Server-URL auf https://myfiles.fastmail.com.
+- Drücken Sie Ctrl+S (Cmd+S auf einem Mac), um ein Element zu speichern, und Ctrl+L (Cmd+L auf einem Mac), um den Tresor zu sperren.
+- Wenn Sie die Fensterbreite ändern, während Sie ein Element bearbeiten, gehen Ihre Eingaben nicht mehr verloren.
+- Bramble verbraucht im Hintergrund weniger Prozessorleistung Ihres Computers, während ein Browser verknüpft ist.
+- Auf Mac und Linux können Sie die PIN bei einem Sicherheitsschlüssel mit Fingerabdruckleser leer lassen.
+- Unter Ubuntu wird das, was Sie in Bramble kopieren, wieder in Chrome und Brave eingefügt.
+- Unter Windows wird Brave jetzt mit der Bramble-Desktop-App verknüpft, auch wenn Chrome nicht installiert ist.
+- Brave Origin wird unter Linux und Windows jetzt mit der Bramble-Desktop-App verknüpft.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

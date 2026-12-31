@@ -25,6 +25,8 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - Si guardar una nueva clave de acceso en su caja fuerte falla, Bramble ahora lo intenta de nuevo más tarde en lugar de perderla.
 - Una llave de seguridad que añada en un dispositivo ahora desbloquea su caja fuerte en todos sus dispositivos sincronizados.
 - Las llaves de seguridad que desbloquean Bramble están mejor protegidas. Las anteriores siguen funcionando. Para sustituir una, elija Añadir de nuevo en Configuración → Seguridad.
+- Añadir un dispositivo es más sencillo: elija Teléfono u Ordenador y siga tres pasos.
+- Añadir una caja fuerte ahora pregunta primero si desea crear una caja fuerte, unirse a un dispositivo o restaurar o importar.
 - Una copia de seguridad programada que no se pudo enviar ya no se muestra como realizada. Bramble ahora indica el motivo y lo vuelve a intentar.
 - Cambiar la clave de una caja fuerte con «Rotar secreto» o «Volver a emparejar» mientras Bramble está guardando o sincronizando ya no oculta elementos ni daña los archivos adjuntos.
 - Ahora, un PDF dañado que adjunte se conserva tal cual. Antes, limpiar sus metadatos podía dejar en blanco una página o una imagen.
@@ -38,4 +40,13 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - Al eliminar un dispositivo, también puede dejar de usar un servidor de buzón o de alias de correo electrónico que gestione su dueño.
 - Cuando elimine un dispositivo que haya usado otra persona, Bramble ahora le ayuda a cambiar la llave de la caja fuerte y la contraseña maestra.
 - Las copias de seguridad ya no se detienen después de cambiar la llave de una caja fuerte con «Rotar secreto» o «Volver a emparejar». Si la suya sí se detuvo, «Configuración» → «Copias de seguridad» ahora vuelve a pedir las credenciales de la copia de seguridad.
+- Asigne a un elemento un icono que otro elemento de su caja fuerte ya tiene.
+- Las nuevas copias de seguridad de Fastmail ya no fallan con un error 409. Si la suya sí falla, cambie su URL del servidor a https://myfiles.fastmail.com.
+- Pulse Ctrl+S (Cmd+S en un Mac) para guardar un elemento y Ctrl+L (Cmd+L en un Mac) para bloquear la caja fuerte.
+- Cambiar el ancho de la ventana mientras edita un elemento ya no hace perder lo que ha escrito.
+- Bramble usa menos procesador de su ordenador en segundo plano mientras un navegador está vinculado.
+- En Mac y Linux, puede dejar el PIN vacío para una clave de seguridad con lector de huellas.
+- En Ubuntu, lo que copie en Bramble vuelve a pegarse en Chrome y Brave.
+- En Windows, Brave ahora se vincula a la aplicación de escritorio de Bramble incluso si Chrome no está instalado.
+- Brave Origin ahora se vincula a la aplicación de escritorio de Bramble en Linux y Windows.
 - Varias correcciones y mejoras de la interfaz.

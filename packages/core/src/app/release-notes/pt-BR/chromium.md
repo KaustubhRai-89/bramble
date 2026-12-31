@@ -33,6 +33,8 @@ Mover entradas entre cofres é mais confiável.
 - Uma chave de segurança que você adicionar em um dispositivo agora desbloqueia seu cofre em todos os seus dispositivos sincronizados. Para chaves que você adicionou antes, escolha Adicionar novamente em Configurações → Segurança.
 - As chaves que desbloqueiam o Bramble (Touch ID, Windows Hello ou uma chave de segurança) têm melhor proteção. As mais antigas continuam funcionando. Para substituir uma, escolha Adicionar novamente em Configurações → Segurança.
 - O ícone do Bramble em um campo agora abre a lista de logins em caixas pop-up de login que antes bloqueavam o clique.
+- Adicionar um dispositivo é mais simples: escolha Telefone ou Computador e siga três etapas.
+- Adicionar um cofre agora pergunta primeiro se você quer criar um cofre, vincular um dispositivo ou restaurar ou importar.
 - Alterar a chave de um cofre com “Rotacionar segredo” ou “Parear novamente” enquanto o Bramble está salvando ou sincronizando não oculta mais itens nem danifica anexos.
 - Agora, um PDF danificado que você anexa é mantido como está. Antes, remover seus metadados podia deixar uma página ou uma imagem em branco.
 - Corrigimos um caso em que a remoção de um dispositivo não chegava aos seus outros dispositivos.
@@ -44,4 +46,9 @@ Mover entradas entre cofres é mais confiável.
 - Ao remover um dispositivo, você também pode parar de usar um servidor de caixa de correio ou de alias de e-mail mantido pelo dono dele.
 - Quando você remover um dispositivo que outra pessoa usou, o Bramble agora ajuda você a alterar a chave do cofre e a senha mestra.
 - Os backups não param mais depois que você altera a chave de um cofre com Rotacionar segredo ou Parear novamente. Se os seus pararam, Configurações → Backups agora solicita novamente as credenciais do backup.
+- Dê a um item um ícone que outro item do seu cofre já tem.
+- Os novos backups do Fastmail não falham mais com um erro 409. Se o seu falhar, altere a URL do servidor para https://myfiles.fastmail.com.
+- Pressione Ctrl+S (Cmd+S no Mac) para salvar um item e Ctrl+L (Cmd+L no Mac) para bloquear o cofre.
+- Mudar a largura da janela enquanto você edita um item não perde mais o que você digitou.
+- Agora o Bramble oferece o Código 2FA quando você entra em um console UniFi.
 - Várias correções e melhorias na interface.

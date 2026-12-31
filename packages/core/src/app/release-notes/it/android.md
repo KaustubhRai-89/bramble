@@ -29,6 +29,8 @@ Apra un'app direttamente dal suo accesso.
 - Se il salvataggio di una nuova chiave di accesso nella cassaforte non riesce, ora Bramble riprova più tardi invece di perderla.
 - Una chiave di sicurezza che aggiunge su un dispositivo ora sblocca la sua cassaforte su tutti i dispositivi sincronizzati.
 - Le chiavi di sicurezza che sbloccano Bramble sono più protette. Quelle più vecchie funzionano ancora. Per sostituirne una, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
+- Aggiungere un dispositivo è più semplice: scelga Telefono o Computer, quindi segua tre passaggi.
+- «Aggiungi una cassaforte» ora chiede prima se creare una cassaforte, unirsi a un dispositivo o ripristinare o importare.
 - La modifica della chiave di una cassaforte con “Ruotare segreto” o “Abbinare di nuovo” mentre Bramble sta salvando o sincronizzando non nasconde più gli elementi né danneggia gli allegati.
 - Ora un PDF danneggiato che allega viene conservato così com'è. In precedenza, la rimozione dei suoi metadati poteva lasciare una pagina o un'immagine vuota.
 - Risolto un caso in cui la rimozione di un dispositivo non raggiungeva gli altri dispositivi.
@@ -39,4 +41,5 @@ Apra un'app direttamente dal suo accesso.
 - Quando rimuove un dispositivo, può anche smettere di usare un server della casella o degli alias email gestito dal suo proprietario.
 - Quando rimuove un dispositivo usato da un'altra persona, Bramble ora la aiuta a cambiare la chiave della cassaforte e la password principale.
 - I backup non si interrompono più dopo aver cambiato la chiave di una cassaforte con «Ruotare segreto» o «Abbinare di nuovo». Se il suo si è interrotto, Impostazioni → Backup ora chiede di nuovo le credenziali del backup.
+- Quando un sito web ha un campo separato per ogni cifra di un codice 2FA, il riempimento automatico inserisce ora una cifra in ogni campo.
 - Diverse correzioni e miglioramenti dell'interfaccia.

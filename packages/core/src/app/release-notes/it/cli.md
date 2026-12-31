@@ -9,3 +9,4 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Risolto un caso in cui la rimozione di un dispositivo non raggiungeva gli altri dispositivi.
 - Il trasferimento della casella dal suo server a quello di Bramble non si blocca più.
 - Risolto un caso in cui un dispositivo attendeva fino a un'ora le modifiche dopo lo spostamento della sua casella su un altro server.
+- bramble config password-echo stabilisce ciò che vede mentre digita una password, oppure non mostra nulla.
