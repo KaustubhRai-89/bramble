@@ -76,8 +76,5 @@ env:
     timeout: 10000
 - assertVisible: "•{20}"
 
-- launchApp
-- tapOn: "Master password"
-- inputText: ${PASSWORD}
-- pressKey: Enter
+- runFlow: common/unlock-app.yaml
 - runFlow: common/delete-vault.yaml

@@ -503,8 +503,9 @@ rules, and checks both logins were saved, in the generator's style and to the si
 password** and checks the login has the new one. `autofill-insert.yaml` puts a login's password and
 a card's number into a plain text field from the field's AutoFill menu.
 `autofill-keep-unlocked.yaml` sets **Auto-lock timeout** to **Until app closes**, unlocks Bramble's
-sheet on one site's sign-in, then fills another site's without asking again. Saving and generating
-need iOS 26.2 or later, inserting iOS 18.
+sheet on one site's sign-in, then fills another site's without asking again. `autofill-locked.yaml`
+checks the opposite: the sheet asks on every fill at **Immediate**, and after **Lock vault** whatever
+the timeout. Saving and generating need iOS 26.2 or later, inserting iOS 18.
 
 ```sh
 brew tap mobile-dev-inc/tap
