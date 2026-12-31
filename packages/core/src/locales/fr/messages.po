@@ -7596,6 +7596,14 @@ msgstr "La boîte aux lettres conserve les modifications pour les appareils hors
 msgid "The mailbox only delivers right now"
 msgstr "La boîte aux lettres ne fait que distribuer pour le moment"
 
+#: packages/core/src/hooks/useVault.tsx
+msgid "The new key may already be in place. Unlock with your new master password, or the old one, then make a new emergency code."
+msgstr "La nouvelle clé est peut-être déjà en place. Déverrouillez avec votre nouveau mot de passe maître, ou l’ancien, puis créez un nouveau code d’urgence."
+
+#: packages/core/src/hooks/useVault.tsx
+msgid "The new key may already be in place. Unlock, then make a new emergency code."
+msgstr "La nouvelle clé est peut-être déjà en place. Déverrouillez, puis créez un nouveau code d’urgence."
+
 #: packages/core/src/app/screens/Settings/components/HiddenVaultRow.tsx
 #~ msgid "The old vault"
 #~ msgstr "L'ancien coffre-fort"

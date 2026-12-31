@@ -6221,6 +6221,14 @@ msgstr "Почтовый ящик хранит изменения для уст�
 msgid "The mailbox only delivers right now"
 msgstr "Почтовый ящик передаёт только то, что происходит прямо сейчас"
 
+#: packages/core/src/hooks/useVault.tsx
+msgid "The new key may already be in place. Unlock with your new master password, or the old one, then make a new emergency code."
+msgstr "Возможно, новый ключ уже действует. Разблокируйте новым мастер-паролем или прежним, затем создайте новый аварийный код."
+
+#: packages/core/src/hooks/useVault.tsx
+msgid "The new key may already be in place. Unlock, then make a new emergency code."
+msgstr "Возможно, новый ключ уже действует. Разблокируйте, затем создайте новый аварийный код."
+
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 msgid "The old vault stays"
 msgstr "Старое хранилище остаётся"

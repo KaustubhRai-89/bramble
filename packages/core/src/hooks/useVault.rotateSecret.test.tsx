@@ -443,7 +443,7 @@ describe("rotateSecret", () => {
 		const h = makePlatform({ group: "Z3JvdXAtYQ==", failVerify: true, restoreFails: true });
 		const get = await actions(h);
 		await act(async () => {
-			await expect(get().rotateSecret("hunter2")).rejects.toThrow(/nothing was changed/i);
+			await expect(get().rotateSecret("hunter2")).rejects.toThrow(/may already be in place/);
 		});
 		expect(h.steps).not.toContain("set:sync.group:v1");
 	});

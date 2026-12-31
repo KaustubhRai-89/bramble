@@ -7592,6 +7592,14 @@ msgstr "মেইলবক্স অফলাইনে থাকা ডিভা
 msgid "The mailbox only delivers right now"
 msgstr "মেইলবক্সটি এখন কেবল ডেলিভারি করছে"
 
+#: packages/core/src/hooks/useVault.tsx
+msgid "The new key may already be in place. Unlock with your new master password, or the old one, then make a new emergency code."
+msgstr "নতুন কি হয়তো ইতিমধ্যেই চালু হয়ে গেছে। আপনার নতুন বা পুরোনো মাস্টার পাসওয়ার্ড দিয়ে আনলক করুন, তারপর একটি নতুন জরুরি কোড তৈরি করুন।"
+
+#: packages/core/src/hooks/useVault.tsx
+msgid "The new key may already be in place. Unlock, then make a new emergency code."
+msgstr "নতুন কি হয়তো ইতিমধ্যেই চালু হয়ে গেছে। আনলক করুন, তারপর একটি নতুন জরুরি কোড তৈরি করুন।"
+
 #: packages/core/src/app/screens/Settings/components/HiddenVaultRow.tsx
 #~ msgid "The old vault"
 #~ msgstr "The old vault"

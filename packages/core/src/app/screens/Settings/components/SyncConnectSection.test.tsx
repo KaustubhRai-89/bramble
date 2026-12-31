@@ -14,6 +14,7 @@ import type { SyncedSettings } from "../../../../sync";
 import { encodePairingCode } from "../../../../sync/enrollment";
 import { SyncKeysLostError } from "../../../../sync/host/device-keys";
 import { ReauthFailedError, type VaultReauth } from "../../../../vault/reauth";
+import { ToastProvider } from "../../../components/ui/toast";
 import { deviceNameKey } from "../../../hooks/useDeviceNames";
 import { SyncConnectSection } from "./SyncConnectSection";
 
@@ -149,7 +150,9 @@ function mount(
 	);
 	render(
 		<I18nProvider i18n={i18n}>
-			<PlatformProvider platform={platform}>{section}</PlatformProvider>
+			<PlatformProvider platform={platform}>
+				<ToastProvider>{section}</ToastProvider>
+			</PlatformProvider>
 		</I18nProvider>,
 	);
 	const emit = (e: SyncEvent) =>

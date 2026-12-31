@@ -12,6 +12,7 @@ import { Button } from "../../../components/ui/button";
 import { PasswordField } from "../../../components/ui/password-field";
 import { PasswordStrengthMeter } from "../../../components/ui/password-strength-meter";
 import { WeakPasswordNotice } from "../../../components/ui/weak-password-notice";
+import { useErrorPastLock } from "../../../hooks/useErrorPastLock";
 import { usePasswordFloor } from "../../../hooks/usePasswordFloor";
 import { Section } from "./primitives";
 
@@ -36,6 +37,7 @@ export function RotateSecretSection() {
 	const { syncKey } = useVaultRegistry();
 	const { t } = useLingui();
 	const cryptoError = useCryptoErrorMessage();
+	const showPastLock = useErrorPastLock();
 	const [confirming, setConfirming] = useState(false);
 	const [password, setPassword] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -96,7 +98,7 @@ export function RotateSecretSection() {
 			clearPasswords();
 			setConfirming(false);
 		} catch (err) {
-			setError(cryptoError(err));
+			if (!(await showPastLock(err))) setError(cryptoError(err));
 		} finally {
 			setBusy(false);
 		}

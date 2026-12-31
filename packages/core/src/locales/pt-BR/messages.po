@@ -7596,6 +7596,14 @@ msgstr "A caixa de correio mantém as alterações para dispositivos que estão 
 msgid "The mailbox only delivers right now"
 msgstr "A caixa de correio só entrega no momento"
 
+#: packages/core/src/hooks/useVault.tsx
+msgid "The new key may already be in place. Unlock with your new master password, or the old one, then make a new emergency code."
+msgstr "A nova chave talvez já esteja em uso. Desbloqueie com sua nova senha mestra, ou com a antiga, e crie um novo código de emergência."
+
+#: packages/core/src/hooks/useVault.tsx
+msgid "The new key may already be in place. Unlock, then make a new emergency code."
+msgstr "A nova chave talvez já esteja em uso. Desbloqueie e crie um novo código de emergência."
+
 #: packages/core/src/app/screens/Settings/components/HiddenVaultRow.tsx
 #~ msgid "The old vault"
 #~ msgstr "Cofre antigo"

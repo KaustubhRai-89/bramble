@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { type Platform, PlatformProvider } from "../../../../context/PlatformContext";
 import type { RosterPayload } from "../../../../sync/roster";
+import { ToastProvider } from "../../../components/ui/toast";
 import { RotateSecretSection } from "./RotateSecretSection";
 
 // Rotation is behind a flag because the operation ends with other devices unable to read the vault
@@ -17,6 +18,7 @@ const h = vi.hoisted(() => ({
 	secondFactors: null as { keyFile: boolean; securityKey: boolean } | null,
 	rotateSecret: async (_password: string, _newPassword?: string): Promise<string> => "CODE",
 	roster: null as RosterPayload | null,
+	locked: false,
 }));
 
 vi.mock("../../../../flags", async (importOriginal) => ({
@@ -34,17 +36,17 @@ const platform = {
 	target: "desktop",
 	clipboard: { copy: async () => {} },
 	storage: { getMeta: async () => h.roster && { groupKey: "g", roster: h.roster } },
+	crypto: { isLocked: async () => h.locked },
 } as unknown as Platform;
 
-function mount() {
-	return render(
-		<I18nProvider i18n={i18n}>
-			<PlatformProvider platform={platform}>
-				<RotateSecretSection />
-			</PlatformProvider>
-		</I18nProvider>,
-	);
-}
+const app = (screen: React.ReactNode) => (
+	<I18nProvider i18n={i18n}>
+		<PlatformProvider platform={platform}>
+			<ToastProvider>{screen}</ToastProvider>
+		</PlatformProvider>
+	</I18nProvider>
+);
+const mount = () => render(app(<RotateSecretSection />));
 
 beforeAll(() => {
 	i18n.load("en", {});
@@ -54,6 +56,7 @@ beforeAll(() => {
 afterEach(() => {
 	cleanup();
 	h.flag = false;
+	h.locked = false;
 	h.hasPasswordSlot = true;
 	h.secondFactors = null;
 	h.rotateSecret = async () => "CODE";
@@ -103,6 +106,22 @@ describe("the rotate-secret section", () => {
 			),
 		).toBeTruthy();
 	});
+});
+
+it("leaves the reason on screen when a failure locks the vault and the settings go away", async () => {
+	h.flag = true;
+	const { rerender } = mount();
+	h.rotateSecret = async () => {
+		h.locked = true;
+		rerender(app(<p>Lock screen</p>));
+		throw new Error("Rotation failed.");
+	};
+	rerender(app(<RotateSecretSection />));
+	fireEvent.click(screen.getByRole("button", { name: /rotate this vault's secret/i }));
+	fireEvent.change(screen.getByLabelText(/master password/i), { target: { value: "pw" } });
+	fireEvent.click(screen.getByRole("button", { name: /^rotate secret$/i }));
+	expect(await screen.findByText("Rotation failed.")).toBeTruthy();
+	expect(screen.getByText("Lock screen")).toBeTruthy();
 });
 
 describe("a new master password in Rotate secret", () => {

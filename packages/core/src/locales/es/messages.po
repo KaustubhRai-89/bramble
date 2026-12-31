@@ -7596,6 +7596,14 @@ msgstr "El buzón conserva los cambios para los dispositivos sin conexión."
 msgid "The mailbox only delivers right now"
 msgstr "El buzón solo entrega ahora mismo"
 
+#: packages/core/src/hooks/useVault.tsx
+msgid "The new key may already be in place. Unlock with your new master password, or the old one, then make a new emergency code."
+msgstr "Es posible que la nueva clave ya esté en uso. Desbloquee con su nueva contraseña maestra, o con la anterior, y cree un nuevo código de emergencia."
+
+#: packages/core/src/hooks/useVault.tsx
+msgid "The new key may already be in place. Unlock, then make a new emergency code."
+msgstr "Es posible que la nueva clave ya esté en uso. Desbloquee y cree un nuevo código de emergencia."
+
 #: packages/core/src/app/screens/Settings/components/HiddenVaultRow.tsx
 #~ msgid "The old vault"
 #~ msgstr "La caja fuerte antigua"

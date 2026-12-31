@@ -2948,7 +2948,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	);
 
 	/** Change the master password. Requires the vault unlocked; does not rotate the VEK. */
-	const changeMasterPassword = useCallback(
+	const changeMasterPasswordNow = useCallback(
 		async (newPassword: string, currentPassword?: string) => {
 			setError(null);
 			const locked = t`Unlock the vault before changing the master password.`;
@@ -2980,6 +2980,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			return { othersOnOldPassword: change?.othersOnOldPassword ?? false };
 		},
 		[crypto, readDecodedBlob, writeMasterPassword, t, secondFactorMessage],
+	);
+	const changeMasterPassword = useCallback(
+		(newPassword: string, currentPassword?: string) =>
+			withKeyChangeLock(() => changeMasterPasswordNow(newPassword, currentPassword), saveWait),
+		[changeMasterPasswordNow, saveWait],
 	);
 
 	/** Set (or re-enable) the master password. Requires the vault unlocked, and `auth`. */
@@ -3291,6 +3296,13 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					// Locking makes the next unlock read the old key back out of the restored slots.
 					await crypto.lock().catch(() => {});
 					setIsLocked(true);
+					if (wrote && !restored) {
+						throw new Error(
+							newPassword
+								? t`The new key may already be in place. Unlock with your new master password, or the old one, then make a new emergency code.`
+								: t`The new key may already be in place. Unlock, then make a new emergency code.`,
+						);
+					}
 					throw new Error(t`Rotation failed and nothing was changed. Unlock and try again.`);
 				}
 			}, saveWait).catch(async (e) => {

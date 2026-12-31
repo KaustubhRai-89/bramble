@@ -6221,6 +6221,14 @@ msgstr "邮箱中转会为离线的设备保留更改。"
 msgid "The mailbox only delivers right now"
 msgstr "邮箱中转目前仅能投递"
 
+#: packages/core/src/hooks/useVault.tsx
+msgid "The new key may already be in place. Unlock with your new master password, or the old one, then make a new emergency code."
+msgstr "新密钥可能已经生效。请用新主密码或旧主密码解锁，然后生成新的紧急代码。"
+
+#: packages/core/src/hooks/useVault.tsx
+msgid "The new key may already be in place. Unlock, then make a new emergency code."
+msgstr "新密钥可能已经生效。请解锁，然后生成新的紧急代码。"
+
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 msgid "The old vault stays"
 msgstr "保留旧保险库"

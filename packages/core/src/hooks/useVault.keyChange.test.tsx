@@ -290,6 +290,10 @@ async function twoWindows() {
 			const slotIdB64 = bytesToBase64(slot.slotId);
 			await crypto.unwrapVekPassword({ password: PW, slotIdB64 } as UnwrapPasswordSlotInput);
 		},
+		/** The copy a failed write is undone from. */
+		loseBackup: () => {
+			saved = null;
+		},
 		/** Change the file's slots and nothing else, whatever they open. */
 		writeSlots: (change: (blob: VaultBlob) => VaultBlob) =>
 			storage.writeVaultBlob(encodeVaultBlob(change(decodeVaultBlob(file!)))),
@@ -520,10 +524,15 @@ describe.each(CHANGES)("%s in one window", (_name, changeKey, after) => {
 		expect(await v.opensWith(() => v.second.actions().unlock(after))).toEqual(["Bank", "Mail"]);
 	});
 
-	it("turns down a master password another is changing, and the one before still opens the vault", async () => {
+	it("makes a master password another is changing wait its turn, and that one opens the vault", async () => {
 		const v = await meanwhile((actions) => actions().changeMasterPassword(NEW_PW, PW));
-		await expect(v.done).rejects.toThrow(/^Not saved\./);
-		expect(await v.opensWith(() => v.second.actions().unlock(after))).toEqual(["Bank", "Mail"]);
+		await v.done;
+		await act(() => v.second.actions().lock());
+		await expect(act(() => v.second.actions().unlock(after))).rejects.toThrow(
+			"Incorrect master password",
+		);
+		expect(await v.opensWith(() => v.second.actions().unlock(NEW_PW))).toEqual(["Bank", "Mail"]);
+		expect(await v.stored()).toEqual({ versions: VERSIONS, files: ["scan.pdf"] });
 	});
 
 	it("writes nothing when an unlock elsewhere puts the key from before back in the middle", async () => {
@@ -675,6 +684,46 @@ describe("Rotate secret with a new master password", () => {
 		await opens(v, () => v.second.actions().unlockWithRecoveryCode(v.code));
 	});
 
+	it.each([
+		["the new one", ROTATED_PW, ROTATED_PW, /may already be in place.* new master password/],
+		["the current one", undefined, PW, /may already be in place\. Unlock, then/],
+	])(
+		"says so when it may be in place all the same, opening with %s",
+		async (_w, next, opening, says) => {
+			const v = await twoWindows();
+			v.first.hold.check = async () => {
+				v.loseBackup();
+				throw new Error("disk trouble");
+			};
+			await act(async () => {
+				await expect(v.first.actions().rotateSecret(PW, next)).rejects.toThrow(says);
+			});
+			await opens(v, () => v.second.actions().unlock(opening));
+		},
+	);
+
+	it("makes a password change begun meanwhile in another window wait, then go ahead", async () => {
+		const v = await twoWindows();
+		let done = false;
+		let changing: Promise<unknown> = Promise.resolve();
+		v.first.hold.stop = async () => {
+			changing = v.second
+				.actions()
+				.changeMasterPassword(NEW_PW, PW)
+				.then(() => {
+					done = true;
+				});
+			await new Promise((r) => setTimeout(r, 20));
+		};
+		v.first.hold.check = async () => expect(done).toBe(false);
+		await act(async () => {
+			await v.first.actions().rotateSecret(PW, ROTATED_PW);
+			await changing;
+		});
+		await staysShut(v, ROTATED_PW);
+		await opens(v, () => v.second.actions().unlock(NEW_PW));
+	});
+
 	it("changes nothing when the current one is wrong", async () => {
 		const v = await twoWindows();
 		const before = v.onDisk();
@@ -695,8 +744,8 @@ describe("Rotate secret with a new master password", () => {
 		const v = await twoWindows();
 		await act(() => v.second.actions().detachFile("scan"));
 		await act(async () => v.first.reload());
-		v.first.hold.stop = async () =>
-			void (await v.second.actions().changeMasterPassword(NEW_PW, PW));
+		// Written without waiting its turn, as another app on the same files may.
+		v.first.hold.stop = () => v.second.actions().setMasterPassword(NEW_PW, { password: PW });
 		await act(async () => {
 			await expect(v.first.actions().rotateSecret(PW, next)).rejects.toThrow(/^Not saved\./);
 		});
