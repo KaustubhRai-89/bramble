@@ -28,6 +28,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Before a merge only: on main it would be too late to take out, and red CI stops releases.
+      - name: No commit credits Claude
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --quiet --filter=tree:0 --unshallow origin "$BASE" "$HEAD"
+          sh scripts/no-ai-credit.sh --commits "$HEAD" --not "$BASE"
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
 
