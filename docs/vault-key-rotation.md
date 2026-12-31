@@ -157,7 +157,8 @@ Both flows run their key change and their one write under the vault write lock, 
   unlocked only after a refusal (`vek_session_changed`, `vek_persistence_failed`) with the loaded key
   still opening the file on disk; Pair again checks the same after a failed join. Otherwise they
   lock: a late install is refused, the next unlock reads the old key from the file, and no save
-  seals entries under a key no slot holds.
+  seals entries under a key no slot holds. They do so before they give up the write lock, so a save
+  waiting its turn finds the vault locked.
 
 ## Costs
 

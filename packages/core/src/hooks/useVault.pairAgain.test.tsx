@@ -13,6 +13,7 @@ import { OlderVaultFileError } from "../vault/slot-mark";
 import { newFactorSetting } from "../vault/two-factor-records";
 import { REMOVED, recordFor, unlockKeySetting } from "../vault/unlock-keys";
 import { VAULT_REGISTRY_KEY } from "../vault/vault-registry";
+import { withVaultWriteLock } from "../vault/write-lock";
 import { SLOT_KIND_WEBAUTHN, type WebauthnSlot } from "../vault-format";
 
 afterEach(cleanup);
@@ -562,6 +563,23 @@ describe("pairAgain", () => {
 		expect(h.locks).toBe(1);
 		expect(h.steps).not.toContain("sync-now");
 		expect((h.meta["sync.group:v1"] as { groupKey: string }).groupKey).toBe(OLD_GROUP);
+	});
+
+	// The key loaded then is the group's, which isn't the file's.
+	it("has locked, and is the device it was, before a save waiting its turn gets it", async () => {
+		const h = makePlatform({ arrivedUnreadable: true });
+		const { startEnrollJoin } = h.platform.shell;
+		let waiting: Promise<unknown> | undefined;
+		h.platform.shell.startEnrollJoin = async (opts) => {
+			waiting = withVaultWriteLock(async () => [h.locks, h.meta["sync.deviceId:v1"]]);
+			await startEnrollJoin?.(opts);
+		};
+		const get = await actions(h);
+		const code = await codeFor([await groupFingerprint(OLD_GROUP)]);
+		await act(async () => {
+			await expect(get().pairAgain(code, "hunter2")).rejects.toThrow(/nothing was changed/i);
+		});
+		expect(await waiting).toEqual([1, "phone"]);
 	});
 
 	// The backup is the last save's until this flow writes: restoring before then would lose it.

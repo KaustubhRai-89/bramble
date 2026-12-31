@@ -3627,43 +3627,42 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			await shell.stopSyncSpike();
 			// Set inside the write lock, read after it.
 			const run: {
-				before?: VaultBlob;
 				joined?: JoinedGroup;
 				rekeyed?: Rekeyed;
 				wrote?: boolean;
 				restored?: boolean;
+				locked?: boolean;
 			} = {};
 			try {
 				await withVaultWriteLock(async () => {
 					// Read under its own key: once the group's vault arrives, the host may hold the group's.
 					const { blob: before } = await readDecodedBlob();
-					run.before = before;
-					const from = vaultStateRef.current;
-					const snapshot = await mutations.withDisk(snapshotEntries());
-					const conflictPlaintexts = await mutations.openConflicts(snapshot);
-					const filesOpened = await filesThatOpen(snapshot.manifest);
-					const joined = await joinHandshake(
-						pairingCode,
-						{ kind: "password", password },
-						{ viaLink: opts?.viaLink, requirePasswordExchange: true },
-					);
-					run.joined = joined;
-					const arrived = decodeVaultBlob(base64ToBytes(joined.vaultBlobB64));
-					const slot = findPasswordSlot(arrived);
-					const loaded =
-						slot != null &&
-						(await unwrapPassword({
-							password,
-							saltB64: bytesToBase64(slot.salt),
-							slotIdB64: bytesToBase64(slot.slotId),
-							verifierB64: bytesToBase64(slot.verifier),
-							wrapIvB64: bytesToBase64(slot.wrapIv),
-							wrappedVekB64: bytesToBase64(slot.wrappedVek),
-							magicVersion: verifierPrefix(),
-							replacesKey: true,
-						}));
-					if (!loaded) throw new Error("the group's vault didn't open with this password");
 					try {
+						const from = vaultStateRef.current;
+						const snapshot = await mutations.withDisk(snapshotEntries());
+						const conflictPlaintexts = await mutations.openConflicts(snapshot);
+						const filesOpened = await filesThatOpen(snapshot.manifest);
+						const joined = await joinHandshake(
+							pairingCode,
+							{ kind: "password", password },
+							{ viaLink: opts?.viaLink, requirePasswordExchange: true },
+						);
+						run.joined = joined;
+						const arrived = decodeVaultBlob(base64ToBytes(joined.vaultBlobB64));
+						const slot = findPasswordSlot(arrived);
+						const loaded =
+							slot != null &&
+							(await unwrapPassword({
+								password,
+								saltB64: bytesToBase64(slot.salt),
+								slotIdB64: bytesToBase64(slot.slotId),
+								verifierB64: bytesToBase64(slot.verifier),
+								wrapIvB64: bytesToBase64(slot.wrapIv),
+								wrappedVekB64: bytesToBase64(slot.wrappedVek),
+								magicVersion: verifierPrefix(),
+								replacesKey: true,
+							}));
+						if (!loaded) throw new Error("the group's vault didn't open with this password");
 						const manifest = await rewrapFileKeys(snapshot.manifest, filesOpened, before, password);
 						const rekeyed = await mutations.rekeyPayload(
 							{ ...snapshot, manifest },
@@ -3717,28 +3716,30 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 						if (run.wrote) {
 							run.restored = await slotGuard.undoWrite(before).catch(() => false);
 						}
+						// The same device again, for the group it goes back to.
+						if (!run.wrote || run.restored) {
+							if (deviceId != null) {
+								await storage.setMeta(syncKey(DEVICE_ID_KEY), deviceId).catch(() => {});
+							}
+							clockRef.current = null;
+						}
+						// The host may hold the group's key now: locking, before a save waiting its turn gets
+						// it, makes the next unlock load this vault's.
+						if (run.joined || !(await opensWithLoadedKey(before))) {
+							await crypto.lock().catch(() => {});
+							setIsLocked(true);
+							run.locked = true;
+						}
 						throw e;
 					}
 				});
 			} catch (e) {
 				console.error("[vault] pairing again failed", e);
-				// Back into the group it was in, as the same device, only with the vault it has the key of.
+				// Back into the group it was in, only with the vault it has the key of.
 				if (!run.wrote || run.restored) {
 					await returnGroup(storage, syncKey, held).catch(() => {});
-					if (deviceId != null) {
-						await storage.setMeta(syncKey(DEVICE_ID_KEY), deviceId).catch(() => {});
-					}
-					clockRef.current = null;
 				}
-				// The host may hold the group's key now: locking makes the next unlock load this vault's.
-				const { before } = run;
-				const ownKeyLoaded = before === undefined || (await opensWithLoadedKey(before));
-				if (run.joined || !ownKeyLoaded) {
-					await crypto.lock().catch(() => {});
-					setIsLocked(true);
-				} else {
-					void shell.syncNow?.().catch(() => {});
-				}
+				if (!run.locked) void shell.syncNow?.().catch(() => {});
 				throw run.joined
 					? new Error(t`Pairing again failed and nothing was changed. Unlock and try again.`)
 					: e;
