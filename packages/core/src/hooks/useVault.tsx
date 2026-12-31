@@ -96,8 +96,8 @@ export interface RiskDecision {
 	kinds: LoginRisk[];
 }
 
-/** What a key change re-sealed that a view holds in memory. */
-type Rekeyed = Pick<VaultEntries, "conflicts" | "manifest" | "settings">;
+/** What a key change re-sealed that a view holds in memory, and what it held when that began. */
+type Rekeyed = Pick<VaultEntries, "conflicts" | "manifest" | "settings"> & { from: VaultSyncState };
 
 export type EntryType = "login" | "card" | "note" | "ssh-key" | "identity" | "unlock-key";
 /** The kinds a person ever sees; `unlock-key` is never listed, opened or offered. */
@@ -3133,12 +3133,12 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	);
 
 	/** After a key change: what this view holds under the old key gives way first, so a failed
-	 * reload can't let the next save write it back. */
+	 * reload can't let the next save write it back. What it read since then is newer, and stays. */
 	const afterRekey = useCallback(
 		async (rekeyed: Rekeyed) => {
-			if (holdsOwnVault()) {
+			if (vaultStateRef.current === rekeyed.from) {
 				vaultStateRef.current = {
-					...vaultStateRef.current,
+					...rekeyed.from,
 					conflicts: rekeyed.conflicts,
 					manifest: rekeyed.manifest,
 					...(rekeyed.settings ? { settings: rekeyed.settings } : {}),
@@ -3153,7 +3153,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			}
 			await refreshSlotMetadata().catch(() => {});
 		},
-		[activeId, storage, biometric, refreshSlotMetadata, holdsOwnVault],
+		[activeId, storage, biometric, refreshSlotMetadata],
 	);
 
 	/** A new vault key needs new second factors, which this version can't make, and the passwords of
@@ -3211,6 +3211,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			await withVaultWriteLock(async () => {
 				// Read before rotating: this is the last moment the old key can open anything.
 				const { blob } = await readDecodedBlob();
+				const from = vaultStateRef.current;
 				// What is on disk now, not just this view's copy: a save that landed since it loaded is
 				// re-sealed too, instead of being left under a key that is about to be gone.
 				const disk = await mutations.withDisk(snapshotEntries());
@@ -3272,7 +3273,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 						throw e;
 					});
 					await verifyRekeyedVault(password);
-					rekeyed = { conflicts, manifest, settings: snapshot.settings };
+					rekeyed = { from, conflicts, manifest, settings: snapshot.settings };
 				} catch (e) {
 					console.error("[vault] rotation failed; restoring", e);
 					// Only this rotation's own write is undone: before one, the backup is the last save's.
@@ -3637,6 +3638,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					// Read under its own key: once the group's vault arrives, the host may hold the group's.
 					const { blob: before } = await readDecodedBlob();
 					run.before = before;
+					const from = vaultStateRef.current;
 					const snapshot = await mutations.withDisk(snapshotEntries());
 					const conflictPlaintexts = await mutations.openConflicts(snapshot);
 					const filesOpened = await filesThatOpen(snapshot.manifest);
@@ -3701,6 +3703,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 							});
 						await verifyRekeyedVault(password);
 						run.rekeyed = {
+							from,
 							conflicts: merged.conflicts ?? [],
 							manifest: {
 								files: merged.files,

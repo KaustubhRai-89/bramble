@@ -148,7 +148,9 @@ Both flows run their key change and their one write under the vault write lock, 
   it replaced opens the vault again. Only while that write is still the last one.
 - **Other windows reload.** After the write, `notifyExternalChange` makes every other window of the
   vault reload. A load the change overlapped starts again (`openEntries`), and what it couldn't open
-  is tried once more before it is set aside (`quarantineEntries`).
+  is tried once more before it is set aside (`quarantineEntries`). The window that changed the key
+  first takes over what it sealed again (`afterRekey`), unless it has read the vault since: another
+  window may have saved after the write.
 - **Lock when the key change may have put the new key in.** The extension's background can answer a
   key change with an error after installing the new key, when a lock or unlock elsewhere came
   meanwhile, and a page that gives up waiting can't tell whether it still will. Rotate secret stays

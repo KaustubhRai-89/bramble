@@ -40,6 +40,12 @@ const NEW_PW = "a new password";
 const OLD_GROUP = "b2xkLWdyb3Vw";
 const NEW_GROUP = "bmV3LWdyb3Vw";
 const note = (name: string): EntryData => ({ type: "note", name });
+const PHOTO = {
+	source: { kind: "bytes" as const, bytes: new Uint8Array(1) },
+	name: "photo.jpg",
+	mime: "image/jpeg",
+	entryId: "mail",
+};
 
 /** Holds one call until let go, and says when it is waiting. */
 function gate() {
@@ -123,10 +129,18 @@ async function twoWindows() {
 	};
 
 	/** A window: its own memory, and what happens right before it opens entries, wraps a slot, seals a
-	 * payload or hears what this device is called, or right after it wraps a slot or seals a file. */
+	 * payload, hears what this device is called or lets go of the group it left, or right after it
+	 * wraps a slot or seals a file. */
 	const open = () => {
 		const hold: {
-			[at in "entries" | "wrap" | "wrapped" | "payload" | "name" | "file"]?: () => Promise<void>;
+			[at in
+				| "entries"
+				| "wrap"
+				| "wrapped"
+				| "payload"
+				| "name"
+				| "letGo"
+				| "file"]?: () => Promise<void>;
 		} = {};
 		const once = async (at: keyof typeof hold) => {
 			const run = hold[at];
@@ -136,7 +150,13 @@ async function twoWindows() {
 		let changedElsewhere = () => {};
 		const platform = {
 			target: "chromium",
-			storage,
+			storage: {
+				...storage,
+				removeMeta: async (k: string) => {
+					if (k.startsWith("sync.held")) await once("letGo");
+					await storage.removeMeta(k);
+				},
+			},
 			shell: {
 				...shell,
 				deviceLabel: async () => {
@@ -371,15 +391,9 @@ describe.each(CHANGES)("%s in one window", (_name, changeKey) => {
 
 	it("turns down a file another was attaching, which can be attached again", async () => {
 		const v = await twoWindows();
-		const photo = {
-			source: { kind: "bytes" as const, bytes: new Uint8Array(1) },
-			name: "photo.jpg",
-			mime: "image/jpeg",
-			entryId: "mail",
-		};
 		const sealing = gate();
 		v.second.hold.file = sealing.pass;
-		const attaching = v.second.actions().attachFile(photo);
+		const attaching = v.second.actions().attachFile(PHOTO);
 		const refused = vi.fn();
 		attaching.catch(refused);
 		await sealing.waiting;
@@ -391,7 +405,7 @@ describe.each(CHANGES)("%s in one window", (_name, changeKey) => {
 		expect(refused.mock.calls[0]?.[0]?.message).toMatch(/^Not saved\./);
 		expect(await v.stored()).toEqual({ versions: VERSIONS, files: ["scan.pdf"] });
 
-		await act(async () => void (await v.second.actions().attachFile(photo)));
+		await act(async () => void (await v.second.actions().attachFile(PHOTO)));
 		expect(await v.stored()).toEqual({ versions: VERSIONS, files: ["photo.jpg", "scan.pdf"] });
 	});
 
@@ -510,6 +524,33 @@ it("a security key the group kept opens the vault again, whatever another window
 	for (const w of [v.first, v.second])
 		await waitFor(() => expect(w.state().webauthnKeys[0]?.travels).toBe(true));
 	expect(await v.opensWith(unlock)).toEqual(["Bank", "Mail"]);
+});
+
+it("what another window saves right after Rotate secret stays, whatever is saved next", async () => {
+	const v = await twoWindows();
+	const letGo = gate();
+	v.first.hold.letGo = letGo.pass;
+	const change = v.first.actions().rotateSecret(PW);
+	await letGo.waiting;
+	await act(async () => v.second.reload());
+	await act(async () => void (await v.second.actions().addEntry(note("Shop"))));
+	await act(async () => void (await v.second.actions().attachFile(PHOTO)));
+	await act(async () => v.first.reload());
+	await waitFor(() => expect(v.first.state().files).toHaveLength(2));
+
+	const reading = gate();
+	v.first.hold.entries = reading.pass;
+	letGo.open();
+	await reading.waiting;
+	await act(() => v.first.actions().touchEntry("mail"));
+	await act(async () => {
+		reading.open();
+		await change;
+	});
+	expect(await v.stored()).toEqual({
+		versions: [...VERSIONS, "Shop"],
+		files: ["photo.jpg", "scan.pdf"],
+	});
 });
 
 it("Rotate secret writes nothing when the vault locks elsewhere right before", async () => {
