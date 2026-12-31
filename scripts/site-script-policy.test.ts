@@ -27,6 +27,20 @@ describe("refusedScripts", () => {
 		]);
 	});
 
+	it("ends a script where a browser does", () => {
+		const body = `<script>${OURS}</script\t\n bar><p onclick="x()"></p><script>other()</script/>`;
+		assert.deepEqual(refusedScripts(page(POLICY, body)), [
+			'<p onclick="x()">',
+			"<script>other()</script/>",
+		]);
+	});
+
+	it("doesn't read a tag out of a script's code", () => {
+		const code = `document.body.innerHTML = '<p onclick="x()">';`;
+		const policy = POLICY.replace(hash(OURS), hash(code));
+		assert.deepEqual(refusedScripts(page(policy, `<script>${code}</script>`)), []);
+	});
+
 	it("names a script from another site, unless the policy has it", () => {
 		const body = '<script src="https://js.example.com/v1.js"></script>';
 		assert.deepEqual(refusedScripts(page(POLICY, body)), [body]);

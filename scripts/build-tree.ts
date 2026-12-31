@@ -31,8 +31,9 @@ export const SECRET_FILES = [
 	"bramble-502002-*.json",
 ];
 
+const literal = (s: string) => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 const secretNames = SECRET_FILES.map(
-	(p) => new RegExp(`^${p.replace(/\./g, "\\.").replace(/\*/g, ".*")}$`),
+	(p) => new RegExp(`^${p.split("*").map(literal).join(".*")}$`),
 );
 const isSecret = (path: string) => secretNames.some((name) => name.test(basename(path)));
 

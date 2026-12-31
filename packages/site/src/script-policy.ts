@@ -48,22 +48,24 @@ export function refusedScripts(html: string): string[] {
 	const refused: string[] = [];
 	// A policy covers what comes after it.
 	const covered = html.slice((meta.index ?? 0) + meta[0].length);
-	const rest = covered.replace(
-		/(<script\b(?:"[^"]*"|'[^']*'|[^>"'])*>)([\s\S]*?)<\/script\s*>/gi,
-		(whole, tag: string, code: string) => {
-			const type = attr(tag, "type") ?? "module";
-			const src = attr(tag, "src");
-			const runs = /^(?:module|text\/javascript|importmap|speculationrules|)$/i.test(type);
-			const allowed =
-				src === undefined
-					? sources.includes(`'sha256-${createHash("sha256").update(code).digest("base64")}'`)
-					: allowsFile(decode(src), sources);
-			if (runs && !allowed) refused.push(whole);
-			return "";
-		},
-	);
-	for (const [tag] of rest.matchAll(/<[a-z](?:"[^"]*"|'[^']*'|[^>"'])*>/gi))
-		if (attr(tag, "on[a-z]+") !== undefined) refused.push(tag);
+	// Each script with its code, or any other tag. A browser ends a script at "</script" and a space,
+	// a slash or ">", whatever follows up to the ">".
+	const tags =
+		/(<script\b(?:"[^"]*"|'[^']*'|[^>"'])*>)([\s\S]*?)<\/script(?:[\s/][^>]*)?>|<[a-z](?:"[^"]*"|'[^']*'|[^>"'])*>/gi;
+	for (const [whole, tag, code = ""] of covered.matchAll(tags)) {
+		if (tag === undefined) {
+			if (attr(whole, "on[a-z]+") !== undefined) refused.push(whole);
+			continue;
+		}
+		const type = attr(tag, "type") ?? "module";
+		const src = attr(tag, "src");
+		const runs = /^(?:module|text\/javascript|importmap|speculationrules|)$/i.test(type);
+		const allowed =
+			src === undefined
+				? sources.includes(`'sha256-${createHash("sha256").update(code).digest("base64")}'`)
+				: allowsFile(decode(src), sources);
+		if (runs && !allowed) refused.push(whole);
+	}
 	return refused;
 }
 
