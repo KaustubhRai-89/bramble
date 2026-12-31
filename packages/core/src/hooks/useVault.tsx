@@ -2171,9 +2171,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			}: { pin?: string; newPin?: string; signal?: AbortSignal; replaces?: string } = {},
 		) => {
 			setError(null);
-			if (await crypto.isLocked()) {
-				throw new Error(t`Unlock the vault before adding a key.`);
-			}
+			const locked = t`Unlock the vault before adding a key.`;
+			if (await crypto.isLocked()) throw new Error(locked);
 			await reauthorize(auth);
 			signal?.throwIfAborted();
 
@@ -2207,6 +2206,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			// meanwhile must not be written over. Wrapped there too, where no other window can change the
 			// key.
 			await withVaultWriteLock(async () => {
+				const { blob } = await readDecodedBlob();
+				// On both sides of the wrapping, as opening the slot would take another tap: an unlock in
+				// another window can put the file's own key back in the middle.
+				await requireFileKey(blob, locked);
 				const wrapped = await crypto.wrapVekWebauthn({
 					hmacSecretB64: bytesToBase64(hmacSecret),
 					slotIdB64,
@@ -2221,8 +2224,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					wrapIv: base64ToBytes(wrapped.wrapIv),
 					wrappedVek: base64ToBytes(wrapped.wrappedVek),
 				};
-				const { blob } = await readDecodedBlob();
-				await requireFileKey(blob, t`Unlock the vault before adding a key.`);
+				await requireFileKey(blob, locked);
 				await storage.writeVaultBlob(encodeVaultBlob(addWebauthnSlot(blob, slot)));
 			}, saveWait);
 

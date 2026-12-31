@@ -135,7 +135,8 @@ Both flows run their key change and their one write under the vault write lock, 
   after that. So each is checked in its turn, right before the write. A master password's or an
   emergency code's slot is opened, and its key has to open the file's entries (`slotOpens`,
   `everySlotOpens`); its verifier says nothing about the key. A security key's can't be opened without
-  another tap, so there the loaded key has to be the file's, once the slot is made (`requireFileKey`).
+  another tap, so there the loaded key has to be the file's right before the slot is made and right
+  after (`requireFileKey`), as an unlock in another window can put it back in between.
   When the loaded key isn't the file's, nothing is written and the vault locks: the next unlock, with
   what opened it before, loads the right one. The slots of a two-factor backup and those an unlock
   tidies go by the same checks.

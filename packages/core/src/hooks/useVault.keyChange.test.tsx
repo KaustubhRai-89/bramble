@@ -180,6 +180,12 @@ async function twoWindows() {
 					await once("wrapped");
 					return slot;
 				},
+				wrapVekWebauthn: async (input: Parameters<typeof crypto.wrapVekWebauthn>[0]) => {
+					await once("wrap");
+					const slot = await crypto.wrapVekWebauthn(input);
+					await once("wrapped");
+					return slot;
+				},
 				encryptWithVek: async (plaintext: string) => {
 					await once("payload");
 					return crypto.encryptWithVek(plaintext);
@@ -585,6 +591,24 @@ describe("with a key loaded that isn't the file's", () => {
 		// Nothing is wrong with the vault: it can be added now.
 		const unlock = await act(() => add(v.second.actions));
 		expect(await v.opensWith(unlock)).toEqual(["Bank", "Mail"]);
+	});
+
+	it.each([
+		["until an unlock puts the file's own back", true],
+		["from right before", false],
+	])("adds no security key that wraps it, loaded %s", async (_when, unlocked) => {
+		const v = await twoWindows();
+		const before = v.onDisk();
+		if (unlocked) {
+			await v.crypto.rotateVek();
+			v.second.hold.wrapped = v.unlockElsewhere;
+		} else {
+			v.second.hold.wrap = () => v.crypto.rotateVek();
+		}
+		await act(async () => {
+			await expect(addSecurityKey(v.second.actions)).rejects.toThrow(/^Unlock the vault before /);
+		});
+		expect(v.onDisk()).toEqual(before);
 	});
 
 	it("sets no master password in a vault without one", async () => {
