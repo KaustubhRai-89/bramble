@@ -42,6 +42,6 @@ Le déplacement des entrées entre les coffres-forts est plus fiable.
 - Lorsque vous joignez un PDF créé avec LaTeX, Bramble supprime désormais aussi les noms de fichiers, les auteurs et les dates de ses figures.
 - Correction d'un cas où un appareil attendait jusqu'à une heure les modifications après le déplacement de votre boîte aux lettres vers un autre serveur.
 - Lorsque vous supprimez un appareil, vous pouvez aussi arrêter d'utiliser un serveur de boîte aux lettres ou d'alias e-mail géré par son propriétaire.
-- Après la suppression d'un appareil, « Renouveler le secret » suggère désormais aussi de choisir un nouveau mot de passe maître.
+- Quand vous retirez l'appareil d'une autre personne, Bramble aide désormais à changer la clé du coffre-fort et le mot de passe principal.
 - Les sauvegardes ne s'interrompent plus quand vous changez la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau ». Si les vôtres se sont interrompues, « Paramètres » → « Sauvegardes » redemande désormais les identifiants de la sauvegarde.
 - Diverses corrections et améliorations de l'interface.

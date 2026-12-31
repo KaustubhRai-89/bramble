@@ -44,6 +44,6 @@ Moving entries between vaults is more reliable.
 - When you attach a PDF made with LaTeX, Bramble now also removes its figures' file names, authors and dates.
 - Fixed a case where a device waited up to an hour for changes after you moved your mailbox to another server.
 - When you remove a device, you can also stop using a mailbox or email alias server its owner runs.
-- After you remove a device, Rotate secret now suggests choosing a new master password too.
+- When you remove a device someone else used, Bramble now helps you change the vault's key and master password.
 - Backups no longer stop after you change a vault's key with Rotate secret or Pair again. If yours did, Settings → Backups now asks for the backup's credentials again.
 - Various fixes and UI improvements.

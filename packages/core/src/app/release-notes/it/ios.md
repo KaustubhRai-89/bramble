@@ -30,6 +30,6 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Risolto un caso in cui un dispositivo attendeva fino a un'ora le modifiche dopo lo spostamento della sua casella su un altro server.
 - Con «Fino alla chiusura dell'app», ora il riempimento automatico si blocca insieme all'app. Anche il riavvio del telefono lo blocca, qualsiasi sia il timeout.
 - Quando rimuove un dispositivo, può anche smettere di usare un server della casella o degli alias email gestito dal suo proprietario.
-- Dopo la rimozione di un dispositivo, “Ruotare segreto” ora suggerisce anche di scegliere una nuova password principale.
+- Quando rimuove un dispositivo usato da un'altra persona, Bramble ora la aiuta a cambiare la chiave della cassaforte e la password principale.
 - I backup non si interrompono più dopo aver cambiato la chiave di una cassaforte con «Ruotare segreto» o «Abbinare di nuovo». Se il suo si è interrotto, Impostazioni → Backup ora chiede di nuovo le credenziali del backup.
 - Diverse correzioni e miglioramenti dell'interfaccia.

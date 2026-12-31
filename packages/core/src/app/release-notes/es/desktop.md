@@ -36,6 +36,6 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - Cuando adjunta un PDF creado con LaTeX, Bramble ahora también elimina los nombres de archivo, los autores y las fechas de sus figuras.
 - Se corrigió un caso en el que un dispositivo tardaba hasta una hora en recibir los cambios después de mover su buzón a otro servidor.
 - Al eliminar un dispositivo, también puede dejar de usar un servidor de buzón o de alias de correo electrónico que gestione su dueño.
-- Después de eliminar un dispositivo, «Rotar secreto» ahora también sugiere elegir una nueva contraseña maestra.
+- Cuando elimine un dispositivo que haya usado otra persona, Bramble ahora le ayuda a cambiar la llave de la caja fuerte y la contraseña maestra.
 - Las copias de seguridad ya no se detienen después de cambiar la llave de una caja fuerte con «Rotar secreto» o «Volver a emparejar». Si la suya sí se detuvo, «Configuración» → «Copias de seguridad» ahora vuelve a pedir las credenciales de la copia de seguridad.
 - Varias correcciones y mejoras de la interfaz.

@@ -30,6 +30,6 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - Corrigimos um caso em que um dispositivo esperava até uma hora por alterações depois de você mover sua caixa de correio para outro servidor.
 - Com “Até o aplicativo fechar”, o preenchimento automático agora é bloqueado junto com o aplicativo. Reiniciar o telefone também o bloqueia, seja qual for o tempo limite.
 - Ao remover um dispositivo, você também pode parar de usar um servidor de caixa de correio ou de alias de e-mail mantido pelo dono dele.
-- Depois que você remove um dispositivo, “Rotacionar segredo” agora também sugere escolher uma nova senha mestra.
+- Quando você remover um dispositivo que outra pessoa usou, o Bramble agora ajuda você a alterar a chave do cofre e a senha mestra.
 - Os backups não param mais depois que você altera a chave de um cofre com Rotacionar segredo ou Parear novamente. Se os seus pararam, Configurações → Backups agora solicita novamente as credenciais do backup.
 - Várias correções e melhorias na interface.
