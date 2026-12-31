@@ -145,11 +145,9 @@ export function useSecondFactor(asks: SecondFactors | null): SecondFactorInput {
 				return true;
 			}
 			if (!(e instanceof SecondFactorError)) return false;
-			if (e.reason === "or-second-factor") {
-				// Nothing to show here, so it's about the password.
-				if (kind === null) return false;
-				setWanted(true);
-			}
+			if (e.reason === "or-second-factor" && kind !== null) setWanted(true);
+			// Nothing to show it with here, so it's about the password.
+			else if (!shown) return false;
 			setError(e.message);
 			return true;
 		},

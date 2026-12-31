@@ -249,6 +249,18 @@ describe("Auth for a vault with a second factor", () => {
 		expect(screen.getByText("Incorrect master password")).toBeTruthy();
 	});
 
+	it.each([
+		["nobody needs one", null],
+		["not everyone needs one", { ...KEY_FILE, notForAll: true }],
+	])("says what is wrong with the password alone where %s", async (_, secondFactors) => {
+		vault.state = { hasWebauthnSlot: false, secondFactors };
+		await mount(null);
+		type("Master password", "pw");
+		h.unlock.mockRejectedValueOnce(new SecondFactorError("out-of-date", "Out of date."));
+		await submit();
+		expect(screen.getByText("Out of date.")).toBeTruthy();
+	});
+
 	it("asks for the key's PIN beside the password, and either factor will do", async () => {
 		with2fa(BOTH);
 		await mount();
