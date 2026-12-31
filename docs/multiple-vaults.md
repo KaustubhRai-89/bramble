@@ -1397,8 +1397,10 @@ the single-VEK assumption.
   VEK-wrapped. Targets are per-vault now, so the decrypt is tagged with the **target's own
   vault** first, then retried under each other unlocked vault (bounded) — the retry is what
   keeps targets migrated off the old device-global list working, since those were wrapped
-  under whichever vault happened to be active back then. No resident vek opening them means
-  that vault is locked: the target is **skipped, not failed** (no `lastError`, still due).
+  under whichever vault happened to be active back then. While the target's own vault is locked
+  it is **skipped, not failed** (no `lastError`, still due). With that vault open and no resident
+  vek opening them it fails with `FOREIGN_CREDS_ERROR`, and the card asks for them again, except a
+  target migrated off the old list on a device with several vaults: another one may open it later.
   The durable fix (wrap target creds under a device key, not a vault vek) stays deferred and
   would remove the skip. `backup-connect.ts` `wrapSecret` tags the active vault when creating
   a target, and writes it to that vault's list.

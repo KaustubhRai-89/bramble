@@ -1,4 +1,4 @@
-import { backupTargetsKeyFor } from "@core/backup/config";
+import { backupTargetsKeyFor, FOREIGN_CREDS_ERROR } from "@core/backup/config";
 import type { ScheduledBackupDeps, VaultBackup } from "@core/backup/run";
 import { sha256Hex } from "@core/backup/sigv4";
 import { memoryBlobStore } from "@core/test/memory-blob-store";
@@ -59,6 +59,7 @@ vi.mock("./adapters/crypto", () => ({
 			if (!h.unlocked || vaultId !== "v1") throw new Error("aes decrypt: aead::Error");
 			return new TextDecoder().decode(base64ToBytes(ct));
 		},
+		isLocked: async () => !h.unlocked,
 	}),
 }));
 vi.mock("./adapters/files", () => ({
@@ -167,11 +168,11 @@ describe("a backup on record on the desktop", () => {
 
 // Credentials with no OS store to hold them are sealed under their own vault's key.
 describe("sealed credentials on the desktop", () => {
-	it("open with their vault's key, and wait while it's locked", async () => {
+	it("open with their vault's key, wait while it's locked, and fail when it doesn't fit", async () => {
 		await runDueBackups();
 		const creds = { iv: "IV", ciphertext: btoa("secret") };
 		expect(await h.deps?.openCreds("v1", creds)).toEqual({ plaintext: "secret" });
-		expect(await h.deps?.openCreds("v2", creds)).toBeNull();
+		await expect(h.deps?.openCreds("v2", creds)).rejects.toThrow(FOREIGN_CREDS_ERROR);
 		h.unlocked = false;
 		expect(await h.deps?.openCreds("v1", creds)).toBeNull();
 	});

@@ -3309,8 +3309,8 @@ msgid "Its address changed since its credentials were saved. Edit the target and
 msgstr "نشانی آن از زمان ذخیره شدن اعتبارنامه آن تغییر کرده است. مقصد را ویرایش کنید و آن‌ها را دوباره وارد کنید."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
-msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
-msgstr "اعتبارنامه آن در گاوصندوق دیگری وارد شده است، بنابراین این گاوصندوق نمی‌تواند آن‌ها را باز کند. مقصد را ویرایش کنید و برای پشتیبان‌گیری فوری آن‌ها را دوباره وارد کنید."
+#~ msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
+#~ msgstr "اعتبارنامه آن در گاوصندوق دیگری وارد شده است، بنابراین این گاوصندوق نمی‌تواند آن‌ها را باز کند. مقصد را ویرایش کنید و برای پشتیبان‌گیری فوری آن‌ها را دوباره وارد کنید."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #~ msgid "Its light is blinking. Touch it to continue."
@@ -6597,6 +6597,14 @@ msgstr "این گاوصندوق از قبل با برنامه دسکتاپ هم�
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This vault also needs your second factor."
 msgstr "این گاوصندوق به عامل دوم شما هم نیاز دارد."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved credentials. Edit the target and enter them again."
+msgstr "این گاوصندوق نمی‌تواند اعتبارنامه‌های ذخیره‌شدهٔ خود را باز کند. مقصد را ویرایش کنید و آن‌ها را دوباره وارد کنید."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved sign-in. Reconnect the account."
+msgstr "این گاوصندوق نمی‌تواند ورود ذخیره‌شدهٔ خود را باز کند. حساب را دوباره وصل کنید."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."

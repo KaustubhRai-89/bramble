@@ -24,7 +24,12 @@ import {
 	toProviderConfig,
 } from "@core/backup/config";
 import { createSaveTrigger, onSaveNoted, readSavedAt, timerWake } from "@core/backup/on-save";
-import { backupPlanner, runScheduledBackups, type VaultBackup } from "@core/backup/run";
+import {
+	backupPlanner,
+	openCredsWith,
+	runScheduledBackups,
+	type VaultBackup,
+} from "@core/backup/run";
 import { backupProtection } from "@core/backup/two-factor";
 import { onBlobArrived } from "@core/sync/blob-arrivals";
 import type { BlobStore } from "@core/vault/blob-store";
@@ -157,16 +162,7 @@ export async function runDueBackups(): Promise<void> {
 				openCreds: async (vaultId, creds) => {
 					// No VEK once locked, and no new work either: this target stays due and goes next
 					// time, rather than failing.
-					if (!unlocked) return null;
-					try {
-						return {
-							plaintext: await cryptoFor(vaultId).decryptWithVek(creds.iv, creds.ciphertext),
-						};
-					} catch {
-						// Null is a skip, not a failure: this is what a closed vault's target looks like,
-						// and nothing is wrong with the run.
-						return null;
-					}
+					return unlocked ? openCredsWith(cryptoFor(vaultId), creds) : null;
 				},
 				upload: async (_vaultId, t, secrets, vault) => {
 					// Not gated: the credential was unwrapped before the lock, and stopping now would

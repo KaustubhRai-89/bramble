@@ -573,10 +573,14 @@ function TargetCard({
 							<>
 								<p className="text-xs text-destructive break-words" title={target.lastError}>
 									{target.lastError === FOREIGN_CREDS_ERROR ? (
-										<Trans>
-											Its credentials were entered in another vault, so this one cannot open them.
-											Edit the target and enter them again to back up now.
-										</Trans>
+										onReconnect ? (
+											<Trans>This vault can't open its saved sign-in. Reconnect the account.</Trans>
+										) : (
+											<Trans>
+												This vault can't open its saved credentials. Edit the target and enter them
+												again.
+											</Trans>
+										)
 									) : target.lastError === MOVED_CREDS_ERROR ? (
 										<Trans>
 											Its address changed since its credentials were saved. Edit the target and

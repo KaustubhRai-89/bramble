@@ -24,6 +24,12 @@ import { askedAfterCodeUnlock, markCodeUnlock, wasCodeUnlock } from "../app/code
 import { buildBackup } from "../backup/archive";
 import { noteSave } from "../backup/on-save";
 import type { BackupKey } from "../backup/open-with";
+import {
+	openCredsToRekey,
+	putRekeyedCreds,
+	type RekeyedCreds,
+	sealRekeyedCreds,
+} from "../backup/rekeyed-creds";
 import { ownSlotsAgain } from "../backup/restored";
 import { backupProtection, keepBackupSlots } from "../backup/two-factor";
 import type { RandomAccessSource } from "../backup/zip";
@@ -3123,6 +3129,26 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 		[crypto, filesThatOpen],
 	);
 
+	const openBackupCreds = useCallback(
+		() =>
+			openCredsToRekey(
+				storage,
+				[...new Set([...(activeId ? [activeId] : []), ...vaults.map((v) => v.id)])],
+				(c) => crypto.decryptWithVek(c.iv, c.ciphertext),
+			),
+		[storage, activeId, vaults, crypto],
+	);
+
+	/** Once the vault is written under its new key. A failure can't undo that: a backup then says its
+	 * credentials don't open. */
+	const keepBackupCreds = useCallback(
+		(sealed: RekeyedCreds) =>
+			putRekeyedCreds(storage, sealed).catch((e) =>
+				console.error("[vault] keeping the backup credentials failed", e),
+			),
+		[storage],
+	);
+
 	/** The written vault opens: with `password` through its slot, and under the loaded key. */
 	const verifyRekeyedVault = useCallback(
 		async (password: string) => {
@@ -3239,6 +3265,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 				// Sibling versions are sealed under DEKs the old key wraps, so open them while it exists.
 				const conflictPlaintexts = await mutations.openConflicts(snapshot);
 				const filesOpened = await filesThatOpen(snapshot.manifest);
+				const backupCreds = await openBackupCreds();
 
 				await crypto.rotateVek().catch(async (e) => {
 					// Loaded over the old file, the new key would seal the next save's entries where no
@@ -3269,6 +3296,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 						{ ...snapshot, manifest },
 						conflictPlaintexts,
 					);
+					const credsSealed = await sealRekeyedCreds(backupCreds, crypto.encryptWithVek);
 					code = makeRecoveryCode();
 					// Every other slot, whatever its kind, wraps the key that no longer exists; keeping one
 					// would offer an unlock that cannot work.
@@ -3287,6 +3315,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 						throw e;
 					});
 					await verifyRekeyedVault(nextPassword);
+					await keepBackupCreds(credsSealed);
 					rekeyed = { from, conflicts, manifest, settings: snapshot.settings };
 				} catch (e) {
 					console.error("[vault] rotation failed; restoring", e);
@@ -3341,6 +3370,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			rewrapFileKeys,
 			wrapPasswordSlot,
 			wrapRecoverySlot,
+			openBackupCreds,
+			keepBackupCreds,
 			verifyRekeyedVault,
 			afterRekey,
 			loadEntries,
@@ -3669,6 +3700,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 						const snapshot = await mutations.withDisk(snapshotEntries());
 						const conflictPlaintexts = await mutations.openConflicts(snapshot);
 						const filesOpened = await filesThatOpen(snapshot.manifest);
+						const backupCreds = await openBackupCreds();
 						const joined = await joinHandshake(
 							pairingCode,
 							{ kind: "password", password },
@@ -3709,6 +3741,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 						// A sync's merge: edits to one entry on both sides stay as versions to choose from.
 						const merged = mergeEntriesPayload(own, theirs);
 						const sealed = await crypto.encryptWithVek(encodeEntriesPayload(merged));
+						const credsSealed = await sealRekeyedCreds(backupCreds, crypto.encryptWithVek);
 						// As in rotateSecret: an unlock in another window loads this vault's old key again.
 						if (!(await opensWithLoadedKey(arrived))) {
 							throw new Error("another key was loaded before the group's was written");
@@ -3728,6 +3761,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 								throw e;
 							});
 						await verifyRekeyedVault(password);
+						await keepBackupCreds(credsSealed);
 						run.rekeyed = {
 							from,
 							conflicts: merged.conflicts ?? [],
@@ -3808,6 +3842,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			filesThatOpen,
 			joinHandshake,
 			rewrapFileKeys,
+			openBackupCreds,
+			keepBackupCreds,
 			verifyRekeyedVault,
 			afterRekey,
 			adoptGroup,

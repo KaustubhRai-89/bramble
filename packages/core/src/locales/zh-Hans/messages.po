@@ -3309,8 +3309,8 @@ msgid "Its address changed since its credentials were saved. Edit the target and
 msgstr "自保存凭据以来，其地址已更改。请编辑该目标并重新输入凭据。"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
-msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
-msgstr "其凭据是在另一个保险库中输入的，因此此保险库无法打开。请编辑该目标并重新输入凭据，以立即备份。"
+#~ msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
+#~ msgstr "其凭据是在另一个保险库中输入的，因此此保险库无法打开。请编辑该目标并重新输入凭据，以立即备份。"
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #~ msgid "Its light is blinking. Touch it to continue."
@@ -6597,6 +6597,14 @@ msgstr "此保险库已与桌面应用同步。"
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This vault also needs your second factor."
 msgstr "此保险库还需要您的第二因素。"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved credentials. Edit the target and enter them again."
+msgstr "此保险库无法打开其已保存的凭据。请编辑目标并重新输入。"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved sign-in. Reconnect the account."
+msgstr "此保险库无法打开其已保存的登录信息。请重新连接该账户。"
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."

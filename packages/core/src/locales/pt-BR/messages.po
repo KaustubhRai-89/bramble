@@ -4032,8 +4032,8 @@ msgid "Its address changed since its credentials were saved. Edit the target and
 msgstr "O endereço mudou desde que as credenciais foram salvas. Edite o destino e insira-as novamente."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
-msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
-msgstr "As credenciais dele foram inseridas em outro cofre, então este não pode abri-las. Edite o destino e insira-as novamente para fazer backup agora."
+#~ msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
+#~ msgstr "As credenciais dele foram inseridas em outro cofre, então este não pode abri-las. Edite o destino e insira-as novamente para fazer backup agora."
 
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 #~ msgid "Its entries and files are in the desktop's vault now."
@@ -8105,6 +8105,14 @@ msgstr "Este cofre já sincroniza com o aplicativo de desktop."
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This vault also needs your second factor."
 msgstr "Este cofre também precisa do seu segundo fator."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved credentials. Edit the target and enter them again."
+msgstr "Este cofre não consegue abrir as credenciais salvas. Edite o destino e insira as credenciais novamente."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved sign-in. Reconnect the account."
+msgstr "Este cofre não consegue abrir o login salvo. Reconecte a conta."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."

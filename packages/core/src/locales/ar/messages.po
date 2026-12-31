@@ -3309,8 +3309,8 @@ msgid "Its address changed since its credentials were saved. Edit the target and
 msgstr "تغيّر عنوانه منذ حفظ بيانات الاعتماد الخاصة به. عدّل الوجهة وأدخلها مرة أخرى."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
-msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
-msgstr "أُدخلت بيانات الاعتماد الخاصة به في خزنة أخرى، لذلك لا يمكن لهذه الخزنة فتحها. عدّل الوجهة وأدخلها مرة أخرى لإجراء نسخة احتياطية الآن."
+#~ msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
+#~ msgstr "أُدخلت بيانات الاعتماد الخاصة به في خزنة أخرى، لذلك لا يمكن لهذه الخزنة فتحها. عدّل الوجهة وأدخلها مرة أخرى لإجراء نسخة احتياطية الآن."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #~ msgid "Its light is blinking. Touch it to continue."
@@ -6597,6 +6597,14 @@ msgstr "تتزامن هذه الخزنة بالفعل مع تطبيق سطح ا�
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This vault also needs your second factor."
 msgstr "تحتاج هذه الخزنة أيضًا إلى العامل الثاني الخاص بك."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved credentials. Edit the target and enter them again."
+msgstr "لا تستطيع هذه الخزنة فتح بيانات الاعتماد المحفوظة فيها. عدّل الوجهة وأدخلها مرة أخرى."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved sign-in. Reconnect the account."
+msgstr "لا تستطيع هذه الخزنة فتح بيانات تسجيل الدخول المحفوظة فيها. أعد ربط الحساب."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."

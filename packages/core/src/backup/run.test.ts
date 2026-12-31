@@ -3,6 +3,7 @@ import {
 	type BackupFrequency,
 	type BackupSecrets,
 	type BackupTargetConfig,
+	FOREIGN_CREDS_ERROR,
 	MOVED_CREDS_ERROR,
 	sealedSecrets,
 } from "./config";
@@ -293,6 +294,53 @@ describe("runScheduledBackups", () => {
 		expect(h.current("v1")[0]).toMatchObject({ ...last, lastError: error, failures: 1 });
 		// Tried again once the first delay is over, though the vault hasn't changed.
 		expect((await runScheduledBackups(h.deps, NOW + 16 * 60 * 1000)).attempted).toBe(1);
+	});
+
+	describe("credentials the open vault's key doesn't open", () => {
+		const refuse = (h: ReturnType<typeof harness>, before = () => {}) => {
+			h.deps.openCreds = async () => {
+				before();
+				throw new Error(FOREIGN_CREDS_ERROR);
+			};
+		};
+
+		it("are a failure, tried again later", async () => {
+			const h = harness({
+				v1: [target("a", "daily", { lastBackupAt: 111, lastVaultHash: "OLD" })],
+			});
+			refuse(h);
+			const res = await runScheduledBackups(h.deps, NOW);
+			expect(res).toMatchObject({ skipped: 0, failed: [{ id: "a", error: FOREIGN_CREDS_ERROR }] });
+			expect(h.current("v1")[0]).toMatchObject({
+				lastBackupAt: 111,
+				lastError: FOREIGN_CREDS_ERROR,
+				failures: 1,
+			});
+		});
+
+		// The vault's key changed under the run, and its credentials were sealed again right after.
+		it("are no failure when they were replaced meanwhile", async () => {
+			const h = harness({ v1: [target("a", "daily", { lastVaultHash: "OLD" })] });
+			const again = target("a", "daily", {
+				lastVaultHash: "OLD",
+				creds: { iv: "again", ciphertext: "y" },
+			});
+			refuse(h, () => void h.deps.saveTargets("v1", [again]));
+			expect(await runScheduledBackups(h.deps, NOW)).toMatchObject({ skipped: 1, failed: [] });
+			expect(h.current("v1")).toEqual([again]);
+		});
+
+		// Carried over from the device-global list: sealed under whichever vault entered them.
+		it("may be another vault's, where there is one", async () => {
+			const carried = () => ({ a: [target("ta", "daily", { sharedFolder: true })], b: [] });
+			const two = harness(carried(), { vaults: TWO_VAULTS });
+			refuse(two);
+			expect(await runScheduledBackups(two.deps, NOW)).toMatchObject({ skipped: 1, failed: [] });
+			expect(two.current("a")[0]?.lastError).toBeUndefined();
+			const one = harness(carried(), { vaults: TWO_VAULTS.slice(0, 1) });
+			refuse(one);
+			expect((await runScheduledBackups(one.deps, NOW)).failed).toHaveLength(1);
+		});
 	});
 
 	it("records a credential-decrypt error as a failed target", async () => {

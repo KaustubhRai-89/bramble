@@ -4032,8 +4032,8 @@ msgid "Its address changed since its credentials were saved. Edit the target and
 msgstr "এর লগইন তথ্য সংরক্ষণের পর থেকে এর ঠিকানা পরিবর্তিত হয়েছে। ব্যাকআপের গন্তব্য এডিট করে সেগুলো আবার দিন।"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
-msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
-msgstr "এর লগইন তথ্য অন্য একটি ভল্টে দেওয়া হয়েছিল, তাই এই ভল্ট সেগুলো খুলতে পারছে না। এখনই ব্যাকআপ নিতে ব্যাকআপের গন্তব্য এডিট করে তথ্যগুলো আবার দিন।"
+#~ msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
+#~ msgstr "এর লগইন তথ্য অন্য একটি ভল্টে দেওয়া হয়েছিল, তাই এই ভল্ট সেগুলো খুলতে পারছে না। এখনই ব্যাকআপ নিতে ব্যাকআপের গন্তব্য এডিট করে তথ্যগুলো আবার দিন।"
 
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 #~ msgid "Its entries and files are in the desktop's vault now."
@@ -8101,6 +8101,14 @@ msgstr "এই ভল্ট আগে থেকেই ডেস্কটপ অ�
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This vault also needs your second factor."
 msgstr "এই ভল্টটিতে আপনার দ্বিতীয় ফ্যাক্টরও প্রয়োজন।"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved credentials. Edit the target and enter them again."
+msgstr "এই ভল্টটি এর সংরক্ষিত ক্রেডেনশিয়াল খুলতে পারছে না। টার্গেটটি এডিট করুন এবং আবার সেগুলো প্রবেশ করান।"
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved sign-in. Reconnect the account."
+msgstr "এই ভল্টটি এর সংরক্ষিত সাইন-ইন খুলতে পারছে না। অ্যাকাউন্টটি আবার সংযুক্ত করুন।"
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."

@@ -5,6 +5,7 @@
 import { act, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type UnwrapPasswordSlotInput, VAULT_OPEN_FAILED } from "../adapters/crypto";
+import { type BackupTargetConfig, backupTargetsKeyFor, sealedSecrets } from "../backup/config";
 import type { Platform } from "../context/PlatformContext";
 import type { EntriesPayload } from "../sync";
 import { encodePairingCode } from "../sync/enrollment";
@@ -47,6 +48,8 @@ const PHOTO = {
 	mime: "image/jpeg",
 	entryId: "mail",
 };
+
+const DAV = { provider: "webdav" as const, serverUrl: "https://dav.example" };
 
 /** Holds one call until let go, and says when it is waiting. */
 function gate() {
@@ -261,10 +264,42 @@ async function twoWindows() {
 	for (const w of [first, second])
 		await waitFor(() => expect(w.state().entries.map((e) => e.name)).toEqual(["Bank", "Mail"]));
 
+	const backups = backupTargetsKeyFor(first.registry().activeId!);
 	return {
 		first,
 		second,
 		crypto,
+		/** Add a backup target whose login is sealed under the key loaded now. */
+		addBackup: async () => {
+			const login = sealedSecrets({ username: "me", password: "app password" }, DAV);
+			meta.set(backups, [
+				{
+					id: "nas",
+					providerId: "custom",
+					...DAV,
+					frequency: "daily",
+					keep: 30,
+					creds: await crypto.encryptWithVek(login),
+				} satisfies BackupTargetConfig,
+			]);
+		},
+		/** Whether the key loaded now opens that login. */
+		backupOpens: async () => {
+			const [target] = meta.get(backups) as BackupTargetConfig[];
+			const { iv, ciphertext } = target!.creds as { iv: string; ciphertext: string };
+			return crypto.decryptWithVek(iv, ciphertext).then(
+				(login) => login.includes("app password"),
+				() => false,
+			);
+		},
+		/** Storage that refuses to write the backup targets. */
+		refuseBackupWrites: () => {
+			const set = meta.set.bind(meta);
+			meta.set = (k, v) => {
+				if (k === backups) throw new Error("storage is full");
+				return set(k, v);
+			};
+		},
 		/** Its emergency code. */
 		code,
 		/** The file and its saved copy, as they are now. */
@@ -411,6 +446,32 @@ describe.each(CHANGES)("%s in one window", (_name, changeKey, after) => {
 		);
 		expect(v.setAside()).toEqual([]);
 		expect(await v.stored()).toEqual({ versions: VERSIONS, files: ["scan.pdf"] });
+	});
+
+	it("keeps this device's backup logins working", async () => {
+		const v = await twoWindows();
+		await v.addBackup();
+		await act(async () => void (await changeKey(v.first.actions)));
+		expect(await v.backupOpens()).toBe(true);
+	});
+
+	it("leaves the backup logins as they were when it is undone", async () => {
+		const v = await twoWindows();
+		await v.addBackup();
+		v.first.hold.written = async () => {
+			throw new Error("the disk is gone");
+		};
+		await act(async () => expect(changeKey(v.first.actions)).rejects.toThrow());
+		expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
+		expect(await v.backupOpens()).toBe(true);
+	});
+
+	it("stands when the backup logins can't be written", async () => {
+		const v = await twoWindows();
+		await v.addBackup();
+		v.refuseBackupWrites();
+		await act(async () => void (await changeKey(v.first.actions)));
+		expect(await v.opensWith(() => v.second.actions().unlock(after))).toEqual(["Bank", "Mail"]);
 	});
 
 	it("loses nothing to a save another makes from what it read before", async () => {

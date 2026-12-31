@@ -11,6 +11,7 @@ import { planBackup } from "@core/backup/archive";
 import {
 	type BackupTargetConfig,
 	backupTargetsKeyFor,
+	FOREIGN_CREDS_ERROR,
 	keyVaultIdFor,
 	metaListCache,
 	migrateBackupTargetsToVaults,
@@ -103,8 +104,8 @@ export async function sealCreds(
 // Open a target's VEK-wrapped credentials via the offscreen crypto host. A target belongs to one
 // vault, so its own vek comes first; targets carried over from the old device-global list were
 // wrapped under whichever vault happened to be active back then, so fall back to the other
-// unlocked veks (bounded) rather than dropping those backups. Null means no resident vek opened
-// them — that vault is locked, which is a skip, not a failure. The durable fix (wrap under a
+// unlocked veks (bounded) rather than dropping those backups. Null while its own vault is locked,
+// which is a skip, not a failure. The durable fix (wrap under a
 // device key, not a vault VEK) is deferred; see docs/multiple-vaults.md "Backup cred decrypt".
 async function openCreds(vaultId: string, creds: WrappedCreds): Promise<OpenedCreds | null> {
 	const unlocked = unlockedVaultIds();
@@ -122,7 +123,14 @@ async function openCreds(vaultId: string, creds: WrappedCreds): Promise<OpenedCr
 			return { plaintext: dec.data };
 		}
 	}
-	return null;
+	// The host's reply doesn't tell a key that doesn't fit from a host that is gone or a vault that
+	// locked meanwhile. Sealing something with that key does.
+	const answers = await sealCreds(vaultId, "").then(
+		() => true,
+		() => false,
+	);
+	if (!answers) return null;
+	throw new Error(FOREIGN_CREDS_ERROR);
 }
 
 // Tags each vault's cached attachment list. Session storage is memory only, so nothing that writes

@@ -29,6 +29,7 @@ import {
 import { createSaveTrigger, onSaveNoted, readSavedAt, timerWake } from "@core/backup/on-save";
 import {
 	backupPlanner,
+	openCredsWith,
 	runScheduledBackups,
 	type ScheduledBackupResult,
 	type VaultBackup,
@@ -156,15 +157,7 @@ export async function runDueBackups(): Promise<void> {
 				// Only reached for a VEK-wrapped target (the OS-held ones never come through here).
 				// A locked vault has no key in the shell and yields null, which the runner treats as
 				// "not yet" rather than as a failure.
-				openCreds: async (vaultId, creds) => {
-					try {
-						return {
-							plaintext: await cryptoFor(vaultId).decryptWithVek(creds.iv, creds.ciphertext),
-						};
-					} catch {
-						return null;
-					}
-				},
+				openCreds: (vaultId, creds) => openCredsWith(cryptoFor(vaultId), creds),
 				upload: async (vaultId, t, secrets, vault) => {
 					// Both paths go through the shell, because this window cannot reach a provider
 					// either way. Stored credentials stay in the shell; a vault-wrapped one (no

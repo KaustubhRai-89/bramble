@@ -1,5 +1,5 @@
 import type { BuildBackupInput } from "@core/backup/archive";
-import { backupTargetsKeyFor } from "@core/backup/config";
+import { backupTargetsKeyFor, FOREIGN_CREDS_ERROR } from "@core/backup/config";
 import type { ScheduledBackupDeps, VaultBackup } from "@core/backup/run";
 import { setOverride } from "@core/dev-flags";
 import { backupsNeedTwoFactor, vaultWithSettings } from "@core/test/vault-fixtures";
@@ -17,6 +17,9 @@ const h = vi.hoisted(() => ({
 	planned: [] as BuildBackupInput[],
 	/** Vaults whose key the crypto host holds. It only takes base64 off. */
 	open: [] as string[],
+	/** Vaults whose key opens nothing that was sealed before. */
+	otherKey: [] as string[],
+	hostDown: false,
 }));
 
 vi.mock("@core/backup", async (importOriginal) => ({
@@ -54,10 +57,18 @@ vi.mock("../storage", () => ({
 }));
 vi.mock("./host-http", () => ({ hostHttp: {} }));
 vi.mock("./offscreen-client", () => ({
-	sendToOffscreen: async (m: { vaultId: string; payload: { ciphertext: string } }) =>
-		h.open.includes(m.vaultId) ? { ok: true, data: atob(m.payload.ciphertext) } : { ok: false },
+	sendToOffscreen: async (m: {
+		type: string;
+		vaultId: string;
+		payload: { ciphertext: string };
+	}) => {
+		if (h.hostDown || !h.open.includes(m.vaultId)) return { ok: false };
+		if (m.type === "CRYPTO_ENCRYPT_OUTER") return { ok: true, data: { iv: "", ciphertext: "" } };
+		if (h.otherKey.includes(m.vaultId)) return { ok: false };
+		return { ok: true, data: atob(m.payload.ciphertext) };
+	},
 }));
-vi.mock("./session", () => ({ unlockedVaultIds: () => [], anyVaultOpen: () => true }));
+vi.mock("./session", () => ({ unlockedVaultIds: () => h.open, anyVaultOpen: () => true }));
 
 const { runDueBackups } = await import("./backup");
 
@@ -66,6 +77,8 @@ beforeEach(() => {
 	h.records = [];
 	h.planned = [];
 	h.open = [];
+	h.otherKey = [];
+	h.hostDown = false;
 	h.meta.clear();
 });
 
@@ -111,6 +124,37 @@ describe("a scheduled upload in the extension", () => {
 			targets.map((t) => ({ ...t, lastBackupAt: 5 })),
 		);
 		expect(h.meta.get(key)).toEqual([{ id: "t1", lastBackupAt: 5 }]);
+	});
+});
+
+describe("sealed credentials in the extension", () => {
+	const creds = { iv: "IV", ciphertext: btoa("secret") };
+	const open = async () => {
+		await runDueBackups(() => true);
+		return h.deps?.openCreds("v1", creds);
+	};
+
+	it("open with their vault's key, or another open vault's", async () => {
+		h.open = ["v1"];
+		expect(await open()).toEqual({ plaintext: "secret" });
+		h.open = ["v1", "v2"];
+		h.otherKey = ["v1"];
+		expect(await open()).toEqual({ plaintext: "secret" });
+	});
+
+	it("fail when their vault is open and no key fits", async () => {
+		h.open = ["v1", "v2"];
+		h.otherKey = ["v1", "v2"];
+		await expect(open()).rejects.toThrow(FOREIGN_CREDS_ERROR);
+	});
+
+	it("wait while their vault is locked, or the crypto host doesn't answer", async () => {
+		h.open = ["v2"];
+		h.otherKey = ["v2"];
+		expect(await open()).toBeNull();
+		h.open = ["v1"];
+		h.hostDown = true;
+		expect(await open()).toBeNull();
 	});
 });
 

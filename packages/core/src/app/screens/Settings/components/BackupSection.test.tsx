@@ -3,6 +3,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { FOREIGN_CREDS_ERROR } from "../../../../backup/config";
 import { clearOverrides, setOverride } from "../../../../dev-flags";
 import { BackupsNotDeletedError } from "../../../../hooks/useBackup";
 import { BackupSection } from "./BackupSection";
@@ -197,6 +198,31 @@ describe("an action that fails", () => {
 			await waitFor(() => expect(screen.getAllByText("the disk is full")).toHaveLength(2));
 		},
 	);
+});
+
+describe("credentials the vault can't open", () => {
+	const mount = (target: object) => {
+		backup.targets = [
+			{ id: "t1", frequency: "daily", keep: 30, lastError: FOREIGN_CREDS_ERROR, ...target },
+		];
+		render(
+			<I18nProvider i18n={i18n}>
+				<BackupSection />
+			</I18nProvider>,
+		);
+	};
+
+	it("are asked for again where they were typed", () => {
+		mount({ providerId: "webdav", provider: "webdav", serverUrl: "https://nas.example/dav" });
+		expect(screen.getByText(/Edit the target and enter them again/)).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
+	});
+
+	it("are a sign-in to repeat for a one-click provider", () => {
+		mount({ providerId: "dropbox", provider: "dropbox" });
+		expect(screen.getByText(/Reconnect the account/)).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Reconnect" })).toBeTruthy();
+	});
 });
 
 describe("older backups that open with the master password only", () => {

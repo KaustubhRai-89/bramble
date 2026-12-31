@@ -4032,8 +4032,8 @@ msgid "Its address changed since its credentials were saved. Edit the target and
 msgstr "L'indirizzo è cambiato da quando sono state salvate le credenziali. Modifichi la destinazione e le inserisca nuovamente."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
-msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
-msgstr "Le sue credenziali sono state inserite in un altro archivio, quindi questo non può aprirle. Modifichi la destinazione e le inserisca di nuovo per eseguire subito il backup."
+#~ msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
+#~ msgstr "Le sue credenziali sono state inserite in un altro archivio, quindi questo non può aprirle. Modifichi la destinazione e le inserisca di nuovo per eseguire subito il backup."
 
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 #~ msgid "Its entries and files are in the desktop's vault now."
@@ -8105,6 +8105,14 @@ msgstr "Questa cassaforte si sincronizza già con l'app desktop."
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This vault also needs your second factor."
 msgstr "Questa cassaforte richiede anche il suo secondo fattore."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved credentials. Edit the target and enter them again."
+msgstr "Questa cassaforte non riesce ad aprire le credenziali salvate. Modifichi la destinazione e le inserisca nuovamente."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved sign-in. Reconnect the account."
+msgstr "Questa cassaforte non riesce ad aprire l'accesso salvato. Ricolleghi l'account."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."

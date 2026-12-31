@@ -1,3 +1,4 @@
+import type { CryptoAdapter } from "../adapters/crypto";
 import { errorMessage } from "../util/error-message";
 import type { BackupBlocked, BackupBody, BackupPlan } from "./archive";
 import {
@@ -6,6 +7,7 @@ import {
 	type BackupSecrets,
 	type BackupTargetConfig,
 	credsAreOsHeld,
+	FOREIGN_CREDS_ERROR,
 	openSealedSecrets,
 	type WrappedCreds,
 } from "./config";
@@ -30,6 +32,19 @@ export interface OpenedCreds {
 	plaintext: string;
 }
 
+/** `openCreds` with one vault's own key. */
+export async function openCredsWith(
+	crypto: Pick<CryptoAdapter, "decryptWithVek" | "isLocked">,
+	creds: WrappedCreds,
+): Promise<OpenedCreds | null> {
+	try {
+		return { plaintext: await crypto.decryptWithVek(creds.iv, creds.ciphertext) };
+	} catch {
+		if (await crypto.isLocked().catch(() => true)) return null;
+		throw new Error(FOREIGN_CREDS_ERROR);
+	}
+}
+
 export interface ScheduledBackupDeps {
 	/** Every local vault's sealed blob. Reading one needs no VEK, so a locked vault still has
 	 * bytes to upload; whether it can is decided by openCreds. */
@@ -43,8 +58,9 @@ export interface ScheduledBackupDeps {
 	/** Why this vault cannot be backed up whole right now, if it cannot. Its due targets are then
 	 * marked waiting and nothing is uploaded: a partial backup is never made in its place. */
 	blocked?(vault: VaultBackup): Promise<BackupBlocked | undefined>;
-	/** Open a target's credentials, or null when no resident VEK opens them (that vault is
-	 * locked). Null is a skip, not a failure: nothing is wrong, the run just can't happen yet.
+	/** Open a target's credentials, or null while its vault is locked. Null is a skip, not a failure:
+	 * nothing is wrong, the run just can't happen yet. With the vault open, credentials its key
+	 * doesn't open throw FOREIGN_CREDS_ERROR.
 	 * Not called at all for a target whose credentials the OS holds (desktop). The runner checks
 	 * what it opens against the target's address (see openSealedSecrets). */
 	openCreds(vaultId: string, creds: WrappedCreds): Promise<OpenedCreds | null>;
@@ -123,6 +139,14 @@ export async function runScheduledBackups(
 		waiting: 0,
 	};
 	const vaults = await deps.listVaults();
+	/** Whether credentials that didn't open may still, later: replaced since the run read them, as a
+	 * change of the vault's key does, or carried over from the device-global list, sealed under
+	 * another vault's key. */
+	const mayOpenLater = async (vaultId: string, t: BackupTargetConfig) => {
+		if (t.sharedFolder && vaults.length > 1) return true;
+		const now = (await deps.loadTargets(vaultId)).find((l) => l.id === t.id)?.creds;
+		return JSON.stringify(now) !== JSON.stringify(t.creds);
+	};
 	const savedAtOf = async (vaultId: string, targets: BackupTargetConfig[]) =>
 		targets.some((t) => t.onSave) ? deps.savedAt?.(vaultId) : undefined;
 	// A save that could go up already is left out: a lock or a missing file holds it, not the clock.
@@ -191,7 +215,12 @@ export async function runScheduledBackups(
 				const record = await deps.upload(vault.id, t, secrets, vault);
 				outcome.set(t.id, { hash, record });
 			} catch (e) {
-				outcome.set(t.id, { error: errorMessage(e), hash });
+				const error = errorMessage(e);
+				if (error === FOREIGN_CREDS_ERROR && (await mayOpenLater(vault.id, t))) {
+					result.skipped += 1;
+					continue;
+				}
+				outcome.set(t.id, { error, hash });
 			}
 		}
 		if (outcome.size === 0) continue;

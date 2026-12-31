@@ -25,6 +25,11 @@ the key changes:
   file's sealed bytes and name stay as they are, so the blob store, blob sync and backups are
   untouched. Every attachment that opened before must open after (`describe`), or the rotation
   rolls back. One that already wouldn't open is carried as it was.
+- **This device's backup credentials are sealed again** (`backup/rekeyed-creds.ts`), for the targets
+  whose credentials the vault's key seals rather than the OS store. They are opened before the key
+  changes, sealed before the vault is written, and saved only once it verifies, so a failed change
+  leaves them as they were. Ones edited in between stay as edited. If saving them fails, the new key
+  stands, and the next backup says its credentials don't open. Pairing again does the same.
 - **A new emergency code** replaces the old one, shown once.
 - **Security-key slots are dropped** and **biometric unlock is turned off**: both hold the old key,
   and wrapping the new one needs a tap or a prompt per key. The records of keys that travel go too, and

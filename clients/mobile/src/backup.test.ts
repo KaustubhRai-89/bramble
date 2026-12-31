@@ -1,4 +1,4 @@
-import type { BackupTargetConfig } from "@core/backup/config";
+import { type BackupTargetConfig, FOREIGN_CREDS_ERROR } from "@core/backup/config";
 import type { ScheduledBackupDeps, VaultBackup } from "@core/backup/run";
 import { clearOverrides, setOverride } from "@core/dev-flags";
 import { backupsNeedTwoFactor, vaultWithSettings } from "@core/test/vault-fixtures";
@@ -76,6 +76,7 @@ vi.mock("./adapters/crypto", () => ({
 			if (h.payloadCt !== null && ct === h.payloadCt) return h.payloadJson;
 			return JSON.stringify({ username: "u", password: "p" });
 		},
+		isLocked: async () => h.closed.includes(vaultId),
 	}),
 }));
 
@@ -247,14 +248,15 @@ describe("mobile backup runs", () => {
 		expect(h.runsStarted).toBe(2);
 	});
 
-	// A target wrapped under another vault's key. Nothing is wrong with the run, so it is a skip
-	// rather than a failure the user has to interpret.
-	it("treats an unopenable credential as a skip, not an error", async () => {
+	// Skipped like a closed vault's, a target that can never open would stop without a word.
+	it("fails a target whose credentials its open vault can't open", async () => {
 		startBackupRuns();
 		unlock();
 		await runDueBackups();
 		h.decryptOk = false;
-		expect(await h.deps?.openCreds("v1", { iv: "i", ciphertext: "c" })).toBeNull();
+		await expect(h.deps?.openCreds("v1", { iv: "i", ciphertext: "c" })).rejects.toThrow(
+			FOREIGN_CREDS_ERROR,
+		);
 	});
 
 	// The whole reason mobile can do this at all: signed here with the secret just unwrapped,

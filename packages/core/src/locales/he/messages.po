@@ -3309,8 +3309,8 @@ msgid "Its address changed since its credentials were saved. Edit the target and
 msgstr "הכתובת שלו השתנתה מאז שפרטי ההתחברות נשמרו. יש לערוך את היעד ולהזין אותם שוב."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
-msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
-msgstr "פרטי ההתחברות שלו הוזנו בכספת אחרת, ולכן הכספת הזו אינה יכולה לפתוח אותם. כדי לגבות עכשיו, יש לערוך את היעד ולהזין אותם שוב."
+#~ msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
+#~ msgstr "פרטי ההתחברות שלו הוזנו בכספת אחרת, ולכן הכספת הזו אינה יכולה לפתוח אותם. כדי לגבות עכשיו, יש לערוך את היעד ולהזין אותם שוב."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #~ msgid "Its light is blinking. Touch it to continue."
@@ -6597,6 +6597,14 @@ msgstr "הכספת הזו כבר מסתנכרנת עם אפליקציית שול
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This vault also needs your second factor."
 msgstr "הכספת הזו זקוקה גם לגורם השני שלך."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved credentials. Edit the target and enter them again."
+msgstr "הכספת הזו לא מצליחה לפתוח את פרטי האימות השמורים שלה. יש לערוך את היעד ולהזין אותם שוב."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved sign-in. Reconnect the account."
+msgstr "הכספת הזו לא מצליחה לפתוח את פרטי הכניסה השמורים שלה. יש לחבר את החשבון מחדש."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."

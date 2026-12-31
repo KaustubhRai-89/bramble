@@ -4044,8 +4044,8 @@ msgid "Its address changed since its credentials were saved. Edit the target and
 msgstr "Its address changed since its credentials were saved. Edit the target and enter them again."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
-msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
-msgstr "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
+#~ msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
+#~ msgstr "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
 
 #: packages/core/src/app/screens/Settings/components/CombineResult.tsx
 #~ msgid "Its entries and files are in the desktop's vault now."
@@ -8129,6 +8129,14 @@ msgstr "This vault already syncs with the desktop app."
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This vault also needs your second factor."
 msgstr "This vault also needs your second factor."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved credentials. Edit the target and enter them again."
+msgstr "This vault can't open its saved credentials. Edit the target and enter them again."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved sign-in. Reconnect the account."
+msgstr "This vault can't open its saved sign-in. Reconnect the account."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."

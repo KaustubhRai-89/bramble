@@ -3309,8 +3309,8 @@ msgid "Its address changed since its credentials were saved. Edit the target and
 msgstr "Адрес изменился после сохранения учётных данных. Измените цель и введите их заново."
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
-msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
-msgstr "Учётные данные были введены в другом хранилище, поэтому это хранилище не может их открыть. Измените цель и введите их заново, чтобы сейчас сделать резервную копию."
+#~ msgid "Its credentials were entered in another vault, so this one cannot open them. Edit the target and enter them again to back up now."
+#~ msgstr "Учётные данные были введены в другом хранилище, поэтому это хранилище не может их открыть. Измените цель и введите их заново, чтобы сейчас сделать резервную копию."
 
 #: packages/core/src/app/screens/Settings/components/SecurityKeyAddForm.tsx
 #~ msgid "Its light is blinking. Touch it to continue."
@@ -6597,6 +6597,14 @@ msgstr "Это хранилище уже синхронизируется с н�
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "This vault also needs your second factor."
 msgstr "Это хранилище также требует ваш второй фактор."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved credentials. Edit the target and enter them again."
+msgstr "Это хранилище не может открыть свои сохранённые учётные данные. Измените цель и введите их заново."
+
+#: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+msgid "This vault can't open its saved sign-in. Reconnect the account."
+msgstr "Это хранилище не может открыть сохранённые данные для входа. Переподключите аккаунт."
 
 #: packages/core/src/hooks/useVault.tsx
 msgid "This vault has no emergency code."
