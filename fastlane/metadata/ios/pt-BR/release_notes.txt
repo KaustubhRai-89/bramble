@@ -26,6 +26,7 @@ Novidades nesta versão:
 - Corrigimos um caso em que um dispositivo esperava até uma hora por alterações depois de você mover sua caixa de correio para outro servidor.
 - Com “Até o aplicativo fechar”, o preenchimento automático agora é bloqueado junto com o aplicativo. Reiniciar o telefone também o bloqueia, seja qual for o tempo limite.
 - Ao remover um dispositivo, você também pode parar de usar um servidor de caixa de correio ou de alias de e-mail mantido pelo dono dele.
+- Depois que você remove um dispositivo, “Rotacionar segredo” agora também sugere escolher uma nova senha mestra.
 - Várias correções e melhorias na interface.
 
 Não é necessário criar conta, e tudo o que sai do seu dispositivo é criptografado de ponta a ponta.

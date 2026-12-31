@@ -44,4 +44,5 @@ version: 1.50.0
 - Quando allega un PDF creato con LaTeX, Bramble ora rimuove anche i nomi dei file, gli autori e le date delle figure che contiene.
 - Risolto un caso in cui un dispositivo attendeva fino a un'ora le modifiche dopo lo spostamento della sua casella su un altro server.
 - Quando rimuove un dispositivo, può anche smettere di usare un server della casella o degli alias email gestito dal suo proprietario.
+- Dopo la rimozione di un dispositivo, “Ruotare segreto” ora suggerisce anche di scegliere una nuova password principale.
 - Diverse correzioni e miglioramenti dell'interfaccia.

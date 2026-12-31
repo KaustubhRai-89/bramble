@@ -37,4 +37,5 @@ Apra un'app direttamente dal suo accesso.
 - Risolto un caso in cui un dispositivo attendeva fino a un'ora le modifiche dopo lo spostamento della sua casella su un altro server.
 - Con «Fino alla chiusura dell'app», ora il riempimento automatico si blocca insieme all'app. Anche il riavvio del telefono lo blocca, qualsiasi sia il timeout.
 - Quando rimuove un dispositivo, può anche smettere di usare un server della casella o degli alias email gestito dal suo proprietario.
+- Dopo la rimozione di un dispositivo, “Ruotare segreto” ora suggerisce anche di scegliere una nuova password principale.
 - Diverse correzioni e miglioramenti dell'interfaccia.

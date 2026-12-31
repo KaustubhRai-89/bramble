@@ -42,4 +42,5 @@ Mover entradas entre cofres é mais confiável.
 - Ao anexar um PDF criado com LaTeX, o Bramble agora também remove os nomes de arquivo, os autores e as datas das suas figuras.
 - Corrigimos um caso em que um dispositivo esperava até uma hora por alterações depois de você mover sua caixa de correio para outro servidor.
 - Ao remover um dispositivo, você também pode parar de usar um servidor de caixa de correio ou de alias de e-mail mantido pelo dono dele.
+- Depois que você remove um dispositivo, “Rotacionar segredo” agora também sugere escolher uma nova senha mestra.
 - Várias correções e melhorias na interface.
