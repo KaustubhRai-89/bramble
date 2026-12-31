@@ -87,14 +87,17 @@ export async function decryptEntriesOrRecover(
 		// since the caller read it is kept, and none can land before the restore.
 		return withVaultWriteLock(async () => {
 			const readLive = () => openStored(crypto, () => storage.readVaultBlob());
+			const readSaved = () => openStored(crypto, () => readVaultBackup());
 			let live = await readLive();
 			if (live.payload !== null) return live.payload;
-			const saved = await openStored(crypto, () => readVaultBackup());
+			const saved = await readSaved();
 			if (saved.payload === null) throw err;
 			// The key is loaded now. For the first look it may not have been: a lock and an unlock in other
 			// windows can come right before.
 			live = await readLive();
 			if (live.payload !== null) return live.payload;
+			// Nor for this one, if the vault was locked again: then the copy doesn't open any more either.
+			if ((await readSaved()).payload === null) throw err;
 			const own =
 				keyFromSlot === "two-factor"
 					? sameSlots(live.slots, saved.slots)

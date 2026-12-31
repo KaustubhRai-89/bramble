@@ -97,9 +97,9 @@ describe("decryptEntriesOrRecover", () => {
 
 		await decryptEntriesOrRecover(d, testVaultBlob(LIVE));
 
-		// The caller's copy, the live file read again under the lock, the snapshot, then the live file
-		// once more.
-		expect(order).toEqual(["decrypt", "decrypt", "decrypt", "decrypt", "restore"]);
+		// The caller's copy, the live file read again under the lock, the snapshot, then those two once
+		// more.
+		expect(order).toEqual(["decrypt", "decrypt", "decrypt", "decrypt", "decrypt", "restore"]);
 	});
 
 	it("opens the live file when its key arrives after the first look", async () => {
@@ -116,6 +116,20 @@ describe("decryptEntriesOrRecover", () => {
 
 		expect(d.storage.restoreVaultFromBackup).not.toHaveBeenCalled();
 		expect(d.onRestored).not.toHaveBeenCalled();
+	});
+
+	it("restores nothing when the key was gone at every look at the live file", async () => {
+		const d = deps({ opens: [LIVE, SNAPSHOT] });
+		const locked = () => new Error("vault locked");
+		d.crypto.decryptWithVek
+			.mockRejectedValueOnce(locked())
+			.mockRejectedValueOnce(locked())
+			.mockResolvedValueOnce(PAYLOAD) // the snapshot, in a moment it was unlocked
+			.mockRejectedValue(locked());
+
+		await expect(decryptEntriesOrRecover(d, testVaultBlob(LIVE))).rejects.toThrow("vault locked");
+
+		expect(d.storage.restoreVaultFromBackup).not.toHaveBeenCalled();
 	});
 
 	it("rethrows the original error when the snapshot is equally unopenable", async () => {
