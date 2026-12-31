@@ -591,7 +591,8 @@ node      self-host: Node + SQLite + disk or S3, Docker; Entitlement = none or a
 - **100 bound parameters per query.** D1's cap, so every multi-row insert and `IN` list in the
   shared core is chunked (`services/mailbox/src/core/sql.ts`), and the same code runs on both.
 - **Expiry.** A cron trigger runs the same sweep the Node server runs hourly: expired rows, then
-  their R2 objects, then any R2 object with no row that is over an hour old.
+  their R2 objects, then any R2 object with no row that is over an hour old. On the Node server's
+  disk, a temp file a crash left half-written goes at the same age.
 
 The tables, as built (`services/mailbox/src/core/schema.ts`; the hosted plan adds `account_id`
 and `accounts`):
