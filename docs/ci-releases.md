@@ -67,7 +67,8 @@ run, one set of touches, and then the token goes in a drawer as the recovery pat
 
 Each target gets one workflow that builds, signs and publishes. There is no "CI builds, you sign"
 split any more, because the keys are in CI too. Windows keeps its own shape inside that: Azure's
-signing identity trusts only `sign-windows.yml`'s environment, so that workflow stays separate, throwaway updater key and all, with a build job and a sign job of its
+signing identity trusts only the `windows-signing` environment, where each signing round waits for an
+approval, so that workflow stays separate, throwaway updater key and all, with a build job and a sign job of its
 own (see release-signing.md, "Windows"). What moved is the other end:
 `build-windows.ts --ci-start` is dispatched by the desktop workflow's first job instead of a Mac,
 and `--ci-collect`, which re-signs the installer for the updater, runs in the publish job that holds

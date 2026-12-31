@@ -6,6 +6,7 @@
 //   pnpm run build:windows --arm64      the other architecture, cross-compiled
 //   pnpm run build:windows --ci-start   dispatch the GitHub build + signing, do not wait
 //   pnpm run build:windows --ci-collect wait for it, download the signed installer, sign it here
+//   node scripts/build-windows.ts --ci-wait     only wait for the run in WINDOWS_RUN (desktop-release.yml)
 //   node scripts/build-windows.ts --container   the release build, unsigned, in Docker (sign-windows.yml)
 //     --compiled <dir>   pack what an earlier one compiled (it leaves compiled/), not compile again
 //     --sign-collect     also put every file inside the installer that needs signing in to-sign/
@@ -35,6 +36,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileEnv, copyBuildTree } from "./build-tree.ts";
 import { signingKey } from "./desktop-signing-key.ts";
+import { waitForRun } from "./release-watch.ts";
 import { throwawayUpdaterKey } from "./throwaway-updater-key.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -50,6 +52,7 @@ const argv = process.argv.slice(2);
 const unsigned = argv.includes("--unsigned");
 const ciStart = argv.includes("--ci-start");
 const ciCollect = argv.includes("--ci-collect");
+const ciWait = argv.includes("--ci-wait");
 const container = argv.includes("--container");
 const triple = argv.includes("--arm64") ? "aarch64-pc-windows-msvc" : "x86_64-pc-windows-msvc";
 const signCollect = argv.includes("--sign-collect");
@@ -73,6 +76,7 @@ const forwarded = argv.filter(
 			"--arm64",
 			"--ci-start",
 			"--ci-collect",
+			"--ci-wait",
 			"--container",
 			"--compiled",
 			"--sign-collect",
@@ -182,6 +186,29 @@ function ciStartBuild(): void {
 	);
 }
 
+/** Wait for the run to build and sign, however long its approvals take. */
+function waitForWindows(runId: string): void {
+	const url = `https://github.com/bramble-sh/bramble/actions/runs/${runId}`;
+	console.log(
+		`build-windows: waiting on ${url} to build and sign…\n` +
+			"  Approve each signing round there. With SignPath, approve its newest signing request too.",
+	);
+	// Once a minute: a workflow token gets 1,000 requests an hour.
+	const conclusion = waitForRun(
+		{ repo: "bramble-sh/bramble", runId },
+		{
+			gh: (args) => execFileSync("gh", args, { cwd: ROOT, encoding: "utf8" }),
+			sleep: (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms),
+			log: (line) => console.log(line),
+		},
+	);
+	if (conclusion !== "success")
+		fail(
+			`build-windows: run ${runId} ended ${conclusion}; nothing was published.\n  ${url}\n` +
+				"  Re-run its failed jobs, then this one.",
+		);
+}
+
 /** Wait for the dispatched run, bring the signed installer back, and sign it for the updater. */
 function ciCollectBuild(): void {
 	if (!has("gh")) fail("build-windows: the GitHub CLI is required for --ci-collect");
@@ -189,23 +216,7 @@ function ciCollectBuild(): void {
 		fail("build-windows: no dispatched run recorded; run --ci-start first");
 	const runId = readFileSync(RUN_ID_FILE, "utf8").trim();
 
-	const runUrl = `https://github.com/bramble-sh/bramble/actions/runs/${runId}`;
-	console.log(
-		`build-windows: waiting on ${runUrl} to build and sign…\n` +
-			"  With SignPath as the signer, approve the newest signing request there once it is built.",
-	);
-	try {
-		// Once a minute: a workflow token gets 1,000 requests an hour.
-		execFileSync("gh", ["run", "watch", runId, "--exit-status", "--interval", "60"], {
-			cwd: ROOT,
-			stdio: "inherit",
-		});
-	} catch {
-		fail(
-			`build-windows: run ${runId} did not succeed.\n` +
-				`  https://github.com/bramble-sh/bramble/actions/runs/${runId}`,
-		);
-	}
+	waitForWindows(runId);
 
 	// Into the same directory the cross-compiled build writes, so release.ts and
 	// release-desktop.mjs read one path whichever route produced the installer.
@@ -401,4 +412,5 @@ function containerBuild(): void {
 if (container) containerBuild();
 else if (ciStart) ciStartBuild();
 else if (ciCollect) ciCollectBuild();
+else if (ciWait) waitForWindows(process.env.WINDOWS_RUN || fail("build-windows: no WINDOWS_RUN"));
 else crossBuild();

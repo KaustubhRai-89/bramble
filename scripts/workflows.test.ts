@@ -67,3 +67,37 @@ it("a workflow that holds a credential pins every action by commit", () => {
 		}
 	assert.deepEqual(found, []);
 });
+
+/** One job of a workflow, from its name to the next job's. */
+function jobText(file: string, name: string): string {
+	const job = WORKFLOWS.get(file)
+		?.split(/^ {2}(?=[\w-]+:$)/m)
+		.find((j) => j.startsWith(`${name}:`));
+	assert.ok(job, `${file} has no job ${name}`);
+	return job;
+}
+
+// Azure hands a signing token to any job in `windows-signing`, and this job runs SignPath's action.
+it("SignPath's token is read only in an environment of its own", () => {
+	const sign = jobText("sign-windows.yml", "sign-signpath");
+	assert.match(sign, /^ {4}environment: signpath-signing$/m);
+	const elsewhere = [...WORKFLOWS].flatMap(([f, workflow]) =>
+		workflow
+			.replace(sign, "")
+			// Whether the repository still has one, which hands over nothing.
+			.replaceAll("secrets.SIGNPATH_API_TOKEN == ''", "")
+			.split("\n")
+			.filter((l) => l.includes("secrets.SIGNPATH_API_TOKEN"))
+			.map((l) => `${f}: ${l.trim()}`),
+	);
+	assert.deepEqual(elsewhere, []);
+});
+
+// That token lasts an hour, and the wait is as long as the approvals take.
+it("the desktop release waits for Windows before it takes the token that commits", () => {
+	const publish = jobText("desktop-release.yml", "publish");
+	const wait = publish.indexOf("build-windows.ts --ci-wait");
+	const token = publish.indexOf("actions/create-github-app-token@");
+	assert.ok(wait > 0 && token > 0, "both steps are there");
+	assert.ok(wait < token, "the wait comes first");
+});

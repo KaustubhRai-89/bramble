@@ -18,9 +18,10 @@ name: Sign Windows installer
 # on a person.
 #
 # Build, then sign: no build job holds a credential. The sign jobs can obtain an Azure token, in the
-# `windows-signing` environment, which only main may deploy to. So a branch or a fork can build,
-# never sign, and the third-party code a build runs (every crate's build script, every npm install
-# hook) never runs beside that token.
+# `windows-signing` environment, which only main may deploy to, once a person approves each. So a
+# branch or a fork can build, never sign, and the third-party code a build runs (every crate's build
+# script, every npm install hook) never runs beside that token. SignPath's token has an environment
+# of its own, `signpath-signing`: its job runs SignPath's action, which has no business near Azure's.
 #
 # What this workflow deliberately does NOT do is produce the updater signature. That key is the
 # root of trust for every update the app will ever accept and it never leaves the release's publish
@@ -131,6 +132,7 @@ jobs:
     needs: build
     if: ${{ vars.WINDOWS_SIGNER == 'signpath' }}
     runs-on: windows-latest
+    environment: signpath-signing
     # `id-token` is what SignPath's origin verification reads.
     permissions:
       contents: read
@@ -138,6 +140,16 @@ jobs:
     # Five hours for a person to approve, plus the download and the checks.
     timeout-minutes: 320
     steps:
+      - name: Check the token is in this environment
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::no SIGNPATH_API_TOKEN in the signpath-signing environment; docs/release-signing.md has the setup"
+            exit 1
+          fi
+
       # Submitted without waiting, so the link exists before the wait starts. The approval is manual
       # by design: SignPath Foundation requires a person to decide each release may be signed.
       - name: Submit the signing request

@@ -3,9 +3,10 @@ name: Windows sign round
 # sign-windows.yml, and checks each came back signed. Nothing is built here: the job that can obtain
 # the signing token runs no third-party code but the pinned login and signing actions.
 #
-# Runs in the `windows-signing` environment, which only main may deploy to, and Azure trusts a
-# GitHub OIDC token for exactly that environment of this repository (a federated credential). So a
-# branch or a fork can build, never sign. Azure's signtool plugin runs only on Windows.
+# Runs in the `windows-signing` environment, which only main may deploy to and where a person approves
+# each round, and Azure trusts a GitHub OIDC token for exactly that environment of this repository (a
+# federated credential). So a branch or a fork can build, never sign. Azure's signtool plugin runs
+# only on Windows.
 
 on:
   workflow_call:

@@ -25,8 +25,9 @@ name: Desktop release
 #   app's token, and an app's commits fire push workflows where this workflow's token cannot.
 #
 # The Windows installer is Authenticode-signed in sign-windows.yml, through Azure Artifact Signing
-# (an OIDC token, no stored credential) or SignPath (its own approval), per WINDOWS_SIGNER. The APT
-# and RPM repositories come last, through apt-release.yml and its own approval.
+# (an OIDC token, no stored credential) or SignPath, per WINDOWS_SIGNER, with approvals of its own:
+# give those before this run's, whose publish job waits for that run. The APT and RPM repositories
+# come last, through apt-release.yml and its own approval.
 #
 # `pnpm run release desktop <version>` dispatches this and watches it. A dry run commits nothing and
 # builds no Windows, but does everything else up to publishing, including a real notarization.
@@ -136,9 +137,10 @@ jobs:
           SKIP: ${{ inputs.skip }}
           GH_TOKEN: ${{ github.token }}
           BRAMBLE_COMMIT_TOKEN: ${{ steps.commit-token.outputs.token }}
-          # Whether sign-windows.yml could sign anything with the signer WINDOWS_SIGNER picks, without
-          # handing this job SignPath's token: only the comparison's answer reaches the step.
-          WINDOWS_SIGNING_READY: ${{ ((vars.WINDOWS_SIGNER == '' || vars.WINDOWS_SIGNER == 'azure') && vars.AZURE_CLIENT_ID != '' && vars.AZURE_TENANT_ID != '' && vars.AZURE_SIGNING_ENDPOINT != '' && vars.AZURE_SIGNING_ACCOUNT != '' && vars.AZURE_CERTIFICATE_PROFILE != '') || (vars.WINDOWS_SIGNER == 'signpath' && secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '') }}
+          # Whether sign-windows.yml could sign anything with the signer WINDOWS_SIGNER picks. SignPath's
+          # token is its own environment's, which this job can't see: what it checks is that the
+          # repository no longer has one. The job that signs checks the environment does.
+          WINDOWS_SIGNING_READY: ${{ ((vars.WINDOWS_SIGNER == '' || vars.WINDOWS_SIGNER == 'azure') && vars.AZURE_CLIENT_ID != '' && vars.AZURE_TENANT_ID != '' && vars.AZURE_SIGNING_ENDPOINT != '' && vars.AZURE_SIGNING_ACCOUNT != '' && vars.AZURE_CERTIFICATE_PROFILE != '') || (vars.WINDOWS_SIGNER == 'signpath' && secrets.SIGNPATH_API_TOKEN == '' && vars.SIGNPATH_ORGANIZATION_ID != '' && vars.SIGNPATH_PROJECT_SLUG != '' && vars.SIGNPATH_SIGNING_POLICY_SLUG != '') }}
         run: |
           set -euo pipefail
           flags=(--runner-bump)
@@ -355,8 +357,8 @@ jobs:
     permissions:
       contents: write # the tag, the release and the manifest commit
       actions: read # collecting the Windows installer from sign-windows.yml
-    # Bundling, codesigning and notarization, then, with SignPath, as long as its approval takes: the
-    # sign job waits up to five hours for it, so this is GitHub's six-hour maximum.
+    # As long as the Windows approvals still take, then bundling, codesigning and notarization. With
+    # SignPath the sign job waits up to five hours for its own, so this is GitHub's six-hour maximum.
     timeout-minutes: 360
     outputs:
       debs: ${{ steps.publish.outputs.debs }}
@@ -388,6 +390,15 @@ jobs:
           node-version: 24
           # pnpm arrives through corepack below, so setup-node must not go looking for it.
           package-manager-cache: false
+
+      # Before the token below, which lasts an hour, and before anything is signed or published: a
+      # wait that runs out here is a job to re-run.
+      - name: Wait for Windows to be signed
+        if: ${{ needs.bump.outputs.windows_run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WINDOWS_RUN: ${{ needs.bump.outputs.windows_run }}
+        run: node scripts/build-windows.ts --ci-wait
 
       # Nothing is compiled here any more, but the bundler still resolves the build through cargo,
       # so the pinned toolchain and both Apple targets have to be present to read it.

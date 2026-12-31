@@ -127,6 +127,7 @@ import { isReleaseFile, PLATFORM_PATHS, SHARED_PATHS } from "./release-paths.ts"
 import { watchDesktopRelease } from "./release-watch.ts";
 import { isUpdaterArtifact, logToSigsum } from "./sigsum-log.ts";
 import { SUPPORT_BANNER } from "./support-banner.ts";
+import { missingToSignWindows, windowsSigner } from "./windows-signer.ts";
 import { notifyYubiKeyTouch } from "./yubikey-notify.ts";
 
 const HOME = process.env.HOME ?? "";
@@ -1004,7 +1005,10 @@ async function dispatchRelease(
 	const environment = workflow.replace(/\.yml$/, "");
 	console.log(
 		`\ndispatched ${dryRun ? "a dry run of " : ""}${tag}: ${url}` +
-			`\nThe build runs now; the rest waits for your approval in ${environment} once it is done.`,
+			`\nThe build runs now; the rest waits for your approval in ${environment} once it is done.` +
+			(workflow === "desktop-release.yml" && !dryRun && !skip.has("windows")
+				? "\nApprove Windows first: its own run asks up to three times, one signing round after another."
+				: ""),
 	);
 	if (flags.has("--no-watch")) return;
 
@@ -1608,45 +1612,26 @@ async function dispatchDesktop(version: string, tag: string): Promise<void> {
 		),
 	);
 	if (!skip.has("windows")) {
-		// What sign-windows.yml reads. Names only: their values are not ours to read, just to check.
-		// Inside the function, not beside it: the dispatch at the top of this file calls in here
-		// while the module is still evaluating, and a module-level const below it would not exist.
-		// WINDOWS_SIGNER picks the signer, Azure unless it says `signpath`; the same rule as the workflow.
-		const NEEDS = {
-			azure: {
-				secrets: [],
-				variables: [
-					"AZURE_CLIENT_ID",
-					"AZURE_TENANT_ID",
-					"AZURE_SIGNING_ENDPOINT",
-					"AZURE_SIGNING_ACCOUNT",
-					"AZURE_CERTIFICATE_PROFILE",
-				],
-			},
-			signpath: {
-				secrets: ["SIGNPATH_API_TOKEN"],
-				variables: [
-					"SIGNPATH_ORGANIZATION_ID",
-					"SIGNPATH_PROJECT_SLUG",
-					"SIGNPATH_SIGNING_POLICY_SLUG",
-				],
-			},
-		};
 		const names = (cmd: string) =>
 			new Set(capture(`${cmd} --repo ${REPO} --json name --jq '.[].name'`).split("\n"));
 		const variables = names("gh variable list");
-		let signer = "";
-		if (variables.has("WINDOWS_SIGNER"))
-			signer = capture(`gh variable get WINDOWS_SIGNER --repo ${REPO}`).trim();
-		signer ||= "azure";
-		if (signer !== "azure" && signer !== "signpath")
-			fail(`WINDOWS_SIGNER is "${signer}"; it must be azure or signpath`);
-		const need = NEEDS[signer];
-		const secrets = need.secrets.length ? names("gh secret list") : new Set<string>();
-		const missing = [
-			...need.secrets.filter((n) => !secrets.has(n)),
-			...need.variables.filter((n) => !variables.has(n)),
-		];
+		const signer = windowsSigner(
+			variables.has("WINDOWS_SIGNER")
+				? capture(`gh variable get WINDOWS_SIGNER --repo ${REPO}`)
+				: "",
+		);
+		const missing = missingToSignWindows(signer, {
+			variables,
+			secrets(environment) {
+				try {
+					return names(`gh secret list${environment ? ` --env ${environment}` : ""}`);
+				} catch (e) {
+					// An environment nobody has made yet holds nothing.
+					if (environment) return new Set();
+					throw e;
+				}
+			},
+		});
 		if (missing.length)
 			fail(
 				`Windows cannot be signed: ${signer} signing is not set up (missing ${missing.join(", ")}).\n` +
@@ -1719,7 +1704,10 @@ function runnerBumpDesktop(version: string, tag: string): void {
 	// The workflow computes this from what sign-windows.yml reads, without handing the job the token.
 	// Checked before the commit, so a run that could never finish does not start.
 	if (!skip.has("windows") && process.env.WINDOWS_SIGNING_READY !== "true")
-		fail("Windows signing is not set up, so Windows cannot be signed; dispatch with skip=windows");
+		fail(
+			"Windows signing is not set up (docs/release-signing.md), so Windows cannot be signed; " +
+				"dispatch with skip=windows",
+		);
 	const files = bumpManifestVersion(DESKTOP_CONF, version);
 	let sha = base;
 	if (!dryRun && files.length) {
@@ -1744,7 +1732,7 @@ function runnerBumpDesktop(version: string, tag: string): void {
 			appendFileSync(
 				process.env.GITHUB_STEP_SUMMARY,
 				`Windows is building and signing in https://github.com/${REPO}/actions/runs/${windowsRun}. ` +
-					"With SignPath, its approval link appears there once the installer is built.\n",
+					"Approve its signing rounds there first, up to three, one after another.\n",
 			);
 	}
 	stepOutputs({ sha, windows_run: windowsRun });
