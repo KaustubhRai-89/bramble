@@ -67,6 +67,8 @@ keywords:
   - Not backed up
   - Next attempt
   - Its credentials were entered in another vault
+  - This vault can't open its saved credentials
+  - This vault can't open its saved sign-in
   - no stored credentials for this backup target
   - refusing to authenticate a request
   - Its address changed since its credentials were saved
@@ -136,7 +138,7 @@ Dropbox and Google Drive work in the browser extension and the desktop app.
 | --- | --- |
 | Failed to fetch, NetworkError when attempting to fetch resource (browser extension) or request failed (desktop app) | Bramble couldn't reach your provider. Check the address, your connection, and any VPN or firewall. |
 | Interrupted: Bramble was closed before this backup was confirmed. | Nothing failed. Bramble tries again the next time it runs, or choose **Back up now**. |
-| Its credentials were entered in another vault, so this one cannot open them. | Choose **Edit** and enter the credentials again. |
+| <Since commit="2a52ba2e">This vault can't open its saved credentials. This vault can't open its saved sign-in.</Since><Until commit="2a52ba2e">Its credentials were entered in another vault, so this one cannot open them.</Until> | <Since commit="2a52ba2e">This can happen after you change the vault's key with an older version of Bramble. </Since>Choose **Edit** and enter the credentials again<Since commit="2a52ba2e">, or **Reconnect** for Dropbox and Google Drive</Since>. |
 | no stored credentials for this backup target (desktop app) | Choose **Edit** and enter the credentials again. |
 | refusing to authenticate a request to … (desktop app), Its address changed since its credentials were saved. | You changed the address but kept the saved credentials. Choose **Edit** and enter them again. If you didn't change it, put the right address back first. |
 | Not backed up: … attachment isn't on this device yet. | An attachment hasn't synced to this device yet. Bramble never uploads a backup with part of your vault missing, and backs up once it arrives. |
