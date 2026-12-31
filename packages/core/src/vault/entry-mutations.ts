@@ -439,6 +439,14 @@ export function createEntryMutations(deps: EntryMutationsDeps): EntryMutations {
 		return payload;
 	};
 
+	/** Whether the key loaded now opens entries sealed in one go, so under one key: the first tells. */
+	const opensSealed = async ([first]: readonly EncryptedEntry[]): Promise<boolean> => {
+		if (!first) return true;
+		const { ciphertext, iv, wrappedDek, dekIv } = first;
+		const [plaintext] = await crypto.decryptEntries([{ ciphertext, iv, wrappedDek, dekIv }]);
+		return plaintext != null;
+	};
+
 	const openConflicts = (current: VaultEntries) =>
 		crypto.decryptEntries(
 			current.conflicts.map(({ ciphertext, iv, wrappedDek, dekIv }) => ({
@@ -545,8 +553,11 @@ export function createEntryMutations(deps: EntryMutationsDeps): EntryMutations {
 				? { payload: own, state: next }
 				: await mergeWithDisk(next, own);
 			let written: Uint8Array | null = null;
-			await writeEntriesBlob(payload, (bytes) => {
-				written = bytes;
+			await writeEntriesBlob(payload, {
+				opensSealed: () => opensSealed(own.entries),
+				onWritten: (bytes) => {
+					written = bytes;
+				},
 			});
 			// It's on disk now, whatever the index does.
 			crypto.notifyExternalChange?.();

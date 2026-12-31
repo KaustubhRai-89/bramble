@@ -126,7 +126,9 @@ Both flows run their key change and their one write under the vault write lock, 
   turn is refused if the key changed since. And each writer looks at the key once more when its
   entries are sealed (`writeEntriesBlob`, the background's `sealOver`): a window that closes in the
   middle of either flow lets go of the lock at once, and the key it asked for can still land after
-  that, in the middle of the next save. Only the key that opens what the file has may write it.
+  that, in the middle of the next save. Only the key that opens what the file has may write it. A
+  window's save seals its entries before it reads anything, so it opens one of them with that key
+  too: they may have been sealed under the key change's, and an unlock have put the file's back since.
 - **A new unlock method has to open the file it goes into.** It is wrapped with whatever key is
   loaded, and a window that closes in the middle of either flow leaves the new key loaded over a file
   that still has the old one: its lock is gone at once, and the key change it asked for can land

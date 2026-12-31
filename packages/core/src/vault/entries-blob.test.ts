@@ -53,9 +53,14 @@ describe("writeEntriesBlob ordering", () => {
 		// it says which key sealed.
 		const { store, calls } = harness({ existing: fill(8, 0x01) });
 
-		await store.writeEntriesBlob(emptyEntriesPayload());
+		await store.writeEntriesBlob(emptyEntriesPayload(), {
+			opensSealed: async () => {
+				calls.push("open sealed");
+				return true;
+			},
+		});
 
-		expect(calls).toEqual(["read", "encrypt", "decrypt", "write"]);
+		expect(calls).toEqual(["read", "encrypt", "decrypt", "open sealed", "write"]);
 	});
 });
 
@@ -77,6 +82,15 @@ describe("the key check before a write", () => {
 		await expect(store.writeEntriesBlob(emptyEntriesPayload())).rejects.toThrow(
 			/doesn't match this vault's existing entries/i,
 		);
+		expect(storage.writeVaultBlob).not.toHaveBeenCalled();
+	});
+
+	it("aborts when that key doesn't open what the caller sealed for it", async () => {
+		const { store, storage } = harness({ existing: fill(8, 0x01) });
+
+		await expect(
+			store.writeEntriesBlob(emptyEntriesPayload(), { opensSealed: async () => false }),
+		).rejects.toThrow(/doesn't match this vault's existing entries/i);
 		expect(storage.writeVaultBlob).not.toHaveBeenCalled();
 	});
 

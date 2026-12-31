@@ -631,6 +631,18 @@ it("a save writes nothing when a key change cut short loads its key in the middl
 	expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
 });
 
+it("a save writes nothing it sealed under that key, though an unlock puts the file's own back", async () => {
+	const v = await twoWindows();
+	const before = v.onDisk();
+	await v.crypto.rotateVek();
+	v.second.hold.payload = v.unlockElsewhere;
+	await act(async () => {
+		await expect(v.second.actions().touchEntry("mail")).rejects.toThrow(/^Refusing to write/);
+	});
+	expect(v.onDisk()).toEqual(before);
+	expect(await v.stored()).toEqual({ versions: VERSIONS, files: ["scan.pdf"] });
+});
+
 it("a file sealed under the key of a key change cut short isn't attached", async () => {
 	const v = await twoWindows();
 	await v.crypto.rotateVek();

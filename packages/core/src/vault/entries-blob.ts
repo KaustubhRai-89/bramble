@@ -34,8 +34,13 @@ export interface EntriesBlobStore {
 	 * write, about 20 ms at 2,000 logins. */
 	writeEntriesBlob(
 		payload: EntriesPayload,
-		/** Handed the entries ciphertext once it is on disk. */
-		onWritten?: (entriesCiphertext: Uint8Array) => void,
+		options?: {
+			/** Whether the key loaded now opens what the caller sealed for this write. Asked once that
+			 * key is known to be the file's, and a no writes nothing. */
+			opensSealed?: () => Promise<boolean>;
+			/** Handed the entries ciphertext once it is on disk. */
+			onWritten?: (entriesCiphertext: Uint8Array) => void;
+		},
 	): Promise<void>;
 }
 
@@ -72,11 +77,13 @@ export function createEntriesBlobStore({
 		// Order is load-bearing: read, then seal, then verify, then write. The slot list and the key
 		// that seals are two snapshots, and a key change whose window closed can load its key between
 		// them (docs/vault-key-rotation.md). The key only changes that way during a save, so one that
-		// still opens the old entries once the new ones are sealed is the one that sealed them.
-		async writeEntriesBlob(payload, onWritten) {
+		// still opens the old entries once the new ones are sealed is the one that sealed them. What
+		// the caller sealed before that is asked about: the key change's own key may have been loaded
+		// then, and an unlock have put the file's back since.
+		async writeEntriesBlob(payload, { opensSealed, onWritten } = {}) {
 			const { blob } = await readDecodedBlob();
 			const { iv, ciphertext } = await crypto.encryptWithVek(encodeEntriesPayload(payload));
-			if (!(await loadedKeyFits(crypto, blob))) {
+			if (!(await loadedKeyFits(crypto, blob)) || (await opensSealed?.()) === false) {
 				// The loaded key can't open what's already there, so it isn't this vault's key.
 				// Abort before writing: a bad write here is unrecoverable, and refusing costs one
 				// dropped write (a save says so, and a peer sends its merge again).

@@ -2066,9 +2066,9 @@ describe("createEntryMutations: two windows on one vault", () => {
 		const again = await first.mutations.add(added, login("Two"));
 		await first.mutations.remove(again, again.entries[0]?.id as string);
 		expect(first.reloads()).toBe(0);
-		// Once a save, for the key check: a merge opens the versions it finds too.
+		// Once a save each, for the key check: a merge opens the versions it finds too.
 		expect(decrypt).toHaveBeenCalledTimes(2);
-		expect(open).not.toHaveBeenCalled();
+		expect(open.mock.calls.map(([sealed]) => sealed.length)).toEqual([1, 1, 1]);
 	});
 
 	it("writes nothing under a key that doesn't open the file, though the disk hasn't moved", async () => {

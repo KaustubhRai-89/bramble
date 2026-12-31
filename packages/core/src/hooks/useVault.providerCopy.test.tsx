@@ -90,7 +90,7 @@ function makePlatform() {
 				return true;
 			},
 			decryptWithVek: async () => JSON.stringify({ entries: [], tombstones: [] }),
-			decryptEntries: async () => [],
+			decryptEntries: async (sealed: unknown[]) => sealed.map(() => "{}"),
 			encryptEntry: async () => ({
 				ciphertext: "Yw==",
 				iv: "aXY=",
