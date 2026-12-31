@@ -2330,6 +2330,10 @@ msgstr "设备密码"
 msgid "Devices"
 msgstr "设备"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Did someone else use this vault?"
+msgstr "是否有其他人使用过此保险库？"
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Digits"
 msgstr "数字"
@@ -4062,6 +4066,7 @@ msgid "Not linked"
 msgstr "未关联"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Not now"
 msgstr "以后再说"
 
@@ -5086,6 +5091,7 @@ msgid "Rose"
 msgstr "玫瑰色"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Rotate secret"
 msgstr "轮换密钥"
 
@@ -6337,6 +6343,14 @@ msgstr "匹配"
 #: packages/core/src/app/bulk-actions/accept-risk.tsx
 msgid "They no longer count as at risk."
 msgstr "它们不再被视为有风险。"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "They still have a copy. Rotate its secret and choose a new master password."
+#~ msgstr ""
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "They still have a copy. Rotate this vault's secret and choose a new master password."
+msgstr "此人仍持有一份副本。轮换此保险库的密钥并选择新的主密码。"
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "They're in your vault now."

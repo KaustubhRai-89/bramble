@@ -43,7 +43,9 @@ import { Modal, ModalHeader } from "../../../components/ui/modal";
 import { PasswordField } from "../../../components/ui/password-field";
 import { TextField } from "../../../components/ui/text-field";
 import { cn } from "../../../components/ui/utils";
+import { useCanRotateSecret } from "../../../hooks/useCanRotateSecret";
 import { useDeviceNames } from "../../../hooks/useDeviceNames";
+import { ROTATE_SECRET_SEARCH } from "../settings-search";
 import { AddDeviceSteps, ApproveDevice } from "./AddDevice";
 import { MailboxCheckIn, useMailboxCheckIns } from "./MailboxSection";
 import { PairAgainButton, PairAgainDialog } from "./PairAgain";
@@ -180,6 +182,9 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 	const [confirmDisconnect, setConfirmDisconnect] = useState(false);
 	const [pairingAgain, setPairingAgain] = useState(false);
 	const [removingId, setRemovingId] = useState<string | null>(null);
+	/** A device was removed: whoever has it still holds a copy of the vault. */
+	const [offerRotate, setOfferRotate] = useState(false);
+	const canRotate = useCanRotateSecret();
 	const { prefs, update } = usePrefs();
 	const mailboxServer = prefs.mailbox?.kind === "custom" ? hostLabel(prefs.mailbox.url) : "";
 	const aliasServer = hostLabel(
@@ -614,6 +619,7 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 		try {
 			try {
 				await removeDevice(d.id); // roster tombstone; ongoing sync propagates it
+				setOfferRotate(true);
 				if (stopAliases) await update("aliasProvider", null);
 				// Last: its final round takes the rest to devices that only meet there.
 				if (stopMailbox) await update("mailbox", null);
@@ -861,6 +867,32 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 								other="# devices haven't confirmed themselves yet. Open Bramble on them."
 							/>
 						</p>
+					)}
+
+					{offerRotate && canRotate && (
+						<div role="status" className="space-y-1 rounded-xl bg-tint/15 p-3 text-xs">
+							<p className="text-sm font-medium">
+								<Trans>Did someone else use this vault?</Trans>
+							</p>
+							<p className="text-muted-foreground">
+								<Trans>
+									They still have a copy. Rotate this vault's secret and choose a new master
+									password.
+								</Trans>
+							</p>
+							<div className="flex gap-2 pt-1.5">
+								<Button
+									variant="primary"
+									size="sm"
+									onClick={() => void navigate({ to: "/settings", search: ROTATE_SECRET_SEARCH })}
+								>
+									<Trans>Rotate secret</Trans>
+								</Button>
+								<Button variant="secondary" size="sm" onClick={() => setOfferRotate(false)}>
+									<Trans>Not now</Trans>
+								</Button>
+							</div>
+						</div>
 					)}
 
 					<ul className="divide-y divide-border border-y border-border">

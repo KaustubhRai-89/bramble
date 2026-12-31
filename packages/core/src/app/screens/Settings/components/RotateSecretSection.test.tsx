@@ -19,6 +19,8 @@ const h = vi.hoisted(() => ({
 	rotateSecret: async (_password: string, _newPassword?: string): Promise<string> => "CODE",
 	roster: null as RosterPayload | null,
 	locked: false,
+	highlight: undefined as string | undefined,
+	highlights: [] as (string | undefined)[],
 }));
 
 vi.mock("../../../../flags", async (importOriginal) => ({
@@ -26,6 +28,10 @@ vi.mock("../../../../flags", async (importOriginal) => ({
 	get flags() {
 		return { rotateVaultSecret: h.flag };
 	},
+}));
+
+vi.mock("../settings-search", () => ({
+	useSettingsHighlight: () => [h.highlight, (next?: string) => void h.highlights.push(next)],
 }));
 
 vi.mock("../../../../hooks/useVault", () => ({
@@ -61,6 +67,8 @@ afterEach(() => {
 	h.secondFactors = null;
 	h.rotateSecret = async () => "CODE";
 	h.roster = null;
+	h.highlight = undefined;
+	h.highlights = [];
 });
 
 describe("the rotate-secret section", () => {
@@ -89,6 +97,14 @@ describe("the rotate-secret section", () => {
 		h.hasPasswordSlot = false;
 		mount();
 		expect(screen.queryByRole("button", { name: /rotate/i })).toBeNull();
+	});
+
+	it("opens its form when a link asks for it, once", () => {
+		h.flag = true;
+		h.highlight = "rotate-secret";
+		mount();
+		expect(screen.getByLabelText("Master password")).toBeTruthy();
+		expect(h.highlights).toEqual([undefined]);
 	});
 
 	it("says in words that a lock cut the rotation short", async () => {

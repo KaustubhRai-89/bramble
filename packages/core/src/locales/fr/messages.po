@@ -2858,6 +2858,10 @@ msgstr "Code d’accès de l’appareil"
 msgid "Devices"
 msgstr "Appareils"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Did someone else use this vault?"
+msgstr "Quelqu'un d'autre a-t-il utilisé ce coffre ?"
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Digits"
 msgstr "Chiffres"
@@ -4923,6 +4927,7 @@ msgid "Not linked"
 msgstr "Non lié"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Not now"
 msgstr "Pas maintenant"
 
@@ -6205,6 +6210,7 @@ msgid "Rose"
 msgstr "Rose"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Rotate secret"
 msgstr "Renouveler le secret"
 
@@ -7764,6 +7770,14 @@ msgstr "Ils ne sont plus considérés comme à risque."
 #: packages/core/src/app/bulk-actions/archive.tsx
 #~ msgid "They stay in your vault and in exports, but leave the list and are never offered for autofill. You can restore them at any time."
 #~ msgstr "Elles restent dans votre coffre et dans les exports, mais quittent la liste et ne sont jamais proposées au remplissage automatique. Vous pouvez les restaurer à tout moment."
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "They still have a copy. Rotate its secret and choose a new master password."
+#~ msgstr ""
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "They still have a copy. Rotate this vault's secret and choose a new master password."
+msgstr "Cette personne en a encore une copie. Renouvelez le secret de ce coffre et choisissez un nouveau mot de passe principal."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "They're in your vault now."

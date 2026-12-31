@@ -2330,6 +2330,10 @@ msgstr "رمز دخول الجهاز"
 msgid "Devices"
 msgstr "الأجهزة"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Did someone else use this vault?"
+msgstr "هل استخدم شخص آخر هذه الخزنة؟"
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Digits"
 msgstr "الأرقام"
@@ -4062,6 +4066,7 @@ msgid "Not linked"
 msgstr "غير مرتبط"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Not now"
 msgstr "ليس الآن"
 
@@ -5086,6 +5091,7 @@ msgid "Rose"
 msgstr "وردي"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Rotate secret"
 msgstr "تدوير السر"
 
@@ -6337,6 +6343,14 @@ msgstr "تتطابق"
 #: packages/core/src/app/bulk-actions/accept-risk.tsx
 msgid "They no longer count as at risk."
 msgstr "لم تعد تُعتبر في خطر."
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "They still have a copy. Rotate its secret and choose a new master password."
+#~ msgstr ""
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "They still have a copy. Rotate this vault's secret and choose a new master password."
+msgstr "ما زال لدى هذا الشخص نسخة. دوّر سر هذه الخزنة واختر كلمة مرور رئيسية جديدة."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "They're in your vault now."

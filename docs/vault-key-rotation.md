@@ -39,7 +39,9 @@ the key changes:
 - **A new master password can go in with it** (`rotateSecret(password, newPassword)`). The form suggests
   one, which can be skipped, when the group's roster has the key of a removed device that isn't back
   (`removedKeys`): whoever has that device may know the current password. Nothing stored says when the
-  password last changed, so it shows even if it did since the removal. The current password is checked
+  password last changed, so it shows even if it did since the removal. Devices leads there: once a
+  device is removed it asks whether someone else used the vault, with a button that opens this form
+  (`ROTATE_SECRET_SEARCH`). The current password is checked
   and opens the old key; the new one gets the password slot, in the same write, and a failure leaves
   the old key and the old password. If another window changed the password in between, nothing is
   written.

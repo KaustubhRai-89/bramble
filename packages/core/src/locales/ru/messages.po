@@ -2330,6 +2330,10 @@ msgstr "Код-пароль устройства"
 msgid "Devices"
 msgstr "Устройства"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Did someone else use this vault?"
+msgstr "Кто-то ещё пользовался этим хранилищем?"
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Digits"
 msgstr "Цифры"
@@ -4062,6 +4066,7 @@ msgid "Not linked"
 msgstr "Не привязано"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Not now"
 msgstr "Не сейчас"
 
@@ -5086,6 +5091,7 @@ msgid "Rose"
 msgstr "Роза"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Rotate secret"
 msgstr "Сменить секрет"
 
@@ -6337,6 +6343,14 @@ msgstr "Они совпадают"
 #: packages/core/src/app/bulk-actions/accept-risk.tsx
 msgid "They no longer count as at risk."
 msgstr "Они больше не считаются под угрозой."
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "They still have a copy. Rotate its secret and choose a new master password."
+#~ msgstr ""
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "They still have a copy. Rotate this vault's secret and choose a new master password."
+msgstr "У этого человека всё ещё есть копия. Смените секрет этого хранилища и выберите новый мастер-пароль."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "They're in your vault now."

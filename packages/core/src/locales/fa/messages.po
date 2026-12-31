@@ -2330,6 +2330,10 @@ msgstr "کد عبور دستگاه"
 msgid "Devices"
 msgstr "دستگاه‌ها"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Did someone else use this vault?"
+msgstr "آیا شخص دیگری از این گاوصندوق استفاده کرده است؟"
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Digits"
 msgstr "ارقام"
@@ -4062,6 +4066,7 @@ msgid "Not linked"
 msgstr "پیوند داده نشده است"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Not now"
 msgstr "حالا نه"
 
@@ -5086,6 +5091,7 @@ msgid "Rose"
 msgstr "رز"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Rotate secret"
 msgstr "چرخش کلید مخفی"
 
@@ -6337,6 +6343,14 @@ msgstr "یکسان هستند"
 #: packages/core/src/app/bulk-actions/accept-risk.tsx
 msgid "They no longer count as at risk."
 msgstr "دیگر در معرض خطر به شمار نمی‌آیند."
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "They still have a copy. Rotate its secret and choose a new master password."
+#~ msgstr ""
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "They still have a copy. Rotate this vault's secret and choose a new master password."
+msgstr "آن شخص هنوز یک نسخه دارد. کلید مخفی این گاوصندوق را بچرخانید و یک رمز عبور اصلی جدید انتخاب کنید."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "They're in your vault now."

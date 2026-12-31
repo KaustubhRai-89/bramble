@@ -20,6 +20,8 @@ import { SyncConnectSection } from "./SyncConnectSection";
 
 const h = vi.hoisted(() => ({
 	hasPasswordSlot: true,
+	secondFactors: null as { keyFile: boolean; securityKey: boolean } | null,
+	rotateFlag: true,
 	inviteDevice: vi.fn(),
 	removeDevice: vi.fn(async (_id: string) => {}),
 	navigate: vi.fn(),
@@ -39,6 +41,15 @@ const h = vi.hoisted(() => ({
 	prefs: { mailbox: null, aliasProvider: null } as Pick<Prefs, "mailbox" | "aliasProvider">,
 	update: vi.fn(async (_key: string, _value: unknown) => {}),
 }));
+vi.mock("../../../../flags", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("../../../../flags")>();
+	return {
+		...actual,
+		get flags() {
+			return { ...actual.flags, rotateVaultSecret: h.rotateFlag };
+		},
+	};
+});
 vi.mock("../../../../hooks/usePrefs", () => ({
 	usePrefs: () => ({ prefs: h.prefs, loaded: true, update: h.update }),
 }));
@@ -46,7 +57,11 @@ vi.mock("../../../hooks/useWebauthnHandoff", () => ({
 	useWebauthnHandoff: () => ({ mustHandOff: false, openWindow: () => {} }),
 }));
 vi.mock("../../../../hooks/useVault", () => ({
-	useVault: () => ({ hasPasswordSlot: h.hasPasswordSlot, hasRecoveryCode: h.hasRecoveryCode }),
+	useVault: () => ({
+		hasPasswordSlot: h.hasPasswordSlot,
+		hasRecoveryCode: h.hasRecoveryCode,
+		secondFactors: h.secondFactors,
+	}),
 	useVaultActions: () => ({
 		reauthorize: h.reauthorize,
 		inviteDevice: h.inviteDevice,
@@ -71,6 +86,8 @@ vi.mock("../../../../hooks/useVaultRegistry", () => ({
 afterEach(() => {
 	cleanup();
 	h.hasPasswordSlot = true;
+	h.secondFactors = null;
+	h.rotateFlag = true;
 	h.inviteDevice.mockClear();
 	h.navigate.mockClear();
 	h.setMeta.mockClear();
@@ -1027,6 +1044,73 @@ describe("removing a device", () => {
 		await removeFromList("tablet");
 		await screen.findByRole("button", { name: "Remove" });
 		expect(screen.queryByText(/This also removes/)).toBeNull();
+	});
+
+	describe("someone else may have used", () => {
+		const QUESTION = "Did someone else use this vault?";
+		const removeTablet = async () => {
+			await removeFromList("tablet");
+			fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+			await waitFor(() => expect(h.removeDevice).toHaveBeenCalledWith("tablet"));
+		};
+
+		it("asks once it's removed, and opens Rotate secret", async () => {
+			mount({ group });
+			await removeFromList("tablet");
+			expect(screen.queryByText(QUESTION)).toBeNull();
+			fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+			expect(await screen.findByText(QUESTION)).toBeTruthy();
+			fireEvent.click(screen.getByRole("button", { name: "Rotate secret" }));
+			expect(h.navigate).toHaveBeenCalledWith({
+				to: "/settings",
+				search: { tab: "security", highlight: "rotate-secret" },
+			});
+		});
+
+		it("goes away on Not now", async () => {
+			mount({ group });
+			await removeTablet();
+			fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+			expect(screen.queryByText(QUESTION)).toBeNull();
+			expect(h.navigate).not.toHaveBeenCalled();
+		});
+
+		it("still asks when a server couldn't be stopped", async () => {
+			h.prefs = {
+				mailbox: { kind: "custom", url: "https://mailbox.example" },
+				aliasProvider: null,
+			};
+			h.update.mockRejectedValueOnce("the disk is full");
+			mount({ group });
+			await removeFromList("tablet");
+			fireEvent.click(await screen.findByLabelText("Mailbox: mailbox.example"));
+			fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+			expect(await screen.findByText("the disk is full")).toBeTruthy();
+			expect(screen.getByText(QUESTION)).toBeTruthy();
+		});
+
+		it("doesn't ask when the device wasn't removed", async () => {
+			h.removeDevice.mockRejectedValueOnce("the disk is full");
+			mount({ group });
+			await removeTablet();
+			await screen.findByText("the disk is full");
+			expect(screen.queryByText(QUESTION)).toBeNull();
+		});
+
+		it.each([
+			["is switched off", { rotateFlag: false }],
+			["has no master password to work with", { hasPasswordSlot: false }],
+			[
+				"can't be used with a second factor",
+				{ secondFactors: { keyFile: true, securityKey: false } },
+			],
+		])("doesn't ask when Rotate secret %s", async (_why, state) => {
+			Object.assign(h, state);
+			mount({ group });
+			await removeTablet();
+			await waitFor(() => expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull());
+			expect(screen.queryByText(QUESTION)).toBeNull();
+		});
 	});
 
 	describe("whose owner may run a server this vault uses", () => {

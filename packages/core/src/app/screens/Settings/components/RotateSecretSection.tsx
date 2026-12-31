@@ -1,9 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Check, Copy, RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePlatform } from "../../../../context/PlatformContext";
 import { useCryptoErrorMessage } from "../../../../hooks/useCryptoErrorMessage";
-import { useFlag } from "../../../../hooks/useFlag";
 import { useWeakPassword } from "../../../../hooks/usePasswordStrength";
 import { useVault } from "../../../../hooks/useVault";
 import { useVaultRegistry } from "../../../../hooks/useVaultRegistry";
@@ -12,8 +11,10 @@ import { Button } from "../../../components/ui/button";
 import { PasswordField } from "../../../components/ui/password-field";
 import { PasswordStrengthMeter } from "../../../components/ui/password-strength-meter";
 import { WeakPasswordNotice } from "../../../components/ui/weak-password-notice";
+import { useCanRotateSecret } from "../../../hooks/useCanRotateSecret";
 import { useErrorPastLock } from "../../../hooks/useErrorPastLock";
 import { usePasswordFloor } from "../../../hooks/usePasswordFloor";
+import { useSettingsHighlight } from "../settings-search";
 import { Section } from "./primitives";
 
 /**
@@ -28,17 +29,18 @@ import { Section } from "./primitives";
  * shows the new recovery code once.
  */
 export function RotateSecretSection() {
-	const { hasPasswordSlot, secondFactors, rotateSecret } = useVault();
-	// Through the hook, not a direct flags import: the dev panel can flip this at runtime and a
-	// captured value would leave the section hidden after the box was ticked.
-	const enabled = useFlag("rotateVaultSecret");
+	const { rotateSecret } = useVault();
+	const canRotate = useCanRotateSecret();
 	// Browsers link to the desktop app rather than pairing with a code.
 	const { clipboard, pairing, storage } = usePlatform();
 	const { syncKey } = useVaultRegistry();
 	const { t } = useLingui();
 	const cryptoError = useCryptoErrorMessage();
 	const showPastLock = useErrorPastLock();
-	const [confirming, setConfirming] = useState(false);
+	const [highlight, setHighlight] = useSettingsHighlight();
+	const [asked] = useState(highlight === "rotate-secret");
+	const [confirming, setConfirming] = useState(asked);
+	const formRef = useRef<HTMLDivElement>(null);
 	const [password, setPassword] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -53,6 +55,15 @@ export function RotateSecretSection() {
 	const weak = useWeakPassword(newPassword);
 	const floor = usePasswordFloor();
 
+	// Asked for once: left in the address, it would open the form again on every visit.
+	useEffect(() => {
+		if (highlight === "rotate-secret") void setHighlight(undefined);
+	}, [highlight, setHighlight]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: again once the new password's fields are in
+	useEffect(() => {
+		if (asked) formRef.current?.scrollIntoView({ block: "start" });
+	}, [asked, removedDevice]);
+
 	// Read once as the form opens: rotating takes the group out of storage while the form still shows.
 	useEffect(() => {
 		if (!confirming) return;
@@ -66,12 +77,7 @@ export function RotateSecretSection() {
 		};
 	}, [confirming, storage, syncKey]);
 
-	if (!enabled) return null;
-	// Nothing to rotate with: rotation re-wraps the password slot, so the password is the one
-	// credential that has to survive it.
-	if (!hasPasswordSlot) return null;
-	// The second factors would each have to be asked for again, which this version doesn't do.
-	if (secondFactors) return null;
+	if (!canRotate) return null;
 
 	const clearPasswords = () => {
 		setPassword("");
@@ -182,7 +188,7 @@ export function RotateSecretSection() {
 					</Button>
 				</div>
 			) : (
-				<div className="space-y-3">
+				<div ref={formRef} className="space-y-3 scroll-mt-8">
 					{/* Every consequence, before the password field. Two of these lock people out of
 					    things if they are not read: an emergency code they think still works, and
 					    devices they assume will catch up on their own. */}

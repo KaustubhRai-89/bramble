@@ -2854,6 +2854,10 @@ msgstr "ডিভাইসের পাসকোড"
 msgid "Devices"
 msgstr "ডিভাইস"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Did someone else use this vault?"
+msgstr "আর কেউ কি এই ভল্টটি ব্যবহার করেছে?"
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Digits"
 msgstr "সংখ্যা"
@@ -4923,6 +4927,7 @@ msgid "Not linked"
 msgstr "লিংক করা হয়নি"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Not now"
 msgstr "এখন নয়"
 
@@ -6205,6 +6210,7 @@ msgid "Rose"
 msgstr "গোলাপ"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Rotate secret"
 msgstr "সিক্রেট বদলান"
 
@@ -7760,6 +7766,14 @@ msgstr "এগুলো আর ঝুঁকিপূর্ণ হিসেবে
 #: packages/core/src/app/bulk-actions/archive.tsx
 #~ msgid "They stay in your vault and in exports, but leave the list and are never offered for autofill. You can restore them at any time."
 #~ msgstr "এগুলো আপনার ভল্টে আর এক্সপোর্টে থাকবে, কিন্তু তালিকা থেকে সরে যাবে এবং অটোফিলে কখনো দেখানো হবে না। যেকোনো সময় এগুলো রিস্টোর করতে পারবেন।"
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "They still have a copy. Rotate its secret and choose a new master password."
+#~ msgstr ""
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "They still have a copy. Rotate this vault's secret and choose a new master password."
+msgstr "ওই ব্যক্তির কাছে এখনও একটি কপি আছে। এই ভল্টের সিক্রেট বদলান এবং একটি নতুন মাস্টার পাসওয়ার্ড বেছে নিন।"
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "They're in your vault now."

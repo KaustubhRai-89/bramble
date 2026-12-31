@@ -2330,6 +2330,10 @@ msgstr "קוד הגישה של המכשיר"
 msgid "Devices"
 msgstr "מכשירים"
 
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "Did someone else use this vault?"
+msgstr "האם מישהו אחר השתמש בכספת הזו?"
+
 #: packages/core/src/app/components/PasswordGenerator.tsx
 msgid "Digits"
 msgstr "ספרות"
@@ -4062,6 +4066,7 @@ msgid "Not linked"
 msgstr "לא מקושר"
 
 #: packages/core/src/app/screens/Settings/components/BackupSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Not now"
 msgstr "לא עכשיו"
 
@@ -5086,6 +5091,7 @@ msgid "Rose"
 msgstr "ורוד"
 
 #: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Rotate secret"
 msgstr "החלפת הסוד"
 
@@ -6337,6 +6343,14 @@ msgstr "הם תואמים"
 #: packages/core/src/app/bulk-actions/accept-risk.tsx
 msgid "They no longer count as at risk."
 msgstr "הם כבר לא נחשבים בסיכון."
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+#~ msgid "They still have a copy. Rotate its secret and choose a new master password."
+#~ msgstr ""
+
+#: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
+msgid "They still have a copy. Rotate this vault's secret and choose a new master password."
+msgstr "אותו אדם עדיין מחזיק עותק. יש להחליף את הסוד של הכספת הזו ולבחור סיסמה ראשית חדשה."
 
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "They're in your vault now."
