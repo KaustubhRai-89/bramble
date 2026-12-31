@@ -11,8 +11,10 @@ two are CI-safe.
 | `android/` | `pnpm test:e2e:android` | a device attached | the **shipped** app: uniffi Rust core, native storage |
 | `desktop-link/` | `pnpm test:e2e:desktop-link` | macOS (builds the desktop app) | the real desktop app and extension, linked over native messaging |
 
-`ios/maestro/` holds [Maestro](https://docs.maestro.dev) flows instead, because Playwright can't
-drive the iOS app. They are run by hand; see [below](#iosmaestro-the-ios-app-in-a-simulator).
+`ios/maestro/` and `android/maestro/` hold [Maestro](https://docs.maestro.dev) flows instead, because
+Playwright can't drive the iOS app, or Android's autofill in another app. They are run by hand; see
+below for [iOS](#iosmaestro-the-ios-app-in-a-simulator) and
+[Android](#androidmaestro-autofill-in-chrome-on-an-emulator).
 
 `perf/page-blocking.mjs` is not a suite: it is a plain script (`node
 e2e/perf/page-blocking.mjs [url]`) that loads a real site twice, once with the built Chromium
@@ -445,8 +447,9 @@ pnpm test:e2e:android -- e2e/android/smoke.spec.ts    # only the read-only ones
 ### What CDP can and can't see
 
 It attaches to the WebView, so it sees the app's DOM and nothing else. Native UI — the Android
-autofill sheet, biometric prompts, the system file picker — is invisible. Those need Espresso
-(already declared in `android/app/build.gradle`) or a tool like Maestro.
+autofill sheet, biometric prompts, the system file picker — is invisible. Autofill has
+[Maestro flows](#androidmaestro-autofill-in-chrome-on-an-emulator); the rest need Espresso (already
+declared in `android/app/build.gradle`) or more of those.
 
 ### The extension ↔ device pairing test
 
@@ -486,6 +489,50 @@ Anything else added here must create and delete **its own** vaults. A test that 
 vault" deletes somebody's passwords. There is no sandbox and no undo.
 
 ---
+
+## `android/maestro/`: autofill in Chrome on an emulator
+
+`autofill-app-closed.yaml` signs in on a page in Chrome with Bramble as the autofill service. With
+**Auto-lock timeout** at **Until app closes**, it fills a second time without asking, asks once the app
+was closed and opened locked, and asks after a look at an app that is running but locked. It tells the
+two apart by the suggestion itself: **Unlock to autofill**, or **Show all logins**.
+
+It needs an app with no vault, and stops at the welcome screen otherwise. Run it on an emulator started
+with `-read-only`: whatever is done there is gone when it closes, and the vaults it had are back.
+
+```sh
+emulator -avd <name> -read-only -no-snapshot
+adb uninstall app.bramble.mobile   # only on the read-only emulator
+adb install clients/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+adb shell settings put secure autofill_service app.bramble.mobile/.BrambleAutofillService
+node e2e/identity-site/serve.mjs 8770 e2e/ios/maestro/site &
+adb reverse tcp:8770 tcp:8770
+```
+
+Chrome also has to be set to fill from Android's service, or it never asks Bramble. From version 135
+that is **Settings → Autofill and passwords → Autofill settings → Autofill using another service**
+([Google's steps](https://support.google.com/chrome/answer/142893?co=GENIE.Platform%3DAndroid)). The
+emulator's 133 has it behind a feature flag:
+
+```sh
+adb shell am set-debug-app --persistent com.android.chrome   # makes Chrome read the next line's file
+adb shell "echo '_ --disable-fre --enable-features=AutofillVirtualViewStructureAndroid' > /data/local/tmp/chrome-command-line"
+maestro test e2e/android/maestro/chrome-other-service.yaml
+```
+
+Then:
+
+```sh
+maestro test e2e/android/maestro/autofill-app-closed.yaml
+```
+
+The steps that only touch the app come from `ios/maestro/common/`. Unlocking has its own, because the
+keyboard comes up by itself only on iOS. As there, never use `clearState`.
+
+Chrome before 145 doesn't say which site a field is on, so Bramble doesn't suggest the login itself and
+the flow picks it from the list. A restart of the phone also ends the session, but takes the test with
+it; `KeepUnlockedInstrumentedTest` covers that rule. Run so far only on Android 16 with Chrome 133, with
+the suggestion under the field, not above the keyboard.
 
 ## `ios/maestro/`: the iOS app in a simulator
 
