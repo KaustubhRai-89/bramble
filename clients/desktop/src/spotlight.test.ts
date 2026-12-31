@@ -18,7 +18,8 @@ it("starts over when the shell says it opened", async () => {
 	await import("./spotlight");
 	const input = await vi.waitFor(() => {
 		const el = document.querySelector("input");
-		if (!el) throw new Error("not rendered yet");
+		// The panel empties its field once it's mounted; typing before that would be lost.
+		if (!el || !h.invoked.includes("spotlight_active_tab")) throw new Error("not ready yet");
 		return el;
 	});
 	Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, "git");
