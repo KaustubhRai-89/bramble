@@ -35,4 +35,5 @@ Apra un'app direttamente dal suo accesso.
 - Il trasferimento della casella dal suo server a quello di Bramble non si blocca più.
 - Quando allega un PDF creato con LaTeX, Bramble ora rimuove anche i nomi dei file, gli autori e le date delle figure che contiene.
 - Risolto un caso in cui un dispositivo attendeva fino a un'ora le modifiche dopo lo spostamento della sua casella su un altro server.
+- Con «Fino alla chiusura dell'app», ora il riempimento automatico si blocca insieme all'app. Anche il riavvio del telefono lo blocca, qualsiasi sia il timeout.
 - Diverse correzioni e miglioramenti dell'interfaccia.

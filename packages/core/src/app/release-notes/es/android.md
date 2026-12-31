@@ -35,4 +35,5 @@ Abra una aplicación directamente desde su inicio de sesión.
 - El buzón ya no se queda atascado al pasarlo de su propio servidor al de Bramble.
 - Cuando adjunta un PDF creado con LaTeX, Bramble ahora también elimina los nombres de archivo, los autores y las fechas de sus figuras.
 - Se corrigió un caso en el que un dispositivo tardaba hasta una hora en recibir los cambios después de mover su buzón a otro servidor.
+- Con «Hasta que se cierre la app», el autorrelleno ahora se bloquea con la app. Reiniciar el teléfono también lo bloquea, sea cual sea el tiempo de espera.
 - Varias correcciones y mejoras de la interfaz.

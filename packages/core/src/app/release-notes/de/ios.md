@@ -28,4 +28,5 @@ Die Zeit der letzten Synchronisierung ist korrekt, wenn Sie das Postfach verwend
 - Das Verschieben Ihres Postfachs von Ihrem eigenen Server zu Bramble hängt nicht mehr fest.
 - Wenn Sie ein mit LaTeX erstelltes PDF anhängen, entfernt Bramble jetzt auch die Dateinamen, Autoren und Datumsangaben der darin enthaltenen Abbildungen.
 - Ein Fehler wurde behoben, bei dem ein Gerät bis zu eine Stunde lang auf Änderungen wartete, nachdem Sie Ihr Postfach auf einen anderen Server verschoben hatten.
+- Mit „Bis die App geschlossen wird“ sperrt Autofill jetzt zusammen mit der App. Auch ein Neustart des Telefons sperrt es, unabhängig vom Timeout.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

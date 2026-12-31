@@ -35,4 +35,5 @@ Ouvrir une application directement depuis sa connexion.
 - Le transfert de votre boîte aux lettres depuis votre propre serveur vers Bramble ne se bloque plus.
 - Lorsque vous joignez un PDF créé avec LaTeX, Bramble supprime désormais aussi les noms de fichiers, les auteurs et les dates de ses figures.
 - Correction d'un cas où un appareil attendait jusqu'à une heure les modifications après le déplacement de votre boîte aux lettres vers un autre serveur.
+- Avec «Jusqu'à la fermeture de l'application», le remplissage automatique se verrouille désormais avec l'application. Le redémarrage de votre téléphone le verrouille aussi, quel que soit le délai d'expiration.
 - Diverses corrections et améliorations de l'interface.

@@ -28,4 +28,5 @@ O horário da última sincronização está correto quando você usa a caixa de 
 - Mover sua caixa de correio do seu próprio servidor para o do Bramble não trava mais.
 - Ao anexar um PDF criado com LaTeX, o Bramble agora também remove os nomes de arquivo, os autores e as datas das suas figuras.
 - Corrigimos um caso em que um dispositivo esperava até uma hora por alterações depois de você mover sua caixa de correio para outro servidor.
+- Com “Até o aplicativo fechar”, o preenchimento automático agora é bloqueado junto com o aplicativo. Reiniciar o telefone também o bloqueia, seja qual for o tempo limite.
 - Várias correções e melhorias na interface.
