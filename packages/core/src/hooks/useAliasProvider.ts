@@ -16,6 +16,7 @@ import { usePlatform } from "../context/PlatformContext";
 import { syncKeyFor } from "../sync/sync-keys";
 import { usePrefs } from "./usePrefs";
 import { useVaultState } from "./useVault";
+import { useVaultCrypto } from "./useVaultCrypto";
 import { useVaultRegistry } from "./useVaultRegistry";
 
 /** What the settings screen saves. */
@@ -54,7 +55,8 @@ function isLegacyConfig(v: unknown): v is LegacyAliasConfig {
  * in. See docs/synced-settings.md and docs/email-aliases.md.
  */
 export function useAliasProvider() {
-	const { storage, crypto, http } = usePlatform();
+	const { storage, http } = usePlatform();
+	const crypto = useVaultCrypto();
 	const { prefs, loaded, update } = usePrefs();
 	const { activeId, vaults } = useVaultRegistry();
 	const vaultId = activeId ?? vaults[0]?.id;

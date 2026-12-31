@@ -22,6 +22,7 @@ vi.mock("../../../../hooks/useVaultRegistry", () => ({
 vi.mock("../../../../hooks/useVault", () => ({ useVaultState: () => ({ entries: [] }) }));
 
 const platform = {
+	crypto: {},
 	storage: {
 		getMeta: async () => undefined,
 		setMeta: async () => {},

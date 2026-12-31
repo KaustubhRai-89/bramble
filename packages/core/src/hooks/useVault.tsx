@@ -55,6 +55,7 @@ import {
 	verifierPrefix,
 	type WebauthnSlot,
 } from "../vault-format";
+import { useNotSaved, useSaveWait } from "./useSaveWait";
 import { useSecondFactorMessage } from "./useSecondFactorMessage";
 import { useVaultNotice } from "./useVaultNotice";
 import { makeVaultScopedStorage, useVaultRegistry } from "./useVaultRegistry";
@@ -489,7 +490,7 @@ import {
 	unlockRpIdOrder,
 	type WebauthnKeyKind,
 } from "../vault/webauthn-ceremony";
-import { type LockWait, withKeyChangeLock, withVaultWriteLock } from "../vault/write-lock";
+import { withKeyChangeLock, withVaultWriteLock } from "../vault/write-lock";
 import { type SyncedSettingsAccess, SyncedSettingsContext } from "./synced-settings";
 import { useFlag } from "./useFlag";
 import { PER_VAULT_PREF_KEYS, PREF_ALIAS_PROVIDER } from "./usePrefs";
@@ -955,19 +956,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	// Vault actions reject with copy the screens render directly, so it has to be translated
 	// here rather than at each call site. Internal invariants below stay untranslated on purpose.
 	const { t } = useLingui();
-	const notSaved = useCallback(
-		() =>
-			new UserFacingError(
-				t`Not saved. Bramble is still writing another change to this vault. Try again in a moment.`,
-			),
-		[t],
-	);
-	/** For what the user saves, never for what syncing or an unlock writes on its own: those wait. */
-	const saveWait = useMemo<LockWait | undefined>(
-		() =>
-			shell.saveWaitMs === undefined ? undefined : { ms: shell.saveWaitMs, refused: notSaved },
-		[shell, notSaved],
-	);
+	const notSaved = useNotSaved();
+	const saveWait = useSaveWait();
 	// The app operates on one vault at a time; bind its id so this provider's blob reads and
 	// writes address the active vault. Metadata stays device-global. See useVaultRegistry.
 	const {

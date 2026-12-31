@@ -26,6 +26,7 @@ import { decodeVaultBlob } from "../vault-format";
 import { useSyncedSettings } from "./synced-settings";
 import { useFlag } from "./useFlag";
 import { useVault } from "./useVault";
+import { useVaultCrypto } from "./useVaultCrypto";
 import { useVaultRegistry } from "./useVaultRegistry";
 
 /** One request asks for all of them, and a backup has 16 slots. */
@@ -39,7 +40,8 @@ export interface AddKeyOptions {
 
 /** Whether the open vault's backups need a second factor, and changing that. */
 export function useBackupTwoFactor() {
-	const { storage, crypto: platformCrypto, backupSlotKeys } = usePlatform();
+	const { storage, backupSlotKeys } = usePlatform();
+	const crypto = useVaultCrypto();
 	const { activeId } = useVaultRegistry();
 	const { reauthorize, hasPasswordSlot, secondFactors } = useVault();
 	const { settings, ready, set } = useSyncedSettings();
@@ -49,10 +51,10 @@ export function useBackupTwoFactor() {
 	const [changes, setChanges] = useState(0);
 	const changed = useCallback(() => setChanges((n) => n + 1), []);
 
-	const deps = useMemo(() => {
-		const crypto = (activeId && platformCrypto.withVault?.(activeId)) || platformCrypto;
-		return { meta: storage, crypto, keys: backupSlotKeys, set };
-	}, [storage, platformCrypto, backupSlotKeys, set, activeId]);
+	const deps = useMemo(
+		() => ({ meta: storage, crypto, keys: backupSlotKeys, set }),
+		[storage, crypto, backupSlotKeys, set],
+	);
 
 	const readVault = useCallback(
 		async () => decodeVaultBlob(await storage.readVaultBlob(activeId ?? undefined)),

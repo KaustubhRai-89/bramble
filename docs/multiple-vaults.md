@@ -1400,7 +1400,9 @@ the single-VEK assumption.
   under whichever vault happened to be active back then. While the target's own vault is locked
   it is **skipped, not failed** (no `lastError`, still due). With that vault open and no resident
   vek opening them it fails with `FOREIGN_CREDS_ERROR`, and the card asks for them again, except a
-  target migrated off the old list on a device with several vaults: another one may open it later.
+  target migrated off the old list while another vault is locked that could be open beside it
+  (`severalVaults`): that one may open it later. Phones and the desktop only ever ask the target's
+  own vault.
   The durable fix (wrap target creds under a device key, not a vault vek) stays deferred and
   would remove the skip. `backup-connect.ts` `wrapSecret` tags the active vault when creating
   a target, and writes it to that vault's list.

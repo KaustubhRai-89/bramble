@@ -13,6 +13,8 @@ const h = vi.hoisted(() => ({
 	connecting: [] as (() => void)[],
 	hold: false,
 	meta: new Map<string, unknown>(),
+	/** The key each vault has now. */
+	key: "k1",
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -39,6 +41,11 @@ vi.mock("./crypto", () => ({
 			iv: "IV",
 			ciphertext: `sealed for ${vaultId}:${plaintext}`,
 		}),
+		decryptWithVek: async () => {
+			if (h.key !== "k1") throw new Error("aes decrypt: aead::Error");
+			return "";
+		},
+		isLocked: async () => false,
 	}),
 }));
 
@@ -58,6 +65,7 @@ beforeEach(async () => {
 	h.meta = new Map();
 	h.connecting = [];
 	h.hold = false;
+	h.key = "k1";
 });
 
 describe("connectBackupOAuth (desktop)", () => {
@@ -120,6 +128,15 @@ describe("connectBackupOAuth (desktop)", () => {
 		});
 		expect(targets()[0]!.account).toBe("bob@example.com");
 		expect(cmds()).toEqual(["backup_oauth_connect"]);
+	});
+
+	it("with no keychain, asks to connect again when the vault's key changed before the approval", async () => {
+		h.signedIn = { id: "s2", account: "bob@example.com", held: false, refreshToken: "RT" };
+		await connectBackupOAuth("dropbox", { vaultId: "v1" });
+		h.key = "k2";
+		await expect(settleBackupSignIn("s2", true, "v1")).rejects.toThrow(/connect again/i);
+		expect(targets()).toEqual([]);
+		expect(await pendingBackupSignIn("v1")).toBeNull();
 	});
 
 	it("with no keychain and no token, fails and keeps nothing", async () => {

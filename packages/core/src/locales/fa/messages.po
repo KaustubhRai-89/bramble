@@ -4077,7 +4077,7 @@ msgstr "هنوز روی این دستگاه نیست. در انتظار دستگ
 msgid "Not on this site"
 msgstr "نه در این سایت"
 
-#: packages/core/src/hooks/useVault.tsx
+#: packages/core/src/hooks/useSaveWait.tsx
 msgid "Not saved. Bramble is still writing another change to this vault. Try again in a moment."
 msgstr "ذخیره نشد. Bramble هنوز در حال نوشتن تغییر دیگری در این گاوصندوق است. کمی بعد دوباره تلاش کنید."
 

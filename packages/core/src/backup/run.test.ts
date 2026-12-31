@@ -330,16 +330,41 @@ describe("runScheduledBackups", () => {
 			expect(h.current("v1")).toEqual([again]);
 		});
 
+		it("are no failure when they were replaced while a later target uploaded", async () => {
+			const old = { lastVaultHash: "OLD" };
+			const h = harness({ v1: [target("a", "daily", old), target("b", "daily", old)] });
+			const again = target("a", "daily", { ...old, creds: { iv: "again", ciphertext: "y" } });
+			const { openCreds, upload } = h.deps;
+			let calls = 0;
+			h.deps.openCreds = async (vaultId, creds) => {
+				if (++calls === 1) throw new Error(FOREIGN_CREDS_ERROR);
+				return openCreds(vaultId, creds);
+			};
+			h.deps.upload = async (...args) => {
+				await h.deps.saveTargets("v1", [again, target("b", "daily", old)]);
+				return upload(...args);
+			};
+			expect(await runScheduledBackups(h.deps, NOW)).toMatchObject({
+				skipped: 1,
+				failed: [],
+				succeeded: [{ id: "b" }],
+			});
+			expect(h.current("v1")[0]).toEqual(again);
+		});
+
 		// Carried over from the device-global list: sealed under whichever vault entered them.
-		it("may be another vault's, where there is one", async () => {
-			const carried = () => ({ a: [target("ta", "daily", { sharedFolder: true })], b: [] });
-			const two = harness(carried(), { vaults: TWO_VAULTS });
-			refuse(two);
-			expect(await runScheduledBackups(two.deps, NOW)).toMatchObject({ skipped: 1, failed: [] });
-			expect(two.current("a")[0]?.lastError).toBeUndefined();
-			const one = harness(carried(), { vaults: TWO_VAULTS.slice(0, 1) });
-			refuse(one);
-			expect((await runScheduledBackups(one.deps, NOW)).failed).toHaveLength(1);
+		it("may be another vault's, while one whose key would be tried is locked", async () => {
+			const run = async (othersLocked?: () => boolean, extra = { sharedFolder: true }) => {
+				const h = harness({ a: [target("ta", "daily", extra)], b: [] }, { vaults: TWO_VAULTS });
+				refuse(h);
+				h.deps.othersLocked = othersLocked;
+				return runScheduledBackups(h.deps, NOW);
+			};
+			expect(await run(() => true)).toMatchObject({ skipped: 1, failed: [] });
+			expect((await run(() => false)).failed).toHaveLength(1);
+			// Where only a target's own vault is ever asked, it would wait for good.
+			expect((await run()).failed).toHaveLength(1);
+			expect((await run(() => true, { sharedFolder: false })).failed).toHaveLength(1);
 		});
 	});
 

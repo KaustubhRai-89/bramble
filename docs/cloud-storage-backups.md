@@ -107,6 +107,13 @@ A change of the vault's key (Rotate secret, Pair again) seals them again under t
 ([vault-key-rotation.md](vault-key-rotation.md)). Credentials the open vault's key doesn't open are a
 failure (`FOREIGN_CREDS_ERROR`): the card asks for them again. A locked vault's are only skipped.
 
+Credentials are sealed and saved in one turn of the vault's write lock, so none land under a key the
+vault has just left. A sign-in approved after a change of the key is refused, and asks to connect again.
+
+A vault's list of targets is written whole, by a run, an edit, a sign-in and a change of the key. Each
+goes through `changeTargets` (`backup/target-list.ts`): one at a time across windows, from the list as
+it is stored by then, never as a screen last read it.
+
 The consequence, stated plainly in the UI: effective frequency is capped by how
 often the user opens Bramble on the backup device. Headless-while-locked
 backups, where credentials sit under a device key instead of the VEK so the

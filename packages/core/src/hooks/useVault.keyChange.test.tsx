@@ -455,16 +455,19 @@ describe.each(CHANGES)("%s in one window", (_name, changeKey, after) => {
 		expect(await v.backupOpens()).toBe(true);
 	});
 
-	it("leaves the backup logins as they were when it is undone", async () => {
-		const v = await twoWindows();
-		await v.addBackup();
-		v.first.hold.written = async () => {
-			throw new Error("the disk is gone");
-		};
-		await act(async () => expect(changeKey(v.first.actions)).rejects.toThrow());
-		expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
-		expect(await v.backupOpens()).toBe(true);
-	});
+	it.each(["written", "check"] as const)(
+		"leaves the backup logins as they were when it is undone (%s)",
+		async (at) => {
+			const v = await twoWindows();
+			await v.addBackup();
+			v.first.hold[at] = async () => {
+				throw new Error("the disk is gone");
+			};
+			await act(async () => expect(changeKey(v.first.actions)).rejects.toThrow());
+			expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
+			expect(await v.backupOpens()).toBe(true);
+		},
+	);
 
 	it("stands when the backup logins can't be written", async () => {
 		const v = await twoWindows();

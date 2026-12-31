@@ -4938,7 +4938,7 @@ msgstr "Noch nicht auf diesem Gerät. Warten auf ein Gerät, das ihn hat."
 msgid "Not on this site"
 msgstr "Nicht auf dieser Website"
 
-#: packages/core/src/hooks/useVault.tsx
+#: packages/core/src/hooks/useSaveWait.tsx
 msgid "Not saved. Bramble is still writing another change to this vault. Try again in a moment."
 msgstr "Nicht gespeichert. Bramble schreibt noch eine weitere Änderung in diesen Tresor. Versuchen Sie es in einem Moment erneut."
 

@@ -86,12 +86,15 @@ export function mountBackup(platform: Platform): { current: ReturnType<typeof us
 		seen.current = useBackup();
 		return null;
 	}
+	if (!i18n.locale) i18n.loadAndActivate({ locale: "en", messages: {} });
 	render(
-		<PlatformProvider platform={platform}>
-			<VaultRegistryProvider>
-				<Probe />
-			</VaultRegistryProvider>
-		</PlatformProvider>,
+		<I18nProvider i18n={i18n}>
+			<PlatformProvider platform={platform}>
+				<VaultRegistryProvider>
+					<Probe />
+				</VaultRegistryProvider>
+			</PlatformProvider>
+		</I18nProvider>,
 	);
 	return seen;
 }

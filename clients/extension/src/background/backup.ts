@@ -29,6 +29,7 @@ import {
 } from "@core/backup/run";
 import { isAutomatic } from "@core/backup/schedule";
 import { backupProtection } from "@core/backup/two-factor";
+import { flagValue } from "@core/dev-flags";
 import { parseRegistry, VAULT_REGISTRY_KEY } from "@core/vault/vault-registry";
 import { idbBlobStore } from "../files/idb";
 import { api } from "../platform-api";
@@ -107,7 +108,7 @@ export async function sealCreds(
 // unlocked veks (bounded) rather than dropping those backups. Null while its own vault is locked,
 // which is a skip, not a failure. The durable fix (wrap under a
 // device key, not a vault VEK) is deferred; see docs/multiple-vaults.md "Backup cred decrypt".
-async function openCreds(vaultId: string, creds: WrappedCreds): Promise<OpenedCreds | null> {
+export async function openCreds(vaultId: string, creds: WrappedCreds): Promise<OpenedCreds | null> {
 	const unlocked = unlockedVaultIds();
 	const candidates = [
 		...(unlocked.includes(vaultId) ? [vaultId] : []),
@@ -230,6 +231,11 @@ export async function runDueBackups(sessionCurrent: () => boolean = anyVaultOpen
 					// A lock while planning is the run ending, not something the vault is missing.
 					return sessionCurrent() ? why : undefined;
 				},
+				// With several vaults kept open. Otherwise opening one locks the last, and no other's key is
+				// ever there to try.
+				othersLocked: async () =>
+					flagValue("severalVaults") &&
+					(await registeredVaults()).some((v) => !unlockedVaultIds().includes(v.id)),
 				openCreds: async (vaultId, creds) => (sessionCurrent() ? openCreds(vaultId, creds) : null),
 				upload: async (_vaultId, t, secrets, vault) => {
 					// Null means the platform holds the credentials outside the vault, which only

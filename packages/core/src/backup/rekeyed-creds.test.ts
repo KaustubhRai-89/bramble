@@ -112,3 +112,21 @@ it("takes back a failure from a run that met the new key first, and no other", a
 	expect(met).toMatchObject({ lastError: undefined, failures: undefined, failedAt: undefined });
 	expect(down).toMatchObject({ lastError: "HTTP 503", ...failed });
 });
+
+it("passes over a list or a target that is damaged, and still does the rest", async () => {
+	const s = setup();
+	const damaged = [{ id: "none" }, { id: "odd", creds: "?" }] as unknown as BackupTargetConfig[];
+	s.keep("v1", [...damaged, await s.target("own")]);
+	s.keep("v2", { not: "a list" } as unknown as BackupTargetConfig[]);
+	const { getMeta } = s.store;
+	s.store.getMeta = async (k) => {
+		if (k === backupTargetsKeyFor("v3")) throw new Error("unreadable");
+		return getMeta(k);
+	};
+	await rekey(s, ["v3", "v2", "v1"]);
+	expect(s.list("v1").slice(0, 2)).toEqual(damaged);
+	expect(await s.crypto.open(s.list("v1")[2]!.creds as WrappedCreds)).toBe(
+		sealedSecrets(SECRETS, SERVER),
+	);
+	expect(s.list("v2")).toEqual({ not: "a list" });
+});

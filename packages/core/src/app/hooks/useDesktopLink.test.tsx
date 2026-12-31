@@ -5,7 +5,7 @@ import { act, renderHook } from "@testing-library/react";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { aliasConfiguredHintKeyFor } from "../../aliases/config";
-import { backupTargetsKeyFor } from "../../backup/config";
+import { backupTargetsKeyFor, sealedSecrets } from "../../backup/config";
 import { type Platform, PlatformProvider } from "../../context/PlatformContext";
 import { groupFingerprint } from "../../sync/former-groups";
 import { withSyncGroupLock } from "../../sync/group-lock";
@@ -291,6 +291,12 @@ async function linkedFrom(from: "setup" | "settings" | "add") {
 	return result;
 }
 
+const DAV = "https://dav.example/";
+const LOGIN = sealedSecrets(
+	{ username: "me", password: "s3" },
+	{ provider: "webdav", serverUrl: DAV },
+);
+
 describe("useDesktopLink", () => {
 	it("takes the desktop's vault on a first run, under its own name, over the link", async () => {
 		h.vaults = [];
@@ -502,7 +508,7 @@ describe("combining into the desktop's vault", () => {
 				() => {
 					h.summary = { name: "Home", empty: true, entries: 0, backupTargets: true };
 					h.meta.set(backupTargetsKeyFor("v1"), [
-						{ id: "t", creds: { iv: "v1", ciphertext: "{}" } },
+						{ id: "t", provider: "webdav", serverUrl: DAV, creds: { iv: "v1", ciphertext: LOGIN } },
 					]);
 				},
 			],
@@ -738,7 +744,9 @@ describe("combining into the desktop's vault", () => {
 		it("touches nothing when linking opens the vault that was already open", async () => {
 			oneFullVault();
 			h.settings = { v1: { "pref.aliasProvider": { provider: "addy", options: {} } } };
-			h.meta.set(backupTargetsKeyFor("v1"), [{ id: "t", creds: { iv: "v1", ciphertext: "{}" } }]);
+			h.meta.set(backupTargetsKeyFor("v1"), [
+				{ id: "t", provider: "webdav", serverUrl: DAV, creds: { iv: "v1", ciphertext: LOGIN } },
+			]);
 			h.joinOpens = "v1";
 			try {
 				const result = await combineAs();
@@ -867,7 +875,7 @@ describe("combining into the desktop's vault", () => {
 				path: "/mine",
 				frequency: "daily",
 				keep: 7,
-				creds: { iv: "v1", ciphertext: '{"password":"s3"}' },
+				creds: { iv: "v1", ciphertext: LOGIN },
 				lastBackupAt: 5,
 				lastVaultHash: "abc",
 				...extra,
@@ -964,7 +972,7 @@ describe("combining into the desktop's vault", () => {
 					withTarget();
 					const result = await combineAs();
 					const [moved] = targetsOf("new") ?? [];
-					expect(moved?.creds).toEqual({ iv: "new", ciphertext: '{"password":"s3"}' });
+					expect(moved?.creds).toEqual({ iv: "new", ciphertext: LOGIN });
 					expect(moved?.path).toBe("/mine");
 					expect(moved?.lastBackupAt).toBeUndefined();
 					expect(result.current.combined).toBeNull();
@@ -1344,7 +1352,7 @@ describe("an empty browser vault", () => {
 		emptyBrowserVault();
 		h.summary = { name: "Home", empty: true, entries: 0 };
 		h.meta.set(backupTargetsKeyFor("v1"), [
-			{ id: "t1", provider: "webdav", creds: { iv: "v1", ciphertext: "{}" } },
+			{ id: "t1", provider: "webdav", serverUrl: DAV, creds: { iv: "v1", ciphertext: LOGIN } },
 		]);
 		const result = await linkedFrom("settings");
 		expect(result.current.outcome).toBe("combine");

@@ -6,19 +6,24 @@ import {
 	type BackupMetaStore,
 	type BackupTargetConfig,
 	backupTargetsKeyFor,
+	clearBackoff,
 	credsAreOsHeld,
 	FOREIGN_CREDS_ERROR,
 	openSealedSecrets,
 	type Resealed,
 	type WrappedCreds,
 } from "./config";
+import { changeTargets } from "./target-list";
 
 type Store = Pick<BackupMetaStore, "getMeta" | "setMeta">;
 type Opened = { vaultId: string; id: string; from: WrappedCreds; plaintext: string };
 export type RekeyedCreds = Map<string, Resealed>;
 
-const targetsOf = async (store: Store, vaultId: string) =>
-	(await store.getMeta<BackupTargetConfig[]>(backupTargetsKeyFor(vaultId))) ?? [];
+/** A list that can't be read has nothing to carry, and doesn't stop the key from changing. */
+async function targetsOf(store: Store, vaultId: string): Promise<BackupTargetConfig[]> {
+	const list = await store.getMeta<unknown>(backupTargetsKeyFor(vaultId)).catch(() => []);
+	return Array.isArray(list) ? list : [];
+}
 
 /**
  * Every credential the loaded key opens, in every vault's list: a target carried over from the
@@ -33,13 +38,13 @@ export async function openCredsToRekey(
 	const opened: Opened[] = [];
 	for (const vaultId of vaultIds) {
 		for (const t of await targetsOf(store, vaultId)) {
-			if (credsAreOsHeld(t.creds)) continue;
 			try {
+				if (credsAreOsHeld(t.creds)) continue;
 				const plaintext = await open(t.creds);
 				if (openSealedSecrets(plaintext, t).legacy) continue;
 				opened.push({ vaultId, id: t.id, from: t.creds, plaintext });
 			} catch {
-				// Another vault's, or for another address.
+				// Another vault's, for another address, or damaged.
 			}
 		}
 	}
@@ -62,13 +67,13 @@ export async function sealRekeyedCreds(
 /** Put them in place. Credentials changed since they were opened stay as they are. */
 export async function putRekeyedCreds(store: Store, sealed: RekeyedCreds): Promise<void> {
 	for (const [vaultId, list] of sealed) {
-		const before = await targetsOf(store, vaultId);
-		const after = applyResealed(before, list).map((t, i) =>
-			// A run can meet the new key before this, and fail on the old credentials.
-			t !== before[i] && t.lastError === FOREIGN_CREDS_ERROR
-				? { ...t, lastError: undefined, failures: undefined, failedAt: undefined }
-				: t,
+		await changeTargets(store, vaultId, (before) =>
+			applyResealed(before, list).map((t, i) =>
+				// A run can meet the new key before this, and fail on the old credentials.
+				t !== before[i] && t.lastError === FOREIGN_CREDS_ERROR
+					? { ...clearBackoff(t), lastError: undefined }
+					: t,
+			),
 		);
-		await store.setMeta(backupTargetsKeyFor(vaultId), after);
 	}
 }

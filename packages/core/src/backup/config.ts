@@ -112,7 +112,9 @@ export function applySignIn(
 ): BackupTargetConfig[] {
 	const { provider, account, creds } = signIn;
 	if (list.some((t) => t.id === id)) {
-		return list.map((t) => (t.id === id ? { ...t, creds, account, lastError: undefined } : t));
+		return list.map((t) =>
+			t.id === id ? { ...clearBackoff(t), creds, account, lastError: undefined } : t,
+		);
 	}
 	return [
 		...list,

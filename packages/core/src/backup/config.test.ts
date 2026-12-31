@@ -338,6 +338,19 @@ describe("applyBackupOutcomes and the failure counter", () => {
 	});
 });
 
+describe("applySignIn", () => {
+	it("ends the wait after failures, so a reconnected account backs up now", () => {
+		const failed = { lastError: "backup/foreign-creds", failures: 9, failedAt: 5 };
+		const dead: BackupTargetConfig = { ...TARGET, provider: "dropbox", ...failed };
+		const creds = { iv: "n", ciphertext: "n" };
+		const [t] = applySignIn([dead], "t1", { provider: "dropbox", account: "me", creds });
+		expect(t).toMatchObject({ creds, account: "me" });
+		for (const key of ["lastError", "failures", "failedAt"] as const) {
+			expect(t?.[key]).toBeUndefined();
+		}
+	});
+});
+
 describe("clearBackoff", () => {
 	it("drops the failure state so an edited target retries at once", () => {
 		const t = { ...TARGET, failures: 5, failedAt: 1 } as BackupTargetConfig;
