@@ -38,4 +38,5 @@ Abra um app direto do seu login.
 - Com “Até o aplicativo fechar”, o preenchimento automático agora é bloqueado junto com o aplicativo. Reiniciar o telefone também o bloqueia, seja qual for o tempo limite.
 - Ao remover um dispositivo, você também pode parar de usar um servidor de caixa de correio ou de alias de e-mail mantido pelo dono dele.
 - Depois que você remove um dispositivo, “Rotacionar segredo” agora também sugere escolher uma nova senha mestra.
+- Os backups não param mais depois que você altera a chave de um cofre com Rotacionar segredo ou Parear novamente. Se os seus pararam, Configurações → Backups agora solicita novamente as credenciais do backup.
 - Várias correções e melhorias na interface.

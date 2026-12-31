@@ -38,4 +38,5 @@ version: 0.44.0
 - Mit „Bis die App geschlossen wird“ sperrt Autofill jetzt zusammen mit der App. Auch ein Neustart des Telefons sperrt es, unabhängig vom Timeout.
 - Wenn Sie ein Gerät entfernen, können Sie auch aufhören, einen Postfach- oder E-Mail-Alias-Server zu verwenden, den dessen Besitzer betreibt.
 - Nachdem Sie ein Gerät entfernt haben, schlägt „Geheimnis rotieren“ jetzt auch ein neues Master-Passwort vor.
+- Sicherungskopien stoppen nicht mehr, nachdem Sie den Schlüssel eines Tresors mit „Geheimnis rotieren“ oder „Erneut koppeln“ geändert haben. Falls Ihre gestoppt wurden, fragt „Einstellungen“ → „Sicherungskopien“ nun erneut nach den Zugangsdaten der Sicherungskopie.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

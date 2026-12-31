@@ -45,4 +45,5 @@ version: 1.50.0
 - Correction d'un cas où un appareil attendait jusqu'à une heure les modifications après le déplacement de votre boîte aux lettres vers un autre serveur.
 - Lorsque vous supprimez un appareil, vous pouvez aussi arrêter d'utiliser un serveur de boîte aux lettres ou d'alias e-mail géré par son propriétaire.
 - Après la suppression d'un appareil, « Renouveler le secret » suggère désormais aussi de choisir un nouveau mot de passe maître.
+- Les sauvegardes ne s'interrompent plus quand vous changez la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau ». Si les vôtres se sont interrompues, « Paramètres » → « Sauvegardes » redemande désormais les identifiants de la sauvegarde.
 - Diverses corrections et améliorations de l'interface.

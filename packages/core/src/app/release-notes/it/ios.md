@@ -31,4 +31,5 @@ L'ora dell'ultima sincronizzazione è corretta quando si utilizza la casella.
 - Con «Fino alla chiusura dell'app», ora il riempimento automatico si blocca insieme all'app. Anche il riavvio del telefono lo blocca, qualsiasi sia il timeout.
 - Quando rimuove un dispositivo, può anche smettere di usare un server della casella o degli alias email gestito dal suo proprietario.
 - Dopo la rimozione di un dispositivo, “Ruotare segreto” ora suggerisce anche di scegliere una nuova password principale.
+- I backup non si interrompono più dopo aver cambiato la chiave di una cassaforte con «Ruotare segreto» o «Abbinare di nuovo». Se il suo si è interrotto, Impostazioni → Backup ora chiede di nuovo le credenziali del backup.
 - Diverse correzioni e miglioramenti dell'interfaccia.

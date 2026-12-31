@@ -40,4 +40,5 @@ Open an app straight from its login.
 - With Until app closes, autofill now locks with the app. Restarting your phone locks it too, whatever the timeout.
 - When you remove a device, you can also stop using a mailbox or email alias server its owner runs.
 - After you remove a device, Rotate secret now suggests choosing a new master password too.
+- Backups no longer stop after you change a vault's key with Rotate secret or Pair again. If yours did, Settings → Backups now asks for the backup's credentials again.
 - Various fixes and UI improvements.

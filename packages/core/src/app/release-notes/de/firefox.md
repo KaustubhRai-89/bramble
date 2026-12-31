@@ -45,4 +45,5 @@ version: 1.50.0
 - Ein Fehler wurde behoben, bei dem ein Gerät bis zu eine Stunde lang auf Änderungen wartete, nachdem Sie Ihr Postfach auf einen anderen Server verschoben hatten.
 - Wenn Sie ein Gerät entfernen, können Sie auch aufhören, einen Postfach- oder E-Mail-Alias-Server zu verwenden, den dessen Besitzer betreibt.
 - Nachdem Sie ein Gerät entfernt haben, schlägt „Geheimnis rotieren“ jetzt auch ein neues Master-Passwort vor.
+- Sicherungskopien stoppen nicht mehr, nachdem Sie den Schlüssel eines Tresors mit „Geheimnis rotieren“ oder „Erneut koppeln“ geändert haben. Falls Ihre gestoppt wurden, fragt „Einstellungen“ → „Sicherungskopien“ nun erneut nach den Zugangsdaten der Sicherungskopie.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

@@ -47,4 +47,5 @@ Tap to unlock works on the first click.
 - Fixed a case where a device waited up to an hour for changes after you moved your mailbox to another server.
 - When you remove a device, you can also stop using a mailbox or email alias server its owner runs.
 - After you remove a device, Rotate secret now suggests choosing a new master password too.
+- Backups no longer stop after you change a vault's key with Rotate secret or Pair again. If yours did, Settings → Backups now asks for the backup's credentials again.
 - Various fixes and UI improvements.

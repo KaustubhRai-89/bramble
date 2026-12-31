@@ -31,4 +31,5 @@ La hora de la última sincronización es correcta cuando usa el buzón.
 - Con «Hasta que se cierre la app», el autorrelleno ahora se bloquea con la app. Reiniciar el teléfono también lo bloquea, sea cual sea el tiempo de espera.
 - Al eliminar un dispositivo, también puede dejar de usar un servidor de buzón o de alias de correo electrónico que gestione su dueño.
 - Después de eliminar un dispositivo, «Rotar secreto» ahora también sugiere elegir una nueva contraseña maestra.
+- Las copias de seguridad ya no se detienen después de cambiar la llave de una caja fuerte con «Rotar secreto» o «Volver a emparejar». Si la suya sí se detuvo, «Configuración» → «Copias de seguridad» ahora vuelve a pedir las credenciales de la copia de seguridad.
 - Varias correcciones y mejoras de la interfaz.
