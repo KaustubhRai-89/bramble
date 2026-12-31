@@ -2187,6 +2187,7 @@ msgid "Confirm master password"
 msgstr "Master-Passwort bestätigen"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Confirm new password"
 msgstr "Neues Passwort bestätigen"
 
@@ -4720,6 +4721,10 @@ msgstr "Neuer {modeLabel}"
 msgid "New login"
 msgstr "Neues Login"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "New master password (optional)"
+msgstr "Neues Master-Passwort (optional)"
+
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "New password"
 msgstr "Neues Passwort"
@@ -5555,6 +5560,7 @@ msgid "passwords don't match"
 msgstr "Die Passwörter stimmen nicht überein"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Passwords don't match"
 msgstr "Die Passwörter stimmen nicht überein"
 
@@ -8059,6 +8065,7 @@ msgid "This password is weak. Anyone who gets this file could crack it offline."
 msgstr "Dieses Passwort ist schwach. Jeder, der diese Datei erhält, könnte sie offline knacken."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/PasswordCard.tsx
 msgid "This password is weak. Anyone who gets your vault file could crack it offline."
 msgstr "Dieses Passwort ist schwach. Jeder, der Ihre Tresordatei erhält, könnte sie offline knacken."
@@ -9200,6 +9207,10 @@ msgstr "Sie haben zwei Tresore."
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "You need a vault first"
 msgstr "Sie benötigen zuerst einen Tresor"
+
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "You removed a device. If its owner knows your master password, choose a new one."
+msgstr "Sie haben ein Gerät entfernt. Wenn dessen Besitzer Ihr Master-Passwort kennt, wählen Sie ein neues."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

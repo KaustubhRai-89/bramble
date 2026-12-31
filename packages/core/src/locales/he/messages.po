@@ -1754,6 +1754,7 @@ msgid "Confirm master password"
 msgstr "אימות הסיסמה הראשית"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Confirm new password"
 msgstr "אימות הסיסמה החדשה"
 
@@ -3900,6 +3901,10 @@ msgstr "{modeLabel}: פריט חדש"
 msgid "New login"
 msgstr "פרטי כניסה חדשים"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "New master password (optional)"
+msgstr "סיסמה ראשית חדשה (לא חובה)"
+
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "New password"
 msgstr "סיסמה חדשה"
@@ -4545,6 +4550,7 @@ msgid "passwords don't match"
 msgstr "הסיסמאות לא תואמות"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Passwords don't match"
 msgstr "הסיסמאות לא תואמות"
 
@@ -6555,6 +6561,7 @@ msgid "This password is weak. Anyone who gets this file could crack it offline."
 msgstr "הסיסמה הזו חלשה. כל מי שישיג את הקובץ הזה יוכל לפצח אותה במצב לא מקוון."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/PasswordCard.tsx
 msgid "This password is weak. Anyone who gets your vault file could crack it offline."
 msgstr "הסיסמה הזו חלשה. כל מי שישיג את קובץ הכספת יוכל לפצח אותה במצב לא מקוון."
@@ -7526,6 +7533,10 @@ msgstr "יש שתי כספות"
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "You need a vault first"
 msgstr "צריך קודם כספת"
+
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "You removed a device. If its owner knows your master password, choose a new one."
+msgstr "הסרת מכשיר. אם בעל המכשיר יודע את הסיסמה הראשית, כדאי לבחור סיסמה חדשה."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

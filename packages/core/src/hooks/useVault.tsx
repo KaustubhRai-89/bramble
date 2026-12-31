@@ -836,7 +836,7 @@ export interface VaultActions {
 	generateRecoveryCode(): Promise<string>;
 	/** Re-encrypt the vault under a fresh key. Destructive: orphans other devices, invalidates the
 	 * recovery code (a new one is returned) and drops security-key slots. See rotateSecret. */
-	rotateSecret(password: string): Promise<string>;
+	rotateSecret(password: string, newPassword?: string): Promise<string>;
 	/** Pair this vault again with the group that replaced its own when another device rotated the
 	 * key, keeping what changed here. Refuses a code from another vault. See pairAgain. */
 	pairAgain(pairingCode: string, password: string, opts?: { viaLink?: boolean }): Promise<void>;
@@ -3180,6 +3180,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	 *  - Security-key slots are dropped, for the same reason: re-wrapping needs a tap per key.
 	 *    The master password is what remains, which is why it is required here.
 	 *
+	 * `password` is the current one: it is checked, and opens what is under the old key. `newPassword`
+	 * replaces it in the same write; left out or empty, the current one stays.
+	 *
 	 * Attachments keep their sealed bytes; only each file's key is wrapped again, under the new key.
 	 *
 	 * ONE write. New slots and re-sealed entries go into the same blob: written separately, a
@@ -3189,9 +3192,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	 * next unlock loads the old key from the restored file.
 	 */
 	const rotateSecretNow = useCallback(
-		async (password: string): Promise<string> => {
+		async (password: string, newPassword?: string): Promise<string> => {
 			setError(null);
 			if (await crypto.isLocked()) throw new Error(t`Unlock the vault before rotating.`);
+			const nextPassword = newPassword || password;
+			const checked = masterPasswordId((await readDecodedBlob()).blob);
 			if (!(await verifyMasterPassword(password))) {
 				throw new Error(t`That password is incorrect.`);
 			}
@@ -3213,6 +3218,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			await withVaultWriteLock(async () => {
 				// Read before rotating: this is the last moment the old key can open anything.
 				const { blob } = await readDecodedBlob();
+				// Another window changed the master password since it was checked: that one stays.
+				if (masterPasswordId(blob) !== checked) throw notSaved();
 				const from = vaultStateRef.current;
 				// What is on disk now, not just this view's copy: a save that landed since it loaded is
 				// re-sealed too, instead of being left under a key that is about to be gone.
@@ -3260,7 +3267,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 					code = makeRecoveryCode();
 					// Every other slot, whatever its kind, wraps the key that no longer exists; keeping one
 					// would offer an unlock that cannot work.
-					const slots = [await wrapPasswordSlot(password), await wrapRecoverySlot(code)];
+					const slots = [await wrapPasswordSlot(nextPassword), await wrapRecoverySlot(code)];
 					const next = { ...blob, ...sealed, slots };
 					// An unlock in another window loads the old key again, and what was made since is under
 					// that one. The new key can't come back after it, so one look at the end is enough.
@@ -3274,7 +3281,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 						if (e instanceof OlderVaultFileError) wrote = false;
 						throw e;
 					});
-					await verifyRekeyedVault(password);
+					await verifyRekeyedVault(nextPassword);
 					rekeyed = { from, conflicts, manifest, settings: snapshot.settings };
 				} catch (e) {
 					console.error("[vault] rotation failed; restoring", e);
@@ -3303,7 +3310,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			// undoing a good rotation over it would invalidate a recovery code the user was shown.
 			if (rekeyed) await afterRekey(rekeyed);
 			await loadEntries().catch(() => {});
-			await settleBackupSlots(activeId, password);
+			await settleBackupSlots(activeId, nextPassword);
 			return code;
 		},
 		[
@@ -3330,10 +3337,12 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			settleBackupSlots,
 			activeId,
 			saveWait,
+			notSaved,
 		],
 	);
 	const rotateSecret = useCallback(
-		(password: string) => withKeyChangeLock(() => rotateSecretNow(password), saveWait),
+		(password: string, newPassword?: string) =>
+			withKeyChangeLock(() => rotateSecretNow(password, newPassword), saveWait),
 		[rotateSecretNow, saveWait],
 	);
 

@@ -153,9 +153,9 @@ async function device() {
 			const p = backupProtection({ meta: storage, crypto }, id)!;
 			return p.apply(d.vault(), await p.asked(seen.settings));
 		},
-		async addKeyFile() {
+		async addKeyFile(password = PW) {
 			const made = await makeKeyFileCode();
-			await act(() => d.hook().addKeyFile(PW, made, keyFileText(made)));
+			await act(() => d.hook().addKeyFile(password, made, keyFileText(made)));
 			await waitFor(() => expect(d.two().on).toBe(true));
 			return made;
 		},
@@ -324,6 +324,16 @@ describe("the slots a backup is made with", () => {
 		expect(await d.backup()).toEqual({ need: "factor" });
 		await d.addKeyFile();
 		expect(await d.opensWith(PW)).toEqual([true]);
+	});
+
+	it("are made with the new master password after Rotate secret with one", async () => {
+		const d = await device();
+		await d.addKeyFile();
+		await act(async () => void (await d.actions().rotateSecret(PW, NEW_PW)));
+		await waitFor(() => expect(d.two()).toMatchObject({ on: true, waiting: "factor" }));
+		await d.addKeyFile(NEW_PW);
+		expect(await d.opensWith(NEW_PW)).toEqual([true]);
+		expect(await d.opensWith(PW)).toEqual([false]);
 	});
 
 	it("go with the vault", async () => {

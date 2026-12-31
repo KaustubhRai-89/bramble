@@ -1754,6 +1754,7 @@ msgid "Confirm master password"
 msgstr "确认主密码"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Confirm new password"
 msgstr "确认新密码"
 
@@ -3900,6 +3901,10 @@ msgstr "新建{modeLabel}"
 msgid "New login"
 msgstr "新建登录信息"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "New master password (optional)"
+msgstr "新主密码（可选）"
+
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "New password"
 msgstr "新密码"
@@ -4545,6 +4550,7 @@ msgid "passwords don't match"
 msgstr "密码不一致"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Passwords don't match"
 msgstr "密码不一致"
 
@@ -6555,6 +6561,7 @@ msgid "This password is weak. Anyone who gets this file could crack it offline."
 msgstr "此密码强度较弱。任何获得此文件的人都可能离线破解它。"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/PasswordCard.tsx
 msgid "This password is weak. Anyone who gets your vault file could crack it offline."
 msgstr "此密码强度较弱。任何获得您保险库文件的人都可能离线破解它。"
@@ -7526,6 +7533,10 @@ msgstr "您有两个保险库"
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "You need a vault first"
 msgstr "您需要先创建一个保险库"
+
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "You removed a device. If its owner knows your master password, choose a new one."
+msgstr "您移除了一台设备。如果其所有者知道您的主密码，请设置一个新的主密码。"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

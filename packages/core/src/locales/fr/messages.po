@@ -2187,6 +2187,7 @@ msgid "Confirm master password"
 msgstr "Confirmer le mot de passe maître"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Confirm new password"
 msgstr "Confirmer le nouveau mot de passe"
 
@@ -4720,6 +4721,10 @@ msgstr "Nouveau {modeLabel}"
 msgid "New login"
 msgstr "Nouvel identifiant"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "New master password (optional)"
+msgstr "Nouveau mot de passe maître (facultatif)"
+
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "New password"
 msgstr "Nouveau mot de passe"
@@ -5555,6 +5560,7 @@ msgid "passwords don't match"
 msgstr "Les mots de passe ne correspondent pas"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Passwords don't match"
 msgstr "Les mots de passe ne correspondent pas"
 
@@ -8059,6 +8065,7 @@ msgid "This password is weak. Anyone who gets this file could crack it offline."
 msgstr "Ce mot de passe est faible. Toute personne qui obtient ce fichier pourrait en casser le mot de passe hors ligne."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/PasswordCard.tsx
 msgid "This password is weak. Anyone who gets your vault file could crack it offline."
 msgstr "Ce mot de passe est faible. Toute personne qui récupère votre fichier de coffre-fort pourrait le déchiffrer hors ligne."
@@ -9200,6 +9207,10 @@ msgstr "Vous avez deux coffres-forts."
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "You need a vault first"
 msgstr "Vous devez d'abord avoir un coffre-fort"
+
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "You removed a device. If its owner knows your master password, choose a new one."
+msgstr "Vous avez supprimé un appareil. Si son propriétaire connaît votre mot de passe maître, choisissez-en un nouveau."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

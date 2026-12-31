@@ -37,6 +37,7 @@ afterEach(() => {
 
 const PW = "the password";
 const NEW_PW = "a new password";
+const ROTATED_PW = "the password after rotating";
 const OLD_GROUP = "b2xkLWdyb3Vw";
 const NEW_GROUP = "bmV3LWdyb3Vw";
 const note = (name: string): EntryData => ({ type: "note", name });
@@ -129,8 +130,8 @@ async function twoWindows() {
 	};
 
 	/** A window: its own memory, and what happens right before it opens entries, wraps a slot, seals a
-	 * payload, hears what this device is called or lets go of the group it left, or right after it
-	 * wraps a slot or seals a file. */
+	 * payload, hears what this device is called, stops syncing, checks what a slot opens or lets go of
+	 * the group it left, or right after it wraps a slot, writes the vault or seals a file. */
 	const open = () => {
 		const hold: {
 			[at in
@@ -139,6 +140,9 @@ async function twoWindows() {
 				| "wrapped"
 				| "payload"
 				| "name"
+				| "stop"
+				| "check"
+				| "written"
 				| "letGo"
 				| "file"]?: () => Promise<void>;
 		} = {};
@@ -156,6 +160,10 @@ async function twoWindows() {
 					if (k.startsWith("sync.held")) await once("letGo");
 					await storage.removeMeta(k);
 				},
+				writeVaultBlob: async (bytes: Uint8Array) => {
+					await storage.writeVaultBlob(bytes);
+					await once("written");
+				},
 			},
 			shell: {
 				...shell,
@@ -163,6 +171,7 @@ async function twoWindows() {
 					await once("name");
 					return "Chrome on Mac";
 				},
+				stopSyncSpike: () => once("stop"),
 			},
 			crypto: {
 				...crypto,
@@ -185,6 +194,12 @@ async function twoWindows() {
 					const slot = await crypto.wrapVekWebauthn(input);
 					await once("wrapped");
 					return slot;
+				},
+				openPortableVault: async (
+					input: Parameters<NonNullable<typeof crypto.openPortableVault>>[0],
+				) => {
+					await once("check");
+					return crypto.openPortableVault!(input);
 				},
 				encryptWithVek: async (plaintext: string) => {
 					await once("payload");
@@ -260,6 +275,13 @@ async function twoWindows() {
 		groupKeepsThis: () => {
 			theirs = file!;
 		},
+		/** This device as one that kept `before`, and its group, while the group's vault is the one here. */
+		leftBehindWith: (before: Uint8Array) => {
+			theirs = file!;
+			file = before;
+			saved = null;
+			meta.set(groupKey, { groupKey: OLD_GROUP, roster: { devices: [], revoked: [] } });
+		},
 		/** How many security keys the file has. */
 		keysInFile: () => findWebauthnSlots(decodeVaultBlob(file!)).length,
 		/** What a lock and an unlock in some other window do to the key: the file's own is loaded. */
@@ -296,7 +318,7 @@ async function twoWindows() {
 	};
 }
 
-const pairAgain = async (actions: () => VaultActions) =>
+const pairAgain = async (actions: () => VaultActions, password = PW) =>
 	actions().pairAgain(
 		encodePairingCode({
 			v: 1,
@@ -306,12 +328,18 @@ const pairAgain = async (actions: () => VaultActions) =>
 			relay: "wss://relay.example",
 			was: [await groupFingerprint(OLD_GROUP)],
 		}),
-		PW,
+		password,
 	);
 
-const CHANGES: [string, (actions: () => VaultActions) => Promise<unknown>][] = [
-	["Rotate secret", (actions) => actions().rotateSecret(PW)],
-	["Pair again", pairAgain],
+/** Each with the master password that opens the vault after it. */
+const CHANGES: [string, (actions: () => VaultActions) => Promise<unknown>, string][] = [
+	["Rotate secret", (actions) => actions().rotateSecret(PW), PW],
+	[
+		"Rotate secret with a new master password",
+		(actions) => actions().rotateSecret(PW, ROTATED_PW),
+		ROTATED_PW,
+	],
+	["Pair again", (actions) => pairAgain(actions), PW],
 ];
 
 /** Adds a way in, and gives back how it unlocks. */
@@ -346,7 +374,7 @@ const addSecurityKey: AddWayIn = async (actions) => {
 
 const VERSIONS = ["Bank", "Bank, elsewhere", "Mail"];
 
-describe.each(CHANGES)("%s in one window", (_name, changeKey) => {
+describe.each(CHANGES)("%s in one window", (_name, changeKey, after) => {
 	/** The other window adds a way in while the key is being changed: that gets as far as it can
 	 * before its turn to write. */
 	async function meanwhile<T>(add: (actions: () => VaultActions) => Promise<T>) {
@@ -489,13 +517,13 @@ describe.each(CHANGES)("%s in one window", (_name, changeKey) => {
 		});
 		expect(refused.mock.calls[0]?.[0]?.message).toMatch(/out of date/);
 		expect(v.onDisk().file).toEqual(file);
-		expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
+		expect(await v.opensWith(() => v.second.actions().unlock(after))).toEqual(["Bank", "Mail"]);
 	});
 
 	it("turns down a master password another is changing, and the one before still opens the vault", async () => {
 		const v = await meanwhile((actions) => actions().changeMasterPassword(NEW_PW, PW));
 		await expect(v.done).rejects.toThrow(/^Not saved\./);
-		expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
+		expect(await v.opensWith(() => v.second.actions().unlock(after))).toEqual(["Bank", "Mail"]);
 	});
 
 	it("writes nothing when an unlock elsewhere puts the key from before back in the middle", async () => {
@@ -581,6 +609,143 @@ it("Rotate secret waits for Pair again in another window, and leaves the group t
 	expect(v.inGroup()).toBe(false);
 	expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
 	expect(await v.stored()).toEqual({ versions: VERSIONS, files: ["scan.pdf"] });
+});
+
+describe("Rotate secret with a new master password", () => {
+	type Windows = Awaited<ReturnType<typeof twoWindows>>;
+	/** The vault doesn't open with `password`, and is left locked. */
+	const staysShut = async (v: Windows, password: string) => {
+		await act(() => v.second.actions().lock());
+		await expect(act(() => v.second.actions().unlock(password))).rejects.toThrow(
+			"Incorrect master password",
+		);
+	};
+	const opens = async (v: Windows, unlock: () => Promise<void>) => {
+		expect(await v.opensWith(unlock)).toEqual(["Bank", "Mail"]);
+		expect(await v.stored()).toEqual({ versions: VERSIONS, files: ["scan.pdf"] });
+	};
+
+	it("opens with the new one and the new emergency code, and no more with the old ones", async () => {
+		const v = await twoWindows();
+		const before = v.onDisk().file;
+		let code = "";
+		await act(async () => {
+			code = await v.first.actions().rotateSecret(PW, ROTATED_PW);
+		});
+		// The one write: what it replaced is the vault as it was.
+		expect(v.onDisk().saved).toEqual(before);
+		await staysShut(v, PW);
+		await opens(v, () => v.second.actions().unlock(ROTATED_PW));
+		await opens(v, () => v.second.actions().unlockWithRecoveryCode(code));
+		await act(() => v.second.actions().lock());
+		await expect(act(() => v.second.actions().unlockWithRecoveryCode(v.code))).rejects.toThrow();
+	});
+
+	it.each([
+		["none", undefined],
+		["an empty one", ""],
+	])("keeps the old one when given %s", async (_what, skipped) => {
+		const v = await twoWindows();
+		await act(async () => void (await v.first.actions().rotateSecret(PW, skipped)));
+		await staysShut(v, "");
+		await opens(v, () => v.second.actions().unlock(PW));
+	});
+
+	it.each([
+		["the write", "written"],
+		["the check after it", "check"],
+	] as const)("leaves the old one and the old key when %s fails", async (_what, at) => {
+		const v = await twoWindows();
+		const { file } = v.onDisk();
+		v.first.hold[at] = async () => {
+			// Not before the write it is there to undo.
+			expect(v.onDisk().file).not.toEqual(file);
+			throw new Error("disk trouble");
+		};
+		await act(async () => {
+			await expect(v.first.actions().rotateSecret(PW, ROTATED_PW)).rejects.toThrow(
+				/nothing was changed/,
+			);
+		});
+		expect(v.first.hold[at]).toBeUndefined();
+		expect(v.onDisk().file).toEqual(file);
+		expect(v.inGroup()).toBe(true);
+		await staysShut(v, ROTATED_PW);
+		await opens(v, () => v.second.actions().unlock(PW));
+		await opens(v, () => v.second.actions().unlockWithRecoveryCode(v.code));
+	});
+
+	it("changes nothing when the current one is wrong", async () => {
+		const v = await twoWindows();
+		const before = v.onDisk();
+		await act(async () => {
+			await expect(v.first.actions().rotateSecret(NEW_PW, ROTATED_PW)).rejects.toThrow(
+				"That password is incorrect.",
+			);
+		});
+		expect(v.onDisk()).toEqual(before);
+		expect(v.first.state().isLocked).toBe(false);
+		await opens(v, () => v.second.actions().unlock(PW));
+	});
+
+	it.each([
+		["with", ROTATED_PW],
+		["without", undefined],
+	])("doesn't undo a password change that got in first, %s one of its own", async (_w, next) => {
+		const v = await twoWindows();
+		await act(() => v.second.actions().detachFile("scan"));
+		await act(async () => v.first.reload());
+		v.first.hold.stop = async () =>
+			void (await v.second.actions().changeMasterPassword(NEW_PW, PW));
+		await act(async () => {
+			await expect(v.first.actions().rotateSecret(PW, next)).rejects.toThrow(/^Not saved\./);
+		});
+		expect(v.inGroup()).toBe(true);
+		expect(v.first.state().isLocked).toBe(false);
+		await staysShut(v, ROTATED_PW);
+		expect(await v.opensWith(() => v.second.actions().unlock(NEW_PW))).toEqual(["Bank", "Mail"]);
+	});
+
+	it("keeps what another window saves meanwhile", async () => {
+		const v = await twoWindows();
+		v.first.hold.stop = async () => void (await v.second.actions().addEntry(note("Shop")));
+		await act(async () => void (await v.first.actions().rotateSecret(PW, ROTATED_PW)));
+		expect(await v.opensWith(() => v.second.actions().unlock(ROTATED_PW))).toEqual([
+			"Bank",
+			"Mail",
+			"Shop",
+		]);
+	});
+
+	it("lets another device pair again once it has the new one too, with its own changes", async () => {
+		const v = await twoWindows();
+		const kept = v.onDisk().file!;
+		await act(async () => void (await v.first.actions().rotateSecret(PW, ROTATED_PW)));
+		v.leftBehindWith(kept);
+		expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
+		await act(async () => void (await v.second.actions().addEntry(note("Shop"))));
+
+		// Neither password is both this device's and the group's.
+		await act(async () => {
+			await expect(pairAgain(v.second.actions, ROTATED_PW)).rejects.toThrow(
+				"That password is incorrect.",
+			);
+			await expect(pairAgain(v.second.actions, PW)).rejects.toThrow(/nothing was changed/);
+		});
+		expect(v.inGroup()).toBe(true);
+		await act(() => v.second.actions().unlock(PW));
+
+		await act(async () => {
+			await v.second.actions().changeMasterPassword(ROTATED_PW, PW);
+			await pairAgain(v.second.actions, ROTATED_PW);
+		});
+		expect(await v.opensWith(() => v.second.actions().unlock(ROTATED_PW))).toEqual([
+			"Bank",
+			"Mail",
+			"Shop",
+		]);
+		expect(await v.stored()).toEqual({ versions: [...VERSIONS, "Shop"], files: ["scan.pdf"] });
+	});
 });
 
 it("Rotate secret writes nothing when the vault locks elsewhere right before", async () => {

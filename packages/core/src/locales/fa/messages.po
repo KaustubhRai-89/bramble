@@ -1754,6 +1754,7 @@ msgid "Confirm master password"
 msgstr "تأیید رمز عبور اصلی"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Confirm new password"
 msgstr "تأیید رمز عبور جدید"
 
@@ -3900,6 +3901,10 @@ msgstr "{modeLabel} جدید"
 msgid "New login"
 msgstr "اطلاعات ورود جدید"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "New master password (optional)"
+msgstr "رمز عبور اصلی جدید (اختیاری)"
+
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "New password"
 msgstr "رمز عبور جدید"
@@ -4545,6 +4550,7 @@ msgid "passwords don't match"
 msgstr "رمزهای عبور مطابقت ندارند"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Passwords don't match"
 msgstr "رمزهای عبور مطابقت ندارند"
 
@@ -6555,6 +6561,7 @@ msgid "This password is weak. Anyone who gets this file could crack it offline."
 msgstr "این رمز عبور ضعیف است. هر کسی که این فایل را به دست آورد، می‌تواند آن را به‌صورت آفلاین بشکند."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/PasswordCard.tsx
 msgid "This password is weak. Anyone who gets your vault file could crack it offline."
 msgstr "این رمز عبور ضعیف است. هر کسی که فایل گاوصندوق شما را به دست آورد، می‌تواند آن را به‌صورت آفلاین بشکند."
@@ -7526,6 +7533,10 @@ msgstr "شما دو گاوصندوق دارید"
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "You need a vault first"
 msgstr "ابتدا به یک گاوصندوق نیاز دارید"
+
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "You removed a device. If its owner knows your master password, choose a new one."
+msgstr "شما دستگاهی را حذف کرده‌اید. اگر صاحب آن رمز عبور اصلی شما را می‌داند، رمز جدیدی انتخاب کنید."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

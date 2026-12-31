@@ -2079,6 +2079,7 @@ msgid "Confirm master password"
 msgstr "마스터 비밀번호 확인"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Confirm new password"
 msgstr "새 비밀번호 확인"
 
@@ -4487,6 +4488,10 @@ msgstr "새 {modeLabel}"
 msgid "New login"
 msgstr "새 로그인"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "New master password (optional)"
+msgstr "새 마스터 비밀번호(선택 사항)"
+
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "New password"
 msgstr "새 비밀번호"
@@ -5278,6 +5283,7 @@ msgid "passwords don't match"
 msgstr "비밀번호가 일치하지 않습니다"
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 msgid "Passwords don't match"
 msgstr "비밀번호가 일치하지 않습니다"
 
@@ -7678,6 +7684,7 @@ msgid "This password is weak. Anyone who gets this file could crack it offline."
 msgstr "이 비밀번호는 취약합니다. 이 파일을 가진 사람은 오프라인에서 암호를 해독할 수 있습니다."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
 #: packages/core/src/app/screens/VaultSetup/components/PasswordCard.tsx
 msgid "This password is weak. Anyone who gets your vault file could crack it offline."
 msgstr "이 비밀번호는 취약합니다. 보관함 파일을 입수한 사람은 누구나 오프라인에서 비밀번호를 해독할 수 있습니다."
@@ -8778,6 +8785,10 @@ msgstr "보관함이 두 개 있습니다."
 #: packages/core/src/app/screens/Import/ImportShell.tsx
 msgid "You need a vault first"
 msgstr "먼저 보관함이 필요합니다"
+
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "You removed a device. If its owner knows your master password, choose a new one."
+msgstr "기기를 제거했습니다. 기기 소유자가 마스터 비밀번호를 알고 있다면 새 비밀번호를 선택하세요."
 
 #: packages/core/src/app/screens/Settings/components/MasterPasswordSection.tsx
 msgid "You unlocked with your emergency code. If you've forgotten your master password, change it here."

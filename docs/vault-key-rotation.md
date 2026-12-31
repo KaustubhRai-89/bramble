@@ -31,6 +31,13 @@ the key changes:
   say which vault key they open, so one written back later puts no slot back
   ([security-key-sync.md](security-key-sync.md)). A slot of a kind this build doesn't know goes too, for
   the same reason.
+- **A new master password can go in with it** (`rotateSecret(password, newPassword)`). The form suggests
+  one, which can be skipped, when the group's roster has the key of a removed device that isn't back
+  (`removedKeys`): whoever has that device may know the current password. Nothing stored says when the
+  password last changed, so it shows even if it did since the removal. The current password is checked
+  and opens the old key; the new one gets the password slot, in the same write, and a failure leaves
+  the old key and the old password. If another window changed the password in between, nothing is
+  written.
 - **The vault leaves its sync group.** The lost device is in it. The group is taken out of storage
   *before* the key changes (`holdGroup`), because loading a key restarts every host's sync with
   whatever group is stored, and the new key's payload (synced settings in it, such as the alias
@@ -175,7 +182,9 @@ Both flows run their key change and their one write under the vault write lock, 
 - Every other device pairs again by hand, one at a time, and keeps syncing with the others in the
   old group until it does, the lost device included. Removing the lost device first only helps
   with the devices that hear of it before the rotation: the rotating device stops syncing at once.
-- The password typed to pair again has to be both this device's and the group's.
+- The password typed to pair again has to be both this device's and the group's. After a rotation with a
+  new master password, each other device changes its own to the same one first (Settings → Security),
+  then pairs again.
 - Security keys and biometric unlock are set up again on each device, the rotating one and each
   that pairs again, and each takes the new emergency code.
 - Attachments keep their own keys, so a lost device keeps opening the attachments it already held,

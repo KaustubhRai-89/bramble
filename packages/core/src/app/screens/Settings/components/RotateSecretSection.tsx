@@ -1,12 +1,18 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Check, Copy, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePlatform } from "../../../../context/PlatformContext";
 import { useCryptoErrorMessage } from "../../../../hooks/useCryptoErrorMessage";
 import { useFlag } from "../../../../hooks/useFlag";
+import { useWeakPassword } from "../../../../hooks/usePasswordStrength";
 import { useVault } from "../../../../hooks/useVault";
+import { useVaultRegistry } from "../../../../hooks/useVaultRegistry";
+import { type RosterPayload, removedKeys } from "../../../../sync/roster";
 import { Button } from "../../../components/ui/button";
 import { PasswordField } from "../../../components/ui/password-field";
+import { PasswordStrengthMeter } from "../../../components/ui/password-strength-meter";
+import { WeakPasswordNotice } from "../../../components/ui/weak-password-notice";
+import { usePasswordFloor } from "../../../hooks/usePasswordFloor";
 import { Section } from "./primitives";
 
 /**
@@ -17,7 +23,8 @@ import { Section } from "./primitives";
  * before asking for the password, and it suggests a backup first.
  *
  * All of the crypto lives in useVault.rotateSecret, which does it in one write and rolls back on
- * failure. This collects the password and shows the new recovery code once.
+ * failure. This collects the password, suggests a new one when a device was removed from sync, and
+ * shows the new recovery code once.
  */
 export function RotateSecretSection() {
 	const { hasPasswordSlot, secondFactors, rotateSecret } = useVault();
@@ -25,7 +32,8 @@ export function RotateSecretSection() {
 	// captured value would leave the section hidden after the box was ticked.
 	const enabled = useFlag("rotateVaultSecret");
 	// Browsers link to the desktop app rather than pairing with a code.
-	const { clipboard, pairing } = usePlatform();
+	const { clipboard, pairing, storage } = usePlatform();
+	const { syncKey } = useVaultRegistry();
 	const { t } = useLingui();
 	const cryptoError = useCryptoErrorMessage();
 	const [confirming, setConfirming] = useState(false);
@@ -34,6 +42,26 @@ export function RotateSecretSection() {
 	const [error, setError] = useState<string | null>(null);
 	const [freshCode, setFreshCode] = useState<string | null>(null);
 	const [copied, setCopied] = useState(false);
+	const [removedDevice, setRemovedDevice] = useState(false);
+	const [newPassword, setNewPassword] = useState("");
+	const [confirmPassword, setConfirmPassword] = useState("");
+	const [newErrors, setNewErrors] = useState<{ password?: string; confirm?: string }>({});
+	const [acceptedWeak, setAcceptedWeak] = useState(false);
+	const weak = useWeakPassword(newPassword);
+	const floor = usePasswordFloor();
+
+	// Read once as the form opens: rotating takes the group out of storage while the form still shows.
+	useEffect(() => {
+		if (!confirming) return;
+		let live = true;
+		void storage.getMeta<{ roster?: RosterPayload }>(syncKey("sync.group")).then((group) => {
+			// By key: one whose key is still in the group is a device that came back, or its old row.
+			if (live) setRemovedDevice(!!group?.roster && removedKeys(group.roster).length > 0);
+		});
+		return () => {
+			live = false;
+		};
+	}, [confirming, storage, syncKey]);
 
 	if (!enabled) return null;
 	// Nothing to rotate with: rotation re-wraps the password slot, so the password is the one
@@ -42,13 +70,28 @@ export function RotateSecretSection() {
 	// The second factors would each have to be asked for again, which this version doesn't do.
 	if (secondFactors) return null;
 
+	const clearPasswords = () => {
+		setPassword("");
+		setNewPassword("");
+		setConfirmPassword("");
+		setNewErrors({});
+		setAcceptedWeak(false);
+	};
+
 	const rotate = async (e: React.FormEvent) => {
 		e.preventDefault();
 		setError(null);
+		const allowed = !newPassword || floor(newPassword);
+		const errors = {
+			password: allowed === true ? undefined : allowed,
+			confirm: newPassword === confirmPassword ? undefined : t`Passwords don't match`,
+		};
+		setNewErrors(errors);
+		if (errors.password || errors.confirm) return;
 		setBusy(true);
 		try {
-			setFreshCode(await rotateSecret(password));
-			setPassword("");
+			setFreshCode(await rotateSecret(password, newPassword || undefined));
+			clearPasswords();
 			setConfirming(false);
 		} catch (err) {
 			setError(cryptoError(err));
@@ -159,6 +202,43 @@ export function RotateSecretSection() {
 								setError(null);
 							}}
 						/>
+						{removedDevice && (
+							<>
+								<p className="text-xs text-muted-foreground">
+									<Trans>
+										You removed a device. If its owner knows your master password, choose a new one.
+									</Trans>
+								</p>
+								<div>
+									<PasswordField
+										label={t`New master password (optional)`}
+										error={newErrors.password}
+										value={newPassword}
+										onChange={(e) => {
+											setNewPassword(e.target.value);
+											setNewErrors({});
+										}}
+									/>
+									<PasswordStrengthMeter value={newPassword} />
+								</div>
+								<PasswordField
+									label={t`Confirm new password`}
+									error={newErrors.confirm}
+									value={confirmPassword}
+									onChange={(e) => {
+										setConfirmPassword(e.target.value);
+										setNewErrors({});
+									}}
+								/>
+								{weak && (
+									<WeakPasswordNotice
+										message={t`This password is weak. Anyone who gets your vault file could crack it offline.`}
+										accepted={acceptedWeak}
+										onAccept={setAcceptedWeak}
+									/>
+								)}
+							</>
+						)}
 						{error && <p className="text-xs text-destructive">{error}</p>}
 						<div className="flex justify-end gap-2">
 							<Button
@@ -166,12 +246,17 @@ export function RotateSecretSection() {
 								size="sm"
 								onClick={() => {
 									setConfirming(false);
-									setPassword("");
+									clearPasswords();
 								}}
 							>
 								<Trans>Cancel</Trans>
 							</Button>
-							<Button variant="destructive" size="sm" type="submit" disabled={busy || !password}>
+							<Button
+								variant="destructive"
+								size="sm"
+								type="submit"
+								disabled={busy || !password || (weak && !acceptedWeak)}
+							>
 								{busy ? <Trans>Rotating…</Trans> : <Trans>Rotate secret</Trans>}
 							</Button>
 						</div>
