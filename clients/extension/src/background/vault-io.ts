@@ -66,8 +66,8 @@ export async function changeVaultEntries(
 }
 
 /**
- * Seal a vault's entries via offscreen, to go in over `current`. Rejects when the loaded key isn't
- * the one `current` has: looked at once they are sealed, as writeEntriesBlob does
+ * Seal a vault's entries via offscreen, to go in over `current`. Rejects when the loaded key
+ * doesn't open `current` or what was just sealed, as writeEntriesBlob does
  * (core/vault/entries-blob.ts).
  */
 export async function sealOver(
@@ -92,11 +92,15 @@ export async function sealOver(
 		if (!res.ok) throw new Error(res.error);
 		return res.data as string;
 	};
-	if (!(await loadedKeyFits({ decryptWithVek }, current))) {
+	const { iv, ciphertext } = encrypted.data as { iv: string; ciphertext: string };
+	const entries = { entriesIv: base64ToBytes(iv), entriesCiphertext: base64ToBytes(ciphertext) };
+	if (
+		!(await loadedKeyFits({ decryptWithVek }, current)) ||
+		!(await loadedKeyFits({ decryptWithVek }, entries))
+	) {
 		throw new Error("Refusing to write: another key was loaded for this vault meanwhile.");
 	}
-	const { iv, ciphertext } = encrypted.data as { iv: string; ciphertext: string };
-	return { entriesIv: base64ToBytes(iv), entriesCiphertext: base64ToBytes(ciphertext) };
+	return entries;
 }
 
 /** Decrypt, mutate, re-encrypt the outer entry list via offscreen so plaintext never leaves it.

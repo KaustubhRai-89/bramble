@@ -30,8 +30,8 @@ export interface EntriesBlobStore {
 	/** Encrypt + write an entries payload under the VEK, preserving the slot list.
 	 * Does not touch the autofill index or any in-memory state. Rejects, writing nothing, when the
 	 * loaded VEK can't open the entries already on disk: a file whose slots and entries are under
-	 * different keys opens with no password or recovery code (issue #27). That costs a decrypt per
-	 * write, about 20 ms at 2,000 logins. */
+	 * different keys opens with no password or recovery code (issue #27). That costs two decrypts per
+	 * write, about 20 ms each at 2,000 logins. */
 	writeEntriesBlob(
 		payload: EntriesPayload,
 		options?: {
@@ -48,7 +48,7 @@ export interface EntriesBlobStore {
  * in it can tell. */
 export async function loadedKeyFits(
 	crypto: Pick<CryptoAdapter, "decryptWithVek">,
-	blob: VaultBlob,
+	blob: Pick<VaultBlob, "entriesIv" | "entriesCiphertext">,
 ): Promise<boolean> {
 	if (blob.entriesCiphertext.length === 0) return true;
 	return crypto
@@ -76,30 +76,30 @@ export function createEntriesBlobStore({
 		},
 		// Order is load-bearing: read, then seal, then verify, then write. The slot list and the key
 		// that seals are two snapshots, and a key change whose window closed can load its key between
-		// them (docs/vault-key-rotation.md). The key only changes that way during a save, so one that
-		// still opens the old entries once the new ones are sealed is the one that sealed them. What
-		// the caller sealed before that is asked about: the key change's own key may have been loaded
-		// then, and an unlock have put the file's back since.
+		// them (docs/vault-key-rotation.md), and an unlock put the file's back. So the key loaded once
+		// the new entries are sealed has to open the old ones, the new ones, and what the caller
+		// sealed before that.
 		async writeEntriesBlob(payload, { opensSealed, onWritten } = {}) {
 			const { blob } = await readDecodedBlob();
 			const { iv, ciphertext } = await crypto.encryptWithVek(encodeEntriesPayload(payload));
-			if (!(await loadedKeyFits(crypto, blob)) || (await opensSealed?.()) === false) {
-				// The loaded key can't open what's already there, so it isn't this vault's key.
+			const entries = {
+				entriesIv: base64ToBytes(iv),
+				entriesCiphertext: base64ToBytes(ciphertext),
+			};
+			if (
+				!(await loadedKeyFits(crypto, blob)) ||
+				!(await loadedKeyFits(crypto, entries)) ||
+				(await opensSealed?.()) === false
+			) {
+				// One of them is under another key, so writing would leave a file no slot opens.
 				// Abort before writing: a bad write here is unrecoverable, and refusing costs one
 				// dropped write (a save says so, and a peer sends its merge again).
 				throw new Error(
 					"Refusing to write: the loaded key doesn't match this vault's existing entries.",
 				);
 			}
-			const entriesCiphertext = base64ToBytes(ciphertext);
-			await storage.writeVaultBlob(
-				encodeVaultBlob({
-					slots: blob.slots,
-					entriesIv: base64ToBytes(iv),
-					entriesCiphertext,
-				}),
-			);
-			onWritten?.(entriesCiphertext);
+			await storage.writeVaultBlob(encodeVaultBlob({ slots: blob.slots, ...entries }));
+			onWritten?.(entries.entriesCiphertext);
 		},
 	};
 }

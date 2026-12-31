@@ -511,8 +511,8 @@ describe("the open vault changing under an unlocked view", () => {
 });
 
 describe("another window saving under an open one", () => {
-	/** Every save reads the file once to see that its key opens it. */
-	const KEY_CHECK = 1;
+	/** Every save opens the file and what it sealed, to see that one key opens both. */
+	const KEY_CHECK = 2;
 	const seenLogin = (name: string) => JSON.stringify({ ...JSON.parse(LOGIN), name });
 	const otherWindowSaves = (p: ReturnType<typeof makePlatform>, payload: EntriesPayload) => {
 		p.setDisk(payload);

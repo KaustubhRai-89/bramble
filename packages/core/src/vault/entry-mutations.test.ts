@@ -2066,8 +2066,9 @@ describe("createEntryMutations: two windows on one vault", () => {
 		const again = await first.mutations.add(added, login("Two"));
 		await first.mutations.remove(again, again.entries[0]?.id as string);
 		expect(first.reloads()).toBe(0);
-		// Once a save each, for the key check: a merge opens the versions it finds too.
-		expect(decrypt).toHaveBeenCalledTimes(2);
+		// The key check: what each save sealed, and the file it goes over, which the first has none of.
+		// A merge opens the versions it finds too.
+		expect(decrypt).toHaveBeenCalledTimes(5);
 		expect(open.mock.calls.map(([sealed]) => sealed.length)).toEqual([1, 1, 1]);
 	});
 

@@ -31,14 +31,23 @@ import { changeVaultEntries } from "./vault-io";
 
 /** The key loaded, and the one the vault's entries are under. */
 let loaded = "own";
+/** The one the new entries were sealed under, and whether the vault's own is back right after. */
+let sealedUnder = "own";
+let comesBack = false;
+const SEALED = "AA==";
+type Message = { type: string; payload: { ciphertext?: string } };
 beforeEach(() => {
 	loaded = "own";
+	comesBack = false;
 	written.length = 0;
-	sendToOffscreen.mockImplementation(async ({ type }: { type: string }) => {
+	sendToOffscreen.mockImplementation(async ({ type, payload }: Message) => {
 		if (type === "CRYPTO_ENCRYPT_OUTER") {
-			return { ok: true, data: { iv: "AA==", ciphertext: "AA==" } };
+			sealedUnder = loaded;
+			if (comesBack) loaded = "own";
+			return { ok: true, data: { iv: "AA==", ciphertext: SEALED } };
 		}
-		if (loaded !== "own") return { ok: false, error: "aes decrypt: aead::Error" };
+		if (loaded !== (payload.ciphertext === SEALED ? sealedUnder : "own"))
+			return { ok: false, error: "aes decrypt: aead::Error" };
 		return { ok: true, data: JSON.stringify({ entries: [], tombstones: [] }) };
 	});
 });
@@ -61,6 +70,16 @@ it("a save waiting behind another writer keeps the worker running until it is wr
 });
 
 it("a save writes nothing when another key is loaded before its entries are sealed", async () => {
+	const save = changeVaultEntries("v1", async (entries) => {
+		loaded = "another";
+		return entries;
+	});
+	await expect(save).rejects.toThrow(/^Refusing to write/);
+	expect(written).toEqual([]);
+});
+
+it("a save writes nothing when another key sealed its entries and the vault's own is back", async () => {
+	comesBack = true;
 	const save = changeVaultEntries("v1", async (entries) => {
 		loaded = "another";
 		return entries;

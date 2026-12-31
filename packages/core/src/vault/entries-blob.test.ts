@@ -15,6 +15,8 @@ function harness(opts: {
 	canDecrypt?: boolean;
 	/** Another key is loaded right before the new entries are sealed. */
 	keyChanges?: boolean;
+	/** It is, and the file's own key is back once they are sealed. */
+	keyComesBack?: boolean;
 }) {
 	const calls: string[] = [];
 	const blob = testVaultBlob(opts.existing);
@@ -23,9 +25,13 @@ function harness(opts: {
 			calls.push("encrypt");
 			return { iv: bytesToBase64(fill(LEN_IV, 0x80)), ciphertext: bytesToBase64(fill(8, 0x90)) };
 		}),
-		decryptWithVek: vi.fn(async () => {
+		decryptWithVek: vi.fn(async (_iv: string, ciphertext: string) => {
 			calls.push("decrypt");
-			if (opts.canDecrypt === false || (opts.keyChanges && calls.includes("encrypt"))) {
+			if (
+				opts.canDecrypt === false ||
+				(opts.keyChanges && calls.includes("encrypt")) ||
+				(opts.keyComesBack && ciphertext === bytesToBase64(fill(8, 0x90)))
+			) {
 				throw new Error("aes decrypt: aead::Error");
 			}
 			return JSON.stringify(emptyEntriesPayload());
@@ -60,7 +66,7 @@ describe("writeEntriesBlob ordering", () => {
 			},
 		});
 
-		expect(calls).toEqual(["read", "encrypt", "decrypt", "open sealed", "write"]);
+		expect(calls).toEqual(["read", "encrypt", "decrypt", "decrypt", "open sealed", "write"]);
 	});
 });
 
@@ -85,6 +91,15 @@ describe("the key check before a write", () => {
 		expect(storage.writeVaultBlob).not.toHaveBeenCalled();
 	});
 
+	it("aborts when the file's key is back, but another one sealed", async () => {
+		const { store, storage } = harness({ existing: fill(8, 0x01), keyComesBack: true });
+
+		await expect(store.writeEntriesBlob(emptyEntriesPayload())).rejects.toThrow(
+			/doesn't match this vault's existing entries/i,
+		);
+		expect(storage.writeVaultBlob).not.toHaveBeenCalled();
+	});
+
 	it("aborts when that key doesn't open what the caller sealed for it", async () => {
 		const { store, storage } = harness({ existing: fill(8, 0x01) });
 
@@ -94,13 +109,13 @@ describe("the key check before a write", () => {
 		expect(storage.writeVaultBlob).not.toHaveBeenCalled();
 	});
 
-	it("skips the check on a fresh vault, which has no ciphertext to verify against", async () => {
+	it("checks only what it sealed on a fresh vault, which has no ciphertext to verify against", async () => {
 		// A first write has nothing to prove the key against; step 1's id pinning covers this case.
 		const { store, crypto, storage } = harness({ existing: new Uint8Array(0) });
 
 		await store.writeEntriesBlob(emptyEntriesPayload());
 
-		expect(crypto.decryptWithVek).not.toHaveBeenCalled();
+		expect(crypto.decryptWithVek).toHaveBeenCalledTimes(1);
 		expect(storage.writeVaultBlob).toHaveBeenCalledTimes(1);
 	});
 });
