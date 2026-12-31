@@ -128,7 +128,7 @@ jobs:
     name: Pack, submit and publish
     needs: [tested, build]
     runs-on: ubuntu-24.04
-    # The approval gate. Its secrets reach this job only after a required reviewer approves it.
+    # The approval gate. Its secrets reach this job only once it's approved (docs/ci-releases.md).
     environment: chrome-release
     permissions:
       contents: write

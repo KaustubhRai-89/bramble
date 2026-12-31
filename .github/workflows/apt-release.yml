@@ -13,7 +13,7 @@ run-name: APT and RPM ${{ inputs.release }}${{ inputs.dry_run && ' (dry run)' ||
 # - Takes only the .debs the release's build made, by the checksums (`debs`) its publish job hands
 #   over, which that run's summary shows for a run by hand.
 # - The `apt-release` environment gates the job. Its signing key and R2 credentials are released
-#   only after a required reviewer approves, and they are separate from desktop-release's so a
+#   only once it's approved, and they are separate from desktop-release's so a
 #   desktop signing run never holds the key every apt install trusts.
 # - Actions are pinned by commit and first-party only, for the same reason.
 

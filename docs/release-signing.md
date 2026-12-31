@@ -500,9 +500,9 @@ gh workflow run ios-testflight.yml --ref 1.2.0-build214000000-ios -f metadata_on
 ```
 
 **What approving actually approves.** The job targets the `ios-release` environment, so it parks
-until a required reviewer approves it, and environment secrets are injected only afterwards:
-nothing is decrypted while it waits. That approval is what replaces the YubiKey touch, and it is a
-weaker claim. A touch authorizes specific bytes; an approval authorizes a job whose behaviour is
+until it's approved with a security key ([ci-releases.md](ci-releases.md#what-was-decided)), and
+environment secrets are injected only afterwards: nothing is decrypted while it waits. It is a weaker
+claim than signing on the key. That authorizes specific bytes; an approval authorizes a job whose behaviour is
 whatever the workflow file says at the ref being built. Read the ref before approving, and keep
 that workflow's actions pinned by commit, as in every workflow here that holds a credential.
 
@@ -552,8 +552,8 @@ second, Developer-role key for the runner rather than handing it this one.
    printf '<you>:github_pat_...' | base64 | tr -d '\n'
    ```
 
-4. **The environment.** Repository settings -> Environments -> `ios-release`, add yourself as a
-   required reviewer, then add these as *environment* secrets (not repository secrets, so no other
+4. **The environment.** Repository settings -> Environments -> `ios-release`, turn on
+   Bramble Gatekeeper's rule, then add these as *environment* secrets (not repository secrets, so no other
    workflow can read them):
 
    | Secret | What |
@@ -1047,7 +1047,7 @@ for *the updater*, and only the second is the root of trust for updates.
    Without the role, signing fails at "Submitting digest for signing" with `403 (Forbidden)`, after
    a login that succeeded.
 7. GitHub: create the `windows-signing` environment with **Deployment branches: Selected → `main`**
-   and yourself as **required reviewer**, then the repository variables (variables, not secrets;
+   and **Bramble Gatekeeper**'s rule on, then the repository variables (variables, not secrets;
    none is sensitive):
 
    ```sh

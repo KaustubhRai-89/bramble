@@ -14,7 +14,7 @@ name: Publish release notes
 # Secrets, each in its own environment so the writing key is only reachable after the approval:
 # - release-notes-draft (no reviewer): BUTTONDOWN_API_KEY with read-only email access,
 #   DEEPSEEK_API_KEY
-# - release-notes (required reviewer): BUTTONDOWN_API_KEY with email write access
+# - release-notes (approved after reading the draft): BUTTONDOWN_API_KEY with email write access
 # The blog post is committed to bramble-sh/website, the marketing pages' repository, by the release
 # app (RELEASE_APP_ID, RELEASE_APP_PRIVATE_KEY); that push deploys the blog (docs/website-split.md).
 

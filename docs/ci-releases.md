@@ -9,9 +9,13 @@ It is a deliberate trade, and the point of writing it down is that the trade is 
 
 ## What was decided
 
-- **A release still needs one human tap.** Every environment holding a credential has a required
-  reviewer. The tap moves from a YubiKey on a desk to an approval on a phone, and it keeps the
-  property that matters most: repository write access alone can never sign anything.
+- **A release still needs a human tap, on a security key.** Every environment that signs or
+  publishes a release, or deploys a server, waits for the GitHub App "Bramble Gatekeeper", a
+  [custom deployment protection rule](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/create-custom-protection-rules).
+  It lets a run through only after the maintainer approves it with a passkey stored on a security key,
+  PIN and touch, and only for the commit that was approved. Repository write access alone can never
+  sign anything, and neither can a click or a token on GitHub. Until 2026-12-30 it was a required
+  reviewer's click.
 - **The APT repository signs in CI with its standby key** (`apt-release.yml`, from desktop 0.12.0).
   The original key was generated on the YubiKey's OpenPGP applet with off-card backup declined, so
   there was nothing to move; instead an exportable standby key went into the keyring the package
@@ -34,7 +38,7 @@ things that keep it defensible:
 
 | Control | Why |
 |---|---|
-| Required reviewer on every environment | Repository write is not enough. A run waits for a person |
+| Bramble Gatekeeper's rule on every environment that signs or publishes a release or deploys a server, `main` only (iOS its tags too), no bypass for admins | Repository write is not enough. A run waits for a person with their security key. Whoever administers the repository could still take the rule off |
 | The release commit is made by an app, not by `GITHUB_TOKEN` | The ruleset on `main` requires a pull request, CodeQL and a green `CI`, which a commit that does not exist yet can never satisfy. `GITHUB_TOKEN` should not be exempted: a ruleset evaluates it as the GitHub Actions app, so the exemption would cover every workflow (adding `github-actions[bot]` as a *user* was measured and does nothing). So a `bramble-release-bot` app, owned by the organization and installed on this repository with **contents:write and nothing else**, is on the bypass list, and workflows mint a short-lived token per run. It may commit; it may not dispatch a workflow, read a secret, or touch anything else. It is also installed on bramble-sh/website, the marketing pages' repository (docs/website-split.md), with the same single permission: it commits the release-notes post there and starts that repository's deploy with a `repository_dispatch`, which contents:write allows. So any workflow here that can read `RELEASE_APP_PRIVATE_KEY` can also change what the marketing pages on bramble.sh serve |
 | One environment per target | A Firefox release cannot read the Android keystore |
 | No third-party actions in a job holding a permanent key | Their supply chain becomes ours the moment they run beside a key |
@@ -172,7 +176,7 @@ tag with one `latest.json`, so none of them can leave the Mac until all three ca
 
 | Phase | Delivers | Needs |
 |---|---|---|
-| **0** | `RELEASE_APP_ID` + `RELEASE_APP_PRIVATE_KEY` from the release app above, then `pnpm run ci:secrets`: the four environments, each with a required reviewer, and every wrapper decrypted into them. Done | One YubiKey session, the last |
+| **0** | `RELEASE_APP_ID` + `RELEASE_APP_PRIVATE_KEY` from the release app above, then `pnpm run ci:secrets`: the four environments, each with a required reviewer (take it off again once Bramble Gatekeeper's rule is on), and every wrapper decrypted into them. Done | One YubiKey session, the last |
 | **1** | **Android**, fully from CI. Built: `android-release.yml`, `release android` | keystore + password |
 | **2** | **Firefox**. Built: `firefox-release.yml`, `release firefox`, with an AMO preflight | AMO credentials |
 | **3** | **Chrome**. Built: `chrome-release.yml`, `release chromium`, with a store preflight | CWS key + service account |
@@ -257,7 +261,7 @@ run and weekly checks. It only reads GitHub releases and calls DeepSeek; nothing
 committed.
 
 Setup: environment `release-notes-draft` (no reviewer) holds `DEEPSEEK_API_KEY` and a read-only
-`BUTTONDOWN_API_KEY`; environment `release-notes` (required reviewer) holds a
+`BUTTONDOWN_API_KEY`; environment `release-notes` (Bramble Gatekeeper's rule) holds a
 `BUTTONDOWN_API_KEY` that may write emails, so it is out of reach until the approval.
 
 ## Server images
@@ -329,5 +333,8 @@ The VMs keep every rule above:
 ## What this never buys
 
 - **Store review.** Chrome Web Store, AMO and App Store review stay human and stay slow.
+- **A way around a broken Gatekeeper.** Without it runs wait. To release anyway, put yourself back as
+  the environment's required reviewer, then take the rule off, in that order, and undo both after. Not
+  while a run waits: changing an environment's rules can fail it.
 - **Freedom from the approval tap**, by choice. Removing it would make repository write equivalent
   to holding every permanent key.

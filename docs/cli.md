@@ -763,7 +763,7 @@ Tip: run this directly with `bramble get GitHub`
 
 - Own target, own version (`clients/cli/src-rust/Cargo.toml`), tags `X.Y.Z-cli`, its own workflow
   `cli-release.yml` on the existing pattern: tested, build jobs without secrets, publish jobs in
-  an environment with a required reviewer. Touches `scripts/release.ts`, `release-paths.ts`,
+  an environment that waits for an approval. Touches `scripts/release.ts`, `release-paths.ts`,
   `publish-release-notes.ts`, `cargo-audit.ts`.
 - Built by `scripts/build-cli.ts`, packaged by `scripts/cli-packages.ts`, checked by
   `verify-release.ts <version>-cli`, released by `pnpm run release cli <version>` through

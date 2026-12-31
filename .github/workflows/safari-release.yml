@@ -6,7 +6,7 @@ run-name: Safari ${{ github.ref_name }}${{ inputs.check_only && ', credentials c
 #
 # Built the way ios-testflight.yml is, and for the same reasons, which that file spells out: manual
 # trigger only, every action pinned by commit, and the whole job behind the `ios-release`
-# environment, whose reviewer approves before any secret is injected. The same environment because
+# environment, approved before any secret is injected. The same environment because
 # it holds the same credentials: the App Store Connect key and the match certificates repo, where
 # `fastlane mac certs` keeps this app's Mac App Store profiles and installer certificate beside the
 # iOS ones. Approving a run here is approving what this file says at the ref being built.

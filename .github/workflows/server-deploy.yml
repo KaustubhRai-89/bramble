@@ -1,4 +1,5 @@
 name: Server deploy
+run-name: Server deploy ${{ inputs.service }}${{ inputs.dry_run && ' (dry run)' || '' }}
 # Deploys a hosted service to app1, the server that runs it since it left Cloudflare
 # (docs/hosted-service-transparency.md). From main, once CI has passed, with one approval, as
 # service-deploy.yml does for what stays on Cloudflare.

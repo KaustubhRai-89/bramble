@@ -9,10 +9,9 @@ run-name: iOS ${{ inputs.version || github.ref_name }}${{ inputs.check_only && '
 #
 # - **Manual trigger only.** No push, no tag, no pull_request. A branch cannot reach TestFlight by
 #   being merged.
-# - **The `ios-release` environment gates the whole job.** Its secrets are injected only after a
-#   required reviewer approves the run, so nothing is decrypted while it waits. Approving is the
-#   moment that replaces the YubiKey touch a local release asks for, and it is worth understanding
-#   what it is NOT: a touch authorizes a specific artifact, an approval authorizes a job whose code
+# - **The `ios-release` environment gates the whole job.** Its secrets are injected only once the
+#   run is approved with a security key (docs/ci-releases.md), so nothing is decrypted while it
+#   waits. It is worth understanding what that is NOT: a touch in a local release authorizes a specific artifact, an approval authorizes a job whose code
 #   is whatever this file says at the ref being built. Read the ref before approving.
 # - **Actions are pinned by commit.** Elsewhere in the repo a tag is fine, because nothing there
 #   can sign anything. A moved tag here is a supply chain compromise with an upload key attached.
