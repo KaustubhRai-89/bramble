@@ -36,19 +36,19 @@ Take a backup first, under **Settings → Backups** with **Export a backup**. It
 
 1. On a device you still have, open **Settings → Security**.
 2. Under **Rotate secret**, choose **Rotate this vault's secret**.
-3. Read what changes, enter your **Master password**, and choose **Rotate secret**.
+3. Read what changes, enter your **Master password**, and choose **Rotate secret**. <Since commit="463348bf">If you removed a device from sync, you can also choose a new master password here. Do that if its owner may know yours, or leave it empty to keep it.</Since>
 4. Save the new emergency code, then choose **I've saved it**.
 
 ## What changes
 
 - This device leaves sync. Your other devices stop syncing with it until you pair each one again. The lost device never can.
 - Your old emergency code stops working. The new one is shown once.
-- Security keys and biometric unlock are turned off on this device. Set them up again in **Settings → Security**. Your master password keeps working.<Since commit="7cd2c3aa"> A security key you add again reaches each of your other devices once you pair it again.</Since>
+- Security keys and biometric unlock are turned off on this device. Set them up again in **Settings → Security**. Your master password keeps working<Since commit="463348bf">, unless you chose a new one</Since>.<Since commit="7cd2c3aa"> A security key you add again reaches each of your other devices once you pair it again.</Since>
 - Attachments keep opening.
 
 ## Bring your other devices back
 
-On the device where you changed the key, or one you've already paired again, open **Settings → Sync → Devices** and choose **Add a device**. Then on each of your other devices:
+On the device where you changed the key, or one you've already paired again, open **Settings → Sync → Devices** and choose **Add a device**. Then on each of your other devices<Since commit="463348bf"> (if you chose a new master password, change it to the same one there first, under **Settings → Security**)</Since>:
 
 1. Open **Settings → Sync → Devices**, expand **Advanced**, and choose **Pair again**.
 2. Scan or paste the code, enter your **Master password**, and choose **Pair again**.
