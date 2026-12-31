@@ -18,10 +18,22 @@ class KeepUnlockedStoreTest {
 
     @Test
     fun aUseMovesTheTimeOfALiveSessionAndNothingElse() {
-        assertEquals("5000|iv|ct", KeepUnlockedStore.slid("1000|iv|ct", 5000, 4000))
-        assertEquals("5000|iv|ct", KeepUnlockedStore.slid("1000|iv|ct", 5000, null))
-        assertNull(KeepUnlockedStore.slid("1000|iv|ct", 5001, 4000))
+        assertEquals("5000|7|iv|ct", KeepUnlockedStore.slid("1000|7|iv|ct", 5000, 4000))
+        assertEquals("5000|7|iv|ct", KeepUnlockedStore.slid("1000|7|iv|ct", 5000, null))
+        assertNull(KeepUnlockedStore.slid("1000|7|iv|ct", 5001, 4000))
         assertNull(KeepUnlockedStore.slid("", 5000, null))
-        assertNull(KeepUnlockedStore.slid("x|iv|ct", 5000, null))
+        assertNull(KeepUnlockedStore.slid("x|7|iv|ct", 5000, null))
+    }
+
+    @Test
+    fun aSessionEndsWithItsWindowOrWhenThePhoneRestarts() {
+        assertEquals(Slot(1000, "iv", "ct"), KeepUnlockedStore.live("1000|7|iv|ct", 5000, 4000, 7))
+        assertNull(KeepUnlockedStore.live("1000|7|iv|ct", 5001, 4000, 7))
+        // With no timeout, only the restart ends it.
+        assertEquals(Slot(1000, "iv", "ct"), KeepUnlockedStore.live("1000|7|iv|ct", Long.MAX_VALUE, null, 7))
+        assertNull(KeepUnlockedStore.live("1000|7|iv|ct", 5000, null, 8))
+        // Kept by a version that didn't note the start.
+        assertNull(KeepUnlockedStore.live("1000|iv|ct", 5000, null, 7))
+        assertNull(KeepUnlockedStore.live("", 5000, null, 7))
     }
 }

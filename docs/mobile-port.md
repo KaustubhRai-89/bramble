@@ -175,7 +175,7 @@ ground truth of what exists.
     keep-unlocked window. Immediately = lock on app-leave + ask for the master password every fill; 5/15/30/60
     min = that window; Never = stay unlocked. The old separate "keep autofill unlocked" toggle was removed.
     Mapping to the extension (a device-unlock-gated, time-stamped Keychain session): Immediately -> 0 (off),
-    N -> N, Never -> -1 (never expire). A vault may have a timeout of its own
+    N -> N, "Until app closes" (once "Never") -> -1 (no timeout). A vault may have a timeout of its own
     ([What locks](multiple-vaults.md#what-locks)). "Immediately" is mobile-gated (the browser extension is untouched).
     Every app lock except an auto-lock timeout (the Lock button, a delete) also ends the provider's session
     (`AutofillBridge.lock`, from `startAutofillLockSync`; for one vault when only that is locked): iOS deletes the
@@ -186,6 +186,14 @@ ground truth of what exists.
     app's timer can't see, so ending it there logged autofill out mid-use whenever the app was opened. A fill
     only slides a session that is still there; an unlock on an autofill screen is what starts one. Choosing
     "Immediately" ends the sessions it applies to.
+  - **"Until app closes" locks the provider with the app.** It has no timer to end the session, and the provider
+    can't see the app's process end. So each time the app starts or comes back to the front, it ends the session of
+    every vault with no timeout that isn't open in it (`endLockedSessions`): a vault the app shows locked is locked in
+    the provider too. The provider doesn't check whether the app is running: the OS ends it in the background when it
+    likes, and an unlock on an autofill screen doesn't start it, so that would ask on almost every fill.
+  - **No session outlives a restart of the phone**, whatever the timeout, since the app doesn't either. The session is
+    on disk, so it notes the start it was made in: iOS the time (`kern.boottime`, within a minute, as clock corrections
+    move it), Android the count (`Settings.Global.BOOT_COUNT`). One that notes none, or another, is over.
   - **Domain filtering + QuickType opt-in (build 204423099).** The list now **filters to the page's logins**:
     the requested service id (Safari passes the full page URL) and the stored hostnames are normalized to a
     bare host before matching, with a "Show all items" fallback. Previously it only *sorted* by match, and

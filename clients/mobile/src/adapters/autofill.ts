@@ -1,3 +1,4 @@
+import { App as CapacitorApp } from "@capacitor/app";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Device } from "@capacitor/device";
 import { flagValue, subscribeFlags } from "@core/dev-flags";
@@ -18,7 +19,7 @@ import { parseRegistry, providerVault, VAULT_REGISTRY_KEY } from "@core/vault/va
 import { decodeVaultBlob } from "@core/vault-format";
 import { cryptoFor } from "./crypto";
 import { mobileStorage } from "./storage";
-import { onVaultClosed, onVaultStateChange } from "./vault-session";
+import { onVaultClosed, onVaultStateChange, openVaults } from "./vault-session";
 
 // System autofill on mobile is the native iOS Credential Provider extension, not the
 // webview. This adapter is the main-app side of that bridge. To keep Bramble's "nothing
@@ -220,12 +221,30 @@ export const mobileAutofill: AutofillAdapter = mobileAutofillFor();
 const endSession = (vaultId?: string): Promise<void> =>
 	vaultId ? Bridge.lock({ vaultId }) : Bridge.lock();
 
+/** End the session of every vault with no timeout that isn't open here. Closing the app is what locks
+ * one, but the provider can't see that, and nothing else would end it. */
+async function endLockedSessions(): Promise<void> {
+	const [open, registry] = await Promise.all([
+		openVaults(),
+		mobileStorage.getMeta(VAULT_REGISTRY_KEY),
+	]);
+	for (const { id } of parseRegistry(registry).vaults) {
+		if (!open.includes(id) && (await readAutoLockMinutes(mobileStorage, id)) === 0)
+			await endSession(id);
+	}
+}
+
 /** Lock the provider when the user locks the app, and for one vault when only that is locked: it may
- * have others open, with an unlock of its own. Not on an auto-lock timeout. Returns an unsubscribe.
+ * have others open, with an unlock of its own. A vault with no timeout that is locked here is locked
+ * there each time the app is opened. Not on an auto-lock timeout. Returns an unsubscribe.
  * The provider times out on its own after the same setting, counting fills as activity, which the
  * app's timer can't see: ending it here logged autofill out mid-use whenever the app was opened. */
 export function startAutofillLockSync(): () => void {
+	const appOpened = () => void endLockedSessions().catch(() => {});
+	appOpened();
+	const resume = CapacitorApp.addListener("resume", appOpened);
 	const stops = [
+		() => void resume.then((h) => h.remove()),
 		onVaultStateChange((locked, cause, vaultId) => {
 			if (locked && cause !== "auto") void endSession(vaultId).catch(() => {});
 		}),

@@ -82,6 +82,18 @@ class KeepUnlockedInstrumentedTest {
     }
 
     @Test
+    fun aSessionWithNoTimeoutEndsWhenThePhoneRestarts() {
+        settings.edit().putString(timeout, "0").commit()
+        KeepUnlockedStore.start(context, "VEK", vault)
+        assertEquals("VEK", vek())
+        // As kept in the start of the phone before this one.
+        val (at, boot, sealed) = prefs.getString("session:$vault", null)!!.split("|", limit = 3)
+        prefs.edit().putString("session:$vault", "$at|${boot.toInt() - 1}|$sealed").commit()
+        assertNull(vek())
+        assertEquals(emptySet<String>(), prefs.all.keys)
+    }
+
+    @Test
     fun anUnlockIsHandedOnOnlyUntilTheNextRequest() {
         KeepUnlockedStore.saveCeremony(context, "VEK", vault)
         assertEquals("VEK", KeepUnlockedStore.loadCeremony(context, vault))

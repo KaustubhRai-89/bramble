@@ -2475,7 +2475,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 
 	// --- keep-unlocked session (device-unlock-gated VEK cache, time-limited) ---
 
-	/// 0 = off; positive = minute window; negative = never expire. The vault's own, or the device's.
+	/// 0 = off; positive = minute window; negative = no timeout. The vault's own, or the device's.
 	private func keepUnlockedMinutes(_ vaultId: String?) -> Int {
 		let defaults = UserDefaults(suiteName: BrambleVault.appGroup)
 		let own = defaults?.dictionary(forKey: BrambleVault.keepUnlockedVaultsKey)?[vaultId ?? ""] as? Int
@@ -2504,8 +2504,9 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 			["vaultId": vaultId ?? "", "at": (Date().timeIntervalSince1970 * 1000).rounded()],
 			forKey: BrambleVault.openedVaultKey)
 		guard keepUnlockedMinutes(vaultId) != 0,
+			let boot = BrambleVault.bootTime(),
 			let data = try? JSONSerialization.data(withJSONObject: [
-				"vek": vek, "at": Date().timeIntervalSince1970,
+				"vek": vek, "at": Date().timeIntervalSince1970, "boot": boot,
 			])
 		else { return }
 		guard unlocked else {
@@ -2533,8 +2534,11 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
 			let d = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
 			let vek = d["vek"] as? String, let at = d["at"] as? Double
 		else { return nil }
-		// Positive = expiring window; negative = never expire (auto-lock "Never").
-		if minutes > 0, Date().timeIntervalSince1970 - at > Double(minutes) * 60 {
+		guard
+			BrambleVault.sessionLive(
+				minutes: minutes, at: at, boot: d["boot"] as? Double, now: Date().timeIntervalSince1970,
+				bootNow: BrambleVault.bootTime())
+		else {
 			clearSession(vaultId)
 			return nil
 		}

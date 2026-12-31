@@ -1717,6 +1717,8 @@ under "This vault".
   vaults, which is the only screen with one once the vault on screen has locked. Locking the vault on screen
   shows its unlock screen. Its logins leave autofill at once, on phones too. With one vault open the menu has
   no such button, as Lock does the same.
+- **A vault with no timeout** ("Until app closes") that is locked in the phone app is locked in autofill each time
+  the app is opened ([mobile-port.md](mobile-port.md)). One with a timeout keeps autofill's own timer.
 - Deleting a vault closes that vault, and the others stay on their timers. So does folding it into
   another when linking the desktop app. Remote erase ([remote-erase.md](remote-erase.md)) will lock every
   vault once it's built.

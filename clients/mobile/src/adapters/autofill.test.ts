@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Everything setIndex touches: the native bridge, the VEK crypto, and the meta store the
 // QuickType opt-in lives in. sync-manager is stubbed too (importing it would drag in the
 // whole WebRTC/wasm stack for one constant).
-const { bridge, meta, platform, readVaultBlob } = vi.hoisted(() => ({
+const { app, bridge, meta, platform, readVaultBlob } = vi.hoisted(() => ({
+	/** The vaults open in the app, and its return to the front. */
+	app: { open: [] as string[], resume: () => {} },
 	bridge: {
 		sync: vi.fn(async (_payload: unknown) => {}),
 		clear: vi.fn(),
@@ -26,8 +28,23 @@ const { bridge, meta, platform, readVaultBlob } = vi.hoisted(() => ({
 }));
 
 vi.mock("@capacitor/core", () => ({
-	Capacitor: { getPlatform: () => platform.value },
+	Capacitor: { getPlatform: () => platform.value, isNativePlatform: () => true },
 	registerPlugin: () => bridge,
+}));
+vi.mock("@capacitor/app", () => ({
+	App: {
+		addListener: async (event: string, cb: () => void) => {
+			if (event === "resume") app.resume = cb;
+			return {
+				remove: async () => {
+					app.resume = () => {};
+				},
+			};
+		},
+	},
+}));
+vi.mock("../native-crypto", () => ({
+	loadNativeCrypto: async () => ({ open_vaults: async () => [...app.open] }),
 }));
 vi.mock("@capacitor/device", () => ({ Device: { getInfo: async () => ({ osVersion: "18.0" }) } }));
 vi.mock("../sync/sync-manager", () => ({ ACTIVE_VAULT_KEY: "active-vault" }));
@@ -77,6 +94,7 @@ function lastSync() {
 beforeEach(() => {
 	vi.clearAllMocks();
 	meta.clear();
+	app.open = [];
 });
 
 // The seed rides the VEK-encrypted bundle (the extension generates the digits itself); only
@@ -347,6 +365,25 @@ describe("provider lock", () => {
 		expect(bridge.lock).not.toHaveBeenCalled();
 		closed({ cause: "user" });
 		expect(bridge.lock).toHaveBeenCalledTimes(1);
+		stop();
+	});
+
+	// "Until app closes" has no timer to end the session, which outlives the app's process.
+	it("locks a vault with no timeout that the app has locked, at start and each time it comes back", async () => {
+		meta.set(VAULT_REGISTRY_KEY, {
+			vaults: ["v1", "v2", "v3"].map((id) => ({ id, label: id, createdAt: 1 })),
+		});
+		meta.set("pref.autoLockMinutes", 0);
+		meta.set("pref.autoLockMinutes:v2", 60);
+		const stop = startAutofillLockSync();
+		// v2 has a timeout, and its session runs on its own timer.
+		await vi.waitFor(() =>
+			expect(bridge.lock.mock.calls).toEqual([[{ vaultId: "v1" }], [{ vaultId: "v3" }]]),
+		);
+		bridge.lock.mockClear();
+		app.open = ["v1"];
+		app.resume();
+		await vi.waitFor(() => expect(bridge.lock.mock.calls).toEqual([[{ vaultId: "v3" }]]));
 		stop();
 	});
 

@@ -34,6 +34,23 @@ enum BrambleVault {
 		}
 	}
 
+	/// Whether a session last used at `at`, while the phone's start was `boot`, is still open. `minutes` is
+	/// its window: 0 for none, negative for one with no timeout. None outlives a restart, which closes the
+	/// app too. The phone corrects its clock now and then, and the start it reports moves by as much, so
+	/// one within a minute is the same. A start that isn't known counts as another.
+	static func sessionLive(minutes: Int, at: Double, boot: Double?, now: Double, bootNow: Double?) -> Bool {
+		guard minutes != 0, let boot, let bootNow, abs(bootNow - boot) < 60 else { return false }
+		return minutes < 0 || now - at <= Double(minutes) * 60
+	}
+
+	/// When the phone started, in seconds since 1970.
+	static func bootTime() -> Double? {
+		var start = timeval()
+		var size = MemoryLayout<timeval>.stride
+		guard sysctlbyname("kern.boottime", &start, &size, nil, 0) == 0, start.tv_sec > 0 else { return nil }
+		return Double(start.tv_sec) + Double(start.tv_usec) / 1_000_000
+	}
+
 	// App Group keys: the keep-unlocked window, and whether the biometric VEK item was armed with a
 	// passcode-accepting gate (.userPresence) rather than biometry-only (.biometryCurrentSet), per
 	// vault (`<key>:<vaultId>`). The ACL is what actually enforces the latter; the extension reads
