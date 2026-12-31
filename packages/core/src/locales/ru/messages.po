@@ -901,7 +901,7 @@ msgstr "Уже используете его на других устройст�
 
 #: packages/core/src/app/screens/Settings/components/SyncConnectSection.tsx
 msgid "Also stop using a server its owner runs:"
-msgstr "Также прекратить использовать сервер, который держит владелец устройства:"
+msgstr "Также прекратить использовать сервер, которым управляет владелец устройства:"
 
 #: packages/core/src/app/screens/Settings/components/MailboxAccount.tsx
 msgid "An account number is 25 digits"

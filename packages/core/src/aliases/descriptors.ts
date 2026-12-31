@@ -128,7 +128,9 @@ export function describeProvider(id: AliasProviderId): AliasProviderDescriptor {
 /** The server address to use for a provider. Undefined is the provider's own, the only one for a
  * provider whose settings have no field to show another. */
 export function serverOf(id: AliasProviderId, baseUrl: string | undefined): string | undefined {
-	return describeProvider(id).selfHostable ? baseUrl || undefined : undefined;
+	const { selfHostable, defaultBaseUrl } = describeProvider(id);
+	const own = baseUrl?.replace(/\/+$/, "") === defaultBaseUrl;
+	return selfHostable && !own ? baseUrl || undefined : undefined;
 }
 
 /** Which of a provider's required fields have no value yet, so the UI can say what is missing

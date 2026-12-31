@@ -1061,11 +1061,11 @@ describe("removing a device", () => {
 			await confirm();
 			await waitFor(() => expect(h.update).toHaveBeenCalledTimes(2));
 			expect(h.removeDevice).toHaveBeenCalledWith("tablet");
+			// The mailbox last: its final round carries only what was written before it.
 			expect(h.update.mock.calls).toEqual([
-				["mailbox", null],
 				["aliasProvider", null],
+				["mailbox", null],
 			]);
-			// The mailbox's last round carries only what was written before it.
 			expect(h.removeDevice.mock.invocationCallOrder[0]).toBeLessThan(
 				h.update.mock.invocationCallOrder[0] as number,
 			);

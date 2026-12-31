@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALIAS_PROVIDERS, clientForConfig } from "./index";
+import { ALIAS_PROVIDERS, clientForConfig, serverOf } from "./index";
 import type { AliasProviderId } from "./types";
 
 /** The server `provider`'s first request goes to, when the synced config names one. */
@@ -36,4 +36,9 @@ describe("the server a provider is asked at", () => {
 			expect(await serverAsked(id)).toBe(new URL(defaultBaseUrl).origin);
 		},
 	);
+
+	it.each(hosted)("$label: its own address typed in is still its own", ({ id, defaultBaseUrl }) => {
+		expect(serverOf(id, defaultBaseUrl)).toBeUndefined();
+		expect(serverOf(id, `${defaultBaseUrl}/`)).toBeUndefined();
+	});
 });

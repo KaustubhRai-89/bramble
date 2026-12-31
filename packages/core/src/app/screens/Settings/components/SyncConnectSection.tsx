@@ -614,9 +614,9 @@ export function SyncConnectSection({ showLog = false }: { showLog?: boolean } = 
 		try {
 			try {
 				await removeDevice(d.id); // roster tombstone; ongoing sync propagates it
-				// Only after the removal: the mailbox's last round takes it to devices that only meet there.
-				if (stopMailbox) await update("mailbox", null);
 				if (stopAliases) await update("aliasProvider", null);
+				// Last: its final round takes the rest to devices that only meet there.
+				if (stopMailbox) await update("mailbox", null);
 			} finally {
 				await refreshGroup();
 			}
