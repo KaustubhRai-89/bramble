@@ -2,55 +2,15 @@
 version: 1.50.0
 ---
 
-«Toccare per sbloccare» funziona al primo clic.
+Aggiungere un dispositivo è più semplice e una chiave di sicurezza funziona su tutti.
 
-- Con «Sblocco all'apertura» attivato, «Toccare per sbloccare» non fallisce più la prima volta.
-- Lo spostamento o la copia di voci in un'altra cassaforte ora avviene in una finestra propria, quindi non si perde quando il popup si chiude.
-- L'ora dell'ultima sincronizzazione tiene ora conto anche della casella, non solo delle sincronizzazioni dirette tra dispositivi.
-- Disattivare e riattivare la casella non fa più perdere le modifiche effettuate nel frattempo.
-- Premendo di nuovo Ctrl+Shift+L (Cmd+Shift+L su un Mac) si compila l'accesso successivo salvato per il sito.
-- Trascini i siti web di un accesso nell'ordine che desidera.
-- Scelga dove Bramble propone un accesso, per ciascuno dei suoi siti web: ovunque sul sito, su un solo host, su un solo indirizzo esatto o mai. Faccia clic sull'ingranaggio accanto al sito web.
-- Un nuovo elemento ora si apre dopo il salvataggio, così può copiarne subito i dati.
-- La lista degli accessi, l'icona nei campi e la scheda di salvataggio ora appaiono sopra le finestre di accesso a comparsa che prima le nascondevano, come su amctheatres.com.
-- Salvi il sito web di un accesso senza digitare https://.
-- Bramble ora cancella dagli appunti un codice di emergenza copiato, dopo il tempo impostato in Impostazioni.
-- Se un server di backup non risponde, i backup successivi vengono comunque eseguiti.
-- Quando apre un sito web da Bramble, il suo accesso viene ora compilato solo in quel sito e non negli altri suoi sottodomini.
-- In un accesso, un indirizzo di sito web molto lungo mostra ora sempre il nome completo del sito.
-- Per disattivare la password principale, ora deve inserirla prima.
-- Nulla in una pagina può più coprire l'elenco degli accessi e Bramble compila un accesso solo quando l'elenco è visibile.
-- Bramble non inserisce più identità e campi personalizzati in campi di testo nascosti o fuori dalla pagina.
-- In un campo del codice 2FA, l'elenco ora mostra tutti gli accessi per il sito e indica quali non hanno un codice 2FA.
-- Collegare l'app desktop non sostituisce più una cassaforte del browser con backup su cloud o una casella configurata.
-- Con il blocco automatico impostato su «Immediato», Bramble ora si blocca sempre quando lo chiude.
-- Una richiesta di passkey lasciata aperta per un po' di tempo non fallisce più.
-- I controlli delle violazioni e «Confermare le passkey una volta per sblocco» sono ora impostati per ciascuna cassaforte.
-- I controlli settimanali delle violazioni sono ora distribuiti nel tempo.
-- Interrompere la sincronizzazione su un dispositivo ora richiede la password principale.
-- Bramble ora avverte prima di salvare una password per un server di backup a un indirizzo http://, che non è cifrato.
-- Quando sblocca Bramble, ora mostra l'elenco dei suoi elementi, non l'ultima schermata o ricerca precedente al blocco.
-- Se un'altra finestra di Bramble sta ancora salvando, ora un salvataggio lo indica e conserva ciò che ha digitato.
-- Una chiave di sicurezza che aggiunge su un dispositivo ora sblocca la sua cassaforte su tutti i dispositivi sincronizzati.
-- Su un Mac, l'aggiunta di una chiave di sicurezza non si interrompe più dopo il primo tocco, e lo sblocco non la richiede più due volte.
-- Le chiavi che sbloccano Bramble (Touch ID, Windows Hello o una chiave di sicurezza) sono protette meglio. Quelle più vecchie funzionano ancora. Per sostituirne una, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
-- L'icona Bramble in un campo ora apre l'elenco degli accessi nei popup di accesso che prima bloccavano il clic.
 - Aggiungere un dispositivo è più semplice: scelga Telefono o Computer, quindi segua tre passaggi.
-- «Aggiungi una cassaforte» ora chiede prima se creare una cassaforte, unirsi a un dispositivo o ripristinare o importare.
-- La modifica della chiave di una cassaforte con “Ruotare segreto” o “Abbinare di nuovo” mentre Bramble sta salvando o sincronizzando non nasconde più gli elementi né danneggia gli allegati.
-- Ora un PDF danneggiato che allega viene conservato così com'è. In precedenza, la rimozione dei suoi metadati poteva lasciare una pagina o un'immagine vuota.
-- Risolto un caso in cui la rimozione di un dispositivo non raggiungeva gli altri dispositivi.
-- Il trasferimento della casella dal suo server a quello di Bramble non si blocca più.
-- Risolto un caso in cui una nuova password principale, un nuovo codice di emergenza o una nuova chiave di sicurezza non sbloccava la cassaforte dopo «Ruotare segreto» o «Abbinare di nuovo» in un'altra finestra.
-- Sbloccare Bramble in due finestre contemporaneamente non annulla più l'ultima modifica salvata.
-- Quando allega un PDF creato con LaTeX, Bramble ora rimuove anche i nomi dei file, gli autori e le date delle figure che contiene.
-- Risolto un caso in cui un dispositivo attendeva fino a un'ora le modifiche dopo lo spostamento della sua casella su un altro server.
-- Quando rimuove un dispositivo, può anche smettere di usare un server della casella o degli alias email gestito dal suo proprietario.
+- Una chiave di sicurezza che aggiunge su un dispositivo ora sblocca la sua cassaforte su tutti i dispositivi sincronizzati.
+- Scelga dove Bramble propone un accesso, per ciascuno dei suoi siti web.
 - Quando rimuove un dispositivo usato da un'altra persona, Bramble ora la aiuta a cambiare la chiave della cassaforte e la password principale.
 - I backup non si interrompono più dopo aver cambiato la chiave di una cassaforte con «Ruotare segreto» o «Abbinare di nuovo». Se il suo si è interrotto, Impostazioni → Backup ora chiede di nuovo le credenziali del backup.
-- Assegni a un elemento un'icona che un altro elemento della sua cassaforte ha già.
-- I nuovi backup di Fastmail non falliscono più con un errore 409. Se il suo fallisce, cambi l'URL del server in https://myfiles.fastmail.com.
+- Con «Sblocco all'apertura» attivato, «Toccare per sbloccare» non fallisce più la prima volta.
 - Premere Ctrl+S (Cmd+S su un Mac) per salvare un elemento e Ctrl+L (Cmd+L su un Mac) per bloccare la cassaforte.
-- Cambiare la larghezza della finestra mentre si modifica un elemento non fa più perdere il testo digitato.
-- Bramble ora offre il codice 2FA quando si accede a una console UniFi.
+- La lista degli accessi, l'icona nei campi e la scheda di salvataggio ora appaiono sopra le finestre di accesso a comparsa che prima le nascondevano, come su amctheatres.com.
+- Le chiavi che sbloccano Bramble (Touch ID, Windows Hello o una chiave di sicurezza) sono protette meglio. Quelle più vecchie funzionano ancora. Per sostituirne una, scelga «Aggiungere di nuovo» in Impostazioni → Sicurezza.
 - Diverse correzioni e miglioramenti dell'interfaccia.

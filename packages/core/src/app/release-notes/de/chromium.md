@@ -2,53 +2,14 @@
 version: 1.53.0
 ---
 
-Das Verschieben von Einträgen zwischen Tresoren ist zuverlässiger.
+Das Hinzufügen eines Geräts ist einfacher, und ein Sicherheitsschlüssel funktioniert auf allen Geräten.
 
-- Das Verschieben oder Kopieren von Einträgen in einen anderen Tresor läuft jetzt in einem eigenen Fenster ab und geht nicht verloren, wenn das Popup geschlossen wird.
-- Der Zeitpunkt der letzten Synchronisierung berücksichtigt jetzt auch das Postfach, nicht nur direkte Synchronisierungen zwischen Geräten.
-- Wenn Sie das Postfach ausschalten und wieder einschalten, gehen keine in der Zwischenzeit vorgenommenen Änderungen mehr verloren.
-- Erneutes Drücken von Ctrl+Shift+L (Cmd+Shift+L auf einem Mac) füllt das nächste für die Website gespeicherte Login aus.
-- Ziehen Sie die Websites eines Logins in die gewünschte Reihenfolge.
-- Legen Sie für jede Website eines Logins fest, wo Bramble es anbietet: überall auf der Website, nur auf einem Host, nur auf einer genauen Adresse oder nie. Klicken Sie auf das Zahnrad neben der Website.
-- Ein neues Element wird jetzt nach dem Speichern geöffnet, sodass Sie sofort daraus kopieren können.
-- Die Login-Liste, das Symbol in Feldern und die Speicher-Karte werden jetzt über Pop-up-Anmeldefenstern angezeigt, die sie früher verdeckt haben, wie auf amctheatres.com.
-- Speichern Sie die Website eines Logins, ohne https:// einzugeben.
-- Bramble entfernt jetzt ein kopiertes Passwort oder einen kopierten Notfallcode nach der in „Einstellungen“ festgelegten Zeit aus der Zwischenablage.
-- Wenn ein Backup-Server nicht antwortet, werden spätere Backups weiterhin ausgeführt.
-- Wenn Sie eine Website aus Bramble öffnen, wird Ihr Login jetzt nur auf dieser Website ausgefüllt, nicht auf den anderen Subdomains dieser Website.
-- Eine lange Website-Adresse in einem Login zeigt jetzt immer den gesamten Website-Namen.
-- Um Ihr Master-Passwort auszuschalten, müssen Sie es jetzt zuerst eingeben.
-- Nichts auf einer Seite kann die Login-Liste mehr verdecken, und Bramble füllt ein Login nur aus, wenn die Liste sichtbar ist.
-- Bramble füllt Identitäten und benutzerdefinierte Felder nicht mehr in Eingabefelder, die ausgeblendet sind oder außerhalb der Seite liegen.
-- In einem 2FA-Code-Feld zeigt die Liste jetzt jedes Login für die Website und gibt an, welche kein 2FA-Code haben.
-- Das Verknüpfen der Desktop-App ersetzt keinen Browser-Tresor mehr, für den Cloud-Backups oder ein Postfach eingerichtet sind.
-- Ist die automatische Sperre auf „Sofort“ eingestellt, sperrt Bramble jetzt immer, wenn Sie es schließen.
-- Ein Passkey-Dialog, der eine Weile offen bleibt, schlägt jetzt nicht mehr fehl.
-- Prüfungen auf Datenlecks und „Passkeys einmal pro Entsperren bestätigen“ werden jetzt pro Tresor festgelegt.
-- Wöchentliche Prüfungen auf Datenlecks sind jetzt über die Zeit verteilt.
-- Wenn Sie die Synchronisierung auf einem Gerät beenden, wird jetzt Ihr Master-Passwort abgefragt.
-- Bramble warnt Sie jetzt, bevor es ein Passwort für einen Backup-Server mit einer http://-Adresse speichert, die nicht verschlüsselt ist.
-- Wenn Sie Bramble entsperren, wird jetzt die Liste Ihrer Elemente angezeigt, nicht der letzte Bildschirm oder die letzte Suche von vor dem Sperren.
-- Wenn ein anderes Bramble-Fenster noch speichert, weist ein Speichervorgang jetzt darauf hin und behält Ihre Eingaben bei.
-- Ein Sicherheitsschlüssel, den Sie auf einem Gerät hinzufügen, entsperrt jetzt Ihren Tresor auf allen Ihren synchronisierten Geräten. Für Schlüssel, die Sie zuvor hinzugefügt haben, wählen Sie „Erneut hinzufügen“ in Einstellungen → Sicherheit.
-- Schlüssel, die Bramble entsperren (Touch ID, Windows Hello oder ein Sicherheitsschlüssel), sind besser geschützt. Ältere funktionieren weiterhin. Um einen zu ersetzen, wählen Sie „Erneut hinzufügen“ in Einstellungen → Sicherheit.
-- Das Bramble-Symbol in einem Feld öffnet die Login-Liste jetzt auch in Pop-up-Anmeldemasken, die den Klick bisher blockiert haben.
 - Das Hinzufügen eines Geräts ist einfacher: Wählen Sie Telefon oder Computer und folgen Sie dann drei Schritten.
-- „Tresor hinzufügen“ fragt jetzt zuerst ab, ob Sie einen Tresor erstellen, einem Gerät beitreten oder etwas wiederherstellen oder importieren möchten.
-- Das Ändern des Schlüssels eines Tresors mit „Geheimnis rotieren“ oder „Erneut koppeln“, während Bramble speichert oder synchronisiert, blendet keine Elemente mehr aus und beschädigt keine Anhänge mehr.
-- Ein beschädigtes PDF, das Sie anhängen, wird jetzt unverändert beibehalten. Zuvor konnte das Bereinigen seiner Metadaten dazu führen, dass eine Seite oder ein Bild leer bleibt.
-- Ein Fehler wurde behoben, bei dem das Entfernen eines Geräts Ihre anderen Geräte nicht erreichte.
-- Das Verschieben Ihres Postfachs von Ihrem eigenen Server zu Bramble hängt nicht mehr fest.
-- Ein Fehler wurde behoben, bei dem ein neues Master-Passwort, ein neuer Notfallcode oder ein neuer Sicherheitsschlüssel den Tresor nach „Geheimnis rotieren“ oder „Erneut koppeln“ in einem anderen Fenster nicht entsperren konnte.
-- Das gleichzeitige Entsperren von Bramble in zwei Fenstern macht die zuletzt gespeicherte Änderung nicht mehr rückgängig.
-- Wenn Sie ein mit LaTeX erstelltes PDF anhängen, entfernt Bramble jetzt auch die Dateinamen, Autoren und Datumsangaben der darin enthaltenen Abbildungen.
-- Ein Fehler wurde behoben, bei dem ein Gerät bis zu eine Stunde lang auf Änderungen wartete, nachdem Sie Ihr Postfach auf einen anderen Server verschoben hatten.
-- Wenn Sie ein Gerät entfernen, können Sie auch aufhören, einen Postfach- oder E-Mail-Alias-Server zu verwenden, den dessen Besitzer betreibt.
+- Ein Sicherheitsschlüssel, den Sie auf einem Gerät hinzufügen, entsperrt jetzt Ihren Tresor auf allen Ihren synchronisierten Geräten. Für Schlüssel, die Sie zuvor hinzugefügt haben, wählen Sie „Erneut hinzufügen“ in Einstellungen → Sicherheit.
+- Legen Sie für jede Website eines Logins fest, wo Bramble es anbietet.
 - Wenn Sie ein Gerät entfernen, das eine andere Person verwendet hat, hilft Bramble Ihnen jetzt dabei, den Schlüssel des Tresors und das Master-Passwort zu ändern.
 - Sicherungskopien stoppen nicht mehr, nachdem Sie den Schlüssel eines Tresors mit „Geheimnis rotieren“ oder „Erneut koppeln“ geändert haben. Falls Ihre gestoppt wurden, fragt „Einstellungen“ → „Sicherungskopien“ nun erneut nach den Zugangsdaten der Sicherungskopie.
-- Weisen Sie einem Element ein Symbol zu, das ein anderes Element in Ihrem Tresor bereits hat.
-- Neue Fastmail-Backups schlagen nicht mehr mit einem 409-Fehler fehl. Tritt bei Ihrem dieser Fehler auf, ändern Sie die Server-URL auf https://myfiles.fastmail.com.
 - Drücken Sie Ctrl+S (Cmd+S auf einem Mac), um ein Element zu speichern, und Ctrl+L (Cmd+L auf einem Mac), um den Tresor zu sperren.
-- Wenn Sie die Fensterbreite ändern, während Sie ein Element bearbeiten, gehen Ihre Eingaben nicht mehr verloren.
-- Bramble bietet jetzt den 2FA-Code an, wenn Sie sich bei einer UniFi-Konsole anmelden.
+- Die Login-Liste, das Symbol in Feldern und die Speicher-Karte werden jetzt über Pop-up-Anmeldefenstern angezeigt, die sie früher verdeckt haben, wie auf amctheatres.com.
+- Schlüssel, die Bramble entsperren (Touch ID, Windows Hello oder ein Sicherheitsschlüssel), sind besser geschützt. Ältere funktionieren weiterhin. Um einen zu ersetzen, wählen Sie „Erneut hinzufügen“ in Einstellungen → Sicherheit.
 - Verschiedene Fehlerbehebungen und UI-Verbesserungen.

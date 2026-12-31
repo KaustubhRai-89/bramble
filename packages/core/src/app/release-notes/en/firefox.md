@@ -2,55 +2,15 @@
 version: 1.50.0
 ---
 
-Tap to unlock works on the first click.
+Adding a device is simpler, and one security key works on all of them.
 
-- With Unlock on open turned on, Tap to unlock no longer fails the first time.
-- Moving or copying entries to another vault now runs in its own window, so it isn't lost when the popup closes.
-- The last sync time now counts the mailbox, not only direct syncs between devices.
-- Turning the mailbox off and back on no longer misses changes made in between.
-- Pressing Ctrl+Shift+L (Cmd+Shift+L on a Mac) again fills the next login saved for the site.
-- Drag a login's websites into the order you want.
-- Choose where Bramble offers a login, for each of its websites: anywhere on the site, on one host only, on one exact address, or never. Click the gear next to the website.
-- A new item now opens after you save it, so you can copy from it right away.
-- The login list, the icon in fields and the save card now show on top of pop-up sign-in boxes that used to hide them, as on amctheatres.com.
-- Save a login's website without typing https://.
-- Bramble now clears a copied emergency code from the clipboard after the time set in Settings.
-- If one backup server doesn't answer, later backups still run.
-- When you open a website from Bramble, your login is now filled in only on that site, not on its other subdomains.
-- A long website address in a login now always shows the whole site name.
-- To turn off your master password, you now have to enter it first.
-- Nothing on a page can cover the login list any more, and Bramble fills in a login only when the list is visible.
-- Bramble no longer fills identities and custom fields into boxes that are hidden or off the page.
-- On a 2FA code box, the list now shows every login for the site and says which ones have no 2FA code.
-- Linking the desktop app no longer replaces a browser vault that has cloud backups or a mailbox set up.
-- With auto-lock set to Immediate, Bramble now always locks when you close it.
-- A passkey prompt left open for a while no longer fails.
-- Breach checks and Confirm passkeys once per unlock are now set for each vault.
-- Weekly breach checks are now spread out over time.
-- Stopping sync on a device now asks for your master password.
-- Bramble now warns you before it saves a password for a backup server at an http:// address, which isn't encrypted.
-- When you unlock Bramble, it now shows the list of your items, not the last screen or search from before it locked.
-- If another Bramble window is still saving, a save now says so and keeps what you typed.
-- A security key you add on one device now unlocks your vault on all your synced devices.
-- On a Mac, adding a security key no longer stops after the first tap, and unlocking with one no longer asks for it twice.
-- Keys that unlock Bramble (Touch ID, Windows Hello or a security key) are better protected. Older ones still work. To replace one, choose Add again in Settings → Security.
-- The Bramble icon in a field now opens the login list in pop-up sign-in boxes that used to block the click.
 - Adding a device is simpler: choose Phone or Computer, then follow three steps.
-- Add a vault now asks first whether to create a vault, join a device, or restore or import.
-- Changing a vault's key with Rotate secret or Pair again while Bramble is saving or syncing no longer hides items or breaks attachments.
-- A damaged PDF you attach is now kept as it is. Before, scrubbing its metadata could leave a page or picture blank.
-- Fixed a case where removing a device didn't reach your other devices.
-- Moving your mailbox from your own server to Bramble's no longer gets stuck.
-- Fixed a case where a new master password, emergency code or security key didn't unlock the vault after Rotate secret or Pair again in another window.
-- Unlocking Bramble in two windows at once no longer undoes the last change you saved.
-- When you attach a PDF made with LaTeX, Bramble now also removes its figures' file names, authors and dates.
-- Fixed a case where a device waited up to an hour for changes after you moved your mailbox to another server.
-- When you remove a device, you can also stop using a mailbox or email alias server its owner runs.
+- A security key you add on one device now unlocks your vault on all your synced devices.
+- Choose where Bramble offers a login, for each of its websites.
 - When you remove a device someone else used, Bramble now helps you change the vault's key and master password.
 - Backups no longer stop after you change a vault's key with Rotate secret or Pair again. If yours did, Settings → Backups now asks for the backup's credentials again.
-- Give an item an icon that another item in your vault already has.
-- New Fastmail backups no longer fail with a 409 error. If yours does, change its Server URL to https://myfiles.fastmail.com.
+- With Unlock on open turned on, Tap to unlock no longer fails the first time.
 - Press Ctrl+S (Cmd+S on a Mac) to save an item, and Ctrl+L (Cmd+L on a Mac) to lock the vault.
-- Changing the window's width while you edit an item no longer loses what you typed.
-- Bramble now offers the 2FA code when you sign in to a UniFi console.
+- The login list, the icon in fields and the save card now show on top of pop-up sign-in boxes that used to hide them, as on amctheatres.com.
+- Keys that unlock Bramble (Touch ID, Windows Hello or a security key) are better protected. Older ones still work. To replace one, choose Add again in Settings → Security.
 - Various fixes and UI improvements.

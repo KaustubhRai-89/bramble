@@ -2,55 +2,15 @@
 version: 1.50.0
 ---
 
-« Toucher pour déverrouiller » fonctionne dès le premier clic.
+Ajouter un appareil est plus simple, et une seule clé de sécurité fonctionne sur tous.
 
-- Avec « Déverrouiller à l’ouverture » activé, « Toucher pour déverrouiller » n’échoue plus la première fois.
-- Le déplacement ou la copie d’entrées vers un autre coffre-fort s’exécute désormais dans sa propre fenêtre, il n’est donc plus perdu à la fermeture de la fenêtre contextuelle.
-- L'heure de la dernière synchronisation prend désormais en compte la boîte aux lettres, et non seulement les synchronisations directes entre appareils.
-- Désactiver puis réactiver la boîte aux lettres ne perd plus les modifications effectuées entre-temps.
-- Appuyer de nouveau sur Ctrl+Shift+L (Cmd+Shift+L sur un Mac) remplit l'identifiant suivant enregistré pour le site.
-- Faites glisser les sites web d'une connexion dans l'ordre de votre choix.
-- Choisissez où Bramble propose un identifiant, pour chacun de ses sites web : partout sur le site, sur un seul hôte, sur une adresse exacte, ou jamais. Cliquez sur l'engrenage à côté du site web.
-- Un nouvel élément s'ouvre désormais après son enregistrement, pour que vous puissiez en copier les informations aussitôt.
-- La liste des identifiants, l'icône dans les champs et la carte d'enregistrement s'affichent désormais au-dessus des boîtes de connexion contextuelles qui les masquaient, comme sur amctheatres.com.
-- Enregistrez le site web d'un identifiant sans saisir https://.
-- Bramble efface désormais un code d'urgence copié du presse-papiers après le délai défini dans les paramètres.
-- Si un serveur de sauvegarde ne répond pas, les sauvegardes suivantes s'exécutent quand même.
-- Lorsque vous ouvrez un site web depuis Bramble, votre identifiant n'est désormais rempli que sur ce site, et non sur ses autres sous-domaines.
-- Une adresse de site web longue dans un identifiant affiche désormais toujours le nom du site en entier.
-- Pour désactiver votre mot de passe principal, vous devez désormais le saisir d'abord.
-- Aucun élément d'une page ne peut plus couvrir la liste des identifiants, et Bramble ne remplit un identifiant que lorsque la liste est visible.
-- Bramble ne remplit plus d'identités ni de champs personnalisés dans des champs masqués ou hors de la page.
-- Dans un champ de code 2FA, la liste affiche désormais tous les identifiants du site et indique lesquels n'ont pas de code 2FA.
-- La liaison de l'application de bureau ne remplace plus un coffre-fort de navigateur qui comporte des sauvegardes dans le cloud ou une boîte aux lettres configurée.
-- Avec le verrouillage automatique réglé sur « Immédiat », Bramble se verrouille désormais toujours lorsque vous le fermez.
-- Une invite de clé de passe laissée ouverte pendant un moment n'échoue plus.
-- Les vérifications de fuites et « Confirmer les passkeys une fois par déverrouillage » sont désormais définies pour chaque coffre-fort.
-- Les vérifications de fuites hebdomadaires sont désormais réparties dans le temps.
-- L'arrêt de la synchronisation sur un appareil demande désormais votre mot de passe maître.
-- Bramble vous avertit désormais avant d'enregistrer un mot de passe pour un serveur de sauvegarde à une adresse http://, qui n'est pas chiffrée.
-- Lorsque vous déverrouillez Bramble, il affiche désormais la liste de vos éléments, et non le dernier écran ou la dernière recherche d'avant son verrouillage.
-- Si une autre fenêtre Bramble est toujours en cours d'enregistrement, l'enregistrement signale désormais cette situation et conserve ce que vous avez saisi.
-- Une clé de sécurité que vous ajoutez sur un appareil déverrouille désormais votre coffre-fort sur tous vos appareils synchronisés.
-- Sur un Mac, l'ajout d'une clé de sécurité ne s'arrête plus après le premier appui, et le déverrouillage avec une clé ne la demande plus deux fois.
-- Les clés qui déverrouillent Bramble (Touch ID, Windows Hello ou une clé de sécurité) sont mieux protégées. Les plus anciennes fonctionnent toujours. Pour en remplacer une, choisissez « Ajouter à nouveau » dans Paramètres → Sécurité.
-- L'icône Bramble dans un champ ouvre désormais la liste des identifiants dans les fenêtres contextuelles de connexion qui bloquaient le clic.
 - Ajouter un appareil est plus simple : choisissez Téléphone ou Ordinateur, puis suivez trois étapes.
-- « Ajouter un coffre » demande désormais d'abord s'il faut créer un coffre, rejoindre un appareil, ou restaurer ou importer.
-- Le changement de la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau » pendant que Bramble enregistre ou synchronise ne masque plus d'éléments et n'endommage plus de pièces jointes.
-- Un PDF endommagé que vous joignez est désormais conservé tel quel. Auparavant, le nettoyage de ses métadonnées pouvait laisser une page ou une image vide.
-- Correction d'un cas où la suppression d'un appareil n'était pas transmise à vos autres appareils.
-- Le transfert de votre boîte aux lettres depuis votre propre serveur vers Bramble ne se bloque plus.
-- Correction d'un cas où un nouveau mot de passe maître, un nouveau code d'urgence ou une nouvelle clé de sécurité ne déverrouillait pas le coffre-fort après « Renouveler le secret » ou « Associer à nouveau » dans une autre fenêtre.
-- Le déverrouillage de Bramble dans deux fenêtres à la fois n'annule plus la dernière modification que vous avez enregistrée.
-- Lorsque vous joignez un PDF créé avec LaTeX, Bramble supprime désormais aussi les noms de fichiers, les auteurs et les dates de ses figures.
-- Correction d'un cas où un appareil attendait jusqu'à une heure les modifications après le déplacement de votre boîte aux lettres vers un autre serveur.
-- Lorsque vous supprimez un appareil, vous pouvez aussi arrêter d'utiliser un serveur de boîte aux lettres ou d'alias e-mail géré par son propriétaire.
+- Une clé de sécurité que vous ajoutez sur un appareil déverrouille désormais votre coffre-fort sur tous vos appareils synchronisés.
+- Choisissez où Bramble propose un identifiant, pour chacun de ses sites web.
 - Quand vous retirez l'appareil d'une autre personne, Bramble aide désormais à changer la clé du coffre-fort et le mot de passe principal.
 - Les sauvegardes ne s'interrompent plus quand vous changez la clé d'un coffre-fort avec « Renouveler le secret » ou « Associer à nouveau ». Si les vôtres se sont interrompues, « Paramètres » → « Sauvegardes » redemande désormais les identifiants de la sauvegarde.
-- Donner à un élément l'icône qu'un autre élément de votre coffre-fort utilise déjà.
-- Les nouvelles sauvegardes Fastmail n'échouent plus avec une erreur 409. Si c'est le cas pour la vôtre, modifiez son URL du serveur en https://myfiles.fastmail.com.
+- Avec « Déverrouiller à l’ouverture » activé, « Toucher pour déverrouiller » n’échoue plus la première fois.
 - Appuyez sur Ctrl+S (Cmd+S sur un Mac) pour enregistrer un élément, et sur Ctrl+L (Cmd+L sur un Mac) pour verrouiller le coffre-fort.
-- Modifier la largeur de la fenêtre pendant que vous modifiez un élément ne fait plus perdre ce que vous avez saisi.
-- Bramble propose désormais le code 2FA lorsque vous vous connectez à une console UniFi.
+- La liste des identifiants, l'icône dans les champs et la carte d'enregistrement s'affichent désormais au-dessus des boîtes de connexion contextuelles qui les masquaient, comme sur amctheatres.com.
+- Les clés qui déverrouillent Bramble (Touch ID, Windows Hello ou une clé de sécurité) sont mieux protégées. Les plus anciennes fonctionnent toujours. Pour en remplacer une, choisissez « Ajouter à nouveau » dans Paramètres → Sécurité.
 - Diverses corrections et améliorations de l'interface.
