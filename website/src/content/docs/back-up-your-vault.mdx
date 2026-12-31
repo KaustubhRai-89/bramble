@@ -106,7 +106,7 @@ iCloud Drive and Proton Drive aren't built in. [Save a backup file](#save-a-back
 For S3, make a key for that one bucket that can upload and list, but not delete. A WebDAV app password reaches every file in the account, so a separate account just for backups is safest.
 </Callout>
 
-Use a server address that starts with `https://` if you can. With `http://`, anyone on the same network can read your WebDAV password<Since commit="a55cf478">, so Bramble asks before saving one</Since>.
+Use a server address that starts with `https://` if you can. With `http://`, anyone on the same network can read your WebDAV password<Since commit="cc3ce19a">, so Bramble asks before saving one</Since>.
 
 Each vault has its own destinations and its own folder.
 
@@ -133,7 +133,7 @@ These backups count towards the number you keep. If you save often, the ones you
 Restoring adds the backup as a new vault. Nothing on your device is replaced. To add what's in a backup to the vault you have open instead, open **Settings → Backups** and choose **Import** next to **Import a backup**. Choose the file and enter the backup's master password<Since commit="7a3061b4">, or choose **Use emergency code instead** and enter its emergency code</Since>. Entries you already have aren't added twice, and attachments come too.
 
 1. Get the .bramble file: one you saved, or one downloaded from your cloud storage.
-2. <Since commit="14e96465">Choose **Add a vault**, then **Restore or import** and **Bramble backup**. If a vault is open, choose its name at the top of Bramble to find **Add a vault**.</Since><Until commit="14e96465">On a new device, choose **Restore or import** when you set up Bramble, then **Bramble backup**. If you already have a vault, lock it, choose **Create another vault**, then the **Restore or import** tab and **Bramble backup**.</Until>
+2. <Since commit="b9251372">Choose **Add a vault**, then **Restore or import** and **Bramble backup**. If a vault is open, choose its name at the top of Bramble to find **Add a vault**.</Since><Until commit="b9251372">On a new device, choose **Restore or import** when you set up Bramble, then **Bramble backup**. If you already have a vault, lock it, choose **Create another vault**, then the **Restore or import** tab and **Bramble backup**.</Until>
 3. Choose the file, enter the backup's master password, and choose **Restore vault**.<Since commit="7a3061b4"> Forgot the password? Choose **Use emergency code instead** and enter the emergency code your vault had when you made the backup.</Since> If the backup is missing attachments its vault lists, Bramble says how many. An older backup may have them.
 
 <Since commit="7a3061b4">
