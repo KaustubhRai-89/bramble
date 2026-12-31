@@ -110,6 +110,9 @@ outcome), then pairs the open vault again in place. The desktop's own rotation s
 
 Both flows run their key change and their one write under the vault write lock, and:
 
+- **One at a time.** A flow waits for one that runs in another window (`withKeyChangeLock`): each puts
+  the group aside before its turn to write, and settles after it which group the vault is in. A second
+  one in between could leave the vault in a group that doesn't have its key.
 - **Restore only what they wrote.** A storage adapter's restore puts back the snapshot taken by the
   last write. Before a flow's own write, that is the last save's, and restoring it would lose that
   save; so a failure before the write restores nothing (the file never changed) and only locks.

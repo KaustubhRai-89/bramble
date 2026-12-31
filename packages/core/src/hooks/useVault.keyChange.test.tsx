@@ -255,6 +255,7 @@ async function twoWindows() {
 		/** The file and its saved copy, as they are now. */
 		onDisk: () => ({ file, saved }),
 		leaveGroup: () => void meta.delete(groupKey),
+		inGroup: () => meta.has(groupKey),
 		/** The group goes on with the vault as this device has it now: what Pair again brings later. */
 		groupKeepsThis: () => {
 			theirs = file!;
@@ -557,6 +558,29 @@ it("what another window saves right after Rotate secret stays, whatever is saved
 		versions: [...VERSIONS, "Shop"],
 		files: ["photo.jpg", "scan.pdf"],
 	});
+});
+
+it("Rotate secret waits for Pair again in another window, and leaves the group that one joined", async () => {
+	const v = await twoWindows();
+	const writing = gate();
+	const written = gate();
+	v.first.hold.payload = writing.pass;
+	v.first.hold.letGo = written.pass;
+	const pairing = pairAgain(v.first.actions);
+	await writing.waiting;
+	const rotating = v.second.actions().rotateSecret(PW);
+	await new Promise((r) => setTimeout(r));
+	await act(async () => {
+		writing.open();
+		await written.waiting;
+		// Done by then, unless it waits its turn.
+		await Promise.race([rotating, new Promise((r) => setTimeout(r, 50))]);
+		written.open();
+		await Promise.all([pairing, rotating]);
+	});
+	expect(v.inGroup()).toBe(false);
+	expect(await v.opensWith(() => v.second.actions().unlock(PW))).toEqual(["Bank", "Mail"]);
+	expect(await v.stored()).toEqual({ versions: VERSIONS, files: ["scan.pdf"] });
 });
 
 it("Rotate secret writes nothing when the vault locks elsewhere right before", async () => {

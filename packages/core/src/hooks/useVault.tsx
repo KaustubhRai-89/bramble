@@ -483,7 +483,7 @@ import {
 	unlockRpIdOrder,
 	type WebauthnKeyKind,
 } from "../vault/webauthn-ceremony";
-import { type LockWait, withVaultWriteLock } from "../vault/write-lock";
+import { type LockWait, withKeyChangeLock, withVaultWriteLock } from "../vault/write-lock";
 import { type SyncedSettingsAccess, SyncedSettingsContext } from "./synced-settings";
 import { useFlag } from "./useFlag";
 import { PER_VAULT_PREF_KEYS, PREF_ALIAS_PROVIDER } from "./usePrefs";
@@ -3188,7 +3188,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	 * undo the first. Verified after writing, and rolled back plus locked if that fails, so the
 	 * next unlock loads the old key from the restored file.
 	 */
-	const rotateSecret = useCallback(
+	const rotateSecretNow = useCallback(
 		async (password: string): Promise<string> => {
 			setError(null);
 			if (await crypto.isLocked()) throw new Error(t`Unlock the vault before rotating.`);
@@ -3331,6 +3331,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			activeId,
 			saveWait,
 		],
+	);
+	const rotateSecret = useCallback(
+		(password: string) => withKeyChangeLock(() => rotateSecretNow(password), saveWait),
+		[rotateSecretNow, saveWait],
 	);
 
 	/** Generate (or reset) the recovery code. Requires the vault unlocked; returns the plaintext once. */
@@ -3598,7 +3602,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 	/** Pair this vault again with the group that replaced its own when another device rotated the
 	 * key: it takes the group's key, and what changed here is re-sealed and merged in one verified
 	 * write. The code has to name this vault's group. See docs/vault-key-rotation.md. */
-	const pairAgain = useCallback(
+	const pairAgainNow = useCallback(
 		async (typed: string, password: string, opts?: { viaLink?: boolean }) => {
 			setError(null);
 			if (await crypto.isLocked()) throw new Error(t`Unlock the vault before pairing it again.`);
@@ -3795,6 +3799,12 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 			activeId,
 		],
 	);
+	const pairAgain = useCallback(
+		(...args: Parameters<typeof pairAgainNow>) =>
+			withKeyChangeLock(() => pairAgainNow(...args), saveWait),
+		[pairAgainNow, saveWait],
+	);
+
 	const confirmSyncPassword = useCallback(
 		async (password: string): Promise<"wrong" | GroupAdmission> => {
 			if (!(await verifyMasterPassword(password))) return "wrong";

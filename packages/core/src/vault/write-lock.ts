@@ -43,6 +43,10 @@ export function namedLock(name: string): <T>(run: () => Promise<T>, wait?: LockW
 	};
 }
 
+/** One key change at a time, across windows. The write lock alone doesn't do it: Rotate secret and
+ * Pair again put the sync group aside before their turn to write, and settle it after. */
+export const withKeyChangeLock = namedLock("bramble:key-change");
+
 const vaultWrite = namedLock("bramble:vault-write");
 let heldHere = 0;
 
