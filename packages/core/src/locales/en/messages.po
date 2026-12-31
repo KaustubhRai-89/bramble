@@ -5148,6 +5148,10 @@ msgstr "On this exact address"
 msgid "On this host only"
 msgstr "On this host only"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "On your other devices, change the master password to your new one first."
+msgstr "On your other devices, change the master password to your new one first."
+
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again."
 msgstr "One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again."

@@ -4239,6 +4239,10 @@ msgstr "仅限此精确地址"
 msgid "On this host only"
 msgstr "仅限此主机"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "On your other devices, change the master password to your new one first."
+msgstr "请先在其他设备上将主密码改为新密码。"
+
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again."
 msgstr "此保险库的一种解锁方式无法改用新密码，因此未做任何更改。请更新 Bramble，然后重试。"

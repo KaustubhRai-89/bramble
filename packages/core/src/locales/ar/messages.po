@@ -4239,6 +4239,10 @@ msgstr "على هذا العنوان تحديدًا"
 msgid "On this host only"
 msgstr "على هذا المضيف فقط"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "On your other devices, change the master password to your new one first."
+msgstr "على أجهزتك الأخرى، غيّر أولًا كلمة المرور الرئيسية إلى كلمتك الجديدة."
+
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again."
 msgstr "لا يمكن لأحد طرق فتح هذه الخزنة الانتقال إلى كلمة مرور جديدة، لذا لم يتغير شيء. حدّث Bramble، ثم أعد المحاولة."

@@ -4239,6 +4239,10 @@ msgstr "בכתובת המדויקת הזו בלבד"
 msgid "On this host only"
 msgstr "במארח זה בלבד"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "On your other devices, change the master password to your new one first."
+msgstr "במכשירים האחרים שלך, יש לשנות קודם את הסיסמה הראשית לחדשה."
+
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again."
 msgstr "אחת דרכי הפתיחה של הכספת הזו לא יכולה לעבור לסיסמה חדשה, ולכן לא שונה דבר. יש לעדכן את Bramble ואז לנסות שוב."

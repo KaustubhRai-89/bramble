@@ -41,6 +41,7 @@ export function RotateSecretSection() {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [freshCode, setFreshCode] = useState<string | null>(null);
+	const [passwordChanged, setPasswordChanged] = useState(false);
 	const [copied, setCopied] = useState(false);
 	const [removedDevice, setRemovedDevice] = useState(false);
 	const [newPassword, setNewPassword] = useState("");
@@ -91,6 +92,7 @@ export function RotateSecretSection() {
 		setBusy(true);
 		try {
 			setFreshCode(await rotateSecret(password, newPassword || undefined));
+			setPasswordChanged(newPassword !== "");
 			clearPasswords();
 			setConfirming(false);
 		} catch (err) {
@@ -143,6 +145,13 @@ export function RotateSecretSection() {
 							</>
 						)}
 					</p>
+					{passwordChanged && (
+						<p className="text-xs text-muted-foreground">
+							<Trans>
+								On your other devices, change the master password to your new one first.
+							</Trans>
+						</p>
+					)}
 				</div>
 			</Section>
 		);

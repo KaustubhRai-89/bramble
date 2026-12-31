@@ -4239,6 +4239,10 @@ msgstr "فقط در همین نشانی دقیق"
 msgid "On this host only"
 msgstr "فقط در این میزبان"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "On your other devices, change the master password to your new one first."
+msgstr "در دستگاه‌های دیگرتان، ابتدا رمز عبور اصلی را به رمز جدید تغییر دهید."
+
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again."
 msgstr "یکی از روش‌های باز کردن این گاوصندوق نمی‌تواند به رمز عبور جدید منتقل شود، بنابراین هیچ‌چیز تغییر نکرد. Bramble را به‌روزرسانی کنید، سپس دوباره تلاش کنید."

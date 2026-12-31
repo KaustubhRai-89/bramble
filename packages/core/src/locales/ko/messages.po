@@ -4875,6 +4875,10 @@ msgstr "이 정확한 주소에서만"
 msgid "On this host only"
 msgstr "이 호스트에서만"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "On your other devices, change the master password to your new one first."
+msgstr "다른 기기에서는 먼저 마스터 비밀번호를 새 비밀번호로 변경하세요."
+
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again."
 msgstr "이 보관함의 잠금 해제 방법 중 하나는 새 비밀번호로 전환할 수 없어 아무것도 변경되지 않았습니다. Bramble을 업데이트한 다음 다시 시도하세요."

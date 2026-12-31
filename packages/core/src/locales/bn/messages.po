@@ -5132,6 +5132,10 @@ msgstr "ঠিক এই ঠিকানায়"
 msgid "On this host only"
 msgstr "শুধুমাত্র এই হোস্টে"
 
+#: packages/core/src/app/screens/Settings/components/RotateSecretSection.tsx
+msgid "On your other devices, change the master password to your new one first."
+msgstr "আপনার অন্য ডিভাইসগুলোতে আগে মাস্টার পাসওয়ার্ড বদলে নতুনটি দিন।"
+
 #: packages/core/src/hooks/useSecondFactorMessage.tsx
 msgid "One of this vault's unlock methods can't move to a new password, so nothing was changed. Update Bramble, then try again."
 msgstr "এই ভল্টটির একটি আনলক পদ্ধতি নতুন পাসওয়ার্ডে সরানো যাচ্ছে না, তাই কিছুই পরিবর্তন করা হয়নি। Bramble আপডেট করুন, তারপর আবার চেষ্টা করুন।"

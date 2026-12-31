@@ -188,6 +188,21 @@ describe("a new master password in Rotate secret", () => {
 		expect(rotateSecret).not.toHaveBeenCalled();
 	});
 
+	it("is asked for on the other devices before they pair again, only when it changed", async () => {
+		const FIRST = "On your other devices, change the master password to your new one first.";
+		await form(removedPhone);
+		await submit();
+		expect(screen.getByText(/This device has left sync/)).toBeTruthy();
+		expect(screen.queryByText(FIRST)).toBeNull();
+		cleanup();
+
+		await form(removedPhone);
+		type("New master password (optional)", "correct horse battery staple");
+		type("Confirm new password", "correct horse battery staple");
+		await submit();
+		expect(screen.getByText(FIRST)).toBeTruthy();
+	});
+
 	it("has to be accepted when it is weak", async () => {
 		const rotateSecret = await form(removedPhone);
 		type("New master password (optional)", "password1234");
